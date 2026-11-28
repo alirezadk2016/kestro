@@ -194,7 +194,13 @@ export default function InstallApp({ lang }: { lang: Lang }) {
     sheet.current?.showModal();
     setOpen(true);
   };
-  const closeSheet = () => sheet.current?.close();
+  /* The dialog's own close event updates the state too, but it arrives a
+     task later; setting it here keeps the button's aria-expanded true to the
+     screen the moment the sheet goes. */
+  const closeSheet = () => {
+    sheet.current?.close();
+    setOpen(false);
+  };
 
   const label = lang === "da" ? "Installér appen" : "Install the app";
   const t = SHEET[lang];

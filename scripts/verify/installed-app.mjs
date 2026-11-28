@@ -373,6 +373,16 @@ export async function verifyInstalledApp(chromium, base, fail, { executablePath 
 
       await close.click();
       await sheet.waitFor({ state: "hidden" });
+      await page
+        .waitForFunction(
+          () =>
+            document
+              .querySelector("footer [data-install-app='ios']")
+              ?.getAttribute("aria-expanded") === "false",
+          undefined,
+          { timeout: 3000 },
+        )
+        .catch(() => undefined);
       assert.equal(await button.getAttribute("aria-expanded"), "false", `${path} closes`);
       await button.click();
       await sheet.waitFor({ state: "visible" });
