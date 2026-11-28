@@ -73,6 +73,10 @@ const sections: Section[] = [
         da: "De to værdier er nødvendige for at kunne huske, hvad I har svaret, og kræver derfor ikke samtykke. Statistik gør: siger I ja i banneret, sætter Google Analytics sine egne cookies (_ga og _ga_*) for at kunne skelne besøg fra hinanden. De udløber efter to år og indeholder et tilfældigt id, ikke et navn. Siger I nej – eller svarer I ikke – bliver der hverken sat cookies eller sendt data.",
         en: "Those two values are necessary to remember what you answered, so they need no consent. Statistics do: if you say yes in the banner, Google Analytics sets its own cookies (_ga and _ga_*) to tell visits apart. They expire after two years and hold a random ID, not a name. If you say no — or do not answer — nothing is set and nothing is sent.",
       },
+      {
+        da: "Har I installeret kestro.dk som app, gemmer appen desuden kopier af de sider, I åbner i den, og deres billeder – højst de seneste 40 sider – så de kan vises uden forbindelse. Kopierne bliver på jeres enhed, sendes aldrig til os og er de samme offentlige sider, som alle kan se; formularerne og det, I skriver i dem, gemmes ikke. Uden appen gemmes der ingen kopier. Det kræver heller ikke samtykke, for det er den funktion, I bad om ved at installere appen. I kan slette kopierne ved at rydde webstedsdata for kestro.dk i browserens indstillinger.",
+        en: "If you have installed kestro.dk as an app, the app also keeps copies of the pages you open in it, with their pictures — at most the last 40 pages — so they can be shown without a connection. The copies stay on your device, are never sent to us, and are the same public pages anyone can see; the forms and what you type into them are not kept. Without the app, no copies are kept. This needs no consent either, because it is the feature you asked for by installing the app. You can delete the copies by clearing the site data for kestro.dk in your browser's settings.",
+      },
     ],
   },
   {

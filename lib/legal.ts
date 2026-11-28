@@ -17,5 +17,5 @@
  */
 export const legalUpdated = {
   "/handelsbetingelser": "2026-10-14",
-  "/privatlivspolitik": "2026-10-21",
+  "/privatlivspolitik": "2026-11-28",
 } as const;
