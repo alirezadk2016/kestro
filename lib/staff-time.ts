@@ -1,0 +1,447 @@
+/*
+ * Working time, worked out from the clock's events (28 November 2026).
+ *
+ * Pure functions: no database, no clock of their own. The employee screen,
+ * the office terminal, the admin timesheet and the payroll export all call
+ * these, so a day's hours are counted one way everywhere.
+ *
+ * Rules, in the order they apply:
+ *
+ *   - Days are Copenhagen days. Denmark and Norway share the time zone, and
+ *     a timestamp is stored in UTC and only turned into a date here.
+ *   - A shift belongs to the day it started on, so a night that runs past
+ *     midnight is one shift, not two halves.
+ *   - Breaks are subtracted. A break still open when the employee clocks out
+ *     ends at the clock-out.
+ *   - A shift with no clock-out is open while it is younger than STALE_HOURS
+ *     and the employee is "in"; after that it is flagged for the manager to
+ *     correct, and it counts nothing until it is. Guessing an end time would
+ *     put hours on a payslip that nobody worked, or take hours off one.
+ *   - Expected time is the contract's weekly hours spread over Monday to
+ *     Friday, nothing on a weekend or a public holiday, and nothing outside
+ *     the employment.
+ *   - Approved leave, sickness and unpaid leave take the day's expected time
+ *     away, so they neither earn nor cost overtime. Time off in lieu does
+ *     not: it is the day the overtime balance pays for.
+ *   - Two flags from the working-time rules both countries share: a rest
+ *     shorter than 11 hours between two shifts, and a shift longer than
+ *     13 hours (the most a day can hold with that rest).
+ */
+
+export const TIME_ZONE = "Europe/Copenhagen";
+export const STALE_HOURS = 16;
+const MINUTE = 60_000;
+
+export type StaffCountry = "DK" | "NO";
+export type EventKind = "in" | "out" | "break_start" | "break_end";
+export type EventSource = "phone" | "terminal" | "admin";
+export type AbsenceKind = "ferie" | "syg" | "barn_syg" | "afspadsering" | "fri";
+export type AbsenceStatus = "requested" | "approved" | "rejected";
+
+export type ClockEvent = {
+  id: number;
+  kind: EventKind;
+  /** ISO timestamp the event counts as. */
+  at: string;
+  source: EventSource;
+  note: string | null;
+  /** Set when a manager corrected it away; kept, never deleted. */
+  voided_at: string | null;
+  voided_reason: string | null;
+};
+
+export type Absence = {
+  id: string;
+  kind: AbsenceKind;
+  from_date: string;
+  to_date: string;
+  half_day: boolean;
+  status: AbsenceStatus;
+  note: string | null;
+};
+
+export type Contract = {
+  country: StaffCountry;
+  weekly_minutes: number;
+  started_on: string;
+  ended_on: string | null;
+};
+
+export const ABSENCE_KINDS: AbsenceKind[] = ["ferie", "syg", "barn_syg", "afspadsering", "fri"];
+
+/** Kinds that take the day's expected time away (so they cost no overtime). */
+const NEUTRAL: ReadonlySet<AbsenceKind> = new Set(["ferie", "syg", "barn_syg", "fri"]);
+
+/* ---- Dates ---------------------------------------------------------------- */
+
+const dateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The Copenhagen date of a moment, as YYYY-MM-DD. */
+export function localDate(at: string | Date): string {
+  return dateFormat.format(typeof at === "string" ? new Date(at) : at);
+}
+
+/** The Copenhagen wall-clock time of a moment, as HH:MM. */
+export function localTime(at: string | Date): string {
+  return timeFormat.format(typeof at === "string" ? new Date(at) : at);
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const isIsoDate = (value: unknown): value is string =>
+  typeof value === "string" &&
+  ISO_DATE.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** 0 Sunday … 6 Saturday. */
+export function weekday(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** Monday of the week a date is in. */
+export function weekStart(date: string): string {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}
+
+/** ISO week number, as Danish and Norwegian calendars count weeks. */
+export function isoWeek(date: string): number {
+  const thursday = addDays(date, 3 - ((weekday(date) + 6) % 7));
+  const [y] = thursday.split("-").map(Number);
+  const first = new Date(Date.UTC(y, 0, 1)).getTime();
+  return Math.floor((new Date(`${thursday}T00:00:00Z`).getTime() - first) / 86_400_000 / 7) + 1;
+}
+
+export function monthDays(month: string): string[] {
+  const [y, m] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+}
+
+export const isMonth = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+
+/**
+ * The UTC instant of a Copenhagen wall-clock time, for a manager's
+ * correction typed as "2026-11-28" and "08:15". Found by trying the two
+ * offsets the zone uses and keeping the one that reads back the same.
+ */
+export function copenhagenInstant(date: string, time: string): Date | null {
+  if (!isIsoDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  for (const offset of ["+01:00", "+02:00"]) {
+    const candidate = new Date(`${date}T${time}:00${offset}`);
+    if (localDate(candidate) === date && localTime(candidate) === time) return candidate;
+  }
+  return null;
+}
+
+/* ---- Public holidays ------------------------------------------------------ */
+
+/** Easter Sunday (the anonymous Gregorian algorithm). */
+function easter(year: number): string {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/*
+ * The statutory days off. Denmark's list is the one without Store bededag,
+ * which was abolished from 2024; Grundlovsdag is not a statutory holiday and
+ * is left to the contract (register it as a day off if the contract gives
+ * it). Norway adds 1 and 17 May.
+ */
+export function holidays(year: number, country: StaffCountry): Map<string, string> {
+  const e = easter(year);
+  const days: [string, string][] = [
+    [`${year}-01-01`, country === "DK" ? "Nytårsdag" : "Første nyttårsdag"],
+    [addDays(e, -3), country === "DK" ? "Skærtorsdag" : "Skjærtorsdag"],
+    [addDays(e, -2), "Langfredag"],
+    [e, country === "DK" ? "Påskedag" : "Første påskedag"],
+    [addDays(e, 1), country === "DK" ? "2. påskedag" : "Andre påskedag"],
+    [addDays(e, 39), country === "DK" ? "Kristi himmelfartsdag" : "Kristi himmelfartsdag"],
+    [addDays(e, 49), country === "DK" ? "Pinsedag" : "Første pinsedag"],
+    [addDays(e, 50), country === "DK" ? "2. pinsedag" : "Andre pinsedag"],
+    [`${year}-12-25`, country === "DK" ? "Juledag" : "Første juledag"],
+    [`${year}-12-26`, country === "DK" ? "2. juledag" : "Andre juledag"],
+  ];
+  if (country === "NO") {
+    days.push([`${year}-05-01`, "Arbeidernes dag"], [`${year}-05-17`, "Grunnlovsdag"]);
+  }
+  return new Map(days);
+}
+
+const holidayCache = new Map<string, Map<string, string>>();
+export function holidayName(date: string, country: StaffCountry): string | null {
+  const key = `${date.slice(0, 4)}-${country}`;
+  let year = holidayCache.get(key);
+  if (!year) {
+    year = holidays(Number(date.slice(0, 4)), country);
+    holidayCache.set(key, year);
+  }
+  return year.get(date) ?? null;
+}
+
+/** What the contract expects on one date, in minutes. */
+export function expectedMinutes(date: string, contract: Contract): number {
+  if (date < contract.started_on) return 0;
+  if (contract.ended_on && date > contract.ended_on) return 0;
+  const day = weekday(date);
+  if (day === 0 || day === 6) return 0;
+  if (holidayName(date, contract.country)) return 0;
+  return Math.round(contract.weekly_minutes / 5);
+}
+
+/* ---- Shifts --------------------------------------------------------------- */
+
+export type Shift = {
+  date: string;
+  start: string;
+  end: string | null;
+  breaks: { start: string; end: string | null }[];
+  workedMinutes: number;
+  breakMinutes: number;
+  /** In and still running: counts up to `now`. */
+  running: boolean;
+  /** No clock-out and too old to be running: counts nothing until corrected. */
+  missingEnd: boolean;
+  events: ClockEvent[];
+};
+
+const minutesBetween = (a: string, b: string) =>
+  Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / MINUTE));
+
+/**
+ * Pairs the events into shifts. Voided events are ignored here (they stay in
+ * the record and are shown, struck through, by the timesheet).
+ */
+export function buildShifts(events: ClockEvent[], now: Date = new Date()): Shift[] {
+  const live = events
+    .filter((event) => !event.voided_at)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id);
+  const shifts: Shift[] = [];
+  let current: Shift | null = null;
+  const nowIso = now.toISOString();
+
+  const close = (shift: Shift, end: string | null) => {
+    shift.end = end;
+    const openBreak = shift.breaks.at(-1);
+    if (openBreak && !openBreak.end && end) openBreak.end = end;
+    const stale = Date.parse(nowIso) - Date.parse(shift.start) > STALE_HOURS * 60 * MINUTE;
+    shift.running = !end && !stale;
+    shift.missingEnd = !end && stale;
+    const until = end ?? (shift.running ? nowIso : null);
+    if (!until) {
+      shift.workedMinutes = 0;
+      shift.breakMinutes = 0;
+      return;
+    }
+    shift.breakMinutes = shift.breaks.reduce(
+      (sum, item) => sum + minutesBetween(item.start, item.end ?? until),
+      0,
+    );
+    shift.workedMinutes = Math.max(0, minutesBetween(shift.start, until) - shift.breakMinutes);
+  };
+
+  for (const event of live) {
+    if (event.kind === "in") {
+      if (current) close(current, null);
+      current = {
+        date: localDate(event.at),
+        start: event.at,
+        end: null,
+        breaks: [],
+        workedMinutes: 0,
+        breakMinutes: 0,
+        running: false,
+        missingEnd: false,
+        events: [event],
+      };
+      shifts.push(current);
+      continue;
+    }
+    if (!current) continue;
+    current.events.push(event);
+    if (event.kind === "break_start") {
+      if (!current.breaks.at(-1) || current.breaks.at(-1)?.end) {
+        current.breaks.push({ start: event.at, end: null });
+      }
+    } else if (event.kind === "break_end") {
+      const open = current.breaks.at(-1);
+      if (open && !open.end) open.end = event.at;
+    } else if (event.kind === "out") {
+      close(current, event.at);
+      current = null;
+    }
+  }
+  if (current) close(current, null);
+  return shifts;
+}
+
+export type ClockState = { state: "out" | "in" | "break"; since: string | null };
+
+/** Where an employee is now: the last shift, if it is still running. */
+export function clockState(events: ClockEvent[], now: Date = new Date()): ClockState {
+  const last = buildShifts(events, now).at(-1);
+  if (!last || !last.running) return { state: "out", since: null };
+  const openBreak = last.breaks.at(-1);
+  if (openBreak && !openBreak.end) return { state: "break", since: openBreak.start };
+  return { state: "in", since: last.start };
+}
+
+/** Which buttons a state allows. The server refuses anything else. */
+export function allowedActions(state: ClockState["state"]): EventKind[] {
+  if (state === "out") return ["in"];
+  if (state === "in") return ["break_start", "out"];
+  return ["break_end", "out"];
+}
+
+/* ---- Days and periods ----------------------------------------------------- */
+
+export type DayFlag = "missing_end" | "short_rest" | "long_shift";
+
+export type DayRow = {
+  date: string;
+  holiday: string | null;
+  shifts: Shift[];
+  workedMinutes: number;
+  breakMinutes: number;
+  expectedMinutes: number;
+  absence: Absence | null;
+  /** Expected time after leave: what the day actually owes. */
+  owedMinutes: number;
+  balanceMinutes: number;
+  flags: DayFlag[];
+};
+
+export type PeriodSummary = {
+  days: DayRow[];
+  workedMinutes: number;
+  breakMinutes: number;
+  expectedMinutes: number;
+  owedMinutes: number;
+  balanceMinutes: number;
+  absenceDays: Record<AbsenceKind, number>;
+  flagged: number;
+};
+
+export function absenceOn(date: string, absences: Absence[]): Absence | null {
+  return (
+    absences.find(
+      (item) => item.status === "approved" && item.from_date <= date && item.to_date >= date,
+    ) ?? null
+  );
+}
+
+/**
+ * Every day from `from` to `to`, with its shifts, what it owed and the
+ * difference. Days in the future owe nothing yet, so a balance read on a
+ * Wednesday is the balance so far, not a week's worth of debt.
+ */
+export function summarize(
+  from: string,
+  to: string,
+  events: ClockEvent[],
+  absences: Absence[],
+  contract: Contract,
+  now: Date = new Date(),
+): PeriodSummary {
+  const shifts = buildShifts(events, now);
+  const today = localDate(now);
+  const days: DayRow[] = [];
+  const absenceDays: Record<AbsenceKind, number> = {
+    ferie: 0,
+    syg: 0,
+    barn_syg: 0,
+    afspadsering: 0,
+    fri: 0,
+  };
+  let previousEnd: string | null = null;
+  const before = shifts.filter((shift) => shift.date < from && shift.end);
+  if (before.length) previousEnd = before.at(-1)?.end ?? null;
+
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    const own = shifts.filter((shift) => shift.date === date);
+    const expected = date > today ? 0 : expectedMinutes(date, contract);
+    const absence = absenceOn(date, absences);
+    let owed = expected;
+    if (absence && expected > 0) {
+      absenceDays[absence.kind] += absence.half_day ? 0.5 : 1;
+      if (NEUTRAL.has(absence.kind)) owed = absence.half_day ? Math.round(expected / 2) : 0;
+    }
+    const flags = new Set<DayFlag>();
+    for (const shift of own) {
+      if (shift.missingEnd) flags.add("missing_end");
+      if (previousEnd && minutesBetween(previousEnd, shift.start) < 11 * 60) {
+        flags.add("short_rest");
+      }
+      if (shift.end && minutesBetween(shift.start, shift.end) > 13 * 60) flags.add("long_shift");
+      if (shift.end) previousEnd = shift.end;
+    }
+    const worked = own.reduce((sum, shift) => sum + shift.workedMinutes, 0);
+    days.push({
+      date,
+      holiday: holidayName(date, contract.country),
+      shifts: own,
+      workedMinutes: worked,
+      breakMinutes: own.reduce((sum, shift) => sum + shift.breakMinutes, 0),
+      expectedMinutes: expected,
+      absence,
+      owedMinutes: owed,
+      balanceMinutes: worked - owed,
+      flags: [...flags],
+    });
+  }
+
+  const sum = (key: "workedMinutes" | "breakMinutes" | "expectedMinutes" | "owedMinutes") =>
+    days.reduce((total, day) => total + day[key], 0);
+  return {
+    days,
+    workedMinutes: sum("workedMinutes"),
+    breakMinutes: sum("breakMinutes"),
+    expectedMinutes: sum("expectedMinutes"),
+    owedMinutes: sum("owedMinutes"),
+    balanceMinutes: sum("workedMinutes") - sum("owedMinutes"),
+    absenceDays,
+    flagged: days.filter((day) => day.flags.length).length,
+  };
+}
+
+/** 7:24, or −1:05 for a negative balance. */
+export function formatMinutes(minutes: number, signed = false): string {
+  const sign = minutes < 0 ? "−" : signed && minutes > 0 ? "+" : "";
+  const abs = Math.abs(Math.round(minutes));
+  return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}`;
+}
+
+/** 7,40 — decimal hours with a comma, as Danish payroll systems read them. */
+export function decimalHours(minutes: number): string {
+  return (Math.round((minutes / 60) * 100) / 100).toFixed(2).replace(".", ",");
+}

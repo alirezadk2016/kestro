@@ -171,6 +171,14 @@ export async function middleware(request: NextRequest) {
 
   if (STATIC_FILE.test(pathname)) return NextResponse.next();
 
+  /* The time clock (28 November 2026) has no language prefix either: it is
+     a tool with its own root layout, like the panel, not a page of the site.
+     Its pages and the functions behind them check the employee or the
+     tablet themselves (lib/staff-db.ts); this only keeps the rewrite off. */
+  if (pathname === "/medarbejder" || pathname.startsWith("/medarbejder/")) {
+    return NextResponse.next();
+  }
+
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     return withQueryNoindex(NextResponse.next(), request);
   }

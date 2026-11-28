@@ -1,0 +1,35 @@
+/* What the panel's time-clock forms say after they post back. */
+export const SAVED: Record<string, string> = {
+  profil: "Profilen er gemt.",
+  pin: "Der er lavet en ny PIN-kode, og medarbejderen er logget ud alle steder.",
+  registrering: "Registreringen er tilføjet.",
+  annulleret: "Annulleret. Den oprindelige registrering står stadig i loggen.",
+  fravaer: "Fraværet er registreret.",
+  approve: "Fraværet er godkendt.",
+  reject: "Fraværet er afvist.",
+  terminal: "Enheden kan ikke længere bruges som stempelur.",
+};
+
+export const PROBLEM: Record<string, string> = {
+  name: "Skriv medarbejderens navn.",
+  email: "Tjek e-mailadressen.",
+  title: "Stillingsbetegnelsen er for lang.",
+  country: "Vælg Danmark eller Norge.",
+  hours: "Skriv de ugentlige timer, fx 37 eller 37,5.",
+  start: "Tjek startdatoen.",
+  end: "Slutdatoen skal ligge efter startdatoen.",
+  time: "Tjek dato og klokkeslæt.",
+  future: "Tidspunktet ligger i fremtiden.",
+  reason: "Skriv en begrundelse. Medarbejderen kan se den.",
+  kind: "Vælg en type.",
+  dates: "Tjek datoerne.",
+  overlap: "Der er allerede fravær i den periode.",
+  too_long: "Perioden er for lang.",
+  half_day: "En halv dag kan kun være én dato.",
+  note: "Bemærkningen er for lang.",
+  staff: "Medarbejderen findes ikke.",
+  event: "Registreringen findes ikke eller er allerede annulleret.",
+  absence: "Fraværet kunne ikke ændres.",
+  terminal: "Enheden kunne ikke sættes op.",
+  unavailable: "Databasen svarer ikke.",
+};

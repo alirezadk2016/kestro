@@ -469,7 +469,8 @@ export async function verifyAdmin(browser, base, fail) {
     const links = dialog
       .getByRole("navigation", { name: "Alle sektioner", exact: true })
       .getByRole("link");
-    assert.equal(await links.count(), 10, "every workspace is reachable on a phone");
+    /* Eleven since 28 November 2026: Medarbejdere, the time clock. */
+    assert.equal(await links.count(), 11, "every workspace is reachable on a phone");
     for (const link of await links.all()) await target(link, "mobile menu link");
     await page.keyboard.press("Escape");
     assert.equal(await dialog.isVisible(), false, "Escape dismisses the menu");

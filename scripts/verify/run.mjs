@@ -204,4 +204,73 @@ try {
   stopFixture();
   if (fixtureCode && fixtureLog) console.error(fixtureLog);
 }
-process.exit(checksCode || attackCode || fixtureCode || 0);
+/*
+ * The time clock against a real Postgres (28 November 2026). A third server
+ * on the same build, with scripts/verify/staff-fixture.cjs preloaded: PGlite
+ * behind the Neon driver, in memory, empty at the start, every outbound
+ * request refused. The clock's rules live in its SQL as much as in its code,
+ * so this one runs the queries rather than answering them from a script.
+ */
+console.log("verify: time clock with a local Postgres");
+const staffPort = process.env.VERIFY_STAFF_PORT ?? String(Number(PORT) + 2);
+const staffBase = `http://localhost:${staffPort}`;
+let staffCode = 1;
+const staffPreload = fileURLToPath(new URL("./staff-fixture.cjs", import.meta.url)).replaceAll(
+  "\\",
+  "/",
+);
+const staffServer = spawn(
+  process.execPath,
+  [NEXT_CLI, "start", "-p", staffPort, "-H", "localhost"],
+  {
+    stdio: ["ignore", "ignore", "pipe"],
+    env: {
+      ...process.env,
+      ADMIN_PASSWORD,
+      ADMIN_SESSION_SECRET: "",
+      STAFF_SESSION_SECRET: "",
+      DATABASE_URL:
+        "postgresql://fixture:fixture@ep-test.kestro-staff.invalid/fixture?sslmode=require",
+      VERIFY_STAFF_FIXTURE: "local-only",
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${staffPreload}"`.trim(),
+    },
+  },
+);
+let staffLog = "";
+staffServer.stderr.on("data", (chunk) => {
+  staffLog = (staffLog + chunk).slice(-10000);
+});
+const stopStaff = () => {
+  if (!staffServer.killed) staffServer.kill("SIGTERM");
+};
+process.on("exit", stopStaff);
+try {
+  const until = Date.now() + 60000;
+  for (;;) {
+    try {
+      const response = await fetch(staffBase + "/medarbejder", {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (response.ok) break;
+    } catch {}
+    if (Date.now() > until || staffServer.exitCode !== null)
+      throw new Error("time clock server did not start");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  const staffChecks = run("node", ["scripts/verify/staff.mjs"], {
+    env: {
+      ...process.env,
+      VERIFY_BASE: staffBase,
+      VERIFY_ADMIN_SECRET: ADMIN_PASSWORD,
+      VERIFY_STAFF_FIXTURE: "local-only",
+    },
+  });
+  [staffCode] = await once(staffChecks, "exit");
+} catch (error) {
+  console.error(`verify: ${error.message}`);
+} finally {
+  stopStaff();
+  if (staffCode && staffLog) console.error(staffLog);
+}
+
+process.exit(checksCode || attackCode || fixtureCode || staffCode || 0);

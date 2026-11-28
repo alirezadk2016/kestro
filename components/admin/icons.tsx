@@ -53,6 +53,16 @@ export const ContactsIcon = (p: IconProps) => (
   </Svg>
 );
 
+/* A badge on a lanyard: the people who clock in. */
+export const StaffIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="5" y="7" width="14" height="13" rx="2" />
+    <path d="M9.5 7V4.5h5V7" />
+    <circle cx="12" cy="12" r="2" />
+    <path d="M8.5 17.5a3.5 3.5 0 0 1 7 0" />
+  </Svg>
+);
+
 export const PulseIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 12h3.5l2-6 3.5 12 2.5-8 1.5 2H21" />

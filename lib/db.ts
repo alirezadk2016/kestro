@@ -134,6 +134,15 @@ const sql = connect();
 
 export const dbConfigured = sql !== null;
 
+/*
+ * The same connection, for lib/staff-db.ts and nothing else (28 November
+ * 2026). The time clock keeps its tables and its gates in its own file; every
+ * function there opens with adminOnly(), staffOnly() or terminalOnly(), as the
+ * readers here open with adminOnly(), and scripts/security/attack.mjs checks
+ * both files for it.
+ */
+export const staffDatabase = sql;
+
 /**
  * A connection string that exists and does not work.
  *

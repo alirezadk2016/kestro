@@ -17,6 +17,7 @@ import {
   PagesIcon,
   PulseIcon,
   SearchIcon,
+  StaffIcon,
   LinkIcon,
 } from "@/components/admin/icons";
 import styles from "@/components/admin/admin-shell.module.css";
@@ -65,7 +66,13 @@ const groups = [
       { href: "/admin/kampagner", label: "Kampagnelinks", Icon: LinkIcon },
     ],
   },
-  { label: "Drift", items: [{ href: "/admin/system", label: "System", Icon: DeviceIcon }] },
+  {
+    label: "Drift",
+    items: [
+      { href: "/admin/medarbejdere", label: "Medarbejdere", Icon: StaffIcon },
+      { href: "/admin/system", label: "System", Icon: DeviceIcon },
+    ],
+  },
 ];
 const items = groups.flatMap((group) => group.items);
 /* The phone's bottom bar: the four places the work happens, then Menu. */

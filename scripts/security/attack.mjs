@@ -146,6 +146,8 @@ async function main() {
     ["content inventory", "/admin/indhold"],
     ["content detail", "/admin/indhold/tjek-batterikapacitet"],
     ["media library", "/admin/medier"],
+    ["staff overview", "/admin/medarbejdere"],
+    ["employee record", "/admin/medarbejdere/00000000-0000-4000-8000-000000000001"],
   ]) {
     await shutOut("L1", `${name}, plain GET`, path, {}, [404]);
     await shutOut("L1", `${name}, RSC segment request`, path, { headers: RSC }, [404]);
@@ -204,6 +206,10 @@ async function main() {
     "bulk-status",
     "search-console-import",
     "search-console-sync",
+    "medarbejdere/staff",
+    "medarbejdere/entry",
+    "medarbejdere/absence",
+    "medarbejdere/terminal",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -220,7 +226,11 @@ async function main() {
       );
     }
   }
-  for (const name of ["acquisition-export", "search-console-export"]) {
+  for (const name of [
+    "acquisition-export",
+    "search-console-export",
+    "medarbejdere/export?maaned=2026-11",
+  ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
         "L1",
@@ -917,6 +927,8 @@ async function main() {
       "app/admin/indhold/page.tsx",
       "app/admin/indhold/[slug]/page.tsx",
       "app/admin/medier/page.tsx",
+      "app/admin/medarbejdere/page.tsx",
+      "app/admin/medarbejdere/[id]/page.tsx",
     ]) {
       const source = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
       const tree = ts.createSourceFile(
@@ -999,6 +1011,9 @@ async function main() {
       "/api/admin/enquiries",
       "/api/contact",
       "/_vercel/insights/view",
+      "/medarbejder",
+      "/medarbejder/terminal",
+      "/api/medarbejder/stamp",
       "/%E0%A4%A",
     ]) {
       record("app", `worker leaves ${path} alone`, leaves(path), "");
@@ -1052,6 +1067,200 @@ async function main() {
       refuses({ "Cache-Control": "s-maxage=31536000" }) === false,
       "",
     );
+  }
+
+  /* ---- The time clock ---------------------------------------------------- */
+
+  /*
+   * /medarbejder (28 November 2026) is the second door on this site with
+   * people's data behind it: every employee's hours, leave and sickness. Its
+   * own login (employee number and PIN), its own cookies, and a tablet cookie
+   * that opens the office clock and nothing else. What must hold:
+   *
+   *   - without a valid employee cookie, the page is the login form and the
+   *     endpoints answer 401, whatever headers are sent (RSC included);
+   *   - a forged cookie, an expired one, or the panel's own cookie under the
+   *     employee cookie's name, is not a session;
+   *   - the endpoints take JSON from this site only;
+   *   - the tablet page and endpoint need the tablet cookie;
+   *   - nothing there is indexed;
+   *   - every function in lib/staff-db.ts opens with its gate (checked from
+   *     the source below, as L3 is for lib/db.ts).
+   *
+   * The lockout after wrong PINs and the cross-employee checks need a
+   * database, so they are in scripts/verify/staff.mjs, which runs against a
+   * real Postgres; this server has none.
+   */
+  {
+    const STAFF_COOKIE = "__Host-kestro_staff";
+    const SECRET_LEAKS = [
+      "data-staff-state",
+      "Din saldo",
+      "Your balance",
+      "data-staff-balance",
+      "Historik:",
+    ];
+    const staffLeak = (text) => SECRET_LEAKS.filter((word) => text.includes(word));
+    const forgedStaff = `s1.00000000-0000-4000-8000-000000000001.1.${Date.now() + 86_400_000}.${crypto
+      .createHmac("sha256", "not-the-key")
+      .update("x")
+      .digest("base64url")}`;
+    for (const [name, cookie, headers] of [
+      ["no cookie", undefined, {}],
+      ["no cookie, RSC segment request", undefined, RSC],
+      ["forged employee cookie", `${STAFF_COOKIE}=${forgedStaff}`, RSC],
+      ["panel cookie under the employee's name", `${STAFF_COOKIE}=${VALID}`, {}],
+      ["expired panel cookie under the employee's name", `${STAFF_COOKIE}=${EXPIRED}`, {}],
+    ]) {
+      const response = await ask("/medarbejder", { cookie, headers });
+      const spill = staffLeak(response.text);
+      record(
+        "staff",
+        `clock page, ${name}`,
+        response.status === 200 &&
+          spill.length === 0 &&
+          (headers === RSC || response.text.includes("Log ind på stempeluret")),
+        `${response.status}${spill.length ? ` leaked ${spill.join(", ")}` : ""}`,
+      );
+    }
+    const robots = (await ask("/medarbejder")).headers.get("x-robots-tag") ?? "";
+    record("staff", "clock page is not indexed", /noindex/.test(robots), robots);
+
+    for (const [name, body] of [
+      ["stamp", { kind: "in" }],
+      ["absence", { kind: "ferie", from: "2026-12-01", to: "2026-12-02" }],
+      ["pin", { current: "135790", next: "246801" }],
+    ]) {
+      for (const cookie of [
+        undefined,
+        `${STAFF_COOKIE}=${forgedStaff}`,
+        `${STAFF_COOKIE}=${VALID}`,
+      ]) {
+        const response = await ask(`/api/medarbejder/${name}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+          body: JSON.stringify(body),
+          cookie,
+        });
+        record(
+          "staff",
+          `${name} endpoint, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+          response.status === 401,
+          String(response.status),
+        );
+      }
+    }
+    const crossSite = await ask("/api/medarbejder/login", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "sec-fetch-site": "cross-site",
+        origin: "https://evil.example",
+      },
+      body: JSON.stringify({ number: 101, pin: "135790" }),
+    });
+    record(
+      "staff",
+      "login refuses another site's form",
+      crossSite.status === 403,
+      String(crossSite.status),
+    );
+    const plain = await ask("/api/medarbejder/login", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ number: 101, pin: "135790" }),
+    });
+    record(
+      "staff",
+      "login refuses a text/plain body",
+      [403, 415].includes(plain.status),
+      String(plain.status),
+    );
+    const stampCross = await ask("/api/medarbejder/stamp", {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      body: JSON.stringify({ kind: "in" }),
+    });
+    record(
+      "staff",
+      "stamp refuses another site's form",
+      stampCross.status === 403,
+      String(stampCross.status),
+    );
+
+    const tablet = await ask("/medarbejder/terminal", { headers: RSC });
+    record(
+      "staff",
+      "office clock without its cookie shows no names",
+      tablet.status === 200 && !tablet.text.includes("data-terminal-person"),
+      String(tablet.status),
+    );
+    for (const cookie of [undefined, `__Host-kestro_terminal=${VALID}`]) {
+      const response = await ask("/api/medarbejder/terminal", {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+        body: JSON.stringify({
+          op: "check",
+          staffId: "00000000-0000-4000-8000-000000000001",
+          pin: "135790",
+        }),
+        cookie,
+      });
+      record(
+        "staff",
+        `office clock endpoint, ${cookie ? "panel cookie as tablet cookie" : "no tablet cookie"}`,
+        response.status === 401,
+        String(response.status),
+      );
+    }
+
+    /* L3 for the clock: each exported function's first statement is a gate.
+       staffLogin is the one door, and it must go through checkPin. */
+    const source = await readFile(new URL("../../lib/staff-db.ts", import.meta.url), "utf8");
+    const tree = ts.createSourceFile("staff-db.ts", source, ts.ScriptTarget.Latest, true);
+    const exported = tree.statements.filter(
+      (node) =>
+        ts.isFunctionDeclaration(node) &&
+        node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+        node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword),
+    );
+    record(
+      "staff",
+      "lib/staff-db.ts exports gated functions",
+      exported.length >= 20,
+      `${exported.length} functions`,
+    );
+    for (const node of exported) {
+      const name = node.name?.text ?? "?";
+      const first = node.body?.statements[0]?.getText(tree) ?? "";
+      const gated =
+        name === "staffLogin"
+          ? (node.body?.getText(tree) ?? "").includes("checkPin(")
+          : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly)\(/.test(first);
+      record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");
+    }
+    for (const path of ["app/medarbejder/page.tsx", "app/medarbejder/terminal/page.tsx"]) {
+      const page = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
+      const pageTree = ts.createSourceFile(
+        path,
+        page,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+      const fn = pageTree.statements.find(
+        (node) =>
+          ts.isFunctionDeclaration(node) &&
+          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword),
+      );
+      const first = fn?.body?.statements[0]?.getText(pageTree) ?? "";
+      record(
+        "staff",
+        `${path} reads through its gate first`,
+        /await (?:myRecord|terminalRoster)\(/.test(first),
+        first.split("\n")[0].slice(0, 70),
+      );
+    }
   }
 
   /* ---- Report ----------------------------------------------------------- */

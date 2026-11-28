@@ -1,0 +1,51 @@
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { cookies } from "next/headers";
+
+import "../globals.css";
+import { STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
+import { SITE_ORIGIN } from "@/lib/site";
+
+/*
+ * The time clock's frame (28 November 2026).
+ *
+ * Its own root layout, like the panel's: no site header, footer, analytics or
+ * consent banner, because this is a tool for the people who work here, not a
+ * page of the website. Out of every index (the metadata here, and an
+ * X-Robots-Tag header in next.config.mjs for the API beside it), never in the
+ * sitemap, and never copied by the installed app's worker.
+ *
+ * Nothing is gated here, on purpose: a layout is not a boundary (CLAUDE.md).
+ * Each page asks lib/staff-db.ts itself, and the functions there ask again.
+ */
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
+  title: "Kestro stempelur",
+  robots: { index: false, follow: false, nocache: true },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#080D1B",
+};
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+  adjustFontFallback: false,
+});
+
+export const dynamic = "force-dynamic";
+
+export default async function StaffLayout({ children }: { children: React.ReactNode }) {
+  const lang = staffLang((await cookies()).get(STAFF_LANG_COOKIE)?.value);
+  return (
+    <html lang={lang}>
+      <body
+        className={`${jakarta.variable} min-h-dvh bg-brand-950 font-sans text-paper antialiased`}
+      >
+        {children}
+      </body>
+    </html>
+  );
+}

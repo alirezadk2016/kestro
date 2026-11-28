@@ -32,6 +32,9 @@
  *   /%61dmin are recognised as what they are. Then, a second time: a page is
  *   only kept if its response says it may be — not `no-store`, not `private`,
  *   not `noindex` — and every panel response says at least one of those.
+ *   /medarbejder is the time clock: an employee's hours are theirs and the
+ *   company's, not a page to keep on a shared phone, and a clock that
+ *   answered from a copy would show a status that is no longer true.
  *   /_vercel is the host's analytics, and is not ours to answer.
  *
  *   Anything not a GET (the forms), anything from another origin (Google's
@@ -94,7 +97,12 @@ function untouched(request, url) {
   if (url.searchParams.has("_rsc") || request.headers.get("RSC")) return true;
   const path = decodedPath(url.pathname);
   if (path === null) return true;
-  return path.startsWith("/admin") || path.startsWith("/api") || path.startsWith("/_vercel");
+  return (
+    path.startsWith("/admin") ||
+    path.startsWith("/api") ||
+    path.startsWith("/medarbejder") ||
+    path.startsWith("/_vercel")
+  );
 }
 
 /** Whether a page's response allows a copy of it to be kept. */

@@ -183,6 +183,41 @@ Since 28 November 2026 the site installs as an app (the owner asked for it):
   ship one whose install handler unregisters it — `/sw.js` is served
   `no-store`, so every installed copy picks that up on its next launch.
 
+## The time clock (staff)
+
+Since 28 November 2026 the site has a time clock the owner asked for:
+`/medarbejder` (an employee's phone), `/medarbejder/terminal` (the office
+tablet) and `/admin/medarbejdere` (the manager). It holds every employee's
+hours, leave and sickness, so it is the second thing here worth attacking.
+
+- **Every exported function in `lib/staff-db.ts` opens with its gate** —
+  `adminOnly()`, `staffOnly()` or `terminalOnly()` — and `attack.mjs` checks
+  it from the source. `staffLogin()` is the one door, behind the lockout. The
+  employee's functions take no id: they read the employee the cookie names.
+  The pages read through those functions first; their layout gates nothing.
+- **Its own cookies**, signed with a key derived from the panel's secret under
+  its own label (`STAFF_SESSION_SECRET` overrides it): an employee cookie
+  carries the PIN generation, so a new PIN, a reset or a deactivation signs
+  every phone out; a tablet cookie opens the tablet page and nothing else.
+- **PINs** are six digits, scrypt-hashed, locked for 15 minutes after five
+  wrong (per employee) or thirty (per address). A new PIN is shown to the
+  manager once, carried in a two-minute cookie, never in a URL.
+- **What is recorded is fixed:** the server's time (never the device's), the
+  kind of device, an optional note. No location and no IP address against an
+  employee — the owner chose that. A correction never deletes: it voids with
+  a reason and adds the manager's entry, both visible to the employee, and
+  everything lands in `staff_audit`. Records older than five years are purged.
+- **The rules are in `lib/staff-time.ts`** (Copenhagen days, Danish and
+  Norwegian holidays, contract hours over Monday to Friday, which leave is
+  neutral and which spends the balance, the 11-hour rest flag). Change them
+  there and nowhere else; the screens, the export and the panel all call it.
+- **No language prefix, no index, no sitemap, no offline copy**: middleware
+  leaves `/medarbejder` alone, `next.config.mjs` sends `noindex`, and
+  `public/sw.js` never touches it.
+- **`npm run verify` runs it against a real Postgres**: a third server with
+  `scripts/verify/staff-fixture.cjs` (PGlite behind the Neon driver) and
+  `scripts/verify/staff.mjs`. Add a step when you add a rule.
+
 ## Design
 
 - **Two light sections on the front page, on purpose.** The answer block and
