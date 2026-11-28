@@ -65,5 +65,72 @@ no JS, reduced motion, keyboard, native form anchor and image decoding. Run the
 full `npm run verify` gate before publishing and confirm deployed commit/live
 selection. Record any remaining limitations rather than claiming perfection.
 
+## Iterative review record
+
+Full review of the requested section, implemented in existing Next server
+components, native CSS and Tailwind. Shared shell, contact submission and
+unrelated pages were inspected only by their existing regression gates.
+
+| Category    | Evidence inspected                                                                         | Result                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Typography  | Danish/English copy, H1/H2/H3 outline, phone ordering, relative type sizes                 | Shortened lead and explanations; visible labels retained in accessible names          |
+| Surfaces    | Real T480, all three new still-lifes, desktop/phone screenshots, backing planes            | Coherent single deck, photo kept complete, process images labelled                    |
+| Animation   | Native selections, CSS projection/flattening review, transition visibility, reduced motion | Perspective applied directly to picture parent; outgoing visibility aligned with fade |
+| Icons       | Original mark/number repetition, four new controls and existing primary button             | One numbered spine and one forward action; no extra icon family                       |
+| Performance | RSC source, asset dimensions and weights, content/image inventory                          | No new client JS, renderer, timer or dependency; 185,216 bytes of new WebP artwork    |
+
+| Severity | Location                  | Before                                                     | After                                                                             | Why                                                                  |
+| -------- | ------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| MEDIUM   | Sell-to-us hero/process   | A 640px machine picture followed by a separate explanation | Introduction and four selections in one composition                               | The seller sees the route before committing to a long scroll         |
+| MEDIUM   | `BuybackJourney` copy     | Long paragraphs, condition absent in step one              | Model, quantity, age, condition and availability; one short explanation per stage | Matches the information the enquiry actually needs                   |
+| MEDIUM   | Picture sequence          | One static image for the entire process                    | One real device photo plus three original material scenes                         | Distinguishes the four decisions without false transaction evidence  |
+| MEDIUM   | Stage controls            | Static four-column list                                    | Native radio choices with selected colour, position and matching picture/text     | Mouse, touch, keyboard and no-JS users share the same journey        |
+| MEDIUM   | Phone ordering, round one | Active explanation after the full picture                  | Active explanation immediately after choices                                      | A seller sees the meaning of a selection without another long scroll |
+| MEDIUM   | `.pictures`               | Perspective only on grandparent with flattening in between | Perspective on the immediate picture parent                                       | The picture plane's Z movement is visibly projected                  |
+| LOW      | Outgoing figure           | Visibility persisted after the opacity fade ended          | Visibility ends with the fade                                                     | Avoids briefly exposing invisible outgoing content                   |
+| MEDIUM   | Relative typography       | Fixed pixel values on new captions/body                    | Rem values; enlarged text and wrapping measured                                   | Text-size preferences affect the whole new interface                 |
+| LOW      | Old global buyback CSS    | Fixed hero height, absolute photo and nested width caps    | Scoped component CSS; remove only obsolete buyback selectors                      | Prevents old layout rules constraining the new composition           |
+
+Round-one local checks passed 12 of 14 scenarios. The two 200% text scenarios
+revealed a pre-existing shared mobile-header overflow: at a 390px viewport,
+the enlarged header's quote/search/menu actions extend to x637. Journey
+regions remained within the viewport. This is outside the requested section;
+the new regression helper retains whole-document overflow checks at normal
+sizes and separately measures every visible journey text rectangle, including
+the H1, at 200%. It also confirms those font sizes really double. This is a
+documented boundary, not a claim that the entire site supports enlarged text.
+
+Round two reduces mobile section height from 1041 to 971px and moves the
+selected explanation to y558, before the picture at y677 (390 × 844). All four
+choices are visible before the picture. At 1920px there is no horizontal
+overflow and the picture-parent perspective computes to 1300px. Danish and
+English selections were visually inspected in the built production preview.
+At 1440px, the first composition and enquiry heading are approximately 441px
+closer together than the original separate hero/process arrangement.
+
+No conversion or engagement uplift is claimed: those require visitor research
+or analytics. VoiceOver/NVDA on physical devices and physical-phone GPU quality
+have not been independently verified. The contact form still requires JS for
+submission and retains its existing no-script email alternative.
+
+Final full-gate and live-deployment results follow after verification completes.
+
+Focused round-two checks passed for all eight Danish/English enlarged-text
+selections. H1 30px became 60px, captions 13px became 26px and body 14px became
+28px; the H1 and main CTA stayed within the 390px viewport. Actual picture
+transitions were also inspected at 10% speed and interrupted repeatedly;
+checked input, visible picture and explanation settled on the same index.
+The short explanation crossfade was retained: its overlap is bounded to the
+transition and no content remains doubled in a settled state.
+
+The inherited installed-app verification assumed a bundled browser and that
+headless browsers never send native install offers. On this Windows setup,
+system Chrome is available and can send such an offer. The test now uses the
+same resolved executable for both of its launch paths, and controls native
+prompt timing only inside its temporary test profile. All actual CDP
+installability, controlled prompt, offline, private-cache and iOS assertions
+remain intact. The isolated installed-app smoke then passed with zero failures.
+No production app or service-worker behaviour changed for this test correction.
+
 References: [animation performance](https://web.dev/articles/animations-guide)
 and [user control of motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).

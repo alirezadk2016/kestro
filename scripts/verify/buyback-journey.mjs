@@ -190,7 +190,10 @@ export async function verifyBuybackJourney(browser, base, fail) {
             );
             const image = panel.locator("img");
             assert.equal(await image.count(), 1, "the selected stage has one clear image");
-            await image.scrollIntoViewIfNeeded();
+            // All stage images are eager. In a script-disabled document,
+            // Playwright's optional 3D-image stability waiter can stall even
+            // though native selection and CSS visibility have settled.
+            if (javaScriptEnabled) await image.scrollIntoViewIfNeeded();
             const picture = await image.evaluate(async (node) => {
               await node.decode();
               const url = new URL(node.currentSrc || node.src, location.href);
@@ -378,6 +381,8 @@ export async function verifyBuybackJourney(browser, base, fail) {
             "one primary action reaches the real enquiry form",
           );
           await formLink.click();
+          // Next's client navigation can finish after the click resolves.
+          await page.waitForURL((url) => url.hash === "#saelg-formular");
           assert.equal(
             new URL(page.url()).hash,
             "#saelg-formular",
@@ -385,6 +390,17 @@ export async function verifyBuybackJourney(browser, base, fail) {
           );
           const target = page.locator("#saelg-formular");
           assert.ok(await target.isVisible(), "the actual enquiry heading remains available");
+          await page.waitForFunction(
+            () => {
+              const target = document.querySelector("#saelg-formular");
+              const header = document.querySelector("body > header");
+              if (!target || !header) return false;
+              const top = target.getBoundingClientRect().top;
+              return top >= header.getBoundingClientRect().bottom - 2 && top < innerHeight;
+            },
+            undefined,
+            { polling: 100 },
+          );
           const position = await target.evaluate((node) => ({
             top: node.getBoundingClientRect().top,
             header: document.querySelector("body > header").getBoundingClientRect().bottom,
