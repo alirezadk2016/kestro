@@ -40,6 +40,7 @@ import { verifyProductBrowsing } from "./product-browsing.mjs";
 import { verifyPricingCollection } from "./pricing-collection.mjs";
 import { verifyCatalogueExplorer } from "./catalogue-explorer.mjs";
 import { verifyModelReferencePhotos } from "./model-reference-photos.mjs";
+import { verifyInstalledApp } from "./installed-app.mjs";
 
 const BASE = process.env.VERIFY_BASE ?? "http://localhost:4173";
 const HOME = process.env.USERPROFILE ?? process.env.HOME ?? "";
@@ -1277,6 +1278,9 @@ for (const [prefix, productPath, memoryQuestion] of [
 }
 
 await verifyModelReferencePhotos(browser, BASE, fail);
+
+/* In its own persistent profile: Chromium installs nothing from incognito. */
+await verifyInstalledApp(chromium, BASE, fail);
 
 /* ---------------------------------------------------------------- education */
 

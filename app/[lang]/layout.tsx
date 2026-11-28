@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PageViewTracker from "@/components/PageViewTracker";
 import Analytics from "@/components/Analytics";
+import AppServiceWorker from "@/components/AppServiceWorker";
 /* Aliased: the project already has a component called Analytics, and it is
    the Google one. Two different collectors with one name in one file is a
    mistake waiting to be made. */
@@ -120,6 +121,15 @@ const verification = {
     : {}),
 };
 
+/*
+ * The colour of the browser's own bar, and of the installed app's title bar:
+ * the top of the header (globals.css .glass-nav), so either one runs into the
+ * page without a seam. The same value as theme_color in app/manifest.ts.
+ */
+export const viewport: Viewport = {
+  themeColor: "#080D1B",
+};
+
 export async function generateMetadata(props: {
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
@@ -130,6 +140,10 @@ export async function generateMetadata(props: {
     title: meta[lang].title,
     description: meta[lang].description,
     ...(Object.keys(verification).length > 0 ? { verification } : {}),
+    /* For "Add to Home Screen" on an iPhone: the name under the icon, and a
+       black status bar over the navy header rather than a white one. The
+       icon itself is app/apple-icon.tsx; the rest is app/manifest.ts. */
+    appleWebApp: { capable: true, title: "Kestro", statusBarStyle: "black" },
     ...metaFor("/", lang),
   };
 }
@@ -277,6 +291,7 @@ export default async function RootLayout({
             survive a change of host or plan. Sends a path, nothing else. */}
         <PageViewTracker />
         <Analytics />
+        <AppServiceWorker />
         {/*
          * Vercel's own two, beside Google's.
          *

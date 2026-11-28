@@ -29,6 +29,7 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import process from "node:process";
+import vm from "node:vm";
 import ts from "typescript";
 
 const ORIGIN = process.argv[2] ?? "http://127.0.0.1:4310";
@@ -938,6 +939,119 @@ async function main() {
         first || "not found",
       );
     }
+  }
+
+  /* ---- The installed app's worker --------------------------------------- */
+
+  /*
+   * public/sw.js (28 November 2026) runs in the visitor's own browser and
+   * keeps copies of pages. A copy of a panel page would be the inbox in a
+   * phone's storage, outside all three layers above, and a worker that
+   * answers from its copy before asking the network would serve it there
+   * long after the session that fetched it ended. So: the file is never held
+   * by a cache that could stop it being replaced, it asks for no scope wider
+   * than its own folder, and its two decisions — leave a request alone, keep
+   * a response — are run here against the addresses that have got past a
+   * plain prefix test before (the encoded ones, from middleware.ts) and the
+   * headers every panel response carries. The browser half, a real session
+   * in a real installed window, is scripts/verify/installed-app.mjs.
+   */
+  {
+    const response = await ask("/sw.js");
+    const control = response.headers.get("cache-control") ?? "";
+    record("app", "worker is never served from a cache", /no-store/.test(control), control);
+    record(
+      "app",
+      "worker asks for no wider scope",
+      response.headers.get("service-worker-allowed") === null,
+      response.headers.get("service-worker-allowed") ?? "none",
+    );
+
+    const source = await readFile(new URL("../../public/sw.js", import.meta.url), "utf8");
+    const sandbox = {
+      self: {
+        addEventListener() {},
+        location: { origin: "https://www.kestro.dk" },
+        registration: {},
+        clients: {},
+      },
+      URL,
+      Request,
+      Response,
+      Headers,
+      caches: {},
+      fetch: () => Promise.reject(new Error("no network here")),
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(source, sandbox, { filename: "public/sw.js" });
+    const { untouched, keepable } = sandbox;
+    const leaves = (path, init) => {
+      const url = new URL(path, "https://www.kestro.dk");
+      return untouched(new Request(url, init), url) === true;
+    };
+    for (const path of [
+      "/admin",
+      "/admin/beskeder",
+      "/admin%2Fbeskeder",
+      "/%61dmin/beskeder",
+      "/%2561dmin/beskeder",
+      "/ADMIN/beskeder",
+      "/api/admin/enquiries",
+      "/api/contact",
+      "/_vercel/insights/view",
+      "/%E0%A4%A",
+    ]) {
+      record("app", `worker leaves ${path} alone`, leaves(path), "");
+    }
+    record(
+      "app",
+      "worker leaves a form post alone",
+      leaves("/kontakt", { method: "POST", body: "x" }),
+      "",
+    );
+    record(
+      "app",
+      "worker leaves Next's client requests alone",
+      leaves("/produkter?_rsc=abc") && leaves("/produkter", { headers: { RSC: "1" } }),
+      "",
+    );
+    record(
+      "app",
+      "worker leaves other origins alone",
+      untouched(
+        new Request("https://www.googletagmanager.com/gtag/js"),
+        new URL("https://www.googletagmanager.com/gtag/js"),
+      ) === true,
+      "",
+    );
+    record("app", "worker does take a public page", leaves("/produkter") === false, "");
+
+    const html = (headers) =>
+      new Response("<!doctype html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", ...headers },
+      });
+    /* keepable() also wants a same-origin ("basic") response, which only a
+       browser can make; these stand-ins are "default", so the header rules
+       are checked here on their own by asking whether anything else refused. */
+    const refuses = (headers) => {
+      const response = html(headers);
+      Object.defineProperty(response, "type", { value: "basic" });
+      return keepable(response) === false;
+    };
+    for (const [label, headers] of [
+      ["no-store", { "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate" }],
+      ["private", { "Cache-Control": "private, max-age=60" }],
+      ["noindex", { "X-Robots-Tag": "noindex, nofollow, noarchive" }],
+    ]) {
+      record("app", `worker keeps no copy of a ${label} page`, refuses(headers), "");
+    }
+    record(
+      "app",
+      "worker does keep a public page",
+      refuses({ "Cache-Control": "s-maxage=31536000" }) === false,
+      "",
+    );
   }
 
   /* ---- Report ----------------------------------------------------------- */

@@ -153,6 +153,28 @@ bodies.
 
 ---
 
+## The installed app
+
+Since 28 November 2026 the site installs as an app (the owner asked for it):
+`app/manifest.ts`, icons drawn from the one tile in `lib/brand-mark.tsx`, and
+`public/sw.js`.
+
+- **The worker registers only in an installed window** —
+  `components/AppServiceWorker.tsx` checks `display-mode` first. In a browser
+  tab nothing is stored, and the privacy policy says so; change one, change
+  the other.
+- **It never touches `/admin`, `/api`, `/_vercel`, a non-GET, another origin
+  or an RSC request**, it decodes a path before deciding (as middleware does),
+  and it keeps a page only if the response is not `no-store`, `private` or
+  `noindex`. A copy of a panel page would be the inbox outside all three
+  gates. `scripts/verify/installed-app.mjs` proves it with a real session in
+  an installed window, and the `app` cases in `attack.mjs` with the encoded
+  addresses.
+- **Pages are network-first**; the copy answers only when the network has
+  failed. Bump `VERSION` in `sw.js` to drop every copy. To retire the worker,
+  ship one whose install handler unregisters it — `/sw.js` is served
+  `no-store`, so every installed copy picks that up on its next launch.
+
 ## Design
 
 - **Two light sections on the front page, on purpose.** The answer block and

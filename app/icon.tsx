@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { brandTile } from "@/lib/brand-mark";
 
 /*
  * The favicon, at three sizes.
@@ -11,10 +12,11 @@ import { ImageResponse } from "next/og";
  * crawlers and older browsers ask for without reading the page, is rewritten
  * to the 48 in next.config.mjs.
  *
- * The mark, flat white on the brand blue, drawn from the same path data as
- * components/Logo.tsx — ImageResponse renders SVG elements, so the geometry
- * does not have to be re-traced. At these sizes a gradient would be invisible;
- * a silhouette is what reads.
+ * The mark, flat white on the brand blue (lib/brand-mark.tsx). At these sizes
+ * a gradient would be invisible; a silhouette is what reads. The installed
+ * app's 512px and maskable icons and the iPhone's home-screen icon are drawn
+ * from the same tile: app/icon-512.png, app/icon-maskable.png and
+ * app/apple-icon.tsx.
  */
 const SIZES = [32, 48, 192] as const;
 
@@ -32,28 +34,10 @@ export default function Icon({ id }: { id: string }) {
      mark and a 7 px corner on a 32 px tile. */
   const k = px / 32;
   return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#1E40FF",
-        borderRadius: Math.round(7 * k),
-      }}
-    >
-      <svg
-        width={Math.round(20 * k)}
-        height={Math.round(18 * k)}
-        viewBox="0 0 114 100"
-        fill="#FFFFFF"
-      >
-        <path d="M0 0 H34 V44 L22 100 H0 Z" />
-        <path d="M36 52 L60 0 H114 L67 52 Z" />
-        <path d="M67 52 L114 100 H56 L36 52 Z" opacity="0.72" />
-      </svg>
-    </div>,
+    brandTile({
+      mark: { width: Math.round(20 * k), height: Math.round(18 * k) },
+      radius: Math.round(7 * k),
+    }),
     { width: px, height: px },
   );
 }

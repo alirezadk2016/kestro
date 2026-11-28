@@ -45,8 +45,9 @@ const csp = [
   /* These four fall back to default-src 'self' anyway, so they close nothing
      that was open — they are written out so the policy states its own intent
      rather than leaving a reader to derive it, and so a later change to
-     default-src cannot quietly widen them. The site frames nothing, registers
-     no service worker, ships no manifest and plays no media. */
+     default-src cannot quietly widen them. The site frames nothing and plays
+     no media; its one worker (public/sw.js) and its manifest
+     (app/manifest.ts) are its own, from its own origin. */
   "frame-src 'none'",
   "worker-src 'self'",
   "manifest-src 'self'",
@@ -267,6 +268,19 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      /*
+       * The installed app's worker, never from a cache.
+       *
+       * A browser checks this file for a new version on every navigation in
+       * the app, and a copy held by the browser or the CDN would be a worker
+       * that cannot be replaced — including by the version that retires it.
+       * Browsers already skip their HTTP cache for this check after 24 hours;
+       * this makes it every time.
+       */
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
       /*
        * The panel, kept out of the index.
        *

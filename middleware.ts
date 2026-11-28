@@ -221,7 +221,15 @@ export const config = {
      * adminPath decodes it and answers it here rather than leaving it to a
      * router that cannot.
      */
-    "/((?!_next/|api/|icon|opengraph-image|logo|sitemap\\.xml|robots\\.txt).*)",
+    /*
+     * `apple-icon` for the same reason again (app/apple-icon.tsx, 28 November
+     * 2026): the iPhone's home-screen icon, rewritten to /da/apple-icon
+     * without it. The installed app's other files need no entry. The 512 and
+     * maskable icons are /icon-512.png and /icon-maskable.png, under the
+     * `icon` prefix and ending in a file extension besides; the manifest and
+     * the worker, /manifest.webmanifest and /sw.js, are files by STATIC_FILE.
+     */
+    "/((?!_next/|api/|icon|apple-icon|opengraph-image|logo|sitemap\\.xml|robots\\.txt).*)",
     /*
      * The endpoints as well: the pattern above still excludes `api/`, the pages
      * and the handlers behind them are separate trees, and an unauthenticated
