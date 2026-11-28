@@ -41,6 +41,7 @@ import { verifyPricingCollection } from "./pricing-collection.mjs";
 import { verifyCatalogueExplorer } from "./catalogue-explorer.mjs";
 import { verifyModelReferencePhotos } from "./model-reference-photos.mjs";
 import { verifyInstalledApp } from "./installed-app.mjs";
+import { verifyBuybackJourney } from "./buyback-journey.mjs";
 
 const BASE = process.env.VERIFY_BASE ?? "http://localhost:4173";
 const HOME = process.env.USERPROFILE ?? process.env.HOME ?? "";
@@ -1524,6 +1525,7 @@ for (const [label, verify] of [
   ["catalogue exploration", verifyCatalogueExplorer],
   ["site navigation", verifySiteUx],
   ["site forms", verifySiteForms],
+  ["buyback picture journey", verifyBuybackJourney],
 ]) {
   try {
     await verify(browser, BASE, fail);

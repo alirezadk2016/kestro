@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, Check } from "lucide-react";
-import Button from "@/components/Button";
+import { Check } from "lucide-react";
 import Container from "@/components/Container";
-import { type CraftMarkName } from "@/components/CraftMark";
-import MarkTile from "@/components/MarkTile";
 import RelatedLinks from "@/components/RelatedLinks";
-import PageHeader from "@/components/PageHeader";
+import BuybackJourney from "@/components/BuybackJourney";
 import ContactForm from "@/components/ContactForm";
 import CtaSection from "@/components/CtaSection";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
@@ -88,41 +84,6 @@ export async function generateMetadata(props: {
   };
 }
 
-const steps = [
-  {
-    mark: "written" as CraftMarkName,
-    title: { da: "Send os en liste", en: "Send us a list" },
-    description: {
-      da: "Fortæl os, hvad I har – antal enheder, modeller og cirka alder. Jo mere præcist, jo hurtigere kan vi vurdere.",
-      en: "Tell us what you have — quantity, models and rough age. The more precise, the faster we can assess it.",
-    },
-  },
-  {
-    mark: "network" as CraftMarkName,
-    title: { da: "I får et tilbud", en: "You get an offer" },
-    description: {
-      da: "Vi vurderer udstyret og vender tilbage med et bud. I er ikke bundet af noget, før I siger ja.",
-      en: "We assess the equipment and come back with an offer. Nothing is binding until you say yes.",
-    },
-  },
-  {
-    mark: "tested" as CraftMarkName,
-    title: { da: "Afhentning og datasletning", en: "Collection and data erasure" },
-    description: {
-      da: "Vi aftaler afhentning, og er der data på enhederne, slettes lagermedierne, før de klargøres til videresalg.",
-      en: "We arrange collection, and if there is data on the units, the storage media are erased before the machines are prepared for resale.",
-    },
-  },
-  {
-    mark: "who" as CraftMarkName,
-    title: { da: "Betaling", en: "Payment" },
-    description: {
-      da: "Betaling sker efter den aftale, vi indgår – vi gennemgår vilkårene på forhånd.",
-      en: "Payment follows the agreement we make — we go through the terms in advance.",
-    },
-  },
-];
-
 const accepted = [
   { da: "Bærbare computere", en: "Laptops" },
   { da: "Stationære computere", en: "Desktop computers" },
@@ -143,93 +104,7 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
     <>
       <PageSchema lang={lang} route="/saelg-til-os" name={c.title} description={c.description} />
 
-      <section className="buyback-hero">
-        {/* A real ThinkPad T480, cut out of its studio ground (owner-supplied;
-            docs/media-licenses.md), in place of an AI-generated workbench
-            (28 November 2026). The Windows 10 screen suits the page: these
-            are the machines a company sells on. */}
-        <Image
-          src="/thinkpad-t480-6-cutout.webp"
-          width={1179}
-          height={1115}
-          priority
-          fetchPriority="high"
-          sizes="(min-width: 1024px) 40vw, 80vw"
-          className="buyback-hero-image buyback-hero-photo"
-          alt={
-            lang === "da"
-              ? "Modelfoto: Lenovo ThinkPad T480 set forfra med Windows 10 på skærmen"
-              : "Model photo: Lenovo ThinkPad T480 from the front with Windows 10 on screen"
-          }
-        />
-        <Container>
-          <PageHeader
-            title={c.title}
-            description={c.description}
-            lang={lang}
-            href="/saelg-til-os"
-            crumb={lang === "da" ? "Sælg til os" : "Sell to us"}
-            updated="/saelg-til-os"
-          />
-
-          {/* The form is the page's one action and sits 2,700px down a phone,
-              under the steps, the list and the data answer. The header's
-              quote button is for buying, so this page had no way to its own
-              form above the fold. */}
-          <Button
-            href="#saelg-formular"
-            className="mt-8 w-full sm:w-auto"
-            icon={<ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-          >
-            {c.formTitle}
-          </Button>
-        </Container>
-      </section>
-
-      <section className="buyback-process">
-        <Container>
-          <h2 className="max-w-3xl text-balance font-display t-h2 font-extrabold text-paper">
-            {c.howTitle}
-          </h2>
-
-          {/* A list of steps, so a spine: the same route as the front page's
-              process, the step's mark standing on it and its number a word.
-              It was four boxes lit by nothing, each numbered twice ("01" and
-              "1. Send os en liste") with an icon from another set. */}
-          <ol className="mt-10 grid grid-cols-1 sm:mt-12 lg:grid-cols-4 lg:gap-x-8 xl:gap-x-12">
-            {steps.map((step, index) => {
-              const last = index === steps.length - 1;
-              return (
-                <li
-                  key={step.title.da}
-                  className="relative flex gap-5 pb-10 last:pb-0 lg:block lg:pb-0"
-                >
-                  <div aria-hidden="true" className="relative flex-none lg:mb-6">
-                    <MarkTile name={step.mark} size="lg" className="relative z-10" />
-                    {!last && (
-                      <>
-                        <span className="absolute left-7 top-[68px] h-[calc(100%-40px)] w-px -translate-x-1/2 bg-gradient-to-b from-brand-400/60 to-paper/10 lg:hidden" />
-                        <span className="absolute left-[68px] top-7 hidden h-px w-[calc(100%+var(--gap)-80px)] bg-gradient-to-r from-brand-400/70 to-paper/15 lg:block [--gap:2rem] xl:[--gap:3rem]" />
-                      </>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 pt-1 lg:pt-0">
-                    <p className="eyebrow text-brand-300">
-                      {lang === "da" ? "Trin" : "Step"} {index + 1}
-                    </p>
-                    <h3 className="mt-2 font-display text-lg font-bold tracking-tight text-paper">
-                      {step.title[lang]}
-                    </h3>
-                    <p className="mt-2 text-sm leading-[1.65] text-paper/75 lg:pr-2">
-                      {step.description[lang]}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </Container>
-      </section>
+      <BuybackJourney lang={lang} title={c.title} howTitle={c.howTitle} action={c.formTitle} />
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>

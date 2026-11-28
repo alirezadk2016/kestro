@@ -2017,7 +2017,6 @@ main .fleet-rollout-steps > li {
   }
 }
 
-.buyback-hero,
 .product-phone-hero {
   position: relative;
   isolation: isolate;
@@ -2026,7 +2025,6 @@ main .fleet-rollout-steps > li {
   padding-block: 72px;
   background-color: #060b16;
 }
-.buyback-hero-image,
 .product-phone-image {
   position: absolute;
   z-index: -1;
@@ -2041,26 +2039,6 @@ main .fleet-rollout-steps > li {
   position: relative;
   max-width: 600px;
   margin-left: 0;
-}
-/* A cut-out photograph, not a scene: no fade into the copy, and a machine's
-   width rather than a room's. */
-.buyback-hero-photo {
-  inset: 0 4% 0 auto;
-  width: 44%;
-  mask-image: none;
-  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
-}
-.buyback-hero > div {
-  position: relative;
-}
-.buyback-hero > div > div {
-  max-width: 600px;
-}
-.buyback-hero p {
-  max-width: 540px;
-}
-.buyback-process {
-  padding-block: 64px;
 }
 .phone-brands {
   max-width: none;
@@ -2209,19 +2187,16 @@ main .fleet-rollout-steps > li {
   }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .product-phone-copy,
-  .buyback-hero > div > div {
+  .product-phone-copy {
     max-width: 460px;
   }
 }
 @media (max-width: 1023px) {
-  .buyback-hero,
   .product-phone-hero {
     min-height: 0;
     padding-top: 36px;
     padding-bottom: 340px;
   }
-  .buyback-hero-image,
   .product-phone-image {
     inset: auto 0 0;
     width: 100%;
@@ -2241,9 +2216,6 @@ main .fleet-rollout-steps > li {
   }
 }
 @media (max-width: 639px) {
-  .buyback-process {
-    padding-block: 40px;
-  }
   .phone-brand-links a {
     gap: 10px;
     padding: 14px 12px;
