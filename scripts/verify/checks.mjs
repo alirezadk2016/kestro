@@ -1281,7 +1281,7 @@ for (const [prefix, productPath, memoryQuestion] of [
 await verifyModelReferencePhotos(browser, BASE, fail);
 
 /* In its own persistent profile: Chromium installs nothing from incognito. */
-await verifyInstalledApp(chromium, BASE, fail);
+await verifyInstalledApp(chromium, BASE, fail, { executablePath });
 
 /* ---------------------------------------------------------------- education */
 

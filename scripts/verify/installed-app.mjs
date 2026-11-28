@@ -29,7 +29,7 @@ import sharp from "sharp";
  */
 const ICON_SIZES = { any: [192, 512], maskable: [512] };
 
-export async function verifyInstalledApp(chromium, base, fail) {
+export async function verifyInstalledApp(chromium, base, fail, { executablePath } = {}) {
   /* ---- The files, over HTTP -------------------------------------------- */
 
   try {
@@ -102,9 +102,23 @@ export async function verifyInstalledApp(chromium, base, fail) {
 
   const profile = mkdtempSync(join(tmpdir(), "kestro-app-"));
   const context = await chromium.launchPersistentContext(profile, {
+    // Use the same resolved browser as the ordinary contexts. A system Chrome
+    // installation may be available when Playwright's bundled binary is not.
+    ...(executablePath ? { executablePath } : {}),
     viewport: { width: 390, height: 844 },
   });
   context.setDefaultTimeout(15000);
+  // System Chrome can offer installation in headless mode before this test
+  // sends its controlled event. Hold only trusted browser events in this
+  // temporary profile, so the pre-offer state is deterministic. The untrusted
+  // synthetic events below still reach the application's real event handler.
+  await context.addInitScript(() => {
+    window.addEventListener("beforeinstallprompt", (event) => {
+      if (!event.isTrusted) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    });
+  });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(base + "/", { waitUntil: "load" });
@@ -126,9 +140,10 @@ export async function verifyInstalledApp(chromium, base, fail) {
     );
 
     /* The footer's install button (components/InstallApp.tsx). A browser
-       sends beforeinstallprompt only after it has judged the visitor engaged,
-       which a headless run never is, so the event is sent here in the shape
-       Chromium gives it: cancelable, with prompt() and userChoice. */
+       sends beforeinstallprompt when the visitor is eligible. Its timing
+       differs between bundled Chromium and system Chrome, so this test sends
+       a controlled event in Chromium's shape: cancelable, with prompt() and
+       userChoice. Native installability itself is checked above with CDP. */
     const button = page.locator("footer [data-install-app]");
     assert.equal(await button.count(), 0, "no install button before the browser offers one");
     await page.evaluate(() => {
@@ -317,7 +332,7 @@ export async function verifyInstalledApp(chromium, base, fail) {
   /* ---- On an iPhone ----------------------------------------------------- */
 
   /* No browser there sends an install event; the button says how instead. */
-  const phone = await chromium.launch();
+  const phone = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     const context = await phone.newContext({
       viewport: { width: 390, height: 844 },
