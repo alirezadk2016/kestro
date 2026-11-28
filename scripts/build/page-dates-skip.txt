@@ -32,3 +32,4 @@ cc59ef4 /produkter /modeller/[slug]  # external laptop recommendations, 11 Novem
 cd25463  # merge of the model-photo sessions, 12 November: pictures only
 bedb521  # merge of the Ultra Dock photographs, 12 November: pictures only
 630449f  # model photographs, 12 November: its Page-Dates trailer sits apart from the last paragraph, so git does not read it
+50dd529 /handelsbetingelser  # privacy policy's app paragraph, 28 November: lib/legal.ts changed only the privacy page's date
