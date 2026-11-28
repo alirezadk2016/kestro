@@ -316,7 +316,8 @@ export async function verifyInstalledApp(chromium, base, fail) {
 
   /* ---- On an iPhone ----------------------------------------------------- */
 
-  /* No browser there sends an install event; the button says how instead. */
+  /* No browser there sends an install event, and no website can install
+     itself; the button opens a sheet with Safari's three taps instead. */
   const phone = await chromium.launch();
   try {
     const context = await phone.newContext({
@@ -328,19 +329,40 @@ export async function verifyInstalledApp(chromium, base, fail) {
     });
     const page = await context.newPage();
     for (const [path, words] of [
-      ["/", "Føj til hjemmeskærm"],
-      ["/en", "Add to Home Screen"],
+      ["/", ["Tryk på Del", "Føj til hjemmeskærm", "Tilføj"]],
+      ["/en", ["Tap Share", "Add to Home Screen", "Add”"]],
     ]) {
       await page.goto(base + path, { waitUntil: "load" });
       const button = page.locator("footer [data-install-app='ios']");
       await button.waitFor();
-      assert.equal(await button.getAttribute("aria-expanded"), "false", `${path} starts closed`);
-      const how = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
-      assert.equal(await how.isVisible(), false, `${path} hides the instruction until asked`);
+      assert.equal(
+        await button.getAttribute("aria-haspopup"),
+        "dialog",
+        `${path} says it opens a sheet`,
+      );
+      const sheet = page.locator("dialog[data-install-sheet]");
+      assert.equal(await sheet.isVisible(), false, `${path} keeps the guide closed until asked`);
+
       await button.click();
-      assert.equal(await button.getAttribute("aria-expanded"), "true", `${path} opens`);
-      assert.ok(await how.isVisible(), `${path} shows the instruction`);
-      assert.match(await how.textContent(), new RegExp(words), `${path} names the menu item`);
+      await sheet.waitFor({ state: "visible" });
+      assert.equal(await button.getAttribute("aria-expanded"), "true", `${path} reports it open`);
+      const steps = sheet.locator("ol > li");
+      assert.equal(await steps.count(), 3, `${path} shows three steps`);
+      const text = await sheet.textContent();
+      for (const word of words) assert.ok(text.includes(word), `${path} guide names "${word}"`);
+      const box = await sheet.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390, `${path} guide fits the phone`);
+      assert.ok(box.y + box.height <= 844 + 1, `${path} guide sits on the screen`);
+      const close = sheet.getByRole("button");
+      assert.ok((await close.boundingBox()).height >= 44, `${path} close is 44px`);
+
+      await close.click();
+      await sheet.waitFor({ state: "hidden" });
+      assert.equal(await button.getAttribute("aria-expanded"), "false", `${path} closes`);
+      await button.click();
+      await sheet.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
     }
     await context.close();
   } catch (error) {

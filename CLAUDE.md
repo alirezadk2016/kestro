@@ -173,8 +173,11 @@ Since 28 November 2026 the site installs as an app (the owner asked for it):
 - **The footer's "Installér appen" appears only where it works**
   (`components/InstallApp.tsx`): after the browser's `beforeinstallprompt`
   (caught by an inline script in the layout, since it can come before React),
-  or on an iPhone/iPad, where it opens the Share-menu instruction. Never in
-  the installed app, never as a dead button in Firefox or desktop Safari.
+  or on an iPhone/iPad, where it opens a sheet with Safari's three taps
+  (Apple lets no website install itself). It opened one line of text there
+  at first and the owner, pressing it on an iPhone, reported it as broken:
+  pressing it has to visibly open something. Never in the installed app,
+  never as a dead button in Firefox or desktop Safari.
 - **Pages are network-first**; the copy answers only when the network has
   failed. Bump `VERSION` in `sw.js` to drop every copy. To retire the worker,
   ship one whose install handler unregisters it — `/sw.js` is served

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 
 /*
@@ -14,9 +14,13 @@ import type { Lang } from "@/lib/i18n";
  *   come, and pressing it opens the browser's own install dialog. Firefox and
  *   desktop Safari never send it, so there the button never appears.
  *
- *   On an iPhone or iPad no browser sends it, and installing is the Share
- *   menu's "Add to Home Screen". There the button appears always and opens
- *   that one instruction underneath it.
+ *   On an iPhone or iPad no browser sends it: Apple lets no website install
+ *   itself, and the only way in is the Share menu's "Add to Home Screen".
+ *   There the button appears always and opens a sheet with those three taps,
+ *   each beside the icon Safari shows for it. It opened one line of text
+ *   under the button at first, and the owner, pressing it in Safari,
+ *   reported it as broken: a line appearing below a button reads as nothing
+ *   having happened. The sheet is what pressing it should look like.
  *
  *   Inside the installed app, and once the app has been installed, it is gone.
  *
@@ -64,7 +68,7 @@ function AppGlyph() {
   );
 }
 
-/** iOS's Share symbol, so the instruction points at something recognisable. */
+/** iOS's Share symbol, so the step points at something recognisable. */
 function ShareGlyph() {
   return (
     <svg
@@ -76,7 +80,7 @@ function ShareGlyph() {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className="inline h-[1.1em] w-[1.1em] -translate-y-px align-middle"
+      className="h-5 w-5 flex-none"
     >
       <path d="M8 9.5H6.5a1.5 1.5 0 0 0-1.5 1.5v8a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16" />
       <path d="M12 14.5V3.5M8.5 7 12 3.5 15.5 7" />
@@ -84,10 +88,67 @@ function ShareGlyph() {
   );
 }
 
+const SHEET = {
+  da: {
+    title: "Kestro på hjemmeskærmen",
+    lead: "Apple lader ikke en hjemmeside installere sig selv, så på iPhone og iPad sker det i Safaris egen menu. Det tager tre tryk.",
+    close: "Luk vejledningen",
+    steps: [
+      {
+        title: "Tryk på Del",
+        text: "Knappen sidder i Safaris værktøjslinje. I nyere Safari ligger den under •••.",
+      },
+      {
+        title: "Vælg »Føj til hjemmeskærm«",
+        text: "Rul lidt ned i listen, hvis den ikke er synlig med det samme.",
+      },
+      {
+        title: "Tryk på »Tilføj«",
+        text: "Kestro ligger nu på hjemmeskærmen og åbner i sit eget vindue.",
+      },
+    ],
+  },
+  en: {
+    title: "Kestro on your Home Screen",
+    lead: "Apple does not let a website install itself, so on iPhone and iPad it happens in Safari’s own menu. It takes three taps.",
+    close: "Close the guide",
+    steps: [
+      {
+        title: "Tap Share",
+        text: "The button is in Safari’s toolbar. In newer Safari it is under •••.",
+      },
+      {
+        title: "Choose “Add to Home Screen”",
+        text: "Scroll down the list a little if you do not see it straight away.",
+      },
+      {
+        title: "Tap “Add”",
+        text: "Kestro is now on your Home Screen and opens in its own window.",
+      },
+    ],
+  },
+} satisfies Record<
+  Lang,
+  { title: string; lead: string; close: string; steps: { title: string; text: string }[] }
+>;
+
+/* What each step points at: Safari's Share symbol, its Add to Home Screen
+   symbol, and the icon the app gets. */
+const STEP_ICONS = [
+  <ShareGlyph key="share" />,
+  <AppGlyph key="add" />,
+  <svg key="app" width="22" height="19" viewBox="0 0 114 100" fill="#FFFFFF" aria-hidden="true">
+    <path d="M0 0 H34 V44 L22 100 H0 Z" />
+    <path d="M36 52 L60 0 H114 L67 52 Z" />
+    <path d="M67 52 L114 100 H56 L36 52 Z" opacity="0.72" />
+  </svg>,
+];
+
 export default function InstallApp({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<"none" | "prompt" | "ios">("none");
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const installed =
@@ -129,15 +190,22 @@ export default function InstallApp({ lang }: { lang: Lang }) {
     await event.userChoice.catch(() => undefined);
   };
 
+  const showSheet = () => {
+    sheet.current?.showModal();
+    setOpen(true);
+  };
+  const closeSheet = () => sheet.current?.close();
+
   const label = lang === "da" ? "Installér appen" : "Install the app";
+  const t = SHEET[lang];
 
   return (
     <div className="mt-2">
       <button
         type="button"
-        onClick={mode === "prompt" ? install : () => setOpen((value) => !value)}
+        onClick={mode === "prompt" ? install : showSheet}
+        aria-haspopup={mode === "ios" ? "dialog" : undefined}
         aria-expanded={mode === "ios" ? open : undefined}
-        aria-controls={mode === "ios" ? id : undefined}
         data-install-app={mode}
         className="plate-sm inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-paper/85 transition hover:text-paper"
       >
@@ -145,19 +213,75 @@ export default function InstallApp({ lang }: { lang: Lang }) {
         {label}
       </button>
       {mode === "ios" && (
-        <p id={id} hidden={!open} className="mt-3 max-w-xs text-sm leading-[1.6] text-paper/75">
-          {lang === "da" ? (
-            <>
-              Tryk på Del-knappen <ShareGlyph /> (i nyere Safari ligger den under •••), og vælg »Føj
-              til hjemmeskærm«.
-            </>
-          ) : (
-            <>
-              Tap the Share button <ShareGlyph /> (in newer Safari it is under •••), then choose
-              “Add to Home Screen”.
-            </>
-          )}
-        </p>
+        /* A sheet from the bottom on a phone, where the thumb and Safari's
+           toolbar are; a centred panel on an iPad. */
+        <dialog
+          ref={sheet}
+          aria-labelledby={titleId}
+          data-install-sheet
+          onClose={() => setOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeSheet();
+          }}
+          className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-white/15 bg-brand-950 p-0 text-paper backdrop:bg-black/70 sm:m-auto sm:w-[min(92vw,26rem)] sm:rounded-2xl sm:border"
+        >
+          <div className="px-5 pb-8 pt-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <h2
+                id={titleId}
+                className="pt-2 font-display text-xl font-extrabold tracking-tight text-paper"
+              >
+                {t.title}
+              </h2>
+              <button
+                type="button"
+                onClick={closeSheet}
+                aria-label={t.close}
+                className="-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-paper/75 transition hover:text-paper"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-[1.6] text-paper/75">{t.lead}</p>
+            {/* Steps on a spine, as everywhere on the site. */}
+            <ol className="mt-6 space-y-5">
+              {t.steps.map((step, index) => (
+                <li key={step.title} className="relative flex gap-4">
+                  {index < t.steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-5 left-[21.5px] top-11 w-px bg-white/15"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-11 w-11 flex-none items-center justify-center rounded-[10px] ${
+                      index === 2 ? "bg-brand-600" : "plate-sm text-brand-300"
+                    }`}
+                  >
+                    {STEP_ICONS[index]}
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[0.9375rem] font-semibold leading-snug text-paper">
+                      {step.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-[1.55] text-paper/75">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </dialog>
       )}
     </div>
   );
