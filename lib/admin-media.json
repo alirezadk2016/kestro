@@ -1,5 +1,26 @@
 [
   {
+    "src": "/buyback-journey/agreement.webp",
+    "width": 1200,
+    "height": 900,
+    "bytes": 50880,
+    "format": "webp"
+  },
+  {
+    "src": "/buyback-journey/collection.webp",
+    "width": 1200,
+    "height": 900,
+    "bytes": 82980,
+    "format": "webp"
+  },
+  {
+    "src": "/buyback-journey/offer.webp",
+    "width": 1200,
+    "height": 900,
+    "bytes": 51356,
+    "format": "webp"
+  },
+  {
     "src": "/cards/cat-desktops.webp",
     "width": 1600,
     "height": 900,

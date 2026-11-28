@@ -470,14 +470,14 @@ in git history.
 
 Six articles now show a photograph that was already on the site, unchanged:
 
-| Article | Photograph | Source and licence |
-| --- | --- | --- |
-| `windows-10-support-slutter` | `/thinkpad-t480-6.jpg` | Owner-supplied |
-| `refurbished-eller-ny-baerbar` | `/thinkpad-t480-4.jpg` | Owner-supplied |
-| `tjek-brugt-baerbar-foer-koeb` | `/thinkpad-t480-7.jpg` | Owner-supplied |
-| `refurbished-eller-brugt` | `/thinkpad-t480-3.jpg` | Owner-supplied |
-| `thinkpad-elitebook-latitude` | `/models/t14/gen2-intel-reference.webp` | Edvard10, CC0 (above) |
-| `standardiser-firmacomputere` | `/models/lenovo-thinkpad-ultra-dock/docked-t470-reference.webp` | Paowee, CC BY-SA 4.0 (resized) |
+| Article                        | Photograph                                                      | Source and licence             |
+| ------------------------------ | --------------------------------------------------------------- | ------------------------------ |
+| `windows-10-support-slutter`   | `/thinkpad-t480-6.jpg`                                          | Owner-supplied                 |
+| `refurbished-eller-ny-baerbar` | `/thinkpad-t480-4.jpg`                                          | Owner-supplied                 |
+| `tjek-brugt-baerbar-foer-koeb` | `/thinkpad-t480-7.jpg`                                          | Owner-supplied                 |
+| `refurbished-eller-brugt`      | `/thinkpad-t480-3.jpg`                                          | Owner-supplied                 |
+| `thinkpad-elitebook-latitude`  | `/models/t14/gen2-intel-reference.webp`                         | Edvard10, CC0 (above)          |
+| `standardiser-firmacomputere`  | `/models/lenovo-thinkpad-ultra-dock/docked-t470-reference.webp` | Paowee, CC BY-SA 4.0 (resized) |
 
 The article hero names each one under the picture; a licensed file carries
 its author linked to the Commons page and its licence linked with
@@ -493,15 +493,25 @@ The same rule reached the interior pages. The front page keeps its hero
 scene and its four category cards: the owner asked for the front page's
 pictures to stay as they are. What replaced what elsewhere:
 
-| Page | Was | Now |
-| --- | --- | --- |
-| /saelg-til-os | AI workbench (`graphics/buyback.webp`) | `/thinkpad-t480-6-cutout.webp`, owner-supplied |
-| /flaadeloesninger hero | AI room of laptops (`cards/fleet-scene.webp`) | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption |
-| /flaadeloesninger 3D fallback | the same AI room | `/thinkpad-t480-6-cutout.webp` |
-| /kvalitet | three AI pictures of a lid with more wear on each | none: the grades are described in words |
-| /reparation | four-step AI sequence of a RAM swap | none |
+| Page                          | Was                                               | Now                                                                           |
+| ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied                                |
+| /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption |
+| /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`                                                |
+| /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                       |
+| /reparation                   | four-step AI sequence of a RAM swap               | none                                                                          |
 
 Deleted with them: `public/graphics/*`, `public/images/repairs/*`, and the
 unused `VidenPlate`, `Statement` and `RepairPhotoSequence` components. The
 front page still uses the hero scene and the category cards in `public/hero/`
 and `public/cards/`; `fleet-scene.webp` is linked from no public page.
+
+### Sell-to-us process artwork
+
+The interactive four-step explanation also uses three original, generated
+conceptual still-lifes: `/buyback-journey/offer.webp`, `collection.webp` and
+`agreement.webp`. They show stationery, an empty packing box and a document
+folio. They are labelled as process illustrations and depict no machine,
+actual transaction, certification or payment receipt. The hardware picture
+remains the owner's genuine T480 photograph. Full prompts and provenance:
+[`buyback-journey-artwork.md`](buyback-journey-artwork.md).

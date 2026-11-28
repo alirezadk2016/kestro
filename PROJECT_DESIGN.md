@@ -1,4 +1,16 @@
-# Kestro: product section only
+# Kestro: current design scope
+
+## Sell-to-us journey — 28 November 2026
+
+The owner explicitly requested a creative but simple 3D picture sequence for
+`/saelg-til-os`, then supplied Awwwards and Dribbble references. Current scope is
+that page's combined introduction and four-step explanation. Preserve the
+homepage, catalogue, shared shell and existing form. Use native radio choices
+for synchronized picture/text changes without JavaScript, one genuine owner
+T480 photograph and three labelled original process illustrations with no
+generated hardware. Details, references and test scope are recorded in
+`design/art-direction/buyback-journey-2026-11-28.md`. Keep payment and data-erasure
+terms conditional on agreement. Earlier product-only scope below is historical.
 
 ## Confirmed refinement — 21 November 2026
 
