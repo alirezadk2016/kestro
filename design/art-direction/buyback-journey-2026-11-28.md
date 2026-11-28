@@ -1,5 +1,10 @@
 # Buyback: four clear steps, one spatial picture stage
 
+**Superseded after owner rejection:** the document/box/folio deck passed its
+technical checks but failed the requested visual relevance and creative brief.
+Current direction and review are in
+`buyback-equipment-story-2026-11-28.md`; this record describes the prior release.
+
 The owner supplied `/saelg-til-os` and requested a simple, highly polished 3D
 picture sequence that explains selling used business equipment. Scope is this
 page's introductory and process sections only. The homepage worktree is not

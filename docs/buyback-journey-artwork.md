@@ -1,5 +1,11 @@
 # Buyback journey conceptual artwork
 
+**Archived direction:** the owner rejected these illustrations as unrelated to
+selling business equipment. They are no longer used by BuybackJourney. Files
+and provenance remain for historical/cached-page compatibility. The replacement
+uses an existing genuine rear-three-quarter owner photograph and CSS process
+graphics; no replacement AI hardware photographs were generated.
+
 Created 28 November 2026 with the built-in OpenAI image-generation tool for
 the sell-to-us process illustration. These are **generated conceptual
 illustrations**, not photographs of Kestro's facilities, actual documents,
