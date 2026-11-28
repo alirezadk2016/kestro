@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import PageViewTracker from "@/components/PageViewTracker";
 import Analytics from "@/components/Analytics";
 import AppServiceWorker from "@/components/AppServiceWorker";
+import { installCaptureScript } from "@/components/InstallApp";
 /* Aliased: the project already has a component called Analytics, and it is
    the Google one. Two different collectors with one name in one file is a
    mistake waiting to be made. */
@@ -269,6 +270,9 @@ export default async function RootLayout({
         {/* Before anything is painted: shows the consent banner on a first
             visit, so it is drawn with the page instead of after hydration. */}
         <script dangerouslySetInnerHTML={{ __html: consentAskScript }} />
+        {/* Catches the browser's "this site can be installed" before React
+            is ready to hear it, for the footer's install button. */}
+        <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
         {/* First in the document, though it is drawn at the foot of the
             screen: at the end of a long page it arrived with the last bytes
             and was the page's slowest paint. A consent question before the

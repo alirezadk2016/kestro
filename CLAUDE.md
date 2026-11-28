@@ -170,6 +170,11 @@ Since 28 November 2026 the site installs as an app (the owner asked for it):
   gates. `scripts/verify/installed-app.mjs` proves it with a real session in
   an installed window, and the `app` cases in `attack.mjs` with the encoded
   addresses.
+- **The footer's "Installér appen" appears only where it works**
+  (`components/InstallApp.tsx`): after the browser's `beforeinstallprompt`
+  (caught by an inline script in the layout, since it can come before React),
+  or on an iPhone/iPad, where it opens the Share-menu instruction. Never in
+  the installed app, never as a dead button in Firefox or desktop Safari.
 - **Pages are network-first**; the copy answers only when the network has
   failed. Bump `VERSION` in `sw.js` to drop every copy. To retire the worker,
   ship one whose install handler unregisters it — `/sw.js` is served

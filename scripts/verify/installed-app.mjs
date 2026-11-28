@@ -125,6 +125,42 @@ export async function verifyInstalledApp(chromium, base, fail) {
       "a browser tab registers no worker",
     );
 
+    /* The footer's install button (components/InstallApp.tsx). A browser
+       sends beforeinstallprompt only after it has judged the visitor engaged,
+       which a headless run never is, so the event is sent here in the shape
+       Chromium gives it: cancelable, with prompt() and userChoice. */
+    const button = page.locator("footer [data-install-app]");
+    assert.equal(await button.count(), 0, "no install button before the browser offers one");
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = () => {
+        window.__verifyPrompted = true;
+        return Promise.resolve();
+      };
+      event.userChoice = Promise.resolve({ outcome: "dismissed" });
+      window.dispatchEvent(event);
+      window.__verifyPrevented = event.defaultPrevented;
+    });
+    await button.waitFor();
+    assert.equal(
+      await page.evaluate(() => window.__verifyPrevented),
+      true,
+      "the browser's own install bar is held back for the button",
+    );
+    assert.ok((await button.boundingBox()).height >= 44, "the install button is 44px tall");
+    await button.click();
+    await page.waitForFunction(() => window.__verifyPrompted === true);
+    await button.waitFor({ state: "detached" });
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = () => Promise.resolve();
+      event.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(event);
+    });
+    await button.waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await button.waitFor({ state: "detached" });
+
     /* The installed app: the window reports display-mode standalone. Only the
        one query is answered differently; the page's own code decides the
        rest, so this exercises components/AppServiceWorker.tsx as shipped. */
@@ -147,6 +183,18 @@ export async function verifyInstalledApp(chromium, base, fail) {
     await page.goto(base + "/", { waitUntil: "load" });
     const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
     assert.equal(scope, base + "/", "the installed app registers the worker for the site");
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = () => Promise.resolve();
+      event.userChoice = Promise.resolve({ outcome: "dismissed" });
+      window.dispatchEvent(event);
+    });
+    await page.waitForTimeout(300);
+    assert.equal(
+      await page.locator("footer [data-install-app]").count(),
+      0,
+      "inside the installed app there is no install button",
+    );
     await page.reload({ waitUntil: "load" });
     assert.ok(
       await page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
@@ -264,5 +312,40 @@ export async function verifyInstalledApp(chromium, base, fail) {
     await context.setOffline(false).catch(() => undefined);
     await context.close();
     rmSync(profile, { recursive: true, force: true });
+  }
+
+  /* ---- On an iPhone ----------------------------------------------------- */
+
+  /* No browser there sends an install event; the button says how instead. */
+  const phone = await chromium.launch();
+  try {
+    const context = await phone.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+    const page = await context.newPage();
+    for (const [path, words] of [
+      ["/", "Føj til hjemmeskærm"],
+      ["/en", "Add to Home Screen"],
+    ]) {
+      await page.goto(base + path, { waitUntil: "load" });
+      const button = page.locator("footer [data-install-app='ios']");
+      await button.waitFor();
+      assert.equal(await button.getAttribute("aria-expanded"), "false", `${path} starts closed`);
+      const how = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+      assert.equal(await how.isVisible(), false, `${path} hides the instruction until asked`);
+      await button.click();
+      assert.equal(await button.getAttribute("aria-expanded"), "true", `${path} opens`);
+      assert.ok(await how.isVisible(), `${path} shows the instruction`);
+      assert.match(await how.textContent(), new RegExp(words), `${path} names the menu item`);
+    }
+    await context.close();
+  } catch (error) {
+    fail("installed app", `iPhone: ${error.message}`);
+  } finally {
+    await phone.close();
   }
 }

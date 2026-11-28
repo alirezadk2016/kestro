@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "./Container";
 import Logo from "./Logo";
 import ConsentReset from "./ConsentReset";
+import InstallApp from "./InstallApp";
 import { company, postalAddress } from "@/lib/company";
 import { buyNav, companyNav, productExtras, serviceNav, type NavLink } from "@/lib/nav";
 import { directoryCategories, onRequestCategories, menuCategoryName } from "@/lib/categories";
@@ -156,6 +157,8 @@ export default function Footer({ lang }: { lang: Lang }) {
               <p className="text-sm leading-[1.6] text-paper/65">
                 {company.locationShort[lang]}. {c.delivers} {company.serves[lang]}
               </p>
+              {/* Renders nothing where the site cannot be installed. */}
+              <InstallApp lang={lang} />
             </div>
           </div>
 
