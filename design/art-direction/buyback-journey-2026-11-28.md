@@ -113,7 +113,18 @@ or analytics. VoiceOver/NVDA on physical devices and physical-phone GPU quality
 have not been independently verified. The contact form still requires JS for
 submission and retains its existing no-script email alternative.
 
-Final full-gate and live-deployment results follow after verification completes.
+Final full verification completed with exit 0 on code commit `e10ba5d`:
+`npm run verify` passed all checks, all 14 native-journey scenarios, 236 security
+checks and every synthetic admin-fixture interaction. The inventory covered
+190 sitemap pages, 436 route/query targets, 24,822 links and 75 used images.
+The installed-app and existing catalogue, pricing, education and navigation
+regressions passed on the same build. Test interactions delivered no mail.
+
+**Verdict: Approve the requested buyback section.** No actionable finding
+remains in that scope. Physical-device VoiceOver/NVDA and real iOS GPU behaviour
+are not independently verified; the pre-existing shared-header enlarged-text
+overflow remains outside this change and is documented above. This verdict
+does not assert a perfect or fully audited website, nor a conversion uplift.
 
 Focused round-two checks passed for all eight Danish/English enlarged-text
 selections. H1 30px became 60px, captions 13px became 26px and body 14px became
