@@ -222,15 +222,39 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`allowedActions`).
 - **The shift plan** (29 November 2026, `staff_shifts`, one shift per
   employee per day, same-day only): the manager plans in the directory's
-  Vagtplan tab. A day is one tap: a shift type (`staff_shift_types`, the
-  manager's own list, three seeded once), the fixed time, "Andet tidspunkt"
-  for a time of its own, or "Fjern vagt". "Sæt mandag til fredag" fills one
-  employee's week with a type (holidays left out); a week is filled from the
-  fixed week, copied from the last, or repeated up to eight weeks forward
-  (repeating fills empty days, it never overwrites). The employee sees one
-  week at a time and the next shift. A planned shift is the day's norm
-  before the fixed week, and a week with any planned shift follows the plan
-  alone (`planFor`, `expectedMinutes`).
+  Vagtplan tab, one table for the team (`components/staff/ShiftPlanner.tsx`:
+  a row per employee with planned against contracted hours and the cost at
+  the hourly rate, a column per day, totals per day, a colour per shift type).
+  A day opens one dialog: a shift type is one tap (`staff_shift_types`, the
+  manager's own list, three seeded once), "Læg vagttypen mandag til fredag"
+  fills the week, "Andet tidspunkt" takes a time of its own, "Fjern vagten"
+  removes it. A week is filled from the fixed week, copied from the last,
+  repeated up to eight weeks forward (it fills, never overwrites) or
+  cleared; with a department filter on, these touch that department only.
+  The cell warns of leave, a day the employee said does not suit, under 11
+  hours' rest and a seventh day (`planWarnings`), and a past day says that a
+  change rewrites its norm. "Udskriv ugen" prints the table alone.
+- **A change to the plan is a draft until it is sent** (`staff_shift_drafts`):
+  the employees, the clock, the rules and the export read only the sent
+  plan; "Send til medarbejderne" makes every change live and tells each
+  employee whose days changed (a mark on the Vagter tab, "Ny" on the day,
+  an email if they have one), "Fortryd" drops them. A planned shift is the
+  day's norm before the fixed week, and a week with any planned shift
+  follows the plan alone (`planFor`, `expectedMinutes`).
+- **The employee's plan**: one week at a time, the next shift, who else is
+  on shift that day, and a calendar file of their own shifts
+  (`/api/medarbejder/kalender`, a download, not a subscription: a
+  subscription URL would be a secret outside the gates). A free day ahead
+  can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), seen
+  by the manager while planning.
+- **A swap needs the colleague and the manager** (the owner's rule,
+  `staff_swaps`): an employee offers a shift ahead to a colleague, given
+  away or for one of the colleague's; the colleague says yes or no; the
+  manager approves under Anmodninger, and only then do the shifts move. It
+  is checked at every step (both still employed, shifts unchanged, nobody
+  given a day they work or are on leave, no week flipped between plan and
+  fixed hours) and expires when its day comes. Colleagues see each other's
+  coming shifts for this; the privacy text says so.
 - **A clock event off the plan needs a reason** (the owner's request,
   `deviationFor`): in more than 10 minutes after the planned start, out more
   than 10 before the planned end or 15 past it; without a plan, only time
@@ -264,7 +288,7 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   seventh day in a row without a day off.
 - **An employee can download everything held about them**
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
-  absence, shift, request and message.
+  absence, shift, request, message, day marked "Kan ikke" and swap.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

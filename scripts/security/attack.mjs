@@ -220,6 +220,7 @@ async function main() {
     "medarbejdere/request",
     "medarbejdere/message",
     "medarbejdere/lock",
+    "medarbejdere/swap",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -1156,6 +1157,20 @@ async function main() {
       ["request", { cancel: "00000000-0000-4000-8000-000000000001" }],
       ["message", { body: "hej" }],
       ["message", { read: true }],
+      ["plan", { op: "seen" }],
+      ["plan", { op: "unavailable", date: "2026-12-24", value: true }],
+      [
+        "plan",
+        {
+          op: "offer",
+          fromDate: "2026-12-24",
+          toStaff: "00000000-0000-4000-8000-000000000001",
+          toDate: null,
+          note: "",
+        },
+      ],
+      ["plan", { op: "answer", id: "00000000-0000-4000-8000-000000000001", accept: true }],
+      ["plan", { op: "cancel", id: "00000000-0000-4000-8000-000000000001" }],
     ]) {
       for (const cookie of [
         undefined,
@@ -1222,6 +1237,32 @@ async function main() {
         String(response.status),
       );
     }
+    /* Swaps and days off are posted by the clock's own screens only. */
+    const planCross = await ask("/api/medarbejder/plan", {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      body: JSON.stringify({ op: "seen" }),
+    });
+    record(
+      "staff",
+      "plan refuses another site's form",
+      planCross.status === 403,
+      String(planCross.status),
+    );
+    /* The calendar file is the employee's own shifts: nobody else's cookie opens it. */
+    for (const cookie of [
+      undefined,
+      `${STAFF_COOKIE}=${forgedStaff}`,
+      `${STAFF_COOKIE}=${VALID}`,
+    ]) {
+      const response = await ask("/api/medarbejder/kalender", { cookie });
+      record(
+        "staff",
+        `calendar file, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+        response.status === 401 && !response.text.includes("BEGIN:VCALENDAR"),
+        String(response.status),
+      );
+    }
     /* The data download is the employee's own record: nobody else's cookie opens it. */
     for (const cookie of [
       undefined,
@@ -1246,6 +1287,9 @@ async function main() {
       ],
       ["shift", "op=type-save&name=Nat&start=22:00&end=23:00&break=0"],
       ["shift", "op=repeat&date=2026-11-30&weeks=8"],
+      ["shift", "op=publish&date=2026-11-30"],
+      ["shift", "op=discard&date=2026-11-30"],
+      ["swap", "op=approve&id=00000000-0000-4000-8000-000000000001"],
     ]) {
       const response = await ask(`/api/admin/medarbejdere/${name}`, {
         method: "POST",

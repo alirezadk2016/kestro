@@ -27,6 +27,7 @@ import {
   type ReasonCode,
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
+import { CalendarLink, DayActions, PlanNotices } from "./PlanTools";
 import {
   field,
   fieldLabel,
@@ -49,10 +50,45 @@ export type ShiftDay = {
   absence: string | null;
   today: boolean;
   past: boolean;
+  /** Sent since the employee last looked at the plan. */
+  changed: boolean;
+  /** Colleagues on shift the same day, as a sentence. */
+  coworkers: string | null;
+};
+
+export type SwapStatus =
+  "offered" | "accepted" | "approved" | "rejected" | "declined" | "cancelled" | "expired";
+
+export type PlanTools = {
+  /** When the plan changed, if the employee has not looked since. */
+  changed: string | null;
+  /** Days ahead the employee said they cannot work. */
+  unavailable: string[];
+  /** The same days as a person reads them: "tir 8. dec." */
+  unavailableLabels: string[];
+  /** The last day a day can be marked or a shift offered. */
+  until: string;
+  /** Colleagues' offers waiting for this employee's answer. */
+  offers: { id: string; name: string; shift: string; back: string | null; note: string | null }[];
+  /** Swaps this employee offered, and answered ones offered to them. */
+  mine: {
+    id: string;
+    offeredByMe: boolean;
+    name: string;
+    shift: string;
+    back: string | null;
+    status: SwapStatus;
+  }[];
+  colleagues: { id: string; label: string; shifts: { date: string; text: string }[] }[];
+  /** Dates of this employee's shifts already on offer. */
+  openOffers: string[];
+  /** Days ahead this employee already works: no colleague's shift on them is offered back. */
+  myShiftDates: string[];
 };
 
 export type StaffView = {
   lang: StaffLang;
+  planTools: PlanTools;
   /** The employee's own pay, if the manager has set an hourly rate. */
   pay: {
     rateOre: number;
@@ -334,6 +370,18 @@ export default function StaffClock({ view }: { view: StaffView }) {
     return () => window.removeEventListener("hashchange", fromHash);
   }, []);
 
+  /* Opening the Vagter tab is seeing the changed plan: the mark goes. */
+  const seenSent = useRef(false);
+  const [planSeen, setPlanSeen] = useState(false);
+  useEffect(() => {
+    if (tab !== "vagter" || !view.planTools.changed || seenSent.current) return;
+    seenSent.current = true;
+    setPlanSeen(true);
+    void post("/api/medarbejder/plan", { op: "seen" });
+  }, [tab, view.planTools.changed]);
+  /* Offers waiting for an answer, and a changed plan until it has been looked at. */
+  const planBadge = view.planTools.offers.length + (view.planTools.changed && !planSeen ? 1 : 0);
+
   function choose(next: Tab, focus = false) {
     setTab(next);
     window.history.replaceState(
@@ -492,12 +540,22 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 />
                 <span className={`relative ${selected ? "text-brand-300" : ""}`}>
                   <TabIcon tab={id} />
+                  {id === "vagter" && planBadge > 0 && (
+                    <span
+                      className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
+                      data-plan-badge={planBadge}
+                    >
+                      {planBadge}
+                      <span className="sr-only"> {t.badgeWaiting}</span>
+                    </span>
+                  )}
                   {id === "beskeder" && view.unread > 0 && (
                     <span
                       className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
                       data-unread={view.unread}
                     >
                       {view.unread}
+                      <span className="sr-only"> {t.badgeUnread}</span>
                       <span className="sr-only"> {view.lang === "da" ? "nye" : "new"}</span>
                     </span>
                   )}
@@ -817,6 +875,135 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
               </section>
 
+              <PlanNotices lang={view.lang} tools={view.planTools} />
+            </div>
+
+            <div className="min-w-0 space-y-5">
+              <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead}>
+                {/* One week at a time, as a staff app shows it: the week, its
+                  hours, and a step either way. Four weeks in one list was a
+                  scroll past days nobody was asking about. */}
+                {(() => {
+                  const shown = view.shiftWeeks[planWeek] ?? view.shiftWeeks[0];
+                  const planned = shown.days.reduce(
+                    (sum, day) => sum + (day.time || day.source === "norm" ? day.minutes : 0),
+                    0,
+                  );
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          className={smallButton}
+                          disabled={planWeek === 0}
+                          data-plan-step="previous"
+                          onClick={() => setPlanWeek((value) => Math.max(0, value - 1))}
+                        >
+                          {t.previousWeek}
+                        </button>
+                        <p className="text-center" data-plan-week={shown.number}>
+                          <span className="block font-semibold text-paper">
+                            {t.weekWord} {shown.number}
+                          </span>
+                          <span className="block text-xs tabular-nums text-paper/75">
+                            {formatMinutes(planned)} {t.hoursShort}
+                          </span>
+                        </p>
+                        <button
+                          type="button"
+                          className={smallButton}
+                          disabled={planWeek >= view.shiftWeeks.length - 1}
+                          data-plan-step="next"
+                          onClick={() =>
+                            setPlanWeek((value) => Math.min(view.shiftWeeks.length - 1, value + 1))
+                          }
+                        >
+                          {t.nextWeek}
+                        </button>
+                      </div>
+                      <ul className="mt-3 space-y-1.5">
+                        {shown.days.map((day) => (
+                          <li
+                            key={day.date}
+                            data-plan-day={day.date}
+                            className={`rounded-lg px-3 py-2.5 text-sm ${
+                              day.today
+                                ? "bg-brand-500/15 ring-1 ring-brand-400/40"
+                                : day.time || day.source === "norm"
+                                  ? "bg-white/[0.04]"
+                                  : ""
+                            } ${day.past && !day.today ? "opacity-70" : ""}`}
+                          >
+                            <DayActions
+                              lang={view.lang}
+                              tools={view.planTools}
+                              date={day.date}
+                              planned={day.source === "plan" && Boolean(day.time)}
+                              off={Boolean(day.absence || day.holiday)}
+                              today={view.today}
+                              left={
+                                <>
+                                  <span className="font-semibold text-paper">
+                                    {upperFirst(day.label)}
+                                  </span>
+                                  {day.today && (
+                                    <span className="ml-2 text-xs font-semibold text-brand-200">
+                                      {t.todayWord}
+                                    </span>
+                                  )}
+                                  {day.changed && (
+                                    <span
+                                      className="ml-2 rounded-full bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200"
+                                      data-plan-new
+                                    >
+                                      {t.planNew}
+                                    </span>
+                                  )}
+                                  {(day.holiday || day.absence || day.note) && (
+                                    <span className="block text-paper/75">
+                                      {[day.absence, day.holiday, day.note]
+                                        .filter(Boolean)
+                                        .join(". ")}
+                                    </span>
+                                  )}
+                                  {day.coworkers && (
+                                    <span className="block text-xs text-paper/75" data-coworkers>
+                                      {t.coworkers} {day.coworkers}
+                                    </span>
+                                  )}
+                                </>
+                              }
+                              right={
+                                <>
+                                  {day.time ? (
+                                    <>
+                                      <span className="font-semibold text-paper">{day.time}</span>
+                                      {day.breakMinutes > 0 && (
+                                        <span className="block text-xs text-paper/75">
+                                          {t.breakShort} {day.breakMinutes} {t.minutesShort}
+                                        </span>
+                                      )}
+                                    </>
+                                  ) : day.source === "norm" ? (
+                                    <span className="text-paper/85">
+                                      {t.shiftsNorm}, {formatMinutes(day.minutes)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-paper/75">{t.dayOff}</span>
+                                  )}
+                                </>
+                              }
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  );
+                })()}
+                {view.shiftWeeks.some((week) => week.days.some((day) => day.source === "plan")) && (
+                  <CalendarLink lang={view.lang} />
+                )}
+              </Section>
               <Section id="hours" title={t.scheduleTitle}>
                 {view.workingHours.kind === "hourly" ? (
                   <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
@@ -845,102 +1032,6 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
               </Section>
             </div>
-
-            <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead}>
-              {/* One week at a time, as a staff app shows it: the week, its
-                  hours, and a step either way. Four weeks in one list was a
-                  scroll past days nobody was asking about. */}
-              {(() => {
-                const shown = view.shiftWeeks[planWeek] ?? view.shiftWeeks[0];
-                const planned = shown.days.reduce(
-                  (sum, day) => sum + (day.time || day.source === "norm" ? day.minutes : 0),
-                  0,
-                );
-                return (
-                  <>
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        className={smallButton}
-                        disabled={planWeek === 0}
-                        data-plan-step="previous"
-                        onClick={() => setPlanWeek((value) => Math.max(0, value - 1))}
-                      >
-                        {t.previousWeek}
-                      </button>
-                      <p className="text-center" data-plan-week={shown.number}>
-                        <span className="block font-semibold text-paper">
-                          {t.weekWord} {shown.number}
-                        </span>
-                        <span className="block text-xs tabular-nums text-paper/75">
-                          {formatMinutes(planned)} {t.hoursShort}
-                        </span>
-                      </p>
-                      <button
-                        type="button"
-                        className={smallButton}
-                        disabled={planWeek >= view.shiftWeeks.length - 1}
-                        data-plan-step="next"
-                        onClick={() =>
-                          setPlanWeek((value) => Math.min(view.shiftWeeks.length - 1, value + 1))
-                        }
-                      >
-                        {t.nextWeek}
-                      </button>
-                    </div>
-                    <ul className="mt-3 space-y-1.5">
-                      {shown.days.map((day) => (
-                        <li
-                          key={day.date}
-                          data-plan-day={day.date}
-                          className={`flex items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                            day.today
-                              ? "bg-brand-500/15 ring-1 ring-brand-400/40"
-                              : day.time || day.source === "norm"
-                                ? "bg-white/[0.04]"
-                                : ""
-                          } ${day.past && !day.today ? "opacity-70" : ""}`}
-                        >
-                          <span className="min-w-0">
-                            <span className="font-semibold text-paper">
-                              {upperFirst(day.label)}
-                            </span>
-                            {day.today && (
-                              <span className="ml-2 text-xs font-semibold text-brand-200">
-                                {t.todayWord}
-                              </span>
-                            )}
-                            {(day.holiday || day.absence || day.note) && (
-                              <span className="block text-paper/75">
-                                {[day.absence, day.holiday, day.note].filter(Boolean).join(". ")}
-                              </span>
-                            )}
-                          </span>
-                          <span className="flex-none text-right tabular-nums">
-                            {day.time ? (
-                              <>
-                                <span className="font-semibold text-paper">{day.time}</span>
-                                {day.breakMinutes > 0 && (
-                                  <span className="block text-xs text-paper/75">
-                                    {t.breakShort} {day.breakMinutes} {t.minutesShort}
-                                  </span>
-                                )}
-                              </>
-                            ) : day.source === "norm" ? (
-                              <span className="text-paper/85">
-                                {t.shiftsNorm}, {formatMinutes(day.minutes)}
-                              </span>
-                            ) : (
-                              <span className="text-paper/75">{t.dayOff}</span>
-                            )}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                );
-              })()}
-            </Section>
           </div>
         </div>
 

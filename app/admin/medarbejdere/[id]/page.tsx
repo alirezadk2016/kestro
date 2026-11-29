@@ -127,7 +127,7 @@ export default async function StaffDetailPage({
   const [requests, messages] = await Promise.all([adminRequests(id), adminMessages(id)]);
   const query = await searchParams;
 
-  const { events, absences, audit, shifts } = detail;
+  const { events, absences, audit, shifts, unavailable } = detail;
   /* The employee as the rules read them: with the shift plan in. */
   const staff = {
     ...detail.staff,
@@ -476,6 +476,9 @@ export default async function StaffDetailPage({
               <h2 id="shifts-title" className="font-semibold">
                 Vagter de næste 14 dage
               </h2>
+              <p className="w-full text-xs text-paper/75">
+                Som medarbejderen har dem. Ændringer, der ikke er sendt, står kun i vagtplanen.
+              </p>
               <Link
                 href={`/admin/medarbejdere?vis=vagtplan&uge=${weekStart(today)}#vagtplan`}
                 className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-300 hover:text-paper"
@@ -493,12 +496,17 @@ export default async function StaffDetailPage({
                       <span className="capitalize">{WEEKDAYS[weekday(date)]}</span>{" "}
                       {shortDate(date, "da")}
                     </span>
-                    <span className="tabular-nums text-paper/85">
+                    <span className="text-right tabular-nums text-paper/85">
                       {dayPlan
                         ? `${dayPlan.start}–${dayPlan.end}${staff.planned[date] ? "" : " (fast)"}`
                         : norm > 0
                           ? `Normtid ${formatMinutes(norm)}`
                           : "Fri"}
+                      {unavailable.includes(date) && (
+                        <span className="block text-xs text-rose-200" data-detail-unavailable>
+                          Har meldt, at dagen ikke passer
+                        </span>
+                      )}
                     </span>
                   </li>
                 );

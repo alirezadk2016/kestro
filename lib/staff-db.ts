@@ -410,6 +410,60 @@ async function createSchema(): Promise<void> {
         (${randomUUID()}, 'Tidlig', '06:00', '14:00', 30),
         (${randomUUID()}, 'Sen', '14:00', '22:00', 30)`;
   }
+  /* The same day, later still: a colour per shift type, the type a shift was
+     planned with, the plan as a draft until the manager sends it, days an
+     employee cannot work, and swaps the manager approves. */
+  await sql`ALTER TABLE staff_shift_types ADD COLUMN IF NOT EXISTS color TEXT NOT NULL DEFAULT 'blue'`;
+  const coloured = (await sql`
+    INSERT INTO staff_settings (key, value) VALUES ('shift_type_colors', 'yes')
+    ON CONFLICT (key) DO NOTHING RETURNING key`) as unknown[];
+  if (coloured.length) {
+    await sql`UPDATE staff_shift_types SET color = 'green' WHERE name = 'Tidlig'`;
+    await sql`UPDATE staff_shift_types SET color = 'violet' WHERE name = 'Sen'`;
+  }
+  await sql`ALTER TABLE staff_shifts ADD COLUMN IF NOT EXISTS type_id TEXT`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS plan_changed_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS plan_seen_at TIMESTAMPTZ`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_shift_drafts (
+      staff_id      TEXT NOT NULL REFERENCES staff (id),
+      date          DATE NOT NULL,
+      start_time    TEXT,
+      end_time      TEXT,
+      break_minutes INTEGER NOT NULL DEFAULT 0,
+      note          TEXT,
+      type_id       TEXT,
+      remove        BOOLEAN NOT NULL DEFAULT false,
+      updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (staff_id, date)
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_unavailable (
+      staff_id   TEXT NOT NULL REFERENCES staff (id),
+      date       DATE NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (staff_id, date)
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_swaps (
+      id          TEXT PRIMARY KEY,
+      from_staff  TEXT NOT NULL REFERENCES staff (id),
+      from_date   DATE NOT NULL,
+      from_start  TEXT NOT NULL,
+      from_end    TEXT NOT NULL,
+      to_staff    TEXT NOT NULL REFERENCES staff (id),
+      to_date     DATE,
+      to_start    TEXT,
+      to_end      TEXT,
+      note        TEXT,
+      status      TEXT NOT NULL DEFAULT 'offered'
+                  CHECK (status IN ('offered', 'accepted', 'approved', 'rejected', 'declined',
+                                    'cancelled', 'expired')),
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      answered_at TIMESTAMPTZ,
+      decided_at  TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_swaps_status ON staff_swaps (status, created_at DESC)`;
 }
 
 function ensureSchema(): Promise<void> {
@@ -721,7 +775,8 @@ export async function myRecord(): Promise<MyRecord | null> {
   if (!me || !sql) return null;
   const events = await eventsFor(me.id);
   const shifts = (await sql`
-    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id,
+           updated_at
     FROM staff_shifts WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
   const requests = (await sql`
     SELECT id, staff_id, date::text AS date, event_kind, time, reason, status, decision_note,
@@ -914,6 +969,9 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_requests WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_messages WHERE at < now() - interval '5 years 1 month'`;
+  await sql`DELETE FROM staff_unavailable WHERE date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_swaps WHERE from_date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_shift_drafts WHERE date < (now() - interval '1 month')::date`;
 }
 
 export type BoardRow = StaffMember & {
@@ -966,6 +1024,8 @@ export type StaffDetail = {
   absences: AbsenceRecord[];
   audit: AuditLine[];
   shifts: PlannedShift[];
+  /** Days ahead the employee said they cannot work. */
+  unavailable: string[];
 };
 
 export async function adminStaffDetail(id: string): Promise<StaffDetail | null> {
@@ -981,13 +1041,18 @@ export async function adminStaffDetail(id: string): Promise<StaffDetail | null> 
     SELECT at, actor, action, detail FROM staff_audit
     WHERE staff_id = ${id} ORDER BY at DESC LIMIT 60`) as Record<string, unknown>[];
   const shiftRows = (await sql`
-    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id
     FROM staff_shifts WHERE staff_id = ${id} ORDER BY date`) as Record<string, unknown>[];
   return {
     staff: publicStaff(staffRow(rows[0])),
     events: await eventsFor(id),
     absences: await absencesFor(id),
     shifts: shiftRows.map(shiftRow),
+    unavailable: (
+      (await sql`
+        SELECT date::text AS date FROM staff_unavailable
+        WHERE staff_id = ${id} AND date >= CURRENT_DATE ORDER BY date`) as { date: string }[]
+    ).map((row) => String(row.date)),
     audit: auditRows.map((row) => ({
       at: iso(row.at),
       actor: String(row.actor),
@@ -1493,7 +1558,15 @@ export async function adminDeleteDepartment(id: string): Promise<string | null> 
 
 /* ---- The shift plan, requests, messages, locked months (29 November 2026) --- */
 
-export type PlannedShift = DayPlan & { staff_id: string; date: string; note: string | null };
+export type PlannedShift = DayPlan & {
+  staff_id: string;
+  date: string;
+  note: string | null;
+  /** The shift type it was planned with, for its colour; null for a time of its own. */
+  type_id: string | null;
+  /** When it was last sent to the employee; read only for the employee's own plan. */
+  updated_at?: string;
+};
 
 export type CorrectionRequest = {
   id: string;
@@ -1525,6 +1598,8 @@ function shiftRow(row: Record<string, unknown>): PlannedShift {
     end: String(row.end_time),
     break: Number(row.break_minutes ?? 0),
     note: (row.note as string | null) ?? null,
+    type_id: (row.type_id as string | null) ?? null,
+    ...(row.updated_at ? { updated_at: iso(row.updated_at) } : {}),
   };
 }
 
@@ -1559,11 +1634,11 @@ async function shiftsBetween(from: string, to: string, staffId?: string): Promis
   const rows = (
     staffId
       ? await sql`
-          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id
           FROM staff_shifts WHERE staff_id = ${staffId} AND date BETWEEN ${from}::date AND ${to}::date
           ORDER BY date`
       : await sql`
-          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id
           FROM staff_shifts WHERE date BETWEEN ${from}::date AND ${to}::date
           ORDER BY date`
   ) as Record<string, unknown>[];
@@ -1711,7 +1786,7 @@ export async function myData(): Promise<Record<string, unknown>> {
   void _pin;
   void _version;
   const shifts = (await sql`
-    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id
     FROM staff_shifts WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
   const requests = (await sql`
     SELECT id, staff_id, date::text AS date, event_kind, time, reason, status, decision_note,
@@ -1723,6 +1798,15 @@ export async function myData(): Promise<Record<string, unknown>> {
   const messages = (await sql`
     SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
     WHERE staff_id = ${me.id} ORDER BY at, id`) as Record<string, unknown>[];
+  const unavailable = (await sql`
+    SELECT date::text AS date, created_at FROM staff_unavailable
+    WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
+  const swaps = (await sql`
+    SELECT id, from_staff = ${me.id} AS offered_by_me, from_date::text AS from_date, from_start,
+           from_end, to_date::text AS to_date, to_start, to_end, note, status, created_at,
+           answered_at, decided_at
+    FROM staff_swaps WHERE from_staff = ${me.id} OR to_staff = ${me.id}
+    ORDER BY created_at`) as Record<string, unknown>[];
   await audit(me.id, "staff", "data:download");
   return {
     exported_at: new Date().toISOString(),
@@ -1732,6 +1816,23 @@ export async function myData(): Promise<Record<string, unknown>> {
     shifts: shifts.map(shiftRow),
     correction_requests: requests.map(requestRow),
     messages: messages.map(messageRow),
+    days_cannot_work: unavailable.map((row) => ({
+      date: String(row.date),
+      marked_at: iso(row.created_at),
+    })),
+    shift_swaps: swaps.map((row) => ({
+      id: String(row.id),
+      offered_by_me: row.offered_by_me === true || row.offered_by_me === "t",
+      shift: { date: String(row.from_date), start: row.from_start, end: row.from_end },
+      in_return: row.to_date
+        ? { date: String(row.to_date), start: row.to_start, end: row.to_end }
+        : null,
+      note: row.note ?? null,
+      status: row.status,
+      created_at: iso(row.created_at),
+      answered_at: isoOrNull(row.answered_at),
+      decided_at: isoOrNull(row.decided_at),
+    })),
   };
 }
 
@@ -1739,57 +1840,207 @@ export async function myData(): Promise<Record<string, unknown>> {
 
 export type WeekPlan = {
   staff: StaffMember[];
+  /** The plan as the manager is making it: the sent shifts with unsent changes on top. */
   shifts: PlannedShift[];
+  /** "staffId:date" for every day of the week with a change not yet sent. */
+  changed: string[];
+  /** Unsent changes in all weeks, for the button that sends them. */
+  pending: number;
+  /** Approved and asked-for leave touching the week. */
+  absences: AbsenceRecord[];
+  /** Days in the week an employee said they cannot work. */
+  unavailable: { staff_id: string; date: string }[];
+  /** The six days before the Monday as planned: for the rest and seventh-day warnings. */
+  before: PlannedShift[];
   locked: boolean;
 };
 
-/** The week from a Monday: who is employed, and what is planned. */
+type Draft = { staff_id: string; date: string; shift: PlannedShift | null };
+
+async function draftsBetween(from: string, to: string): Promise<Draft[]> {
+  if (!sql) return [];
+  const rows = (await sql`
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id, remove
+    FROM staff_shift_drafts WHERE date BETWEEN ${from}::date AND ${to}::date`) as Record<
+    string,
+    unknown
+  >[];
+  return rows.map((row) => ({
+    staff_id: String(row.staff_id),
+    date: String(row.date),
+    shift: row.remove === true || row.remove === "t" ? null : shiftRow(row),
+  }));
+}
+
+/** The plan as the manager sees it: what was sent, with what was changed since. */
+async function plannedBetween(
+  from: string,
+  to: string,
+): Promise<{ shifts: PlannedShift[]; changed: string[] }> {
+  const key = (staffId: string, date: string) => `${staffId}:${date}`;
+  const byKey = new Map(
+    (await shiftsBetween(from, to)).map((shift) => [key(shift.staff_id, shift.date), shift]),
+  );
+  const drafts = await draftsBetween(from, to);
+  for (const draft of drafts) {
+    if (draft.shift) byKey.set(key(draft.staff_id, draft.date), draft.shift);
+    else byKey.delete(key(draft.staff_id, draft.date));
+  }
+  return {
+    shifts: [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    changed: drafts.map((draft) => key(draft.staff_id, draft.date)),
+  };
+}
+
+/*
+ * A change to the plan is a draft until the manager sends it (29 November
+ * 2026), as the large planning tools publish a schedule: the employees, the
+ * clock and the rules read the sent plan; the manager plans on top of it; and
+ * "Send til medarbejderne" makes every change live at once and tells each
+ * employee whose days changed. A draft that ends up equal to the sent shift
+ * is no change, and is dropped.
+ */
+async function draftShift(
+  staffId: string,
+  date: string,
+  shift: (DayPlan & { note: string | null; type_id: string | null }) | null,
+): Promise<void> {
+  if (!sql) return;
+  if (!shift) {
+    const live = (await sql`
+      SELECT 1 FROM staff_shifts WHERE staff_id = ${staffId} AND date = ${date}::date`) as unknown[];
+    if (live.length) {
+      await sql`
+        INSERT INTO staff_shift_drafts (staff_id, date, remove) VALUES (${staffId}, ${date}::date, true)
+        ON CONFLICT (staff_id, date) DO UPDATE SET remove = true, start_time = NULL,
+          end_time = NULL, break_minutes = 0, note = NULL, type_id = NULL, updated_at = now()`;
+    } else {
+      await sql`DELETE FROM staff_shift_drafts WHERE staff_id = ${staffId} AND date = ${date}::date`;
+    }
+    return;
+  }
+  await sql`
+    INSERT INTO staff_shift_drafts
+      (staff_id, date, start_time, end_time, break_minutes, note, type_id, remove)
+    VALUES (${staffId}, ${date}::date, ${shift.start}, ${shift.end}, ${shift.break}, ${shift.note},
+            ${shift.type_id}, false)
+    ON CONFLICT (staff_id, date) DO UPDATE SET
+      start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+      break_minutes = EXCLUDED.break_minutes, note = EXCLUDED.note, type_id = EXCLUDED.type_id,
+      remove = false, updated_at = now()`;
+  await sql`
+    DELETE FROM staff_shift_drafts d USING staff_shifts s
+    WHERE d.staff_id = ${staffId} AND d.date = ${date}::date
+      AND s.staff_id = d.staff_id AND s.date = d.date AND NOT d.remove
+      AND s.start_time = d.start_time AND s.end_time = d.end_time
+      AND s.break_minutes = d.break_minutes AND s.note IS NOT DISTINCT FROM d.note
+      AND s.type_id IS NOT DISTINCT FROM d.type_id`;
+}
+
+/** The week from a Monday: who is employed, what is planned, and what the warnings need. */
 export async function adminWeekPlan(monday: string): Promise<WeekPlan> {
   await adminOnly("the shift plan");
-  if (!sql) return { staff: [], shifts: [], locked: false };
+  if (!sql) {
+    return {
+      staff: [],
+      shifts: [],
+      changed: [],
+      pending: 0,
+      absences: [],
+      unavailable: [],
+      before: [],
+      locked: false,
+    };
+  }
   await ensureSchema();
   const sunday = addDays(monday, 6);
   const staffRows = (await sql`
     SELECT ${STAFF_COLUMNS} FROM staff
     WHERE active AND started_on <= ${sunday}::date AND (ended_on IS NULL OR ended_on >= ${monday}::date)
     ORDER BY name`) as Record<string, unknown>[];
+  const { shifts, changed } = await plannedBetween(monday, sunday);
+  const pending = (await sql`SELECT count(*)::int AS n FROM staff_shift_drafts`) as { n: number }[];
+  const absences = (await sql`
+    SELECT id, staff_id, kind, from_date::text AS from_date, to_date::text AS to_date, half_day,
+           note, status, requested_at, requested_by, decided_at, decision_note
+    FROM staff_absence WHERE status IN ('approved', 'requested')
+      AND from_date <= ${sunday}::date AND to_date >= ${monday}::date`) as Record<
+    string,
+    unknown
+  >[];
+  const unavailable = (await sql`
+    SELECT staff_id, date::text AS date FROM staff_unavailable
+    WHERE date BETWEEN ${monday}::date AND ${sunday}::date`) as {
+    staff_id: string;
+    date: string;
+  }[];
   return {
     staff: staffRows.map((row) => publicStaff(staffRow(row))),
-    shifts: await shiftsBetween(monday, sunday),
+    shifts,
+    changed,
+    pending: Number(pending[0]?.n ?? 0),
+    absences: absences.map(absenceRow),
+    unavailable: unavailable.map((row) => ({
+      staff_id: String(row.staff_id),
+      date: String(row.date),
+    })),
+    before: (await plannedBetween(addDays(monday, -6), addDays(monday, -1))).shifts,
     locked: await touchesLocked(monday, sunday),
   };
 }
 
-/** One shift set, changed or (with null) removed. */
+/**
+ * The employees a week-wide action touches: everyone, or one department's
+ * when the plan is filtered to it. "Kopiér forrige uge" with Klargøring on
+ * screen copied every department once; the manager meant the one they saw.
+ */
+async function inScope(department: string | null): Promise<(staffId: string) => boolean> {
+  if (!department || !sql) return () => true;
+  const rows = (await sql`
+    SELECT id FROM staff WHERE department_id = ${department}`) as { id: string }[];
+  const ids = new Set(rows.map((row) => row.id));
+  return (staffId) => ids.has(staffId);
+}
+
+/** A shift type's id if it exists, else null: a shift keeps no dangling type. */
+async function knownType(typeId: string | null): Promise<string | null> {
+  if (!typeId || !sql) return null;
+  const rows = (await sql`SELECT id FROM staff_shift_types WHERE id = ${typeId}`) as {
+    id: string;
+  }[];
+  return rows[0]?.id ?? null;
+}
+
+/** One shift set, changed or (with null) removed, as a draft. */
 export async function adminSetShift(
   staffId: string,
   date: string,
   plan: DayPlan | null,
   note: string | null,
+  typeId: string | null = null,
 ): Promise<string | null> {
   await adminOnly("planning a shift");
   if (!sql) return "unavailable";
   await ensureSchema();
   if (!isIsoDate(date)) return "date";
   if (await touchesLocked(date, date)) return "locked";
-  if (!plan) {
-    const rows = (await sql`
-      DELETE FROM staff_shifts WHERE staff_id = ${staffId} AND date = ${date}::date RETURNING date`) as unknown[];
-    if (rows.length) await audit(staffId, "admin", "shift:remove", { date });
-    return null;
+  const person = (await sql`SELECT 1 FROM staff WHERE id = ${staffId} AND active`) as unknown[];
+  if (!person.length) return "staff";
+  if (plan) {
+    if (!validShift(plan)) return "shift";
+    if (note && note.length > 120) return "note";
   }
-  if (!validShift(plan)) return "shift";
-  if (note && note.length > 120) return "note";
-  const rows = (await sql`
-    INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note)
-    SELECT ${staffId}, ${date}::date, ${plan.start}, ${plan.end}, ${plan.break}, ${note}
-    WHERE EXISTS (SELECT 1 FROM staff WHERE id = ${staffId} AND active)
-    ON CONFLICT (staff_id, date) DO UPDATE SET
-      start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
-      break_minutes = EXCLUDED.break_minutes, note = EXCLUDED.note, updated_at = now()
-    RETURNING date`) as unknown[];
-  if (!rows.length) return "staff";
-  await audit(staffId, "admin", "shift:set", { date, start: plan.start, end: plan.end });
+  await draftShift(
+    staffId,
+    date,
+    plan ? { ...plan, note: note || null, type_id: await knownType(typeId) } : null,
+  );
+  await audit(
+    staffId,
+    "admin",
+    plan ? "shift:set" : "shift:remove",
+    plan ? { date, start: plan.start, end: plan.end } : { date },
+  );
   return null;
 }
 
@@ -1800,6 +2051,7 @@ export async function adminSetShift(
 export async function adminFillWeek(
   monday: string,
   from: "schedule" | "previous",
+  department: string | null = null,
 ): Promise<{ added: number } | { error: string }> {
   await adminOnly("filling the shift plan");
   if (!sql) return { error: "unavailable" };
@@ -1811,7 +2063,7 @@ export async function adminFillWeek(
   const existing = new Set(plan.shifts.map((shift) => `${shift.staff_id}:${shift.date}`));
   const wanted: PlannedShift[] = [];
   if (from === "previous") {
-    for (const shift of await shiftsBetween(addDays(monday, -7), addDays(monday, -1))) {
+    for (const shift of (await plannedBetween(addDays(monday, -7), addDays(monday, -1))).shifts) {
       if (!plan.staff.some((person) => person.id === shift.staff_id)) continue;
       wanted.push({ ...shift, date: addDays(shift.date, 7) });
     }
@@ -1823,32 +2075,91 @@ export async function adminFillWeek(
         const day = person.schedule[String(index + 1) as keyof Schedule];
         if (!day || holidayName(date, person.country)) continue;
         if (date < person.started_on || (person.ended_on && date > person.ended_on)) continue;
-        wanted.push({ ...day, staff_id: person.id, date, note: null });
+        wanted.push({ ...day, staff_id: person.id, date, note: null, type_id: null });
       }
     }
   }
+  const scoped = await inScope(department);
   let added = 0;
   for (const shift of wanted) {
-    if (existing.has(`${shift.staff_id}:${shift.date}`)) continue;
-    await sql`
-      INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note)
-      VALUES (${shift.staff_id}, ${shift.date}::date, ${shift.start}, ${shift.end}, ${shift.break}, ${shift.note})
-      ON CONFLICT (staff_id, date) DO NOTHING`;
+    if (!scoped(shift.staff_id) || existing.has(`${shift.staff_id}:${shift.date}`)) continue;
+    await draftShift(shift.staff_id, shift.date, shift);
     added += 1;
   }
   await audit(null, "admin", "shift:fill", { week: monday, from, added });
   return { added };
 }
 
-export async function adminClearWeek(monday: string): Promise<string | null> {
+export async function adminClearWeek(
+  monday: string,
+  department: string | null = null,
+): Promise<string | null> {
   await adminOnly("clearing the shift plan");
   if (!sql) return "unavailable";
+  await ensureSchema();
   if (!isIsoDate(monday) || weekStart(monday) !== monday) return "date";
   const sunday = addDays(monday, 6);
   if (await touchesLocked(monday, sunday)) return "locked";
-  await sql`DELETE FROM staff_shifts WHERE date BETWEEN ${monday}::date AND ${sunday}::date`;
-  await audit(null, "admin", "shift:clear", { week: monday });
+  const scoped = await inScope(department);
+  for (const shift of (await plannedBetween(monday, sunday)).shifts) {
+    if (scoped(shift.staff_id)) await draftShift(shift.staff_id, shift.date, null);
+  }
+  await audit(null, "admin", "shift:clear", { week: monday, department });
   return null;
+}
+
+/** Every unsent change made live, and every employee whose days changed told so. */
+export async function adminPublishPlan(): Promise<{ sent: number; people: number }> {
+  await adminOnly("sending the shift plan");
+  if (!sql) return { sent: 0, people: 0 };
+  await ensureSchema();
+  const drafts = (await sql`
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id, remove
+    FROM staff_shift_drafts ORDER BY date`) as Record<string, unknown>[];
+  const locked = await lockedMonths();
+  const people = new Set<string>();
+  let sent = 0;
+  for (const row of drafts) {
+    const staffId = String(row.staff_id);
+    const date = String(row.date);
+    /* A month approved for payroll after the change was made keeps its plan. */
+    if (!locked.has(date.slice(0, 7))) {
+      if (row.remove === true || row.remove === "t") {
+        await sql`DELETE FROM staff_shifts WHERE staff_id = ${staffId} AND date = ${date}::date`;
+      } else {
+        await sql`
+          INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note, type_id)
+          VALUES (${staffId}, ${date}::date, ${String(row.start_time)}, ${String(row.end_time)},
+                  ${Number(row.break_minutes ?? 0)}, ${(row.note as string | null) ?? null},
+                  ${(row.type_id as string | null) ?? null})
+          ON CONFLICT (staff_id, date) DO UPDATE SET
+            start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+            break_minutes = EXCLUDED.break_minutes, note = EXCLUDED.note,
+            type_id = EXCLUDED.type_id, updated_at = now()`;
+      }
+      people.add(staffId);
+      sent += 1;
+    }
+    await sql`DELETE FROM staff_shift_drafts WHERE staff_id = ${staffId} AND date = ${date}::date`;
+  }
+  for (const id of people) {
+    const rows = (await sql`
+      UPDATE staff SET plan_changed_at = now() WHERE id = ${id}
+      RETURNING email, active`) as { email: string | null; active: boolean }[];
+    if (rows[0]?.active) await notifyEmployee(rows[0].email, "Din vagtplan er opdateret");
+  }
+  await audit(null, "admin", "shift:publish", { sent, people: people.size });
+  return { sent, people: people.size };
+}
+
+/** Every unsent change thrown away: the plan is what the employees have. */
+export async function adminDiscardPlan(): Promise<number> {
+  await adminOnly("discarding plan changes");
+  if (!sql) return 0;
+  await ensureSchema();
+  const rows = (await sql`DELETE FROM staff_shift_drafts RETURNING date`) as unknown[];
+  await audit(null, "admin", "shift:discard", { changes: rows.length });
+  return rows.length;
 }
 
 export type RequestWithName = CorrectionRequest & { name: string };
@@ -2063,18 +2374,25 @@ export async function adminWaiting(): Promise<
 
 /* ---- Shift types: planned with one tap (29 November 2026) ---- */
 
-export type ShiftType = { id: string; name: string } & DayPlan;
+/** The colours a shift type can carry on the plan; the screens map each to a tint. */
+export const SHIFT_COLORS = ["blue", "green", "amber", "violet", "rose", "teal"] as const;
+export type ShiftColor = (typeof SHIFT_COLORS)[number];
+const shiftColor = (value: unknown): ShiftColor =>
+  SHIFT_COLORS.includes(value as ShiftColor) ? (value as ShiftColor) : "blue";
+
+export type ShiftType = { id: string; name: string; color: ShiftColor } & DayPlan;
 
 export async function adminShiftTypes(): Promise<ShiftType[]> {
   await adminOnly("the shift types");
   if (!sql) return [];
   await ensureSchema();
   const rows = (await sql`
-    SELECT id, name, start_time, end_time, break_minutes FROM staff_shift_types
+    SELECT id, name, start_time, end_time, break_minutes, color FROM staff_shift_types
     ORDER BY start_time, name`) as Record<string, unknown>[];
   return rows.map((row) => ({
     id: String(row.id),
     name: String(row.name),
+    color: shiftColor(row.color),
     start: String(row.start_time),
     end: String(row.end_time),
     break: Number(row.break_minutes ?? 0),
@@ -2086,6 +2404,7 @@ export async function adminSaveShiftType(input: {
   start: string;
   end: string;
   break: number;
+  color?: string;
 }): Promise<string | null> {
   await adminOnly("saving a shift type");
   if (!sql) return "unavailable";
@@ -2096,8 +2415,9 @@ export async function adminSaveShiftType(input: {
   const count = (await sql`SELECT count(*)::int AS n FROM staff_shift_types`) as { n: number }[];
   if ((count[0]?.n ?? 0) >= 12) return "type";
   await sql`
-    INSERT INTO staff_shift_types (id, name, start_time, end_time, break_minutes)
-    VALUES (${randomUUID()}, ${name}, ${input.start}, ${input.end}, ${input.break})`;
+    INSERT INTO staff_shift_types (id, name, start_time, end_time, break_minutes, color)
+    VALUES (${randomUUID()}, ${name}, ${input.start}, ${input.end}, ${input.break},
+            ${shiftColor(input.color)})`;
   await audit(null, "admin", "shift-type:add", { name, start: input.start, end: input.end });
   return null;
 }
@@ -2115,6 +2435,7 @@ export async function adminDeleteShiftType(id: string): Promise<boolean> {
 export async function adminRepeatWeek(
   monday: string,
   weeks: number,
+  department: string | null = null,
 ): Promise<{ added: number } | { error: string }> {
   await adminOnly("repeating the shift plan");
   if (!sql) return { error: "unavailable" };
@@ -2123,21 +2444,24 @@ export async function adminRepeatWeek(
   if (!Number.isInteger(weeks) || weeks < 1 || weeks > 8) return { error: "weeks" };
   const last = addDays(monday, 7 * weeks + 6);
   if (await touchesLocked(addDays(monday, 7), last)) return { error: "locked" };
-  const source = await shiftsBetween(monday, addDays(monday, 6));
+  const source = (await plannedBetween(monday, addDays(monday, 6))).shifts;
+  const taken = new Set(
+    (await plannedBetween(addDays(monday, 7), last)).shifts.map(
+      (shift) => `${shift.staff_id}:${shift.date}`,
+    ),
+  );
   const active = new Set(
     ((await sql`SELECT id FROM staff WHERE active`) as { id: string }[]).map((row) => row.id),
   );
+  const scoped = await inScope(department);
   let added = 0;
   for (let week = 1; week <= weeks; week += 1) {
     for (const shift of source) {
-      if (!active.has(shift.staff_id)) continue;
-      const rows = (await sql`
-        INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note)
-        VALUES (${shift.staff_id}, ${addDays(shift.date, 7 * week)}::date, ${shift.start},
-                ${shift.end}, ${shift.break}, ${shift.note})
-        ON CONFLICT (staff_id, date) DO NOTHING
-        RETURNING date`) as unknown[];
-      added += rows.length;
+      const date = addDays(shift.date, 7 * week);
+      if (!active.has(shift.staff_id) || !scoped(shift.staff_id)) continue;
+      if (taken.has(`${shift.staff_id}:${date}`)) continue;
+      await draftShift(shift.staff_id, date, shift);
+      added += 1;
     }
   }
   await audit(null, "admin", "shift:repeat", { week: monday, weeks, added });
@@ -2156,7 +2480,7 @@ export async function adminSetWeekdays(
   if (!isIsoDate(monday) || weekStart(monday) !== monday) return "date";
   if (await touchesLocked(monday, addDays(monday, 4))) return "locked";
   const types = (await sql`
-    SELECT start_time, end_time, break_minutes FROM staff_shift_types WHERE id = ${typeId}`) as Record<
+    SELECT id, start_time, end_time, break_minutes FROM staff_shift_types WHERE id = ${typeId}`) as Record<
     string,
     unknown
   >[];
@@ -2170,18 +2494,456 @@ export async function adminSetWeekdays(
   if (!types[0]) return "type";
   if (!people[0]) return "staff";
   const person = people[0];
+  const type = types[0];
   for (let index = 0; index < 5; index += 1) {
     const date = addDays(monday, index);
     if (holidayName(date, person.country === "NO" ? "NO" : "DK")) continue;
     if (date < person.started_on || (person.ended_on && date > person.ended_on)) continue;
-    await sql`
-      INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes)
-      VALUES (${staffId}, ${date}::date, ${String(types[0].start_time)}, ${String(types[0].end_time)},
-              ${Number(types[0].break_minutes ?? 0)})
-      ON CONFLICT (staff_id, date) DO UPDATE SET
-        start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
-        break_minutes = EXCLUDED.break_minutes, updated_at = now()`;
+    await draftShift(staffId, date, {
+      start: String(type.start_time),
+      end: String(type.end_time),
+      break: Number(type.break_minutes ?? 0),
+      note: null,
+      type_id: String(type.id),
+    });
   }
   await audit(staffId, "admin", "shift:weekdays", { week: monday });
+  return null;
+}
+
+/* ---- Days an employee cannot work, and swaps (29 November 2026) ---------- */
+
+/** How far ahead an employee can mark a day or offer a shift: eight weeks. */
+const AHEAD_DAYS = 56;
+
+/** "Anna J.": how one employee is named to another. */
+function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts.at(-1)?.[0]}.` : parts[0];
+}
+
+/** A day the employee cannot work, marked or cleared. A planned day is asked about as leave. */
+export async function mySetUnavailable(date: string, unavailable: boolean): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const today = localDate(new Date());
+  if (!isIsoDate(date) || date <= today || date > addDays(today, AHEAD_DAYS)) return "date";
+  if (unavailable) {
+    const planned = (await sql`
+      SELECT 1 FROM staff_shifts WHERE staff_id = ${me.id} AND date = ${date}::date`) as unknown[];
+    if (planned.length) return "planned";
+    await sql`
+      INSERT INTO staff_unavailable (staff_id, date) VALUES (${me.id}, ${date}::date)
+      ON CONFLICT (staff_id, date) DO NOTHING`;
+  } else {
+    await sql`DELETE FROM staff_unavailable WHERE staff_id = ${me.id} AND date = ${date}::date`;
+  }
+  await audit(me.id, "staff", unavailable ? "unavailable:set" : "unavailable:clear", { date });
+  return null;
+}
+
+/** The employee has seen the plan as it is now: the mark on the Vagter tab goes. */
+export async function myPlanSeen(): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  await sql`UPDATE staff SET plan_seen_at = now() WHERE id = ${me.id}`;
+}
+
+export type SwapStatus =
+  | "offered"
+  | "accepted"
+  | "approved"
+  | "rejected"
+  | "declined"
+  | "cancelled"
+  /** The day came before anyone decided: nothing moved. */
+  | "expired";
+
+export type Swap = {
+  id: string;
+  from_staff: string;
+  from_name: string;
+  from_date: string;
+  from_start: string;
+  from_end: string;
+  to_staff: string;
+  to_name: string;
+  /** The colleague's shift taken in return, or null when the shift is given away. */
+  to_date: string | null;
+  to_start: string | null;
+  to_end: string | null;
+  note: string | null;
+  status: SwapStatus;
+  created_at: string;
+};
+
+function swapRow(row: Record<string, unknown>): Swap {
+  return {
+    id: String(row.id),
+    from_staff: String(row.from_staff),
+    from_name: String(row.from_name),
+    from_date: String(row.from_date),
+    from_start: String(row.from_start),
+    from_end: String(row.from_end),
+    to_staff: String(row.to_staff),
+    to_name: String(row.to_name),
+    to_date: (row.to_date as string | null) ?? null,
+    to_start: (row.to_start as string | null) ?? null,
+    to_end: (row.to_end as string | null) ?? null,
+    note: (row.note as string | null) ?? null,
+    status: row.status as SwapStatus,
+    created_at: iso(row.created_at),
+  };
+}
+
+async function liveShift(staffId: string, date: string): Promise<PlannedShift | null> {
+  const rows = (await shiftsBetween(date, date, staffId)) as PlannedShift[];
+  return rows[0] ?? null;
+}
+
+/*
+ * A week with any planned shift follows the plan alone (planFor). A swap must
+ * not flip a week either way behind the manager's back: hand a shift to a
+ * colleague whose week has no plan and their fixed week would vanish; give
+ * away the one shift of a week and the giver's week would fall back to the
+ * fixed hours. Hourly staff have no norm to lose. The manager can still do
+ * either in the plan, where the change is seen.
+ */
+async function weekStaysPlanned(
+  staffId: string,
+  gives: string | null,
+  gets: string | null,
+): Promise<boolean> {
+  if (!sql) return false;
+  const rows = (await sql`SELECT employment FROM staff WHERE id = ${staffId}`) as {
+    employment: string;
+  }[];
+  if (rows[0]?.employment === "timeloen") return true;
+  const plannedIn = async (date: string) =>
+    (await shiftsBetween(weekStart(date), addDays(weekStart(date), 6), staffId)).map(
+      (shift) => shift.date,
+    );
+  if (gives) {
+    const after = (await plannedIn(gives)).filter((date) => date !== gives);
+    if (gets && weekStart(gets) === weekStart(gives)) after.push(gets);
+    if (!after.length) return false;
+  }
+  if (gets && !(await plannedIn(gets)).length) return false;
+  return true;
+}
+
+async function onLeave(staffId: string, date: string): Promise<boolean> {
+  if (!sql) return false;
+  const rows = (await sql`
+    SELECT 1 FROM staff_absence WHERE staff_id = ${staffId} AND status = 'approved'
+      AND from_date <= ${date}::date AND to_date >= ${date}::date`) as unknown[];
+  return rows.length > 0;
+}
+
+/*
+ * Whether a swap can still happen as it was offered: both days still ahead,
+ * the shifts still as they were, and nobody given a day they already work
+ * or are on leave. Checked when it is offered, accepted and approved, since
+ * the plan can change in between.
+ */
+async function swapProblem(swap: {
+  from_staff: string;
+  from_date: string;
+  from_start: string;
+  from_end: string;
+  to_staff: string;
+  to_date: string | null;
+  to_start: string | null;
+  to_end: string | null;
+}): Promise<string | null> {
+  const today = localDate(new Date());
+  if (swap.from_date <= today || (swap.to_date && swap.to_date <= today)) return "date";
+  if (!sql) return "unavailable";
+  /* A swap with someone who has left would hand a shift to nobody. */
+  const active = (await sql`
+    SELECT count(*)::int AS n FROM staff
+    WHERE id IN (${swap.from_staff}, ${swap.to_staff}) AND active`) as { n: number }[];
+  if (Number(active[0]?.n ?? 0) < 2) return "staff";
+  const mine = await liveShift(swap.from_staff, swap.from_date);
+  if (!mine || mine.start !== swap.from_start || mine.end !== swap.from_end) return "shift";
+  if (swap.to_date) {
+    const theirs = await liveShift(swap.to_staff, swap.to_date);
+    if (!theirs || theirs.start !== swap.to_start || theirs.end !== swap.to_end) return "shift";
+    if (swap.to_date !== swap.from_date && (await liveShift(swap.from_staff, swap.to_date))) {
+      return "busy";
+    }
+    if (await onLeave(swap.from_staff, swap.to_date)) return "busy";
+  }
+  if (swap.to_date !== swap.from_date && (await liveShift(swap.to_staff, swap.from_date))) {
+    return "busy";
+  }
+  if (await onLeave(swap.to_staff, swap.from_date)) return "busy";
+  if (
+    !(await weekStaysPlanned(swap.from_staff, swap.from_date, swap.to_date)) ||
+    !(await weekStaysPlanned(swap.to_staff, swap.to_date, swap.from_date))
+  ) {
+    return "week";
+  }
+  return null;
+}
+
+async function swapsWhere(staffId: string | null): Promise<Swap[]> {
+  if (!sql) return [];
+  /* An offer nobody decided before its day is over, and says so. */
+  const today = localDate(new Date());
+  await sql`
+    UPDATE staff_swaps SET status = 'expired', decided_at = now()
+    WHERE status IN ('offered', 'accepted')
+      AND (from_date <= ${today}::date OR to_date <= ${today}::date)`;
+  const rows = (
+    staffId
+      ? await sql`
+          SELECT w.id, w.from_staff, f.name AS from_name, w.from_date::text AS from_date,
+                 w.from_start, w.from_end, w.to_staff, t.name AS to_name,
+                 w.to_date::text AS to_date, w.to_start, w.to_end, w.note, w.status, w.created_at
+          FROM staff_swaps w JOIN staff f ON f.id = w.from_staff JOIN staff t ON t.id = w.to_staff
+          WHERE (w.from_staff = ${staffId} OR w.to_staff = ${staffId})
+            AND (w.status IN ('offered', 'accepted') OR w.created_at > now() - interval '30 days')
+          ORDER BY w.created_at DESC LIMIT 30`
+      : await sql`
+          SELECT w.id, w.from_staff, f.name AS from_name, w.from_date::text AS from_date,
+                 w.from_start, w.from_end, w.to_staff, t.name AS to_name,
+                 w.to_date::text AS to_date, w.to_start, w.to_end, w.note, w.status, w.created_at
+          FROM staff_swaps w JOIN staff f ON f.id = w.from_staff JOIN staff t ON t.id = w.to_staff
+          WHERE w.status IN ('offered', 'accepted') OR w.created_at > now() - interval '30 days'
+          ORDER BY (w.status = 'accepted') DESC, w.created_at DESC LIMIT 60`
+  ) as Record<string, unknown>[];
+  return rows.map(swapRow);
+}
+
+export type MyPlanExtras = {
+  /** When the plan last changed, if the employee has not looked since. */
+  planChanged: string | null;
+  /** When the employee last looked at the plan: a shift sent after it is new to them. */
+  planSeenAt: string | null;
+  /** Days ahead the employee said they cannot work. */
+  unavailable: string[];
+  /** Swaps the employee offered or was offered, shortened names. */
+  swaps: Swap[];
+  /** Colleagues to offer a shift to, and their shifts ahead to take in return. */
+  colleagues: {
+    id: string;
+    label: string;
+    shifts: { date: string; start: string; end: string }[];
+  }[];
+};
+
+/** What the Vagter tab needs beside the employee's own record. */
+export async function myPlanExtras(): Promise<MyPlanExtras> {
+  const me = await staffOnly();
+  const empty: MyPlanExtras = {
+    planChanged: null,
+    planSeenAt: null,
+    unavailable: [],
+    swaps: [],
+    colleagues: [],
+  };
+  if (!sql) return empty;
+  const today = localDate(new Date());
+  const last = addDays(today, AHEAD_DAYS);
+  const seen = (await sql`
+    SELECT plan_changed_at, plan_seen_at FROM staff WHERE id = ${me.id}`) as Record<
+    string,
+    unknown
+  >[];
+  const changed = isoOrNull(seen[0]?.plan_changed_at);
+  const looked = isoOrNull(seen[0]?.plan_seen_at);
+  const unavailable = (await sql`
+    SELECT date::text AS date FROM staff_unavailable
+    WHERE staff_id = ${me.id} AND date > ${today}::date ORDER BY date`) as { date: string }[];
+  const people = (await sql`
+    SELECT id, name FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as {
+    id: string;
+    name: string;
+  }[];
+  /* From today: who else is on shift is shown for today too; only days
+     ahead are offered back in a swap. */
+  const ahead = people.length ? await shiftsBetween(today, last) : [];
+  return {
+    planChanged: changed && (!looked || looked < changed) ? changed : null,
+    planSeenAt: looked,
+    unavailable: unavailable.map((row) => String(row.date)),
+    swaps: (await swapsWhere(me.id)).map((swap) => ({
+      ...swap,
+      from_name: shortName(swap.from_name),
+      to_name: shortName(swap.to_name),
+    })),
+    colleagues: people.map((person) => ({
+      id: person.id,
+      label: shortName(person.name),
+      shifts: ahead
+        .filter((shift) => shift.staff_id === person.id)
+        .map((shift) => ({ date: shift.date, start: shift.start, end: shift.end })),
+    })),
+  };
+}
+
+/** A shift offered to a colleague: given away, or swapped for one of theirs. */
+export async function myOfferSwap(input: {
+  fromDate: string;
+  toStaff: string;
+  toDate: string | null;
+  note: string;
+}): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const today = localDate(new Date());
+  const ahead = (date: string) =>
+    isIsoDate(date) && date > today && date <= addDays(today, AHEAD_DAYS);
+  if (!ahead(input.fromDate) || (input.toDate !== null && !ahead(input.toDate))) return "date";
+  if (input.note.length > 200) return "length";
+  if (input.toStaff === me.id) return "staff";
+  const colleague = (await sql`
+    SELECT id, email FROM staff WHERE id = ${input.toStaff} AND active`) as {
+    id: string;
+    email: string | null;
+  }[];
+  if (!colleague[0]) return "staff";
+  const mine = await liveShift(me.id, input.fromDate);
+  if (!mine) return "shift";
+  const theirs = input.toDate ? await liveShift(input.toStaff, input.toDate) : null;
+  if (input.toDate && !theirs) return "shift";
+  const swap = {
+    from_staff: me.id,
+    from_date: input.fromDate,
+    from_start: mine.start,
+    from_end: mine.end,
+    to_staff: input.toStaff,
+    to_date: input.toDate,
+    to_start: theirs?.start ?? null,
+    to_end: theirs?.end ?? null,
+  };
+  const problem = await swapProblem(swap);
+  if (problem) return problem;
+  const open = (await sql`
+    SELECT 1 FROM staff_swaps WHERE from_staff = ${me.id} AND from_date = ${input.fromDate}::date
+      AND status IN ('offered', 'accepted')`) as unknown[];
+  if (open.length) return "open";
+  const id = randomUUID();
+  await sql`
+    INSERT INTO staff_swaps (id, from_staff, from_date, from_start, from_end, to_staff, to_date,
+                             to_start, to_end, note)
+    VALUES (${id}, ${me.id}, ${swap.from_date}::date, ${swap.from_start}, ${swap.from_end},
+            ${swap.to_staff}, ${swap.to_date}::date, ${swap.to_start}, ${swap.to_end},
+            ${input.note.trim() || null})`;
+  await audit(me.id, "staff", "swap:offer", { id, date: input.fromDate, to: input.toStaff });
+  await notifyEmployee(colleague[0].email, "En kollega har tilbudt dig en vagt");
+  return null;
+}
+
+/** The colleague's yes or no. A yes goes to the manager, who decides. */
+export async function myAnswerSwap(id: string, accept: boolean): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const rows = (await sql`
+    SELECT id, from_staff, from_date::text AS from_date, from_start, from_end, to_staff,
+           to_date::text AS to_date, to_start, to_end
+    FROM staff_swaps WHERE id = ${id} AND to_staff = ${me.id} AND status = 'offered'`) as Record<
+    string,
+    unknown
+  >[];
+  if (!rows[0]) return "request";
+  if (accept) {
+    const problem = await swapProblem(rows[0] as Parameters<typeof swapProblem>[0]);
+    if (problem) return problem;
+  }
+  await sql`
+    UPDATE staff_swaps SET status = ${accept ? "accepted" : "declined"}, answered_at = now()
+    WHERE id = ${id} AND status = 'offered'`;
+  await audit(me.id, "staff", accept ? "swap:accept" : "swap:decline", { id });
+  if (accept) {
+    await notifyManager("Et vagtbytte", me.name, me.id);
+  } else {
+    const offerer = (await sql`
+      SELECT email FROM staff WHERE id = ${String(rows[0].from_staff)}`) as {
+      email: string | null;
+    }[];
+    await notifyEmployee(offerer[0]?.email ?? null, "Svar på dit tilbud om en vagt");
+  }
+  return null;
+}
+
+/** The one who offered takes it back, before the manager has decided. */
+export async function myCancelSwap(id: string): Promise<boolean> {
+  const me = await staffOnly();
+  if (!sql) return false;
+  const rows = (await sql`
+    UPDATE staff_swaps SET status = 'cancelled', decided_at = now()
+    WHERE id = ${id} AND from_staff = ${me.id} AND status IN ('offered', 'accepted')
+    RETURNING id`) as unknown[];
+  if (rows.length) await audit(me.id, "staff", "swap:cancel", { id });
+  return rows.length > 0;
+}
+
+/** Swaps for the manager: the ones waiting first, then the last month's. */
+export async function adminSwaps(): Promise<Swap[]> {
+  await adminOnly("the shift swaps");
+  if (!sql) return [];
+  await ensureSchema();
+  return swapsWhere(null);
+}
+
+/*
+ * The manager decides a swap both employees agreed to (the owner's rule: a
+ * swap is never made without the manager). Approving moves the shifts in the
+ * sent plan at once, drops any unsent change on the days it touches, and
+ * tells both employees their plan changed.
+ */
+export async function adminDecideSwap(id: string, approve: boolean): Promise<string | null> {
+  await adminOnly("deciding a shift swap");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT id, from_staff, from_date::text AS from_date, from_start, from_end, to_staff,
+           to_date::text AS to_date, to_start, to_end
+    FROM staff_swaps WHERE id = ${id} AND status = 'accepted'`) as Record<string, unknown>[];
+  const swap = rows[0] as Parameters<typeof swapProblem>[0] | undefined;
+  if (!swap) return "request";
+  if (!approve) {
+    await sql`UPDATE staff_swaps SET status = 'rejected', decided_at = now() WHERE id = ${id}`;
+    await audit(swap.from_staff, "admin", "swap:reject", { id });
+  } else {
+    const problem = await swapProblem(swap);
+    if (problem) return problem;
+    if (await touchesLocked(swap.from_date, swap.to_date ?? swap.from_date)) return "locked";
+    const mine = (await liveShift(swap.from_staff, swap.from_date)) as PlannedShift;
+    const theirs = swap.to_date ? await liveShift(swap.to_staff, swap.to_date) : null;
+    const move = (shift: PlannedShift, to: string) => sql!`
+      INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note, type_id)
+      VALUES (${to}, ${shift.date}::date, ${shift.start}, ${shift.end}, ${shift.break},
+              ${shift.note}, ${shift.type_id})
+      ON CONFLICT (staff_id, date) DO UPDATE SET
+        start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+        break_minutes = EXCLUDED.break_minutes, note = EXCLUDED.note,
+        type_id = EXCLUDED.type_id, updated_at = now()`;
+    const queries = [
+      sql`DELETE FROM staff_shifts WHERE staff_id = ${swap.from_staff} AND date = ${swap.from_date}::date`,
+      ...(theirs
+        ? [
+            sql`DELETE FROM staff_shifts WHERE staff_id = ${swap.to_staff} AND date = ${theirs.date}::date`,
+          ]
+        : []),
+      move(mine, swap.to_staff),
+      ...(theirs ? [move(theirs, swap.from_staff)] : []),
+      sql`
+        DELETE FROM staff_shift_drafts
+        WHERE staff_id IN (${swap.from_staff}, ${swap.to_staff})
+          AND date IN (${swap.from_date}::date, ${swap.to_date ?? swap.from_date}::date)`,
+      sql`UPDATE staff_swaps SET status = 'approved', decided_at = now() WHERE id = ${id}`,
+      sql`UPDATE staff SET plan_changed_at = now() WHERE id IN (${swap.from_staff}, ${swap.to_staff})`,
+    ];
+    await sql.transaction(queries);
+    await audit(swap.from_staff, "admin", "swap:approve", { id });
+  }
+  const people = (await sql`
+    SELECT email FROM staff WHERE id IN (${swap.from_staff}, ${swap.to_staff})`) as {
+    email: string | null;
+  }[];
+  for (const person of people) await notifyEmployee(person.email, "Svar på et vagtbytte");
   return null;
 }

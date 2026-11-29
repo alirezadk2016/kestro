@@ -729,3 +729,48 @@ export function formatMinutes(minutes: number, signed = false): string {
 export function decimalHours(minutes: number): string {
   return (Math.round((minutes / 60) * 100) / 100).toFixed(2).replace(".", ",");
 }
+
+/* ---- Warnings while planning (29 November 2026) ---------------------------- */
+
+export type PlanWarning = "leave" | "asked_leave" | "unavailable" | "rest" | "seventh";
+
+/** The rest the working-time rules ask for between two working days. */
+export const REST_MINUTES = 11 * 60;
+/** The week a planner warns about: 48 hours (the limit is an average; one week may go over). */
+export const WEEK_WARN_MINUTES = 48 * 60;
+
+/*
+ * What a manager is told while planning a week, before anyone works it, as
+ * the large planning tools flag a conflict in the cell: a shift on a day of
+ * approved or asked-for leave, on a day the employee said they cannot work,
+ * less than eleven hours after the day before's shift, or the seventh day in
+ * a row. A warning, not a refusal: the manager may know better.
+ *
+ * `shifts` is one employee's plan from six days before the Monday to the
+ * Sunday; the answer is the week's dates that carry a warning.
+ */
+export function planWarnings(
+  monday: string,
+  shifts: { date: string; start: string; end: string }[],
+  absences: { from_date: string; to_date: string; status: string }[],
+  unavailable: string[],
+): Record<string, PlanWarning[]> {
+  const byDate = new Map(shifts.map((shift) => [shift.date, shift]));
+  const warnings: Record<string, PlanWarning[]> = {};
+  for (let index = 0; index < 7; index += 1) {
+    const date = addDays(monday, index);
+    const shift = byDate.get(date);
+    if (!shift) continue;
+    const found: PlanWarning[] = [];
+    const leave = absences.find((item) => item.from_date <= date && item.to_date >= date);
+    if (leave) found.push(leave.status === "approved" ? "leave" : "asked_leave");
+    if (unavailable.includes(date)) found.push("unavailable");
+    const before = byDate.get(addDays(date, -1));
+    if (before && 24 * 60 - toMinutes(before.end) + toMinutes(shift.start) < REST_MINUTES) {
+      found.push("rest");
+    }
+    if ([1, 2, 3, 4, 5, 6].every((back) => byDate.has(addDays(date, -back)))) found.push("seventh");
+    if (found.length) warnings[date] = found;
+  }
+  return warnings;
+}

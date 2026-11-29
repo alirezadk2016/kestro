@@ -413,6 +413,31 @@ export async function verifyStaffRules() {
   assert.equal(balance.earned, 1.07, "half of October: 16 of 31 days");
   assert.equal(t.holidayBalance({ ...employed, country: "NO" }, [], "2026-11-29"), null);
 
+  /* Warnings while planning: leave, a day that does not suit, short rest, a seventh day. */
+  const evenings = [
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+  ].map((date) => ({ date, start: "14:00", end: "22:00" }));
+  const warned = t.planWarnings(
+    "2026-11-23",
+    [
+      ...evenings,
+      { date: "2026-11-23", start: "06:00", end: "14:00" },
+      { date: "2026-11-25", start: "08:00", end: "16:00" },
+      { date: "2026-11-26", start: "08:00", end: "16:00" },
+    ],
+    [{ from_date: "2026-11-25", to_date: "2026-11-25", status: "approved" }],
+    ["2026-11-26"],
+  );
+  assert.deepEqual(warned["2026-11-23"], ["rest", "seventh"], "8 hours after 22:00, a 7th day");
+  assert.deepEqual(warned["2026-11-25"], ["leave"]);
+  assert.deepEqual(warned["2026-11-26"], ["unavailable"]);
+  assert.equal(warned["2026-11-24"], undefined, "a day without a shift carries no warning");
+
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");
 }

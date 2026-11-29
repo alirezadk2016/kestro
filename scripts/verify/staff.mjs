@@ -658,10 +658,11 @@ await step("the manager plans shifts and the employee sees the days and hours", 
   const cell = manager.page.locator(
     `[data-plan-person='Carl Berg'] [data-plan-cell='${nextMonday}']`,
   );
-  await cell.locator("summary", { hasText: "Tilføj" }).click();
-  await cell.locator("summary", { hasText: "Andet tidspunkt" }).click();
-  /* The time of its own, one step in; the shift-type buttons carry theirs hidden. */
-  const own = cell.locator("form:has(button:has-text('Gem vagt'))");
+  /* A day opens one dialog; a time of its own is one step in. */
+  await cell.locator("[data-plan-open]").click();
+  const dialog = manager.page.locator("[data-shift-dialog]");
+  await dialog.locator("[data-own-time] summary").click();
+  const own = dialog.locator("[data-own-time] form");
   await own.locator("input[name=start]").fill("07:00");
   await own.locator("input[name=end]").fill("15:00");
   await own.locator("input[name=break]").fill("30");
@@ -685,10 +686,43 @@ await step("the manager plans shifts and the employee sees the days and hours", 
     /07:00–15:00/,
     "copying the week before",
   );
+  assert.match(
+    await manager.page.locator("[data-plan-person='Carl Berg'] th").innerText(),
+    /7:30 af 37:00 t\./,
+    "planned hours beside the contracted",
+  );
+  assert.equal(await manager.page.locator("[data-plan-print]").count(), 1);
+  assert.ok(
+    Number(await manager.page.getAttribute("[data-plan-pending]", "data-plan-pending")) >= 2,
+    "the changes wait to be sent",
+  );
 
+  /* Not sent, not seen: the employee has the plan as it was. */
   const phone = await context();
   await signIn(phone.page, carl);
   await openTab(phone.page, "vagter");
+  await phone.page.click("[data-plan-step=next]");
+  assert.doesNotMatch(
+    await phone.page.locator(`[data-plan-day='${nextMonday}']`).innerText(),
+    /07:00–15:00/,
+    "a draft is the manager's until it is sent",
+  );
+  await manager.page.click("[data-publish]");
+  await manager.page.waitForURL(/gemt=sendt/);
+  assert.equal(await manager.page.locator("[data-plan-pending]").count(), 0);
+
+  /* The clock's front tab: the Vagter tab carries the mark until it is opened. */
+  await phone.page.goto(base + "/medarbejder");
+  await phone.page.waitForSelector("[data-plan-badge]");
+  await openTab(phone.page, "vagter");
+  assert.match(await phone.page.locator("[data-plan-changed]").innerText(), /opdateret/);
+  await phone.page.click("[data-plan-step=next]");
+  assert.equal(
+    await phone.page.locator(`[data-plan-day='${nextMonday}'] [data-plan-new]`).count(),
+    1,
+    "a day sent since the employee last looked is marked new",
+  );
+  await phone.page.click("[data-plan-step=previous]");
   /* One week at a time: this week first, next week one step on. */
   assert.equal(await phone.page.locator(`[data-plan-day='${nextMonday}']`).count(), 0);
   await phone.page.click("[data-plan-step=next]");
@@ -713,19 +747,20 @@ await step("one tap plans a shift, a whole week, and repeats it", async () => {
   const cellOf = (date) =>
     manager.page.locator(`[data-plan-person='Emil Holm'] [data-plan-cell='${date}']`);
   await manager.page.goto(plan(monday));
-  /* A shift type is one tap in the day. */
-  await cellOf(monday).locator("summary", { hasText: "Tilføj" }).click();
-  await cellOf(monday).locator("button[data-shift-type='Dag']").click();
+  const dialog = manager.page.locator("[data-shift-dialog]");
+  /* A shift type is one tap in the day's dialog. */
+  await cellOf(monday).locator("[data-plan-open]").click();
+  await dialog.locator("button[data-shift-type='Dag']").click();
   await manager.page.waitForURL(/gemt=vagt/);
   assert.match(await cellOf(monday).innerText(), /08:00–16:00/);
-  await cellOf(monday).locator("summary", { hasText: "Ret" }).click();
-  await cellOf(monday).locator("[data-remove-shift]").click();
+  await cellOf(monday).locator("[data-plan-open]").click();
+  await dialog.locator("[data-remove-shift]").click();
   await manager.page.waitForURL(/gemt=vagt_fjernet/);
   assert.doesNotMatch(await cellOf(monday).innerText(), /08:00–16:00/);
   /* Monday to Friday in one go, holidays left out. */
-  const row = manager.page.locator("[data-plan-person='Emil Holm']");
-  await row.locator("[data-weekdays-form] select").selectOption({ label: "Sen 14:00–22:00" });
-  await row.locator("[data-weekdays-form] button").click();
+  await cellOf(monday).locator("[data-plan-open]").click();
+  await dialog.locator("[data-whole-week]").check();
+  await dialog.locator("button[data-shift-type='Sen']").click();
   await manager.page.waitForURL(/gemt=vagt/);
   const filled = async (week) => {
     let count = 0;
@@ -749,14 +784,22 @@ await step("one tap plans a shift, a whole week, and repeats it", async () => {
   await manager.page.fill("#type-end", "15:00");
   await manager.page.click("button:has-text('Tilføj vagttype')");
   await manager.page.waitForURL(/gemt=vagttype/);
-  assert.ok((await manager.page.locator("button[data-shift-type='Lager']").count()) > 0);
+  await cellOf(plusDays(monday, 7)).locator("[data-plan-open]").click();
+  assert.ok((await dialog.locator("button[data-shift-type='Lager']").count()) > 0);
+  await dialog.locator("button:has-text('Luk')").click();
   await manager.page.locator("[data-shift-types] summary").click();
   await manager.page
     .locator("[data-shift-types] li", { hasText: "Lager" })
     .locator("button:has-text('Slet')")
     .click();
   await manager.page.waitForURL(/gemt=vagttype_slettet/);
-  assert.equal(await manager.page.locator("button[data-shift-type='Lager']").count(), 0);
+  assert.doesNotMatch(await manager.page.locator("[data-shift-types]").innerText(), /Lager/);
+  /* Undo drops what was not sent. */
+  await manager.page.locator("details:has(button[value=discard]) summary").click();
+  await manager.page.click("button[value=discard]");
+  await manager.page.waitForURL(/gemt=fortrudt/);
+  assert.equal(await manager.page.locator("[data-plan-pending]").count(), 0);
+  assert.equal(await filled(plusDays(monday, 7)), 0, "the repeated week is gone with it");
   await noOverflow(manager.page, "the one-tap plan");
 });
 
@@ -795,6 +838,10 @@ await step("late or early asks for a reason, and the manager reads it with the p
     maxRedirects: 0,
   });
   assert.match(planned.headers().location ?? "", /gemt=vagt/);
+  await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+    form: { op: "publish" },
+    maxRedirects: 0,
+  });
 
   const phone = await context();
   await signIn(phone.page, emil);
@@ -848,6 +895,10 @@ await step("late or early asks for a reason, and the manager reads it with the p
       end: hhmm(minute + 60),
       break: "0",
     },
+    maxRedirects: 0,
+  });
+  await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+    form: { op: "publish" },
     maxRedirects: 0,
   });
   const tablet = await context({ width: 1024, height: 768 }, true);
@@ -971,6 +1022,7 @@ await step("an employee writes to the manager, and the answer comes back", async
 
 await step("sick today is one tap and a confirmation", async () => {
   const dora = await createEmployee("Dora Lund", "37");
+  people.dora = dora;
   const phone = await context();
   await signIn(phone.page, dora);
   await phone.page.click("[data-sick-today]");
@@ -983,6 +1035,140 @@ await step("sick today is one tap and a confirmation", async () => {
     "the manager's today shows the absence",
   );
   await phone.ctx.close();
+});
+
+await step("a swap needs the colleague's yes and the manager's approval", async () => {
+  const nextMonday = plusDays(mondayOf(cphDate()), 7);
+  const giveDay = plusDays(nextMonday, 16);
+  const takeDay = plusDays(nextMonday, 17);
+  const freeDay = plusDays(nextMonday, 18);
+  const dora = people.dora;
+  const idOf = (person) => person.url.split("/").pop();
+  for (const [person, date] of [
+    [carl, giveDay],
+    [dora, takeDay],
+    [people.emil, takeDay],
+  ]) {
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+      form: { op: "set", id: idOf(person), date, start: "08:00", end: "16:00", break: "30" },
+      maxRedirects: 0,
+    });
+  }
+  await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+    form: { op: "publish" },
+    maxRedirects: 0,
+  });
+
+  /* Carl offers his shift and asks for Dora's in return. */
+  const carlPhone = await context();
+  await signIn(carlPhone.page, carl);
+  await openTab(carlPhone.page, "vagter");
+  while ((await carlPhone.page.locator(`[data-plan-day='${giveDay}']`).count()) === 0) {
+    await carlPhone.page.click("[data-plan-step=next]");
+  }
+  const refused = await postJson(carlPhone.page, "/api/medarbejder/plan", {
+    op: "offer",
+    fromDate: freeDay,
+    toStaff: idOf(dora),
+    toDate: null,
+    note: "",
+  });
+  assert.equal(refused.body.reason, "shift", "only a shift one has can be offered");
+  const flips = await postJson(carlPhone.page, "/api/medarbejder/plan", {
+    op: "offer",
+    fromDate: giveDay,
+    toStaff: idOf(people.emil),
+    toDate: null,
+    note: "",
+  });
+  assert.equal(
+    flips.body.reason,
+    "week",
+    "giving away a week's one shift would flip both weeks' hours, so it is the manager's",
+  );
+  await carlPhone.page.click(`[data-swap-open='${giveDay}']`);
+  const form = carlPhone.page.locator(`[data-plan-day='${giveDay}'] [data-swap-form]`);
+  await form.locator("select").first().selectOption({ label: "Dora L." });
+  await form.locator("select").nth(1).selectOption(takeDay);
+  await form.locator("input").fill("Tandlæge om morgenen");
+  await form.locator("button[type=submit]").click();
+  await carlPhone.page.waitForSelector(`[data-plan-day='${giveDay}'] [data-swap-pending]`);
+  await noOverflow(carlPhone.page, "the swap form at 390px");
+
+  /* Dora says yes; a yes goes to the manager, it moves nothing. */
+  const doraPhone = await context();
+  await signIn(doraPhone.page, dora);
+  assert.ok(Number(await doraPhone.page.getAttribute("[data-plan-badge]", "data-plan-badge")) >= 1);
+  await openTab(doraPhone.page, "vagter");
+  assert.match(await doraPhone.page.locator("[data-swap-offers]").innerText(), /Carl B\./);
+  await doraPhone.page.click("[data-swap-yes]");
+  await doraPhone.page.waitForSelector("[data-my-swap=accepted]");
+  const doraData = async () =>
+    (await (await doraPhone.page.request.get(`${base}/api/medarbejder/data`)).json()).shifts.map(
+      (shift) => shift.date,
+    );
+  assert.ok((await doraData()).includes(takeDay), "nothing moves before the manager approves");
+
+  /* The manager approves, and the shifts change hands. */
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=fravaer`);
+  await manager.page.click("[data-swap-request='Carl Berg'] button[value=approve]");
+  await manager.page.waitForURL(/gemt=bytte_godkendt/);
+  const after = await doraData();
+  assert.ok(after.includes(giveDay) && !after.includes(takeDay), `Dora now ${after.join(", ")}`);
+  await carlPhone.page.reload();
+  await openTab(carlPhone.page, "vagter");
+  assert.match(await carlPhone.page.locator("[data-my-swaps]").innerText(), /Godkendt/);
+  while ((await carlPhone.page.locator(`[data-plan-day='${takeDay}']`).count()) === 0) {
+    await carlPhone.page.click("[data-plan-step=next]");
+  }
+  assert.match(
+    await carlPhone.page.locator(`[data-plan-day='${takeDay}'] [data-coworkers]`).innerText(),
+    /Emil H\./,
+    "who else is on shift that day",
+  );
+
+  /* A day Dora cannot work, seen by the manager while planning. */
+  while ((await doraPhone.page.locator(`[data-plan-day='${freeDay}']`).count()) === 0) {
+    await doraPhone.page.click("[data-plan-step=next]");
+  }
+  await doraPhone.page.click(`[data-plan-day='${freeDay}'] [data-unavailable=no]`);
+  await doraPhone.page.waitForSelector(`[data-plan-day='${freeDay}'] [data-unavailable=yes]`);
+  assert.equal(await doraPhone.page.locator("[data-unavailable-days]").count(), 1);
+  const doraFile = await (await doraPhone.page.request.get(`${base}/api/medarbejder/data`)).json();
+  assert.ok(
+    doraFile.days_cannot_work.some((day) => day.date === freeDay) &&
+      doraFile.shift_swaps.some((swap) => swap.status === "approved"),
+    "the data download holds the days and the swaps",
+  );
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(freeDay)}`);
+  const cell = manager.page.locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}']`);
+  assert.match(await cell.innerText(), /Kan ikke/);
+  await cell.locator("[data-plan-open]").click();
+  await manager.page.locator("[data-shift-dialog] button[data-shift-type='Dag']").click();
+  await manager.page.waitForURL(/gemt=vagt/);
+  assert.match(
+    await manager.page
+      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}'] [data-plan-warning]`)
+      .innerText(),
+    /dagen ikke passer/,
+    "a shift on a day that does not suit is flagged",
+  );
+  await manager.page.locator("details:has(button[value=discard]) summary").click();
+  await manager.page.click("button[value=discard]");
+  await manager.page.waitForURL(/gemt=fortrudt/);
+
+  /* The shifts as a calendar file, the employee's own only. */
+  const calendar = await carlPhone.page.request.get(`${base}/api/medarbejder/kalender`);
+  assert.equal(calendar.status(), 200);
+  assert.match(calendar.headers()["content-type"] ?? "", /text\/calendar/);
+  const ics = await calendar.text();
+  assert.match(
+    ics,
+    new RegExp(`DTSTART;TZID=Europe/Copenhagen:${takeDay.replace(/-/g, "")}T080000`),
+  );
+  assert.doesNotMatch(ics, new RegExp(giveDay.replace(/-/g, "")), "the shift given away is gone");
+  await carlPhone.ctx.close();
+  await doraPhone.ctx.close();
 });
 
 await step("the holiday balance shows, and the manager can carry days over", async () => {

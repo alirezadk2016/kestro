@@ -14,8 +14,12 @@ export const SAVED: Record<string, string> = {
   arbejdstid: "Arbejdstiden er gemt.",
   afdeling: "Afdelingen er gemt.",
   afdeling_slettet: "Afdelingen er slettet.",
-  vagt: "Vagten er gemt.",
-  vagt_fjernet: "Vagten er fjernet.",
+  vagt: "Vagten er gemt. Den sendes til medarbejderen, når du trykker på Send.",
+  vagt_fjernet: "Vagten er fjernet. Det sendes til medarbejderen, når du trykker på Send.",
+  sendt: "Vagtplanen er sendt. Medarbejderne med ændringer har fået besked.",
+  fortrudt: "Ændringerne er fortrudt. Vagtplanen er, som medarbejderne har den.",
+  bytte_godkendt: "Vagtbyttet er godkendt, og begge har fået besked.",
+  bytte_afvist: "Vagtbyttet er afvist, og begge har fået besked.",
   uge_fyldt: "Ugen er fyldt ud. Dage der allerede var planlagt, er ikke ændret.",
   uge_ryddet: "Ugens vagter er fjernet.",
   rettelse_godkendt: "Rettelsen er godkendt og står nu i tidsregistreringen.",
@@ -72,4 +76,11 @@ export const PROBLEM: Record<string, string> = {
   rate: "Skriv timelønnen i kroner, fx 165 eller 165,50.",
   type: "Tjek vagttypen: et navn, sluttid efter starttid og pausen kortere end vagten.",
   weeks: "Vælg mellem 1 og 8 uger.",
+  busy: "En af dem har allerede en vagt eller fravær den dag.",
+  bytte_aendret:
+    "En af vagterne er ændret, siden byttet blev aftalt. Afvis det, så de kan aftale et nyt.",
+  bytte_dato: "Dagen er gået, så byttet kan ikke længere godkendes.",
+  bytte_medarbejder: "En af dem er ikke længere ansat.",
+  bytte_uge:
+    "Byttet ville ændre en hel uges normtid for en af dem. Læg vagterne om i vagtplanen i stedet.",
 };

@@ -14,7 +14,7 @@ import {
   shortDate,
   staffLang,
 } from "@/lib/staff-copy";
-import { myRecord } from "@/lib/staff-db";
+import { myPlanExtras, myRecord } from "@/lib/staff-db";
 import {
   addDays,
   allowedActions,
@@ -131,6 +131,17 @@ export default async function StaffPage({
   const planDays = Array.from({ length: 42 }, (_, index) => addDays(monday, index));
   const notes = new Map(record.shifts.map((shift) => [shift.date, shift.note]));
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
+  /* Swaps, days the employee cannot work, whether the plan changed, and
+     who else is on shift: read before the days are built. */
+  const extras = await myPlanExtras();
+  const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
+  const together = new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" });
+  const coworkersOn = (date: string) => {
+    const names = extras.colleagues
+      .filter((person) => person.shifts.some((shift) => shift.date === date))
+      .map((person) => person.label);
+    return names.length ? together.format(names) : null;
+  };
   const shiftDay = (date: string) => {
     const dayPlan = planFor(date, contract);
     const absence =
@@ -157,6 +168,13 @@ export default async function StaffPage({
         : null,
       today: date === today,
       past: date < today,
+      /* Sent since the employee last looked: marked until they have. */
+      changed: Boolean(
+        extras.planChanged &&
+        contract.planned[date] &&
+        (sentAt.get(date) ?? "") > (extras.planSeenAt ?? ""),
+      ),
+      coworkers: contract.planned[date] && date >= today ? coworkersOn(date) : null,
     };
   };
   const shiftWeeks = [0, 1, 2, 3, 4, 5].map((index) => ({
@@ -207,8 +225,66 @@ export default async function StaffPage({
       }
     : null;
 
+  const shiftText = (date: string, start: string | null, end: string | null) =>
+    `${weekdays[weekday(date)]} ${shortDate(date, lang)} ${start}–${end}`;
+  const planTools = {
+    changed: extras.planChanged
+      ? `${shortDate(localDate(extras.planChanged), lang)} ${localTime(extras.planChanged)}`
+      : null,
+    unavailable: extras.unavailable,
+    unavailableLabels: extras.unavailable.map(
+      (date) => `${weekdays[weekday(date)]} ${shortDate(date, lang)}`,
+    ),
+    until: addDays(today, 56),
+    offers: extras.swaps
+      .filter((swap) => swap.to_staff === record.me.id && swap.status === "offered")
+      .map((swap) => ({
+        id: swap.id,
+        name: swap.from_name,
+        shift: shiftText(swap.from_date, swap.from_start, swap.from_end),
+        back: swap.to_date ? shiftText(swap.to_date, swap.to_start, swap.to_end) : null,
+        note: swap.note,
+      })),
+    mine: extras.swaps
+      .filter(
+        (swap) =>
+          swap.from_staff === record.me.id ||
+          (swap.to_staff === record.me.id && swap.status !== "offered"),
+      )
+      .map((swap) => {
+        const mineFirst = swap.from_staff === record.me.id;
+        return {
+          id: swap.id,
+          offeredByMe: mineFirst,
+          name: mineFirst ? swap.to_name : swap.from_name,
+          shift: shiftText(swap.from_date, swap.from_start, swap.from_end),
+          back: swap.to_date ? shiftText(swap.to_date, swap.to_start, swap.to_end) : null,
+          status: swap.status,
+        };
+      }),
+    colleagues: extras.colleagues.map((person) => ({
+      id: person.id,
+      label: person.label,
+      shifts: person.shifts
+        .filter((shift) => shift.date > today)
+        .map((shift) => ({
+          date: shift.date,
+          text: shiftText(shift.date, shift.start, shift.end),
+        })),
+    })),
+    myShiftDates: record.shifts.filter((shift) => shift.date > today).map((shift) => shift.date),
+    openOffers: extras.swaps
+      .filter(
+        (swap) =>
+          swap.from_staff === record.me.id &&
+          (swap.status === "offered" || swap.status === "accepted"),
+      )
+      .map((swap) => swap.from_date),
+  };
+
   const view: StaffView = {
     lang,
+    planTools,
     pay,
     nextShift,
     shiftWeeks,
