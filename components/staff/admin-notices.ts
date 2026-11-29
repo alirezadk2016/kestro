@@ -24,6 +24,9 @@ export const SAVED: Record<string, string> = {
   laast: "Måneden er godkendt og låst.",
   aabnet: "Måneden er åbnet igen. Begrundelsen står i loggen.",
   ferie: "Feriesaldoen er rettet.",
+  vagttype: "Vagttypen er gemt.",
+  vagttype_slettet: "Vagttypen er slettet.",
+  gentaget: "Ugen er gentaget. Dage der allerede var planlagt, er ikke ændret.",
 };
 
 export const PROBLEM: Record<string, string> = {
@@ -66,4 +69,7 @@ export const PROBLEM: Record<string, string> = {
   month: "Vælg en måned.",
   not_over: "Kun en måned, der er slut, kan godkendes og låses.",
   holiday: "Skriv et antal dage mellem −60 og 60, fx 2,5.",
+  rate: "Skriv timelønnen i kroner, fx 165 eller 165,50.",
+  type: "Tjek vagttypen: et navn, sluttid efter starttid og pausen kortere end vagten.",
+  weeks: "Vælg mellem 1 og 8 uger.",
 };

@@ -60,7 +60,15 @@ export type ClockEvent = {
   /** Set when a manager corrected it away; kept, never deleted. */
   voided_at: string | null;
   voided_reason: string | null;
+  /** Late, early or overtime against the plan, as the server saw it. */
+  deviation?: Deviation | null;
+  /** The employee's reason for it: sorry, agreed with the manager, extra work, other. */
+  reason?: ReasonCode | null;
 };
+
+export type Deviation = "late" | "early" | "overtime";
+export type ReasonCode = "sorry" | "agreed" | "extra" | "other";
+export const REASON_CODES: ReasonCode[] = ["sorry", "agreed", "extra", "other"];
 
 export type Absence = {
   id: string;
@@ -159,6 +167,52 @@ export function planFor(date: string, contract: Contract): DayPlan | null {
 
 /** How late counts as late: ten minutes after the planned start. */
 export const LATE_GRACE_MINUTES = 10;
+/** How early counts as leaving early: ten minutes before the planned end. */
+export const EARLY_GRACE_MINUTES = 10;
+/** How long past the end counts as overtime to explain: fifteen minutes. */
+export const OVERTIME_GRACE_MINUTES = 15;
+
+/*
+ * A clock event that departs from the plan (29 November 2026, at the owner's
+ * request): a clock-in after the planned start, a clock-out before the
+ * planned end or well past it. The employee is asked for a reason, as Quinyx
+ * and Planday ask for a comment on a late or early punch, and the manager
+ * sees it beside the time. Without a plan for the day, only overtime past
+ * the day's norm is asked about; hourly staff are never asked.
+ */
+export function deviationFor(
+  kind: EventKind,
+  at: Date,
+  events: ClockEvent[],
+  contract: Contract,
+): { deviation: Deviation; minutes: number } | null {
+  if (kind !== "in" && kind !== "out") return null;
+  const shifts = buildShifts(events, at);
+  /* A clock-out belongs to the day its shift began, even after midnight. */
+  const running = shifts.at(-1)?.running ? shifts.at(-1) : undefined;
+  if (kind === "out" && !running) return null;
+  const date = kind === "out" ? (running as Shift).date : localDate(at);
+  if (contract.employment === "timeloen" && !contract.planned?.[date]) return null;
+  const minute = toMinutes(localTime(at)) + (localDate(at) === date ? 0 : 24 * 60);
+  const plan = planFor(date, contract);
+  const sameDay = shifts.filter((shift) => shift.date === date);
+  if (kind === "in") {
+    if (!plan || sameDay.length) return null;
+    const late = minute - toMinutes(plan.start);
+    return late > LATE_GRACE_MINUTES ? { deviation: "late", minutes: late } : null;
+  }
+  if (plan) {
+    const early = toMinutes(plan.end) - minute;
+    if (early > EARLY_GRACE_MINUTES) return { deviation: "early", minutes: early };
+    const over = minute - toMinutes(plan.end);
+    return over > OVERTIME_GRACE_MINUTES ? { deviation: "overtime", minutes: over } : null;
+  }
+  const norm = expectedMinutes(date, contract);
+  if (!norm) return null;
+  const worked = sameDay.reduce((sum, shift) => sum + shift.workedMinutes, 0);
+  const over = worked - norm;
+  return over > OVERTIME_GRACE_MINUTES ? { deviation: "overtime", minutes: over } : null;
+}
 
 /** The later of the first working day and the day the employee was added. */
 export function countsFrom(startedOn: string, createdAt: string): string {
@@ -436,7 +490,7 @@ export function allowedActions(state: ClockState["state"]): EventKind[] {
 
 /* ---- Days and periods ----------------------------------------------------- */
 
-export type DayFlag = "missing_end" | "short_rest" | "long_shift" | "late" | "no_day_off";
+export type DayFlag = "missing_end" | "short_rest" | "long_shift" | "late" | "early" | "no_day_off";
 
 export type DayRow = {
   date: string;
@@ -531,6 +585,14 @@ export function summarize(
     if (plan && own[0] && !absence && expected > 0) {
       const started = toMinutes(localTime(own[0].start));
       if (started > toMinutes(plan.start) + LATE_GRACE_MINUTES) flags.add("late");
+      /* Left early: the day's last clock-out more than the grace before the
+         planned end. A clock-out for lunch is not the last once the
+         employee is back. */
+      const last = own.at(-1);
+      if (last?.end && !last.running) {
+        const ended = toMinutes(localTime(last.end)) + (localDate(last.end) === date ? 0 : 24 * 60);
+        if (ended < toMinutes(plan.end) - EARLY_GRACE_MINUTES) flags.add("early");
+      }
     }
     /* Both countries ask for a day off in every seven. */
     if (
@@ -634,7 +696,7 @@ export function holidayBalance(
   /* Earned at the end of each month worked: the months before this one, a
      month begun or ended part-way counted by its days. */
   let earned = 0;
-  for (let month = start.slice(0, 7); month < today.slice(0, 7); ) {
+  for (let month = start.slice(0, 7); month < today.slice(0, 7);) {
     const days = monthDays(month);
     const employed = days.filter(
       (day) => day >= contract.started_on && (!contract.ended_on || day <= contract.ended_on),

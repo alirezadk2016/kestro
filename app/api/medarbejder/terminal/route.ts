@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { pinShaped } from "@/lib/staff-auth";
 import { terminalCheck, terminalStamp } from "@/lib/staff-db";
-import { denied, reply, staffJson } from "@/lib/staff-request";
+import { denied, reply, staffJson, stampReason } from "@/lib/staff-request";
 import type { EventKind } from "@/lib/staff-time";
 import { clientIp } from "@/lib/visits";
 
@@ -25,9 +25,22 @@ export async function POST(request: Request) {
       return reply(result, result.ok ? 200 : result.reason === "wrong" ? 401 : 429);
     }
     if (body.op === "stamp" && KINDS.includes(body.kind as EventKind)) {
-      const result = await terminalStamp(staffId, body.pin, body.kind as EventKind, ip);
+      const result = await terminalStamp(
+        staffId,
+        body.pin,
+        body.kind as EventKind,
+        ip,
+        stampReason(body.reason),
+      );
       if (result.ok) return reply(result);
-      const status = result.reason === "not_allowed" ? 409 : result.reason === "wrong" ? 401 : 429;
+      const status =
+        result.reason === "not_allowed"
+          ? 409
+          : result.reason === "reason_required" || result.reason === "reason_text"
+            ? 422
+            : result.reason === "wrong"
+              ? 401
+              : 429;
       return reply(result, status);
     }
     return reply({ ok: false, reason: "op" }, 422);

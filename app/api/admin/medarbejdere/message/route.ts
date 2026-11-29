@@ -13,5 +13,7 @@ export async function POST(request: Request) {
   const id = uuid(field(form, "id", 36));
   if (!id) return new NextResponse("invalid id", { status: 422 });
   const problem = await adminSendMessage(id, field(form, "body", 2000));
-  return seeOther(`/admin/medarbejdere/${id}?${problem ? `fejl=${problem}` : "gemt=besked"}#beskeder`);
+  return seeOther(
+    `/admin/medarbejdere/${id}?${problem ? `fejl=${problem}` : "gemt=besked"}#beskeder`,
+  );
 }

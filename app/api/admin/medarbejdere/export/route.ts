@@ -1,5 +1,6 @@
 import { adminAuthed } from "@/lib/admin-auth";
 import { csvCell } from "@/lib/admin-csv";
+import { reasonLine } from "@/lib/staff-copy";
 import { adminDepartments, adminExportMonth } from "@/lib/staff-db";
 import {
   copenhagenInstant,
@@ -26,6 +27,7 @@ const FLAG_LABEL: Record<string, string> = {
   short_rest: "Hviletid under 11 timer",
   long_shift: "Vagt over 13 timer",
   late: "Mødt for sent",
+  early: "Gået før tid",
   no_day_off: "7. dag i træk uden fridag",
 };
 
@@ -42,6 +44,12 @@ const FLAG_LABEL: Record<string, string> = {
  *
  *   ?maaned=2026-11&type=summary   one row per employee
  *   ?maaned=2026-11&type=days      one row per employee per day
+ *
+ * The hourly rate and the gross it gives (29 November 2026) are the last two
+ * columns of the summary, so a sheet built on the earlier columns still
+ * reads; the gross is hours times rate, before supplements and tax. The day
+ * rows end with the reasons the employee gave for a late, early or extra
+ * clock event.
  */
 const cell = (value: string | number | null) => {
   const text = value == null ? "" : String(value);
@@ -49,6 +57,7 @@ const cell = (value: string | number | null) => {
 };
 const csv = (rows: (string | number | null)[][]) =>
   "﻿" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
+const kr = (ore: number) => (ore / 100).toFixed(2).replace(".", ",");
 const signedDecimal = (minutes: number) =>
   minutes < 0 ? `-${decimalHours(-minutes)}` : decimalHours(minutes);
 
@@ -102,6 +111,8 @@ export async function GET(request: Request) {
       "Fri uden løn (dage)",
       "Dage med bemærkning",
       "Rettede registreringer",
+      "Timeløn (kr.)",
+      "Bruttoløn (kr.)",
     ]);
     for (const person of people) {
       const events = data.events.filter((event) => event.staff_id === person.id);
@@ -129,6 +140,10 @@ export async function GET(request: Request) {
         String(s.absenceDays.fri).replace(".", ","),
         s.flagged,
         corrected,
+        person.hourly_rate_ore ? kr(person.hourly_rate_ore) : null,
+        person.hourly_rate_ore
+          ? kr(Math.round((s.workedMinutes / 60) * person.hourly_rate_ore))
+          : null,
       ]);
     }
   } else {
@@ -147,6 +162,7 @@ export async function GET(request: Request) {
       "Helligdag",
       "Bemærkning",
       "Rettet af leder",
+      "Grund fra medarbejder",
     ]);
     for (const person of people) {
       const events = data.events.filter((event) => event.staff_id === person.id);
@@ -156,6 +172,10 @@ export async function GET(request: Request) {
         if (!day.shifts.length && !day.owedMinutes && !day.absence) continue;
         const firstShift = day.shifts[0];
         const lastShift = day.shifts.at(-1);
+        const reasons = events
+          .filter((event) => !event.voided_at && localDate(event.at) === day.date)
+          .map((event) => reasonLine(event, "da"))
+          .filter(Boolean);
         const touched = events.some(
           (event) =>
             localDate(event.at) === day.date && (event.source === "admin" || event.voided_at),
@@ -177,6 +197,7 @@ export async function GET(request: Request) {
           day.holiday,
           day.flags.map((flag) => FLAG_LABEL[flag]).join(", ") || null,
           touched ? "Ja" : null,
+          reasons.join(", ") || null,
         ]);
       }
     }

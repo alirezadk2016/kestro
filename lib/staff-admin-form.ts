@@ -70,7 +70,19 @@ export function staffInputFrom(form: FormData): StaffInput {
     weeklyMinutes: minutesFromHours(field(form, "hours", 8)),
     startedOn: field(form, "started", 10),
     endedOn: field(form, "ended", 10) || null,
+    hourlyRateOre: oreFromKroner(field(form, "rate", 12)),
   };
+}
+
+/** "165", "165,50" or "1.165,50" kroner into øre; empty is no rate, nonsense is -1. */
+export function oreFromKroner(value: string): number | null {
+  if (!value) return null;
+  const clean = value
+    .replace(/\s|kr\.?/gi, "")
+    .replace(/\.(?=\d{3}(\D|$))/g, "")
+    .replace(",", ".");
+  const kroner = Number(clean);
+  return Number.isFinite(kroner) ? Math.round(kroner * 100) : -1;
 }
 
 /** Where the new PIN waits for the page that shows it, once, for two minutes. */

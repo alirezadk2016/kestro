@@ -148,6 +148,23 @@ export default function StaffFields({
         )
       )}
       {field(
+        "staff-rate",
+        "Timeløn i kr. (valgfri)",
+        <input
+          id="staff-rate"
+          name="rate"
+          inputMode="decimal"
+          maxLength={12}
+          defaultValue={
+            values?.hourly_rate_ore
+              ? (values.hourly_rate_ore / 100).toFixed(2).replace(".", ",")
+              : ""
+          }
+          placeholder="fx 165,00"
+          className={`${INPUT} block w-full placeholder:text-paper/65`}
+        />,
+      )}
+      {field(
         "staff-started",
         "Første arbejdsdag",
         <input

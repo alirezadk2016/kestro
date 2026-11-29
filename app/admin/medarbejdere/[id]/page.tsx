@@ -24,15 +24,12 @@ import {
   KIND_LABEL,
   SOURCE_LABEL,
   STATUS_LABEL,
+  kroner,
   monthName,
+  reasonLine,
   shortDate,
 } from "@/lib/staff-copy";
-import {
-  adminDepartments,
-  adminMessages,
-  adminRequests,
-  adminStaffDetail,
-} from "@/lib/staff-db";
+import { adminDepartments, adminMessages, adminRequests, adminStaffDetail } from "@/lib/staff-db";
 import {
   ABSENCE_KINDS,
   AVERAGE_LIMIT_MINUTES,
@@ -135,7 +132,10 @@ export default async function StaffDetailPage({
   const staff = {
     ...detail.staff,
     planned: Object.fromEntries(
-      shifts.map((shift) => [shift.date, { start: shift.start, end: shift.end, break: shift.break }]),
+      shifts.map((shift) => [
+        shift.date,
+        { start: shift.start, end: shift.end, break: shift.break },
+      ]),
     ),
   };
   const now = new Date();
@@ -265,6 +265,12 @@ export default async function StaffDetailPage({
             <span className="ml-1 text-base font-semibold text-paper/70">
               / {formatMinutes(summary.owedMinutes)}
             </span>
+            {staff.hourly_rate_ore ? (
+              <span className="mt-1 block text-sm font-semibold text-paper/85" data-pay-month>
+                {kroner(Math.round((summary.workedMinutes / 60) * staff.hourly_rate_ore), "da")} før
+                skat, {kroner(staff.hourly_rate_ore, "da")} i timen
+              </span>
+            ) : null}
           </dd>
         </div>
         <div className={`${CARD} p-4`}>
@@ -317,8 +323,10 @@ export default async function StaffDetailPage({
                 Ferieåret {shortDate(holiday.start, "da")} – {shortDate(holiday.end, "da")}: optjent{" "}
                 {String(holiday.earned).replace(".", ",")}, afholdt og godkendt{" "}
                 {String(holiday.used).replace(".", ",")}
-                {holiday.adjustment ? `, rettet ${String(holiday.adjustment).replace(".", ",")}` : ""}.
-                2,08 dage pr. måneds ansættelse.
+                {holiday.adjustment
+                  ? `, rettet ${String(holiday.adjustment).replace(".", ",")}`
+                  : ""}
+                . 2,08 dage pr. måneds ansættelse.
               </p>
               <form
                 method="post"
@@ -403,7 +411,11 @@ export default async function StaffDetailPage({
         </section>
 
         <div className="min-w-0 space-y-6">
-          <section id="anmodninger" aria-labelledby="requests-title" className={`${CARD} min-w-0 p-5`}>
+          <section
+            id="anmodninger"
+            aria-labelledby="requests-title"
+            className={`${CARD} min-w-0 p-5`}
+          >
             <h2 id="requests-title" className="font-semibold">
               Rettelser
             </h2>
@@ -478,7 +490,8 @@ export default async function StaffDetailPage({
                 return (
                   <li key={date} className="flex justify-between gap-3 py-1.5">
                     <span>
-                      <span className="capitalize">{WEEKDAYS[weekday(date)]}</span> {shortDate(date, "da")}
+                      <span className="capitalize">{WEEKDAYS[weekday(date)]}</span>{" "}
+                      {shortDate(date, "da")}
                     </span>
                     <span className="tabular-nums text-paper/85">
                       {dayPlan
@@ -590,7 +603,12 @@ export default async function StaffDetailPage({
                               <span className="text-paper/65">
                                 ({SOURCE_LABEL.da[event.source].toLowerCase()})
                               </span>
-                              {event.note && (
+                              {reasonLine(event, "da") && (
+                                <span className="block text-amber-200" data-event-reason>
+                                  {reasonLine(event, "da")}
+                                </span>
+                              )}
+                              {event.note && event.reason !== "other" && (
                                 <span className="block text-paper/75">{event.note}</span>
                               )}
                               {event.voided_at ? (
@@ -1014,7 +1032,10 @@ export default async function StaffDetailPage({
                         {plan ? formatMinutes(planMinutes(plan)) : "–"}
                       </span>
                       <div className="min-w-0">
-                        <label htmlFor={`d${key}-start`} className="text-xs text-paper/75 sm:sr-only">
+                        <label
+                          htmlFor={`d${key}-start`}
+                          className="text-xs text-paper/75 sm:sr-only"
+                        >
                           <span className="sr-only">{name}, </span>Møder
                         </label>
                         <input
@@ -1038,7 +1059,10 @@ export default async function StaffDetailPage({
                         />
                       </div>
                       <div className="min-w-0">
-                        <label htmlFor={`d${key}-break`} className="text-xs text-paper/75 sm:sr-only">
+                        <label
+                          htmlFor={`d${key}-break`}
+                          className="text-xs text-paper/75 sm:sr-only"
+                        >
                           <span className="sr-only">{name}, </span>Pause (min.)
                         </label>
                         <input

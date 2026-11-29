@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { crossSitePost } from "@/lib/same-site";
 import { isStaffDenied } from "@/lib/staff-db";
+import { REASON_CODES, type ReasonCode } from "@/lib/staff-time";
 
 /*
  * The time clock's endpoints take JSON from its own screens and nothing else
@@ -43,3 +44,11 @@ export function denied(error: unknown): NextResponse {
 
 export const text = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
+
+/** A reason as the screens send it: { code, text }, or nothing. */
+export function stampReason(value: unknown): { code: ReasonCode; text: string | null } | null {
+  if (!value || typeof value !== "object") return null;
+  const { code, text: words } = value as Record<string, unknown>;
+  if (!REASON_CODES.includes(code as ReasonCode)) return null;
+  return { code: code as ReasonCode, text: text(words, 200) || null };
+}

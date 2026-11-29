@@ -4,8 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Logo from "@/components/Logo";
 import { ACTION_LABEL, KIND_LABEL, STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
-import { allowedActions, formatMinutes, type EventKind } from "@/lib/staff-time";
+import {
+  allowedActions,
+  formatMinutes,
+  type Deviation,
+  type EventKind,
+  type ReasonCode,
+} from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
+import { ReasonSheet } from "./StaffClock";
 import { post, primaryButton, secondaryButton } from "./ui";
 
 /*
@@ -33,6 +40,8 @@ type Step =
       name: string;
       state: "out" | "in" | "break";
       todayMinutes: number;
+      /* Set when the server asked why: late, early or overtime. */
+      ask?: { kind: EventKind; deviation: Deviation; minutes: number };
     }
   | { kind: "done"; title: string; thanks: string };
 
@@ -113,7 +122,10 @@ export default function TerminalClock({
     );
   }
 
-  async function act(kind: EventKind) {
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherText, setOtherText] = useState("");
+
+  async function act(kind: EventKind, reason?: { code: ReasonCode; text?: string }) {
     if (step.kind !== "act") return;
     setBusy(true);
     const { status, data } = await post("/api/medarbejder/terminal", {
@@ -121,9 +133,27 @@ export default function TerminalClock({
       staffId: step.person.id,
       pin,
       kind,
+      reason,
     });
     setBusy(false);
+    /* Asked why: the PIN is kept for the answer, and the tablet's own idle
+       timer still sends it back to the names if nobody answers. */
+    if (status === 422 && data.reason === "reason_required") {
+      setOtherOpen(false);
+      setOtherText("");
+      setStep({
+        ...step,
+        ask: { kind, deviation: data.deviation as Deviation, minutes: Number(data.minutes) || 0 },
+      });
+      return;
+    }
+    if (status === 422 && data.reason === "reason_text") {
+      setOtherOpen(true);
+      return;
+    }
     setPin("");
+    setOtherOpen(false);
+    setOtherText("");
     if (data.ok) {
       const at = typeof data.at === "string" ? clockFormat.format(new Date(data.at)) : "";
       setStep({
@@ -280,27 +310,46 @@ export default function TerminalClock({
               {". "}
               {t.terminalTodaySoFar}: {formatMinutes(step.todayMinutes)}
             </p>
-            <div className="mt-8 grid gap-3">
-              {allowedActions(step.state).map((kind, index) => (
+            {step.ask ? (
+              <div className="mt-8 text-left">
+                <ReasonSheet
+                  lang={lang}
+                  ask={step.ask}
+                  busy={busy}
+                  otherOpen={otherOpen}
+                  otherText={otherText}
+                  onOther={() => setOtherOpen(true)}
+                  onOtherText={setOtherText}
+                  onChoose={(code) =>
+                    step.ask &&
+                    act(step.ask.kind, code === "other" ? { code, text: otherText } : { code })
+                  }
+                  onBack={() => setStep({ ...step, ask: undefined })}
+                />
+              </div>
+            ) : (
+              <div className="mt-8 grid gap-3">
+                {allowedActions(step.state).map((kind, index) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    data-terminal-stamp={kind}
+                    disabled={busy}
+                    onClick={() => act(kind)}
+                    className={`${index === 0 ? primaryButton : secondaryButton} min-h-[72px] w-full text-xl`}
+                  >
+                    {ACTION_LABEL[lang][kind]}
+                  </button>
+                ))}
                 <button
-                  key={kind}
                   type="button"
-                  data-terminal-stamp={kind}
-                  disabled={busy}
-                  onClick={() => act(kind)}
-                  className={`${index === 0 ? primaryButton : secondaryButton} min-h-[72px] w-full text-xl`}
+                  onClick={reset}
+                  className="min-h-[52px] text-base font-semibold text-paper/85 hover:text-paper"
                 >
-                  {ACTION_LABEL[lang][kind]}
+                  {t.terminalBack}
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={reset}
-                className="min-h-[52px] text-base font-semibold text-paper/85 hover:text-paper"
-              >
-                {t.terminalBack}
-              </button>
-            </div>
+              </div>
+            )}
           </section>
         )}
 

@@ -15,11 +15,19 @@ import {
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
 import { requireAdmin } from "@/lib/admin-auth";
 import { SITE_ORIGIN } from "@/lib/site";
-import { ABSENCE_LABEL, EMPLOYMENT_LABEL, KIND_LABEL, monthName, shortDate } from "@/lib/staff-copy";
+import {
+  ABSENCE_LABEL,
+  EMPLOYMENT_LABEL,
+  KIND_LABEL,
+  monthName,
+  reasonLine,
+  shortDate,
+} from "@/lib/staff-copy";
 import {
   adminDepartments,
   adminLockedMonths,
   adminRequests,
+  adminShiftTypes,
   adminStaffBoard,
   adminTerminals,
   adminThreads,
@@ -66,6 +74,11 @@ const VIEWS = [
   ["eksport", "Løn-eksport"],
 ] as const;
 const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
+/* A shift-type button in a day of the plan: one line, however narrow the day. */
+const PICK =
+  "inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-md border border-[color:var(--admin-control-border)] px-2 text-xs font-semibold text-paper transition-colors hover:border-brand-300 hover:text-brand-100";
+/** "08:00" as "08", "07:30" as it is. */
+const hm = (time: string) => (time.endsWith(":00") ? time.slice(0, 2) : time);
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const names = (people: { name: string }[], max = 4) =>
   people.length
@@ -100,19 +113,22 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const monday = weekStart(today);
   /* From the earlier of the week's Sunday and fifteen days back: the week so
      far, and a forgotten clock-out in the last two weeks. */
-  const firstDay = addDays(monday, -1) < addDays(today, -15) ? addDays(monday, -1) : addDays(today, -15);
+  const firstDay =
+    addDays(monday, -1) < addDays(today, -15) ? addDays(monday, -1) : addDays(today, -15);
   const since = (copenhagenInstant(firstDay, "00:00") as Date).toISOString();
   const week = isIsoDate(scalar(params.uge)) ? weekStart(scalar(params.uge)) : monday;
-  const [board, departments, terminals, waiting, requests, threads, plan, locks] = await Promise.all([
-    adminStaffBoard(since),
-    adminDepartments(),
-    adminTerminals(),
-    adminWaiting(),
-    adminRequests(),
-    adminThreads(),
-    adminWeekPlan(week),
-    adminLockedMonths(),
-  ]);
+  const [board, departments, terminals, waiting, requests, threads, plan, locks, types] =
+    await Promise.all([
+      adminStaffBoard(since),
+      adminDepartments(),
+      adminTerminals(),
+      adminWaiting(),
+      adminRequests(),
+      adminThreads(),
+      adminWeekPlan(week),
+      adminLockedMonths(),
+      adminShiftTypes(),
+    ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
   const saved = SAVED[scalar(params.gemt)];
@@ -151,11 +167,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   /* Today, for the manager: who is in, who should be and is not, who is off,
      and what is waiting for an answer. */
   const nowTime = localTime(now);
-  const todayOf = (person: BoardRow) => summarize(today, today, person.events, person.absences, person, now).days[0];
-  const offToday = active.filter((person) =>
-    absenceOn(today, person.absences),
-  );
+  const todayOf = (person: BoardRow) =>
+    summarize(today, today, person.events, person.absences, person, now).days[0];
+  const offToday = active.filter((person) => absenceOn(today, person.absences));
   const lateToday = active.filter((person) => todayOf(person).flags.includes("late"));
+  /* Every clock event today that left the plan, with the reason given:
+     what a manager is told at once in the large planning tools. */
+  const reasonsToday = active.flatMap((person) =>
+    person.events
+      .filter((event) => event.deviation && !event.voided_at && localDate(event.at) === today)
+      .map((event) => ({ person, event })),
+  );
   const missingToday = active.filter((person) => {
     const dayPlan = planFor(today, person);
     return (
@@ -166,9 +188,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     );
   });
   const forgot = active.filter((person) =>
-    summarize(addDays(today, -14), addDays(today, -1), person.events, person.absences, person, now).days.some(
-      (day) => day.flags.includes("missing_end"),
-    ),
+    summarize(
+      addDays(today, -14),
+      addDays(today, -1),
+      person.events,
+      person.absences,
+      person,
+      now,
+    ).days.some((day) => day.flags.includes("missing_end")),
   );
   const waitingTotal = Object.values(waiting).reduce(
     (sum, item) => sum + item.requests + item.absences + item.unread,
@@ -225,11 +252,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           ))}
           <div className={`${CARD} min-w-0 p-4`}>
             <dt className={EYEBROW}>Ikke mødt efter planen</dt>
-            <dd className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`} data-today-missing={missingToday.length}>
+            <dd
+              className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
+              data-today-missing={missingToday.length}
+            >
               {missingToday.length}
             </dd>
             <dd className="mt-1 truncate text-xs text-paper/75">
-              {missingToday.length ? names(missingToday) : lateToday.length ? `Sent: ${names(lateToday)}` : "Alle efter planen"}
+              {missingToday.length
+                ? names(missingToday)
+                : lateToday.length
+                  ? `Sent: ${names(lateToday)}`
+                  : "Alle efter planen"}
             </dd>
           </div>
           <div className={`${CARD} min-w-0 p-4`}>
@@ -241,7 +275,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           </div>
           <div className={`${CARD} min-w-0 p-4`}>
             <dt className={EYEBROW}>Venter på dig</dt>
-            <dd className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`} data-today-waiting={waitingTotal}>
+            <dd
+              className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
+              data-today-waiting={waitingTotal}
+            >
               {waitingTotal}
             </dd>
             <dd className="mt-1 truncate text-xs text-paper/75">
@@ -249,6 +286,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             </dd>
           </div>
         </dl>
+        {reasonsToday.length > 0 && (
+          <div className={`${CARD} mt-3 p-4`} data-today-reasons>
+            <h3 className="text-sm font-semibold">Afvigelser i dag</h3>
+            <ul className="mt-1 grid text-sm">
+              {reasonsToday.map(({ person, event }) => (
+                <li key={event.id} className="min-w-0" data-today-reason={event.deviation}>
+                  <Link
+                    href={`/admin/medarbejdere/${person.id}`}
+                    className="inline-flex min-h-[44px] items-center font-semibold text-paper hover:text-brand-200"
+                  >
+                    {person.name}
+                  </Link>{" "}
+                  <span className="tabular-nums text-paper/75">{localTime(event.at)}</span>{" "}
+                  <span className="text-amber-200">{reasonLine(event, "da")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <nav aria-label="Visninger" className={TAB_BAR}>
@@ -279,7 +335,6 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           now={now}
         />
       )}
-
 
       {view === "vagtplan" && (
         <section id="vagtplan" aria-labelledby="plan-title" className="space-y-4">
@@ -329,6 +384,26 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     Kopiér forrige uge
                   </button>
                 </form>
+                <form
+                  method="post"
+                  action="/api/admin/medarbejdere/shift"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input type="hidden" name="date" value={week} />
+                  <label className="sr-only" htmlFor="repeat-weeks">
+                    Antal uger
+                  </label>
+                  <select id="repeat-weeks" name="weeks" defaultValue="4" className={INPUT}>
+                    {[1, 2, 3, 4, 6, 8].map((count) => (
+                      <option key={count} value={count}>
+                        {count} {count === 1 ? "uge" : "uger"} frem
+                      </option>
+                    ))}
+                  </select>
+                  <button name="op" value="repeat" className={BUTTON}>
+                    Gentag ugen
+                  </button>
+                </form>
                 <details>
                   <summary className={`${BUTTON} cursor-pointer list-none`}>Ryd ugen</summary>
                   <form
@@ -347,10 +422,104 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             )}
           </div>
 
+          <details className={`${CARD} p-5`} data-shift-types>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">
+              Vagttyper ({types.length})
+            </summary>
+            <p className="mt-1 max-w-2xl text-sm text-paper/75">
+              Vagttyperne er knapperne i hver dag. Ét tryk lægger vagten.
+            </p>
+            {types.length > 0 && (
+              <ul className="mt-3 divide-y divide-white/10 text-sm">
+                {types.map((type) => (
+                  <li
+                    key={type.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <span>
+                      <span className="font-semibold">{type.name}</span>{" "}
+                      <span className="tabular-nums text-paper/75">
+                        {type.start}–{type.end}, pause {type.break} min.
+                      </span>
+                    </span>
+                    <form method="post" action="/api/admin/medarbejdere/shift">
+                      <input type="hidden" name="type" value={type.id} />
+                      <input type="hidden" name="date" value={week} />
+                      <button name="op" value="type-delete" className={BUTTON}>
+                        Slet
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form
+              method="post"
+              action="/api/admin/medarbejdere/shift"
+              className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] sm:items-end"
+            >
+              <input type="hidden" name="date" value={week} />
+              <div className="col-span-2 sm:col-span-1">
+                <label htmlFor="type-name" className={EYEBROW}>
+                  Navn
+                </label>
+                <input
+                  id="type-name"
+                  name="name"
+                  required
+                  maxLength={30}
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div>
+                <label htmlFor="type-start" className={EYEBROW}>
+                  Møder
+                </label>
+                <input
+                  id="type-start"
+                  name="start"
+                  type="time"
+                  required
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div>
+                <label htmlFor="type-end" className={EYEBROW}>
+                  Går
+                </label>
+                <input
+                  id="type-end"
+                  name="end"
+                  type="time"
+                  required
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div>
+                <label htmlFor="type-break" className={EYEBROW}>
+                  Pause (min.)
+                </label>
+                <input
+                  id="type-break"
+                  name="break"
+                  inputMode="numeric"
+                  maxLength={3}
+                  defaultValue="30"
+                  className={`${INPUT} mt-1 block w-full sm:w-24`}
+                />
+              </div>
+              <button name="op" value="type-save" className={`${PRIMARY_BUTTON} self-end`}>
+                Tilføj vagttype
+              </button>
+            </form>
+          </details>
+
           {plan.staff.length ? (
             plan.staff.map((person) => {
               const own = new Map(
-                plan.shifts.filter((shift) => shift.staff_id === person.id).map((shift) => [shift.date, shift]),
+                plan.shifts
+                  .filter((shift) => shift.staff_id === person.id)
+                  .map((shift) => [shift.date, shift]),
               );
               const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
               const planned = days.reduce((sum, date) => {
@@ -379,7 +548,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 id={`plan-${person.id}`} className="font-semibold">
-                      <Link href={`/admin/medarbejdere/${person.id}`} className="hover:text-brand-200">
+                      <Link
+                        href={`/admin/medarbejdere/${person.id}`}
+                        className="hover:text-brand-200"
+                      >
                         {person.name}
                       </Link>
                     </h3>
@@ -391,20 +563,47 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           : "Ingen vagter planlagt"}
                     </p>
                   </div>
-                  <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-7">
+                  {!plan.locked && types.length > 0 && (
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/shift"
+                      className="mt-2 flex flex-wrap items-center gap-2"
+                      data-weekdays-form
+                    >
+                      <input type="hidden" name="id" value={person.id} />
+                      <input type="hidden" name="date" value={week} />
+                      <label className="sr-only" htmlFor={`wk-${person.id}`}>
+                        Vagttype for hele ugen
+                      </label>
+                      <select id={`wk-${person.id}`} name="type" className={INPUT}>
+                        {types.map((type) => (
+                          <option key={type.id} value={type.id}>
+                            {type.name} {type.start}–{type.end}
+                          </option>
+                        ))}
+                      </select>
+                      <button name="op" value="weekdays" className={BUTTON}>
+                        Sæt mandag til fredag
+                      </button>
+                    </form>
+                  )}
+                  <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-2 sm:grid-cols-2 lg:grid-cols-7">
                     {days.map((date) => {
                       const shift = own.get(date);
                       const holiday = holidayName(date, person.country);
                       const absence = absenceOn(date, absences);
                       const fixed =
                         person.schedule?.[String(((weekday(date) + 6) % 7) + 1) as "1"] ?? null;
-                      const suggestion = shift ?? fixed ?? { start: "08:00", end: "16:00", break: 30 };
+                      const suggestion = shift ??
+                        fixed ?? { start: "08:00", end: "16:00", break: 30 };
                       return (
                         <li
                           key={date}
                           data-plan-cell={date}
                           className={`min-w-0 rounded-lg p-2.5 text-sm ${
-                            shift ? "bg-brand-500/15 ring-1 ring-brand-400/30" : "bg-[var(--admin-inset)]"
+                            shift
+                              ? "bg-brand-500/15 ring-1 ring-brand-400/30"
+                              : "bg-[var(--admin-inset)]"
                           }`}
                         >
                           <p className="text-xs text-paper/75">
@@ -428,81 +627,145 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           {shift && shift.break > 0 && (
                             <p className="text-xs text-paper/75">Pause {shift.break} min.</p>
                           )}
-                          {shift?.note && <p className="truncate text-xs text-paper/75">{shift.note}</p>}
+                          {shift?.note && (
+                            <p className="truncate text-xs text-paper/75">{shift.note}</p>
+                          )}
                           {(holiday || absence) && (
                             <p className="text-xs text-amber-200">
                               {absence ? ABSENCE_LABEL.da[absence.kind] : holiday}
                             </p>
                           )}
                           {!plan.locked && (
-                            <details className="mt-1">
+                            <details className="mt-1" data-cell-editor>
                               <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-brand-300 hover:text-paper">
-                                {shift ? "Ret vagt" : "Tilføj vagt"}
+                                {shift ? "Ret" : "Tilføj"}
                               </summary>
-                              <form
-                                method="post"
-                                action="/api/admin/medarbejdere/shift"
-                                className="mt-1 grid gap-1.5"
-                              >
-                                <input type="hidden" name="id" value={person.id} />
-                                <input type="hidden" name="date" value={date} />
-                                <label className="text-xs text-paper/75" htmlFor={`s-${person.id}-${date}`}>
-                                  Møder
-                                </label>
-                                <input
-                                  id={`s-${person.id}-${date}`}
-                                  name="start"
-                                  type="time"
-                                  required
-                                  defaultValue={suggestion.start}
-                                  className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
-                                />
-                                <label className="text-xs text-paper/75" htmlFor={`e-${person.id}-${date}`}>
-                                  Går
-                                </label>
-                                <input
-                                  id={`e-${person.id}-${date}`}
-                                  name="end"
-                                  type="time"
-                                  required
-                                  defaultValue={suggestion.end}
-                                  className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
-                                />
-                                <label className="text-xs text-paper/75" htmlFor={`b-${person.id}-${date}`}>
-                                  Pause (min.)
-                                </label>
-                                <input
-                                  id={`b-${person.id}-${date}`}
-                                  name="break"
-                                  inputMode="numeric"
-                                  maxLength={3}
-                                  defaultValue={String(suggestion.break)}
-                                  className={`${INPUT} w-full min-w-0`}
-                                />
-                                <label className="text-xs text-paper/75" htmlFor={`n-${person.id}-${date}`}>
-                                  Note (valgfri)
-                                </label>
-                                <input
-                                  id={`n-${person.id}-${date}`}
-                                  name="note"
-                                  maxLength={120}
-                                  defaultValue={shift?.note ?? ""}
-                                  className={`${INPUT} w-full min-w-0`}
-                                />
-                                <button name="op" value="set" className={`${PRIMARY_BUTTON} w-full`}>
-                                  Gem vagt
-                                </button>
-                                {shift && (
-                                  <button
-                                    name="op"
-                                    value="remove"
-                                    formNoValidate
-                                    className={`${BUTTON} w-full`}
+                              {/* One tap for a shift type, as planning tools do it;
+                                  a time of its own one step further in. */}
+                              <div className="mt-1 grid gap-1.5">
+                                {types.map((type) => (
+                                  <form
+                                    key={type.id}
+                                    method="post"
+                                    action="/api/admin/medarbejdere/shift"
                                   >
-                                    Fjern vagt
-                                  </button>
+                                    <input type="hidden" name="id" value={person.id} />
+                                    <input type="hidden" name="date" value={date} />
+                                    <input type="hidden" name="start" value={type.start} />
+                                    <input type="hidden" name="end" value={type.end} />
+                                    <input type="hidden" name="break" value={type.break} />
+                                    <button
+                                      name="op"
+                                      value="set"
+                                      className={PICK}
+                                      data-shift-type={type.name}
+                                    >
+                                      {type.name} {hm(type.start)}–{hm(type.end)}
+                                    </button>
+                                  </form>
+                                ))}
+                                {fixed && (
+                                  <form method="post" action="/api/admin/medarbejdere/shift">
+                                    <input type="hidden" name="id" value={person.id} />
+                                    <input type="hidden" name="date" value={date} />
+                                    <input type="hidden" name="start" value={fixed.start} />
+                                    <input type="hidden" name="end" value={fixed.end} />
+                                    <input type="hidden" name="break" value={fixed.break} />
+                                    <button name="op" value="set" className={PICK}>
+                                      Fast {hm(fixed.start)}–{hm(fixed.end)}
+                                    </button>
+                                  </form>
                                 )}
-                              </form>
+                                <details>
+                                  <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-paper/85 hover:text-paper">
+                                    Andet tidspunkt
+                                  </summary>
+                                  <form
+                                    method="post"
+                                    action="/api/admin/medarbejdere/shift"
+                                    className="mt-1 grid gap-1.5"
+                                  >
+                                    <input type="hidden" name="id" value={person.id} />
+                                    <input type="hidden" name="date" value={date} />
+                                    <label
+                                      className="text-xs text-paper/75"
+                                      htmlFor={`s-${person.id}-${date}`}
+                                    >
+                                      Møder
+                                    </label>
+                                    <input
+                                      id={`s-${person.id}-${date}`}
+                                      name="start"
+                                      type="time"
+                                      required
+                                      defaultValue={suggestion.start}
+                                      className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
+                                    />
+                                    <label
+                                      className="text-xs text-paper/75"
+                                      htmlFor={`e-${person.id}-${date}`}
+                                    >
+                                      Går
+                                    </label>
+                                    <input
+                                      id={`e-${person.id}-${date}`}
+                                      name="end"
+                                      type="time"
+                                      required
+                                      defaultValue={suggestion.end}
+                                      className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
+                                    />
+                                    <label
+                                      className="text-xs text-paper/75"
+                                      htmlFor={`b-${person.id}-${date}`}
+                                    >
+                                      Pause (min.)
+                                    </label>
+                                    <input
+                                      id={`b-${person.id}-${date}`}
+                                      name="break"
+                                      inputMode="numeric"
+                                      maxLength={3}
+                                      defaultValue={String(suggestion.break)}
+                                      className={`${INPUT} w-full min-w-0`}
+                                    />
+                                    <label
+                                      className="text-xs text-paper/75"
+                                      htmlFor={`n-${person.id}-${date}`}
+                                    >
+                                      Note (valgfri)
+                                    </label>
+                                    <input
+                                      id={`n-${person.id}-${date}`}
+                                      name="note"
+                                      maxLength={120}
+                                      defaultValue={shift?.note ?? ""}
+                                      className={`${INPUT} w-full min-w-0`}
+                                    />
+                                    <button
+                                      name="op"
+                                      value="set"
+                                      className={`${PRIMARY_BUTTON} w-full`}
+                                    >
+                                      Gem vagt
+                                    </button>
+                                  </form>
+                                </details>
+                                {shift && (
+                                  <form method="post" action="/api/admin/medarbejdere/shift">
+                                    <input type="hidden" name="id" value={person.id} />
+                                    <input type="hidden" name="date" value={date} />
+                                    <button
+                                      name="op"
+                                      value="remove"
+                                      className={PICK}
+                                      data-remove-shift
+                                    >
+                                      Fjern vagt
+                                    </button>
+                                  </form>
+                                )}
+                              </div>
                             </details>
                           )}
                         </li>
@@ -936,7 +1199,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   <span>
                     <span className="font-semibold">{upperFirst(monthName(month, "da"))}</span>
                     <span className="ml-2 text-paper/75">
-                      {lock ? `Godkendt ${shortDate(localDate(lock.locked_at), "da")}` : "Ikke godkendt"}
+                      {lock
+                        ? `Godkendt ${shortDate(localDate(lock.locked_at), "da")}`
+                        : "Ikke godkendt"}
                     </span>
                   </span>
                   {lock ? (
@@ -1120,7 +1385,9 @@ function Directory({
                 const waits = waiting[person.id];
                 const waitText = waits
                   ? [
-                      waits.unread ? `${waits.unread} ${waits.unread === 1 ? "ny besked" : "nye beskeder"}` : "",
+                      waits.unread
+                        ? `${waits.unread} ${waits.unread === 1 ? "ny besked" : "nye beskeder"}`
+                        : "",
                       waits.requests + waits.absences
                         ? `${waits.requests + waits.absences} ${waits.requests + waits.absences === 1 ? "anmodning" : "anmodninger"}`
                         : "",
@@ -1192,7 +1459,10 @@ function Directory({
                           </>
                         )}
                         {waitText && (
-                          <span className="block text-xs font-semibold text-brand-200" data-waiting={waitText}>
+                          <span
+                            className="block text-xs font-semibold text-brand-200"
+                            data-waiting={waitText}
+                          >
                             {waitText}
                           </span>
                         )}

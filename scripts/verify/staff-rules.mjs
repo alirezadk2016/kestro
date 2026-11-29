@@ -7,8 +7,10 @@ import assert from "node:assert/strict";
  * here on dates whose answers are known, without a browser or a database:
  * the holidays, the paired shifts, the breaks, the forgotten clock-out, the
  * eleven-hour rest (between days, not within one), the shift plan, the
- * seventh day without a day off, the 48-hour average, Danish holiday, leave, time off in lieu, a fixed week, hourly pay, the
- * late start, the day counting begins, and how today counts. Called by
+ * seventh day without a day off, the 48-hour average, Danish holiday, leave,
+ * time off in lieu, a fixed week, hourly pay, the late start and the early
+ * finish, the reason asked for at the clock, the day counting begins, and how
+ * today counts. Called by
  * scripts/verify/staff.mjs before the browser part.
  */
 export async function verifyStaffRules() {
@@ -194,6 +196,97 @@ export async function verifyStaffRules() {
   assert.ok(s.days[0].flags.includes("late"), "08:15 is late");
   assert.ok(!s.days[1].flags.includes("late"), "08:09 is not");
 
+  /* Left early: the last clock-out more than ten minutes before the planned end. */
+  s = t.summarize(
+    "2026-11-23",
+    "2026-11-24",
+    [
+      ev(24, "in", "2026-11-23T07:00:00Z"),
+      ev(25, "out", "2026-11-23T14:30:00Z"),
+      ev(26, "in", "2026-11-24T07:00:00Z"),
+      ev(27, "out", "2026-11-24T14:55:00Z"),
+    ],
+    [],
+    fixed,
+    now,
+  );
+  assert.ok(s.days[0].flags.includes("early"), "15:30 against 16:00 is early");
+  assert.ok(!s.days[1].flags.includes("early"), "15:55 is within the grace");
+
+  /* The reason asked for at the clock (29 November 2026). The plan is a
+     shift 08:00 to 16:00 on Monday 23 November; Copenhagen is UTC+1. */
+  const shiftDay = {
+    ...contract,
+    planned: { "2026-11-23": { start: "08:00", end: "16:00", break: 30 } },
+  };
+  const at = (iso) => new Date(iso);
+  assert.deepEqual(t.deviationFor("in", at("2026-11-23T07:25:00Z"), [], shiftDay), {
+    deviation: "late",
+    minutes: 25,
+  });
+  assert.equal(t.deviationFor("in", at("2026-11-23T07:08:00Z"), [], shiftDay), null, "within ten");
+  const morning = [ev(30, "in", "2026-11-23T07:00:00Z")];
+  assert.deepEqual(t.deviationFor("out", at("2026-11-23T13:00:00Z"), morning, shiftDay), {
+    deviation: "early",
+    minutes: 120,
+  });
+  assert.equal(t.deviationFor("out", at("2026-11-23T15:10:00Z"), morning, shiftDay), null);
+  assert.deepEqual(t.deviationFor("out", at("2026-11-23T16:00:00Z"), morning, shiftDay), {
+    deviation: "overtime",
+    minutes: 60,
+  });
+  const lunch = [...morning, ev(31, "out", "2026-11-23T11:00:00Z")];
+  assert.equal(
+    t.deviationFor("in", at("2026-11-23T12:00:00Z"), lunch, shiftDay),
+    null,
+    "back from a split is not late",
+  );
+  assert.equal(
+    t.deviationFor("out", at("2026-11-23T13:00:00Z"), [], shiftDay),
+    null,
+    "nothing to close",
+  );
+  /* Without a plan: only time past the day's norm (7:24) is asked about. */
+  const plain = [ev(32, "in", "2026-11-24T06:00:00Z")];
+  assert.deepEqual(t.deviationFor("out", at("2026-11-24T15:00:00Z"), plain, contract), {
+    deviation: "overtime",
+    minutes: 540 - 444,
+  });
+  assert.equal(t.deviationFor("out", at("2026-11-24T13:30:00Z"), plain, contract), null);
+  assert.equal(
+    t.deviationFor("in", at("2026-11-24T11:00:00Z"), [], contract),
+    null,
+    "no plan, no late",
+  );
+  /* Hourly staff are asked only on a day with a shiftDay shift. */
+  assert.equal(
+    t.deviationFor("out", at("2026-11-24T15:00:00Z"), plain, {
+      ...contract,
+      employment: "timeloen",
+    }),
+    null,
+  );
+  assert.equal(
+    t.deviationFor("in", at("2026-11-23T07:25:00Z"), [], { ...shiftDay, employment: "timeloen" })
+      ?.deviation,
+    "late",
+  );
+  /* A clock-out after midnight belongs to the day the shift began. */
+  const evening = {
+    ...contract,
+    planned: { "2026-11-23": { start: "14:00", end: "23:30", break: 30 } },
+  };
+  assert.deepEqual(
+    t.deviationFor(
+      "out",
+      at("2026-11-23T23:30:00Z"),
+      [ev(33, "in", "2026-11-23T13:00:00Z")],
+      evening,
+    ),
+    { deviation: "overtime", minutes: 60 },
+    "00:30 is an hour past 23:30, not 23 hours early",
+  );
+
   /* Hourly: no norm, the balance is what was worked. */
   const hourly = { ...contract, employment: "timeloen" };
   s = t.summarize("2026-11-23", "2026-11-29", day, [], hourly, now);
@@ -242,7 +335,11 @@ export async function verifyStaffRules() {
     },
   };
   assert.equal(t.expectedMinutes("2026-11-30", planned), 240, "the planned Monday");
-  assert.equal(t.expectedMinutes("2026-12-01", planned), 0, "a planned week's unplanned day is off");
+  assert.equal(
+    t.expectedMinutes("2026-12-01", planned),
+    0,
+    "a planned week's unplanned day is off",
+  );
   assert.equal(t.expectedMinutes("2026-12-02", planned), 480);
   assert.equal(
     t.expectedMinutes("2026-12-07", planned),
@@ -252,7 +349,10 @@ export async function verifyStaffRules() {
   assert.equal(t.planFor("2026-12-02", planned).start, "06:00");
   assert.equal(t.planFor("2026-12-01", planned), null);
   assert.equal(
-    t.expectedMinutes("2026-12-25", { ...fixed, planned: { "2026-12-25": { start: "08:00", end: "12:00", break: 0 } } }),
+    t.expectedMinutes("2026-12-25", {
+      ...fixed,
+      planned: { "2026-12-25": { start: "08:00", end: "12:00", break: 0 } },
+    }),
     240,
     "a shift planned on a holiday is worked",
   );

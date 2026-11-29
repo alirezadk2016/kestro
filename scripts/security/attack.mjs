@@ -1148,6 +1148,7 @@ async function main() {
 
     for (const [name, body] of [
       ["stamp", { kind: "in" }],
+      ["stamp", { kind: "in", reason: { code: "agreed", text: null } }],
       ["absence", { kind: "ferie", from: "2026-12-01", to: "2026-12-02" }],
       ["pin", { current: "135790", next: "246801" }],
       ["absence", { sickToday: true }],
@@ -1206,7 +1207,13 @@ async function main() {
       const response = await ask(`/api/medarbejder/${name}`, {
         method: "POST",
         headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
-        body: JSON.stringify({ body: "x", date: "2026-11-27", kind: "out", time: "16:00", reason: "x" }),
+        body: JSON.stringify({
+          body: "x",
+          date: "2026-11-27",
+          kind: "out",
+          time: "16:00",
+          reason: "x",
+        }),
       });
       record(
         "staff",
@@ -1216,12 +1223,43 @@ async function main() {
       );
     }
     /* The data download is the employee's own record: nobody else's cookie opens it. */
-    for (const cookie of [undefined, `${STAFF_COOKIE}=${forgedStaff}`, `${STAFF_COOKIE}=${VALID}`]) {
+    for (const cookie of [
+      undefined,
+      `${STAFF_COOKIE}=${forgedStaff}`,
+      `${STAFF_COOKIE}=${VALID}`,
+    ]) {
       const response = await ask("/api/medarbejder/data", { cookie });
       record(
         "staff",
         `my-data download, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
         response.status === 401 && !response.text.includes("clock_events"),
+        String(response.status),
+      );
+    }
+    /* The pay and the plan are the manager's (29 November 2026): an
+       employee's cookie sets no rate, plans no week and adds no shift type. */
+    for (const [name, body] of [
+      ["staff", "op=update&id=00000000-0000-4000-8000-000000000001&rate=999"],
+      [
+        "shift",
+        "op=weekdays&id=00000000-0000-4000-8000-000000000001&type=00000000-0000-4000-8000-000000000002&date=2026-11-30",
+      ],
+      ["shift", "op=type-save&name=Nat&start=22:00&end=23:00&break=0"],
+      ["shift", "op=repeat&date=2026-11-30&weeks=8"],
+    ]) {
+      const response = await ask(`/api/admin/medarbejdere/${name}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "sec-fetch-site": "same-origin",
+        },
+        body,
+        cookie: `${STAFF_COOKIE}=${forgedStaff}`,
+      });
+      record(
+        "staff",
+        `${name} ${body.split("&")[0].slice(3)} with an employee's cookie`,
+        response.status === 403,
         String(response.status),
       );
     }

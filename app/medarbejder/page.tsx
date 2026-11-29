@@ -128,7 +128,7 @@ export default async function StaffPage({
 
   /* Four weeks of the plan from this Monday: what each day holds. */
   const nowTime = localTime(now);
-  const planDays = Array.from({ length: 28 }, (_, index) => addDays(monday, index));
+  const planDays = Array.from({ length: 42 }, (_, index) => addDays(monday, index));
   const notes = new Map(record.shifts.map((shift) => [shift.date, shift.note]));
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
   const shiftDay = (date: string) => {
@@ -144,11 +144,13 @@ export default async function StaffPage({
       breakMinutes: dayPlan?.break ?? 0,
       minutes: dayPlan ? planMinutes(dayPlan) : expectedMinutes(date, contract),
       note: notes.get(date) ?? null,
-      source: (contract.planned[date] ? "plan" : dayPlan ? "fixed" : expectedMinutes(date, contract) > 0 ? "norm" : "off") as
-        | "plan"
-        | "fixed"
-        | "norm"
-        | "off",
+      source: (contract.planned[date]
+        ? "plan"
+        : dayPlan
+          ? "fixed"
+          : expectedMinutes(date, contract) > 0
+            ? "norm"
+            : "off") as "plan" | "fixed" | "norm" | "off",
       holiday: holidayName(date, contract.country),
       absence: absence
         ? `${ABSENCE_LABEL[lang][absence.kind]}${absence.status === "requested" ? ` (${lang === "da" ? "afventer" : "pending"})` : ""}`
@@ -157,7 +159,7 @@ export default async function StaffPage({
       past: date < today,
     };
   };
-  const shiftWeeks = [0, 1, 2, 3].map((index) => ({
+  const shiftWeeks = [0, 1, 2, 3, 4, 5].map((index) => ({
     number: isoWeek(planDays[index * 7]),
     days: planDays.slice(index * 7, index * 7 + 7).map(shiftDay),
   }));
@@ -166,9 +168,7 @@ export default async function StaffPage({
     .map(shiftDay)
     .find(
       (day) =>
-        day.time &&
-        !day.absence &&
-        (day.date > today || (day.time.split("–")[1] ?? "") > nowTime),
+        day.time && !day.absence && (day.date > today || (day.time.split("–")[1] ?? "") > nowTime),
     );
   const nextShift = next
     ? {
@@ -193,8 +193,23 @@ export default async function StaffPage({
       item.to_date >= today,
   );
 
+  /* Pay: the manager's hourly rate times the hours recorded, before tax. */
+  const rate = record.me.hourly_rate_ore;
+  const pay = rate
+    ? {
+        rateOre: rate,
+        todayOre: Math.round(
+          (todayShifts.reduce((sum, shift) => sum + shift.workedMinutes, 0) / 60) * rate,
+        ),
+        monthLabel: monthName(month, lang),
+        monthMinutes: monthSummary.workedMinutes,
+        monthOre: Math.round((monthSummary.workedMinutes / 60) * rate),
+      }
+    : null;
+
   const view: StaffView = {
     lang,
+    pay,
     nextShift,
     shiftWeeks,
     holiday: holiday

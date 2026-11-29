@@ -222,10 +222,30 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`allowedActions`).
 - **The shift plan** (29 November 2026, `staff_shifts`, one shift per
   employee per day, same-day only): the manager plans in the directory's
-  Vagtplan tab, fills a week from the fixed week or copies the last one;
-  the employee sees four weeks and the next shift. A planned shift is the
-  day's norm before the fixed week, and a week with any planned shift
-  follows the plan alone (`planFor`, `expectedMinutes`).
+  Vagtplan tab. A day is one tap: a shift type (`staff_shift_types`, the
+  manager's own list, three seeded once), the fixed time, "Andet tidspunkt"
+  for a time of its own, or "Fjern vagt". "Sæt mandag til fredag" fills one
+  employee's week with a type (holidays left out); a week is filled from the
+  fixed week, copied from the last, or repeated up to eight weeks forward
+  (repeating fills empty days, it never overwrites). The employee sees one
+  week at a time and the next shift. A planned shift is the day's norm
+  before the fixed week, and a week with any planned shift follows the plan
+  alone (`planFor`, `expectedMinutes`).
+- **A clock event off the plan needs a reason** (the owner's request,
+  `deviationFor`): in more than 10 minutes after the planned start, out more
+  than 10 before the planned end or 15 past it; without a plan, only time
+  past the day's norm; hourly staff only on a planned day; a clock-out
+  belongs to the day its shift began. The server refuses the stamp without
+  one (`reason_required`), on the phone and the tablet alike: two ready
+  answers and one to write. The manager reads it beside the time, under
+  "Afvigelser i dag" and in the day export. Never a deduction: the hours are
+  what was worked.
+- **Pay is the manager's to set and the employee's to read.** The hourly
+  rate (`staff.hourly_rate_ore`) is set in the profile; the employee sees
+  their own rate and the gross for today and the month (hours times rate,
+  before supplements, pension and tax), nobody else's; the summary export
+  ends with the rate and the gross. No other money figure: there is no
+  payroll engine here.
 - **The employee asks, the manager writes.** A correction request
   (`staff_requests`) never writes a time itself: approving writes the
   manager's entry with the employee's reason. Messages (`staff_messages`)

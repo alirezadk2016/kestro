@@ -2,6 +2,8 @@ import type {
   AbsenceKind,
   AbsenceStatus,
   DayFlag,
+  Deviation,
+  ReasonCode,
   Employment,
   EventKind,
   EventSource,
@@ -60,6 +62,107 @@ export const ABSENCE_LABEL: Record<StaffLang, Record<AbsenceKind, string>> = {
   },
 };
 
+/*
+ * The reasons an employee picks when a clock event departs from the plan
+ * (29 November 2026): two ready answers and a third to write, as the owner
+ * asked. The text is what the manager reads beside the time.
+ */
+export const REASON_TEXT: Record<
+  StaffLang,
+  Record<Deviation, Record<Exclude<ReasonCode, "other">, string> & { title: string; lead: string }>
+> = {
+  da: {
+    late: {
+      title: "Du er {m} for sent",
+      lead: "Vælg en grund. Din leder ser den ved tiden.",
+      sorry: "Undskyld, jeg kom for sent",
+      agreed: "Aftalt med min leder",
+      extra: "Undskyld, jeg kom for sent",
+    },
+    early: {
+      title: "Du går {m} før tid",
+      lead: "Vælg en grund. Din leder ser den ved tiden.",
+      sorry: "Undskyld, jeg går tidligere",
+      agreed: "Aftalt med min leder",
+      extra: "Undskyld, jeg går tidligere",
+    },
+    overtime: {
+      title: "Du har arbejdet {m} ekstra",
+      lead: "Ekstra tid tæller som overtid. Vælg en grund.",
+      sorry: "Ekstra arbejde",
+      agreed: "Aftalt med min leder",
+      extra: "Ekstra arbejde",
+    },
+  },
+  en: {
+    late: {
+      title: "You are {m} late",
+      lead: "Choose a reason. Your manager sees it beside the time.",
+      sorry: "Sorry, I am late",
+      agreed: "Agreed with my manager",
+      extra: "Sorry, I am late",
+    },
+    early: {
+      title: "You are leaving {m} early",
+      lead: "Choose a reason. Your manager sees it beside the time.",
+      sorry: "Sorry, I am leaving early",
+      agreed: "Agreed with my manager",
+      extra: "Sorry, I am leaving early",
+    },
+    overtime: {
+      title: "You have worked {m} extra",
+      lead: "Extra time counts as overtime. Choose a reason.",
+      sorry: "Extra work",
+      agreed: "Agreed with my manager",
+      extra: "Extra work",
+    },
+  },
+};
+
+export const REASON_OTHER: Record<
+  StaffLang,
+  { label: string; field: string; send: string; back: string }
+> = {
+  da: { label: "Anden grund", field: "Skriv grunden", send: "Gem og stempl", back: "Tilbage" },
+  en: { label: "Another reason", field: "Write the reason", send: "Save and clock", back: "Back" },
+};
+
+export const DEVIATION_LABEL: Record<StaffLang, Record<Deviation, string>> = {
+  da: { late: "For sent", early: "Gik før tid", overtime: "Ekstra tid" },
+  en: { late: "Late", early: "Left early", overtime: "Extra time" },
+};
+
+/** What the manager reads beside a clock event that left the plan, or null. */
+export function reasonLine(
+  event: { deviation?: Deviation | null; reason?: ReasonCode | null; note?: string | null },
+  lang: StaffLang,
+): string | null {
+  if (!event.deviation) return null;
+  const label = DEVIATION_LABEL[lang][event.deviation];
+  if (!event.reason) return label;
+  const words =
+    event.reason === "other"
+      ? event.note || REASON_OTHER[lang].label
+      : REASON_TEXT[lang][event.deviation][event.reason];
+  return `${label}: ${words}`;
+}
+
+/** Øre as kroner: "4.125,00 kr." in Danish. */
+export const kroner = (ore: number, lang: StaffLang) =>
+  new Intl.NumberFormat(lang === "da" ? "da-DK" : "en-GB", {
+    style: "currency",
+    currency: "DKK",
+    minimumFractionDigits: 2,
+  }).format(ore / 100);
+
+/** "25 min." or "1 t. 10 min." */
+export function minutesInWords(minutes: number, lang: StaffLang): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (lang === "da") return h ? `${h} t.${m ? ` ${m} min.` : ""}` : `${m} min.`;
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+
 export const STATUS_LABEL: Record<StaffLang, Record<AbsenceStatus, string>> = {
   da: { requested: "Afventer", approved: "Godkendt", rejected: "Afvist" },
   en: { requested: "Pending", approved: "Approved", rejected: "Declined" },
@@ -71,6 +174,7 @@ export const FLAG_LABEL: Record<StaffLang, Record<DayFlag, string>> = {
     short_rest: "Under 11 timers hvile",
     long_shift: "Vagt over 13 timer",
     late: "Mødt for sent",
+    early: "Gået før tid",
     no_day_off: "7. dag i træk uden fridag",
   },
   en: {
@@ -78,6 +182,7 @@ export const FLAG_LABEL: Record<StaffLang, Record<DayFlag, string>> = {
     short_rest: "Less than 11 hours' rest",
     long_shift: "Shift over 13 hours",
     late: "Late start",
+    early: "Left early",
     no_day_off: "7th day in a row without a day off",
   },
 };
@@ -101,19 +206,22 @@ export const STAFF_COPY = {
     },
     meOpen: "Dig og dine indstillinger",
     nextShift: "Næste vagt",
-    noNextShift: "Ingen vagt planlagt de næste fire uger.",
+    noNextShift: "Ingen vagt planlagt de næste seks uger.",
     noNextShiftNorm:
       "Ingen vagter med tidspunkt. Du arbejder efter din normtid på hverdage, se planen herunder.",
     todayWord: "I dag",
     tomorrowWord: "I morgen",
     shiftsTitle: "Din vagtplan",
-    shiftsLead: "Dine vagter de næste fire uger. Lederen lægger planen; ændringer ses her med det samme.",
+    shiftsLead: "Dine vagter uge for uge. Lederen lægger planen; ændringer ses her med det samme.",
     shiftsFixed: "Fast arbejdstid",
     shiftsNorm: "Arbejdsdag",
     dayOff: "Fri",
     breakShort: "pause",
     minutesShort: "min.",
     weekWord: "Uge",
+    previousWeek: "Forrige uge",
+    nextWeek: "Næste uge",
+    hoursShort: "timer",
     sickToday: "Syg i dag",
     sickConfirm: "Meld dig syg i dag?",
     sickYes: "Ja, meld mig syg",
@@ -159,6 +267,12 @@ export const STAFF_COPY = {
     holidayAdjusted: "Rettet af leder",
     holidayPeriod: "Ferieåret",
     holidayLead: "2,08 dage for hver måned, du er ansat, 25 om året.",
+    payTitle: "Løn",
+    payLead: "Bruttoløn for dine registrerede timer: før skat, pension og eventuelle tillæg.",
+    payRate: "Timeløn",
+    payHours: "Timer",
+    payToday: "Optjent i dag, før skat",
+    payNone: "Din leder har ikke sat en timeløn endnu.",
     dataTitle: "Dine data",
     dataLead: "Hent alt, hvad stempeluret har gemt om dig, som én fil.",
     dataButton: "Hent mine data",
@@ -292,19 +406,22 @@ export const STAFF_COPY = {
     },
     meOpen: "You and your settings",
     nextShift: "Next shift",
-    noNextShift: "No shift planned in the next four weeks.",
+    noNextShift: "No shift planned in the next six weeks.",
     noNextShiftNorm:
       "No shifts with set times. You work your contracted hours on weekdays; see the plan below.",
     todayWord: "Today",
     tomorrowWord: "Tomorrow",
     shiftsTitle: "Your shift plan",
-    shiftsLead: "Your shifts for the next four weeks. Your manager sets the plan; changes show here at once.",
+    shiftsLead: "Your shifts week by week. Your manager sets the plan; changes show here at once.",
     shiftsFixed: "Fixed hours",
     shiftsNorm: "Working day",
     dayOff: "Off",
     breakShort: "break",
     minutesShort: "min",
     weekWord: "Week",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
+    hoursShort: "hours",
     sickToday: "Sick today",
     sickConfirm: "Report sick today?",
     sickYes: "Yes, report sick",
@@ -350,6 +467,12 @@ export const STAFF_COPY = {
     holidayAdjusted: "Corrected by manager",
     holidayPeriod: "Holiday year",
     holidayLead: "2.08 days for each month you are employed, 25 a year.",
+    payTitle: "Pay",
+    payLead: "Gross pay for your recorded hours: before tax, pension and any supplements.",
+    payRate: "Hourly rate",
+    payHours: "Hours",
+    payToday: "Earned today, before tax",
+    payNone: "Your manager has not set an hourly rate yet.",
     dataTitle: "Your data",
     dataLead: "Download everything the time clock holds about you, as one file.",
     dataButton: "Download my data",
