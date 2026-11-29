@@ -88,6 +88,25 @@ export const EMPLOYMENT_LABEL: Record<StaffLang, Record<Employment, string>> = {
 export const STAFF_COPY = {
   da: {
     title: "Stempelur",
+    tabsLabel: "Stempeluret",
+    tabs: { stempl: "Stempl", timer: "Timer", fravaer: "Fravær", mig: "Mig" },
+    addNote: "Tilføj en bemærkning",
+    at: "kl.",
+    missingEnd: (days: string) =>
+      `Du stemplede ikke ud ${days}${days.endsWith(".") ? "" : "."} Sig til din leder, hvornår du gik, så retter de tiden.`,
+    on: "den",
+    and: "og",
+    balanceShort: "Plus er overtid, minus er timer, du mangler.",
+    balanceHow: "Sådan regnes saldoen",
+    noHistory: "Intet registreret i denne måned.",
+    meTitle: "Dig",
+    username: "Brugernavn",
+    numberLabel: "Medarbejdernummer",
+    installTitle: "Stempeluret på din telefon",
+    installLead:
+      "Læg det på hjemmeskærmen, så åbner det med ét tryk. Første gang logger du ind igen i appen.",
+    terminalThanks: "Tak",
+    terminalReturn: "Skærmen går tilbage til navnene om lidt.",
     loginTitle: "Log ind på stempeluret",
     loginLead:
       "Brug dit medarbejdernummer eller brugernavn og din personlige PIN-kode på seks cifre. Du får dem af din leder.",
@@ -181,7 +200,6 @@ export const STAFF_COPY = {
     terminalOk: "OK",
     terminalHello: "Hej",
     terminalTodaySoFar: "I dag indtil nu",
-    terminalDone: "Tak. Registreret kl.",
     terminalNotSetUp: "Denne enhed er ikke sat op som stempelur.",
     terminalNotSetUpLead:
       "En leder sætter den op fra panelet: Medarbejdere, Kontorets stempelur, Brug denne enhed.",
@@ -189,6 +207,25 @@ export const STAFF_COPY = {
   },
   en: {
     title: "Time clock",
+    tabsLabel: "Time clock",
+    tabs: { stempl: "Clock", timer: "Hours", fravaer: "Absence", mig: "Me" },
+    addNote: "Add a note",
+    at: "at",
+    missingEnd: (days: string) =>
+      `You did not clock out ${days}${days.endsWith(".") ? "" : "."} Tell your manager when you left, and they will correct it.`,
+    on: "on",
+    and: "and",
+    balanceShort: "Plus is overtime, minus is hours you are short.",
+    balanceHow: "How the balance is worked out",
+    noHistory: "Nothing recorded this month.",
+    meTitle: "You",
+    username: "Username",
+    numberLabel: "Employee number",
+    installTitle: "The time clock on your phone",
+    installLead:
+      "Put it on your home screen so it opens with one tap. The first time, you sign in once more in the app.",
+    terminalThanks: "Thank you",
+    terminalReturn: "The screen goes back to the names in a moment.",
     loginTitle: "Sign in to the time clock",
     loginLead:
       "Use your employee number or username and your personal six-digit PIN. Your manager gives you both.",
@@ -282,7 +319,6 @@ export const STAFF_COPY = {
     terminalOk: "OK",
     terminalHello: "Hello",
     terminalTodaySoFar: "Today so far",
-    terminalDone: "Thank you. Recorded at",
     terminalNotSetUp: "This device is not set up as a time clock.",
     terminalNotSetUpLead:
       "A manager sets it up from the panel: Employees, Office time clock, Use this device.",

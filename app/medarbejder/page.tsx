@@ -92,6 +92,19 @@ export default async function StaffPage({
   const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
 
   const plan = planFor(today, contract);
+  /* A clock-out forgotten in the last two weeks, said on the clock itself:
+     in the history it was a flag a month down the page, and the employee
+     whose pay it changes never saw it. */
+  const missingEnd = summarize(
+    addDays(today, -14),
+    addDays(today, -1),
+    record.events,
+    record.absences,
+    contract,
+    now,
+  )
+    .days.filter((day) => day.flags.includes("missing_end"))
+    .map((day) => shortDate(day.date, lang));
   const dayNames =
     lang === "da"
       ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
@@ -114,6 +127,8 @@ export default async function StaffPage({
     },
     name: record.me.name,
     number: record.me.number,
+    username: record.me.username,
+    missingEnd,
     serverNow: now.toISOString(),
     todayLabel: longDate(today, lang),
     state: record.state.state,
@@ -197,7 +212,14 @@ export default async function StaffPage({
             holiday: day.holiday,
             absence: day.absence ? ABSENCE_LABEL[lang][day.absence.kind] : null,
             in: day.shifts[0] ? localTime(day.shifts[0].start) : null,
-            out: day.shifts.at(-1)?.end ? localTime(day.shifts.at(-1)?.end as string) : null,
+            /* A shift still running reads "03:26–nu", not "03:26–?". */
+            out: day.shifts.at(-1)?.end
+              ? localTime(day.shifts.at(-1)?.end as string)
+              : day.shifts.at(-1)?.running
+                ? lang === "da"
+                  ? "nu"
+                  : "now"
+                : null,
             breakMinutes: day.breakMinutes,
             worked: day.workedMinutes,
             owed: day.owedMinutes,

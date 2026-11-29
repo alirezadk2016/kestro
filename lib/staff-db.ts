@@ -408,9 +408,9 @@ type StampResult =
   | { ok: false; reason: "not_allowed"; state: ClockState };
 
 /*
- * One clock event, checked against the state the server sees. The insert is
- * conditional on the last live event not already being this kind, so two
- * taps arriving together make one clock-in, not two.
+ * One clock event, checked against the state the server sees, and written
+ * only if nobody has written since that state was read: two taps arriving
+ * together make one clock-in, not two.
  */
 async function stamp(
   staff: StaffRow,
@@ -420,42 +420,76 @@ async function stamp(
   actor: string,
 ): Promise<StampResult> {
   if (!sql) throw new Error("staff-db: no database");
+  /* The last live event first, then the state. Read the other way round, a
+     tap landing between the two reads would leave a stale state and a fresh
+     event that agree, and the insert below would let a second clock-in in. */
+  const lastBefore =
+    (
+      (await sql`
+        SELECT id::text AS id FROM staff_events
+        WHERE staff_id = ${staff.id} AND voided_at IS NULL
+        ORDER BY at DESC, id DESC LIMIT 1`) as { id: string }[]
+    )[0]?.id ?? null;
   const before = clockState(await eventsFor(staff.id, recentSince()));
   if (!allowedActions(before.state).includes(kind)) {
     return { ok: false, reason: "not_allowed", state: before };
   }
   /*
    * One employee's clock events are written one at a time. The conditional
-   * insert alone was not enough: two requests can both read "out" as the
-   * last event before either has written, and on a real Postgres both
-   * clock-ins were recorded (measured on 16, 28 November 2026; the test
-   * database runs queries one by one and could not show it). A transaction
-   * that first takes a lock keyed on the employee makes the second request
-   * wait, then read the first one's event, then write nothing.
+   * insert alone was not enough: two requests can both read "out" before
+   * either has written, and on a real Postgres both clock-ins were recorded
+   * (measured on 16, 28 November 2026; the test database runs queries one by
+   * one and could not show it). A transaction that first takes a lock keyed
+   * on the employee makes the second request wait, then find that the last
+   * event is no longer the one it read, then write nothing.
+   *
+   * The guard compares that event, not its kind. It compared the kind once
+   * ("the last event is not already a clock-in"), and an employee who forgot
+   * to clock out could not clock in the next morning: yesterday's open
+   * clock-in was still the last event, the screen rightly said "out" (an
+   * open shift goes stale after STALE_HOURS), and every tap was refused.
    */
   const lock = sql`SELECT pg_advisory_xact_lock(hashtext(${staff.id}))`;
-  const last = sql`
-    SELECT kind FROM staff_events
+  const lastLive = sql`
+    SELECT id FROM staff_events
     WHERE staff_id = ${staff.id} AND voided_at IS NULL
     ORDER BY at DESC, id DESC LIMIT 1`;
-  const write = sql`
-    INSERT INTO staff_events (staff_id, kind, at, source, note)
-    SELECT ${staff.id}, ${kind}, now(), ${source}, ${note}
-    WHERE (${last}) IS DISTINCT FROM ${kind}
-    RETURNING at`;
-  /* Clocking out from a break ends the break first, in the same transaction. */
-  const queries =
-    kind === "out" && before.state === "break"
-      ? [
-          lock,
-          sql`
-            INSERT INTO staff_events (staff_id, kind, at, source)
-            SELECT ${staff.id}, 'break_end', now(), ${source}
-            WHERE (${last}) = 'break_start'`,
-          write,
-        ]
-      : [lock, write];
-  const results = (await sql.transaction(queries)) as unknown[][];
+  const unchanged = sql`(${lastLive}) IS NOT DISTINCT FROM ${lastBefore}::bigint`;
+  /* Clocking out from a break ends the break first, in the same transaction;
+     the clock-out then follows the break's end written a moment before it,
+     which carries this transaction's own now(). */
+  const fromBreak = kind === "out" && before.state === "break";
+  const write = fromBreak
+    ? sql`
+        INSERT INTO staff_events (staff_id, kind, at, source, note)
+        SELECT ${staff.id}, ${kind}, now(), ${source}, ${note}
+        WHERE EXISTS (
+          SELECT 1 FROM staff_events
+          WHERE staff_id = ${staff.id} AND voided_at IS NULL
+            AND kind = 'break_end' AND at = now()
+        )
+        RETURNING at`
+    : sql`
+        INSERT INTO staff_events (staff_id, kind, at, source, note)
+        SELECT ${staff.id}, ${kind}, now(), ${source}, ${note}
+        WHERE ${unchanged}
+        RETURNING at`;
+  const queries = fromBreak
+    ? [
+        lock,
+        sql`
+          INSERT INTO staff_events (staff_id, kind, at, source)
+          SELECT ${staff.id}, 'break_end', now(), ${source}
+          WHERE ${unchanged}`,
+        write,
+      ]
+    : [lock, write];
+  /* Read committed, said rather than assumed: each statement after the lock
+     must see what the request before it committed. Under a snapshot taken
+     at the first statement, the second tap would still see the old event. */
+  const results = (await sql.transaction(queries, {
+    isolationLevel: "ReadCommitted",
+  })) as unknown[][];
   const rows = (results.at(-1) ?? []) as { at: unknown }[];
   const after = clockState(await eventsFor(staff.id, recentSince()));
   if (!rows[0]) return { ok: false, reason: "not_allowed", state: after };

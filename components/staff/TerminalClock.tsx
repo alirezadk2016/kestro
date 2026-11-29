@@ -34,7 +34,7 @@ type Step =
       state: "out" | "in" | "break";
       todayMinutes: number;
     }
-  | { kind: "done"; text: string };
+  | { kind: "done"; title: string; thanks: string };
 
 const IDLE_MS = 30_000;
 
@@ -126,7 +126,14 @@ export default function TerminalClock({
     setPin("");
     if (data.ok) {
       const at = typeof data.at === "string" ? clockFormat.format(new Date(data.at)) : "";
-      setStep({ kind: "done", text: `${KIND_LABEL[lang][kind]}. ${t.terminalDone} ${at}.` });
+      setStep({
+        kind: "done",
+        /* "Stemplet ud kl. 16:02", with a tick and the name under it. It
+           read "Pause startet. Tak. Registreret kl. 03:14." before: three
+           sentences where the employee looks for one. */
+        title: `${KIND_LABEL[lang][kind]} ${t.at} ${at}`,
+        thanks: `${t.terminalThanks}, ${step.name.split(/\s+/)[0]}.`,
+      });
       return;
     }
     setMessage(status === 409 ? t.notAllowed : t.error);
@@ -299,7 +306,25 @@ export default function TerminalClock({
 
         {step.kind === "done" && (
           <section aria-live="polite" className="mx-auto max-w-md text-center" data-terminal-done>
-            <p className="font-display text-3xl font-extrabold tracking-tight">{step.text}</p>
+            <span
+              aria-hidden="true"
+              className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-8 w-8"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <p className="mt-5 font-display text-3xl font-extrabold tracking-tight">{step.title}</p>
+            <p className="mt-2 text-lg text-paper/85">{step.thanks}</p>
+            <p className="mt-1 text-sm text-paper/75">{t.terminalReturn}</p>
             <button type="button" onClick={reset} className={`${secondaryButton} mt-8`}>
               {t.terminalBack}
             </button>

@@ -102,6 +102,11 @@ const postJson = (page, path, body) =>
   );
 
 const state = (page) => page.getAttribute("[data-staff-state]", "data-staff-state");
+/* The employee's screen is four tabs; a section is read on its own tab. */
+const openTab = async (page, id) => {
+  await page.click(`#tab-${id}`);
+  await page.waitForSelector(`#panel-${id}:not([hidden])`);
+};
 const noOverflow = async (page, label) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(width <= page.viewportSize().width, `${label}: page is ${width}px wide`);
@@ -244,7 +249,19 @@ await step("an employee signs in on a phone and clocks a day", async () => {
         document.querySelector("[data-staff-state]")?.getAttribute("data-staff-state") === expected,
       after,
     );
+    if (kind === "in") {
+      assert.equal(
+        await anna.page.getAttribute("[data-stamp]", "data-stamp"),
+        "out",
+        "once in, the big button clocks out, not a break by habit",
+      );
+    }
   }
+  assert.match(
+    await anna.page.locator("[data-stamp-message]").innerText(),
+    /Stemplet ud kl\. \d\d:\d\d/,
+    "what happened is said above the buttons",
+  );
   assert.equal(
     await anna.page.locator("#today-title ~ div ol li").count(),
     4,
@@ -298,6 +315,7 @@ await step("leave is asked for, sickness is reported, overlaps are refused", asy
   });
   assert.equal(sick.status, 200);
   await anna.page.reload();
+  await openTab(anna.page, "fravaer");
   const absence = await anna.page.locator("#absence-title").locator("xpath=..").innerText();
   assert.match(absence, /Afventer/);
   assert.match(absence, /Godkendt/, "sickness is recorded as approved");
@@ -305,11 +323,13 @@ await step("leave is asked for, sickness is reported, overlaps are refused", asy
 
 await step("one employee cannot see or change another's record", async () => {
   await signIn(bo.page, people.bo);
+  await openTab(bo.page, "timer");
   assert.equal(
     (await bo.page.locator("[data-staff-balance]").textContent()).trim(),
     "0:00",
     "a new employee starts at zero",
   );
+  await openTab(bo.page, "mig");
   assert.match(
     await bo.page.locator("#hours-title").locator("xpath=..").innerText(),
     /Mandag\s+08:00–16:00/,
@@ -385,6 +405,7 @@ await step("the manager approves, corrects and voids, and the employee sees why"
   });
   assert.match(noReason.headers().location ?? "", /fejl=reason/, "a correction needs a reason");
   await anna.page.goto(base + "/medarbejder?maaned=2026-11");
+  await openTab(anna.page, "timer");
   const history = await anna.page.locator("#history-title").locator("xpath=..").innerText();
   assert.match(history, /Glemte at stemple ud/, "a manager's correction shows with its reason");
   assert.match(
@@ -392,6 +413,7 @@ await step("the manager approves, corrects and voids, and the employee sees why"
     /Annulleret: Stemplet ind 08:00 \(Forkert tidspunkt\)/,
     "a voided entry shows why",
   );
+  await openTab(anna.page, "fravaer");
   assert.match(
     await anna.page.locator("#absence-title").locator("xpath=..").innerText(),
     /Ferie.*\n?.*Godkendt/s,
@@ -481,8 +503,18 @@ await step("the office tablet clocks with a PIN, and stops when revoked", async 
   );
   for (const digit of people.anna.pin) await tablet.page.click(`[data-pin-digit='${digit}']`);
   await tablet.page.waitForSelector("[data-terminal-stamp]");
+  assert.equal(
+    await tablet.page.getAttribute("[data-terminal-stamp]", "data-terminal-stamp"),
+    "out",
+    "the tablet's big button clocks out too",
+  );
   await tablet.page.click("[data-terminal-stamp=break_start]");
   await tablet.page.waitForSelector("[data-terminal-done]");
+  assert.match(
+    await tablet.page.locator("[data-terminal-done]").innerText(),
+    /Pause startet kl\. \d\d:\d\d\s+Tak, Anna\./,
+    "one line of what happened, and the name",
+  );
   await noOverflow(tablet.page, "tablet");
   await manager.page.goto(base + "/admin/medarbejdere?vis=stempelure");
   await manager.page.click("#terminaler button:has-text('Fjern')");
@@ -562,6 +594,41 @@ await step("signing out everywhere ends every session", async () => {
   const stale = await postJson(anna.page, "/api/medarbejder/stamp", { kind: "out" });
   assert.equal(stale.status, 401, "the phone is signed out");
   assert.match(await manager.page.locator("#adgang").innerText(), /Sidste login/);
+});
+
+await step("a forgotten clock-out is said on the clock, and the next clock-in works", async () => {
+  /* A new employee whose only event is yesterday's clock-in: the state a
+     forgotten clock-out leaves behind. */
+  const carl = await createEmployee("Carl Berg", "37");
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Copenhagen",
+  });
+  await manager.page.goto(carl.url);
+  await manager.page.selectOption("#add-kind", "in");
+  await manager.page.fill("#add-date", yesterday);
+  await manager.page.fill("#add-time", "08:00");
+  await manager.page.fill("#add-reason", "Prøve uden udstempling");
+  await manager.page.click("button:has-text('Tilføj registrering')");
+  await manager.page.waitForURL(/gemt=registrering/);
+  const phone = await context();
+  await signIn(phone.page, carl);
+  assert.match(
+    await phone.page.locator("[data-missing-end]").innerText(),
+    /Du stemplede ikke ud den /,
+    "the employee sees it on the clock, not a month down the history",
+  );
+  assert.equal(await state(phone.page), "out", "an open shift goes stale overnight");
+  /* Yesterday's open clock-in is the last event; it once blocked today's. */
+  await phone.page.click("[data-stamp=in]");
+  await phone.page.waitForFunction(
+    () => document.querySelector("[data-staff-state]")?.getAttribute("data-staff-state") === "in",
+  );
+  assert.match(await phone.page.locator("[data-stamp-message]").innerText(), /Stemplet ind kl\./);
+  for (const id of ["timer", "fravaer", "mig", "stempl"]) {
+    await openTab(phone.page, id);
+    await noOverflow(phone.page, `the ${id} tab at 390px`);
+  }
+  await phone.ctx.close();
 });
 
 await step("the panel's pages hold together at 390px", async () => {

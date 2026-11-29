@@ -258,7 +258,7 @@ export default async function StaffDetailPage({
         className={`${CARD} overflow-hidden`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
-          <h2 id="sheet-title" className="font-semibold capitalize">
+          <h2 id="sheet-title" className="font-semibold">
             Tidsregistrering, {monthName(month, "da")}
           </h2>
           <nav aria-label="Måned" className="flex gap-2">
@@ -315,8 +315,10 @@ export default async function StaffDetailPage({
                       className="border-b border-white/10 align-top last:border-b-0"
                       data-day={day.date}
                     >
-                      <th scope="row" className="px-5 py-2.5 font-semibold capitalize">
-                        {WEEKDAYS[weekday(day.date)]} {shortDate(day.date, "da")}
+                      <th scope="row" className="px-5 py-2.5 font-semibold">
+                        {/* The weekday raised, not the month: »Ons 25. nov.« */}
+                        <span className="capitalize">{WEEKDAYS[weekday(day.date)]}</span>{" "}
+                        {shortDate(day.date, "da")}
                         {(day.absence || day.holiday) && (
                           <span className="block font-normal normal-case text-paper/75">
                             {day.absence

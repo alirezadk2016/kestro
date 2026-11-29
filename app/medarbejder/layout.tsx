@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 
 import "../globals.css";
+import { installCaptureScript } from "@/components/InstallApp";
 import { STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
 import { SITE_ORIGIN } from "@/lib/site";
 
@@ -47,6 +48,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <body
         className={`${jakarta.variable} min-h-dvh bg-brand-950 font-sans text-paper antialiased`}
       >
+        {/* The browser's install offer can come before React; caught here
+            for the "Mig" tab's install button, as the site layout does. */}
+        <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
         {children}
       </body>
     </html>

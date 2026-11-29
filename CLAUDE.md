@@ -205,8 +205,18 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   A new PIN is shown to the manager once, carried in a two-minute cookie,
   never in a URL. An employee signs in with the number or a username, which
   is never digits only (a login of digits is read as a number).
-- **A clock-in is one transaction** under a per-employee advisory lock, so a
-  double tap on two devices records one event, not two.
+- **A clock-in is one transaction** under a per-employee advisory lock, at
+  read committed (said, not assumed: under a snapshot taken at the first
+  statement six simultaneous taps recorded six), and it writes only if the
+  last live event is still the one read before the state. It compared the
+  event's kind once, and an employee who forgot to clock out could not clock
+  in the next morning; `staff.mjs` keeps that case.
+- **The employee's screen is four tabs** (Stempl, Timer, Fravær, Mig), in a
+  bar at the bottom of a phone: the clock and today first, nothing else on
+  that tab. Once clocked in, the big button clocks out and the break is the
+  second (a break started by habit at the end of the day runs all night).
+  A forgotten clock-out in the last two weeks is said on the clock itself.
+  The tablet orders its buttons the same way (`allowedActions`).
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

@@ -90,7 +90,7 @@ function ShareGlyph() {
 
 const SHEET = {
   da: {
-    title: "Kestro på hjemmeskærmen",
+    title: "{name} på hjemmeskærmen",
     lead: "Apple lader ikke en hjemmeside installere sig selv, så på iPhone og iPad sker det i Safaris egen menu. Det tager tre tryk.",
     close: "Luk vejledningen",
     steps: [
@@ -104,12 +104,12 @@ const SHEET = {
       },
       {
         title: "Tryk på »Tilføj«",
-        text: "Kestro ligger nu på hjemmeskærmen og åbner i sit eget vindue.",
+        text: "{name} ligger nu på hjemmeskærmen og åbner i sit eget vindue.",
       },
     ],
   },
   en: {
-    title: "Kestro on your Home Screen",
+    title: "{name} on your Home Screen",
     lead: "Apple does not let a website install itself, so on iPhone and iPad it happens in Safari’s own menu. It takes three taps.",
     close: "Close the guide",
     steps: [
@@ -123,7 +123,7 @@ const SHEET = {
       },
       {
         title: "Tap “Add”",
-        text: "Kestro is now on your Home Screen and opens in its own window.",
+        text: "{name} is now on your Home Screen and opens in its own window.",
       },
     ],
   },
@@ -144,7 +144,20 @@ const STEP_ICONS = [
   </svg>,
 ];
 
-export default function InstallApp({ lang }: { lang: Lang }) {
+/*
+ * `name` is the app's name in the iPhone sheet (the time clock installs as
+ * "Stempelur"); `frame` wraps the button in whatever introduces it, so the
+ * introduction appears only where the button does.
+ */
+export default function InstallApp({
+  lang,
+  name = "Kestro",
+  frame,
+}: {
+  lang: Lang;
+  name?: string;
+  frame?: (control: React.ReactNode) => React.ReactNode;
+}) {
   const [mode, setMode] = useState<"none" | "prompt" | "ios">("none");
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -205,8 +218,8 @@ export default function InstallApp({ lang }: { lang: Lang }) {
   const label = lang === "da" ? "Installér appen" : "Install the app";
   const t = SHEET[lang];
 
-  return (
-    <div className="mt-2">
+  const control = (
+    <div className={frame ? undefined : "mt-2"}>
       <button
         type="button"
         onClick={mode === "prompt" ? install : showSheet}
@@ -237,7 +250,7 @@ export default function InstallApp({ lang }: { lang: Lang }) {
                 id={titleId}
                 className="pt-2 font-display text-xl font-extrabold tracking-tight text-paper"
               >
-                {t.title}
+                {t.title.replace("{name}", name)}
               </h2>
               <button
                 type="button"
@@ -281,7 +294,9 @@ export default function InstallApp({ lang }: { lang: Lang }) {
                     <p className="text-[0.9375rem] font-semibold leading-snug text-paper">
                       {step.title}
                     </p>
-                    <p className="mt-1 text-sm leading-[1.55] text-paper/75">{step.text}</p>
+                    <p className="mt-1 text-sm leading-[1.55] text-paper/75">
+                      {step.text.replace("{name}", name)}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -291,4 +306,5 @@ export default function InstallApp({ lang }: { lang: Lang }) {
       )}
     </div>
   );
+  return frame ? frame(control) : control;
 }

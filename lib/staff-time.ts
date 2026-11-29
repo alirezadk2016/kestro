@@ -405,7 +405,10 @@ export function clockState(events: ClockEvent[], now: Date = new Date()): ClockS
 /** Which buttons a state allows. The server refuses anything else. */
 export function allowedActions(state: ClockState["state"]): EventKind[] {
   if (state === "out") return ["in"];
-  if (state === "in") return ["break_start", "out"];
+  /* Clocking out first: the big button is the one pressed by habit, and a
+     break started by mistake at the end of the day runs all night, where a
+     clock-out by mistake at lunch costs nothing but a new clock-in. */
+  if (state === "in") return ["out", "break_start"];
   return ["break_end", "out"];
 }
 
