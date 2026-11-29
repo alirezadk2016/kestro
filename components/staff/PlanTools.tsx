@@ -115,25 +115,6 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
         </section>
       )}
 
-      {tools.unavailableLabels.length > 0 && (
-        <section
-          aria-labelledby="unavailable-title"
-          className="plate min-w-0 p-5"
-          data-unavailable-days
-        >
-          <h2 id="unavailable-title" className="font-semibold text-paper">
-            {t.unavailableTitle}
-          </h2>
-          <p className="mt-1 text-sm text-paper/85">
-            {new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" }).format(
-              tools.unavailableLabels,
-            )}
-            .
-          </p>
-          <p className="mt-1 text-xs text-paper/75">{t.unavailableLead}</p>
-        </section>
-      )}
-
       {tools.mine.length > 0 && (
         <section aria-labelledby="my-swaps-title" className="plate min-w-0 p-5" data-my-swaps>
           <h2 id="my-swaps-title" className="font-semibold text-paper">
@@ -246,6 +227,9 @@ export function DayActions({
   const [back, setBack] = useState("");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [from, setFrom] = useState("16:00");
+  const [to, setTo] = useState("20:00");
   const future = date > today && date <= tools.until;
   const fill = (text: string, values: Record<string, string>) =>
     Object.entries(values).reduce((out, [key, value]) => out.replace(`{${key}}`, value), text);
@@ -265,25 +249,115 @@ export function DayActions({
 
   if (!planned || !detail) {
     if (!future || off || planned) return row(null);
-    const marked = tools.unavailable.includes(date);
+    const marked = tools.unavailable.find((item) => item.date === date);
+    const fixed = tools.unavailableAhead.filter((item) => item.date === date && item.repeating);
+    const timeText = (item: { start: string | null; end: string | null }) =>
+      item.start ? `${item.start}–${item.end}` : t.wholeDayLower;
+    const mark = async (body: Record<string, unknown>) => {
+      if (await run({ op: "unavailable", date, value: true, ...body })) setPicking(false);
+    };
     return row(
       <>
-        {marked && <span className="block text-xs text-rose-200">{t.unavailableSet}</span>}
-        <button
-          type="button"
-          disabled={busy}
-          className={action}
-          onClick={() => run({ op: "unavailable", date, value: !marked })}
-          data-unavailable={marked ? "yes" : "no"}
-        >
-          {marked ? t.unavailableClear : t.unavailableMark}
-        </button>
+        {fixed.map((item) => (
+          <span
+            key={`${item.start}`}
+            className="block text-xs text-rose-200"
+            data-unavailable-fixed
+          >
+            {fill(t.unavailableFixed, { time: timeText(item) })}
+          </span>
+        ))}
+        {marked && (
+          <span className="block text-xs text-rose-200" data-unavailable-time>
+            {fill(t.unavailableAt, { time: timeText(marked) })}
+          </span>
+        )}
+        {marked ? (
+          <button
+            type="button"
+            disabled={busy}
+            className={action}
+            onClick={() => run({ op: "unavailable", date, value: false })}
+            data-unavailable="yes"
+          >
+            {t.unavailableClear}
+          </button>
+        ) : (
+          !picking && (
+            <button
+              type="button"
+              className={action}
+              onClick={() => setPicking(true)}
+              aria-expanded={false}
+              data-unavailable="no"
+            >
+              {t.unavailableMark}
+            </button>
+          )
+        )}
       </>,
-      problem && (
-        <p role="alert" className="text-xs text-amber-200">
-          {problem}
-        </p>
-      ),
+      <>
+        {picking && !marked && (
+          <div className="mt-2 grid gap-3 rounded-lg bg-white/[0.04] p-3" data-unavailable-picker>
+            <button
+              type="button"
+              disabled={busy}
+              className={`${smallButton} justify-start`}
+              onClick={() => mark({})}
+              data-unavailable-whole
+            >
+              {t.unavailableWhole}
+            </button>
+            <form
+              className="grid grid-cols-2 gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                mark({ start: from, end: to });
+              }}
+            >
+              <p className="col-span-2 text-sm font-semibold text-paper">{t.unavailablePart}</p>
+              <label className={fieldLabel}>
+                {t.unavailableFrom}
+                <input
+                  type="time"
+                  required
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className={`${field} mt-1`}
+                  data-unavailable-start
+                />
+              </label>
+              <label className={fieldLabel}>
+                {t.unavailableTo}
+                <input
+                  type="time"
+                  required
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  className={`${field} mt-1`}
+                  data-unavailable-end
+                />
+              </label>
+              <button type="button" className={smallButton} onClick={() => setPicking(false)}>
+                {t.unavailableCancel}
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className={`${primaryButton} min-h-[44px] px-4 text-sm`}
+                data-unavailable-part
+              >
+                {t.unavailableSave}
+              </button>
+            </form>
+          </div>
+        )}
+        {problem && (
+          <p role="alert" className="text-xs text-amber-200">
+            {problem}
+          </p>
+        )}
+      </>,
     );
   }
 
@@ -807,6 +881,257 @@ export function NewsView({
         </ul>
       ) : (
         <p className="mt-3 text-sm text-paper/75">{t.newsEmpty}</p>
+      )}
+    </section>
+  );
+}
+
+/** "When you can't work": the days marked, the fixed times, and a form for a new fixed time. */
+export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: PlanTools }) {
+  const t = STAFF_COPY[lang];
+  const { busy, problem, run } = useAction(lang);
+  const a = tools.availability;
+  const [adding, setAdding] = useState(false);
+  const [day, setDay] = useState("1");
+  const [weeks, setWeeks] = useState<"all" | "even" | "odd">("all");
+  const [whole, setWhole] = useState(true);
+  const [start, setStart] = useState("16:00");
+  const [end, setEnd] = useState("20:00");
+  const [from, setFrom] = useState(a.tomorrow);
+  const [until, setUntil] = useState("");
+  const [note, setNote] = useState("");
+  const fill = (text: string, values: Record<string, string>) =>
+    Object.entries(values).reduce((out, [key, value]) => out.replace(`{${key}}`, value), text);
+  const choice = (selected: boolean) =>
+    `flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm ${
+      selected ? "bg-brand-500/20 ring-1 ring-brand-400/50" : "bg-white/[0.04]"
+    }`;
+
+  return (
+    <section
+      aria-labelledby="availability-title"
+      className="plate min-w-0 p-5 sm:p-6"
+      data-availability
+    >
+      <h2 id="availability-title" className="font-display text-lg font-extrabold text-paper">
+        {t.availTitle}
+      </h2>
+      <p className="mt-1 text-sm text-paper/85">{t.availLead}</p>
+      <p className="mt-1 text-xs text-paper/75" data-week-parity>
+        {fill(t.availWeekNow, {
+          week: String(a.weekNumber),
+          parity: a.even ? t.parityEven : t.parityOdd,
+        })}
+      </p>
+
+      {a.rules.length === 0 && a.days.length === 0 && (
+        <p className="mt-4 text-sm text-paper/75">{t.availNone}</p>
+      )}
+      {a.rules.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-semibold text-paper">{t.availRules}</h3>
+          <ul className="mt-2 space-y-2">
+            {a.rules.map((rule) => (
+              <li
+                key={rule.id}
+                className="flex items-start justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2 text-sm"
+                data-availability-rule
+              >
+                <span className="min-w-0 py-1.5">
+                  <span className="block text-paper">{rule.text}</span>
+                  {rule.note && <span className="block text-xs text-paper/75">{rule.note}</span>}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={quietButton}
+                  onClick={() => run({ op: "rule-remove", id: rule.id })}
+                  data-availability-remove
+                >
+                  {t.availRemove}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {a.days.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-semibold text-paper">{t.availDays}</h3>
+          <ul className="mt-2 space-y-1 text-sm text-paper/85" data-unavailable-days>
+            {a.days.map((item) => (
+              <li key={item.date}>{item.text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {!adding ? (
+        <button
+          type="button"
+          className={`${smallButton} mt-5`}
+          onClick={() => setAdding(true)}
+          data-availability-add
+        >
+          {t.availAdd}
+        </button>
+      ) : (
+        <form
+          className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-white/[0.04] p-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const saved = await run({
+              op: "rule-add",
+              weekday: Number(day),
+              weeks,
+              start: whole ? null : start,
+              end: whole ? null : end,
+              from,
+              until: until || null,
+              note,
+            });
+            if (saved) {
+              setAdding(false);
+              setNote("");
+              setUntil("");
+            }
+          }}
+          data-availability-form
+        >
+          <p className="col-span-2 text-sm font-semibold text-paper">{t.availAdd}</p>
+          <label className={fieldLabel}>
+            {t.availWeekday}
+            <select
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+              className={`${field} mt-1`}
+              data-availability-weekday
+            >
+              {t.weekdayNames.map((name, index) => (
+                <option key={name} value={String(index + 1)}>
+                  {name.charAt(0).toUpperCase() + name.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={fieldLabel}>
+            {t.availWeeks}
+            <select
+              value={weeks}
+              onChange={(event) => setWeeks(event.target.value as typeof weeks)}
+              className={`${field} mt-1`}
+              data-availability-weeks
+            >
+              {(["all", "even", "odd"] as const).map((value) => (
+                <option key={value} value={value}>
+                  {t.availWeeksOptions[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="col-span-2 grid gap-2">
+            <legend className={fieldLabel}>{t.availTime}</legend>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <label className={choice(whole)}>
+                <input
+                  type="radio"
+                  name="availability-time"
+                  checked={whole}
+                  onChange={() => setWhole(true)}
+                  className="accent-brand-400"
+                />
+                {t.unavailableWhole}
+              </label>
+              <label className={choice(!whole)}>
+                <input
+                  type="radio"
+                  name="availability-time"
+                  checked={!whole}
+                  onChange={() => setWhole(false)}
+                  className="accent-brand-400"
+                  data-availability-part
+                />
+                {t.unavailablePart}
+              </label>
+            </div>
+            {!whole && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className={fieldLabel}>
+                  {t.unavailableFrom}
+                  <input
+                    type="time"
+                    required
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                    className={`${field} mt-1`}
+                    data-availability-start
+                  />
+                </label>
+                <label className={fieldLabel}>
+                  {t.unavailableTo}
+                  <input
+                    type="time"
+                    required
+                    value={end}
+                    onChange={(event) => setEnd(event.target.value)}
+                    className={`${field} mt-1`}
+                    data-availability-end
+                  />
+                </label>
+              </div>
+            )}
+          </fieldset>
+          <label className={fieldLabel}>
+            {t.availFromDate}
+            <input
+              type="date"
+              required
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+              className={`${field} mt-1`}
+            />
+          </label>
+          <label className={fieldLabel}>
+            {t.availUntilDate}
+            <input
+              type="date"
+              value={until}
+              min={from}
+              onChange={(event) => setUntil(event.target.value)}
+              className={`${field} mt-1`}
+            />
+          </label>
+          <label className={`${fieldLabel} col-span-2`}>
+            {t.availNote}
+            <input
+              value={note}
+              maxLength={200}
+              onChange={(event) => setNote(event.target.value)}
+              className={`${field} mt-1`}
+            />
+          </label>
+          {problem && (
+            <p role="alert" className="col-span-2 text-sm text-amber-200">
+              {problem}
+            </p>
+          )}
+          <button type="button" className={smallButton} onClick={() => setAdding(false)}>
+            {t.unavailableCancel}
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className={`${primaryButton} min-h-[44px] px-4 text-sm`}
+            data-availability-save
+          >
+            {t.unavailableSave}
+          </button>
+        </form>
+      )}
+      {!adding && problem && (
+        <p role="alert" className="mt-3 text-sm text-amber-200">
+          {problem}
+        </p>
       )}
     </section>
   );

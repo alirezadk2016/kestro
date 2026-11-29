@@ -5,6 +5,7 @@ import StaffClock, { type StaffView } from "@/components/staff/StaffClock";
 import StaffLogin from "@/components/staff/StaffLogin";
 import {
   ABSENCE_LABEL,
+  STATUS_LABEL,
   FLAG_LABEL,
   KIND_LABEL,
   STAFF_COPY,
@@ -127,9 +128,10 @@ export default async function StaffPage({
       ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
       : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-  /* Four weeks of the plan from this Monday: what each day holds. */
+  /* Nine weeks of the plan from this Monday, what each day holds: as far as
+     a day can be marked "Kan ikke" or a shift offered, eight weeks ahead. */
   const nowTime = localTime(now);
-  const planDays = Array.from({ length: 42 }, (_, index) => addDays(monday, index));
+  const planDays = Array.from({ length: 63 }, (_, index) => addDays(monday, index));
   const notes = new Map(record.shifts.map((shift) => [shift.date, shift.note]));
   const shiftOn = new Map(record.shifts.map((shift) => [shift.date, shift]));
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
@@ -199,7 +201,7 @@ export default async function StaffPage({
       })(),
     };
   };
-  const shiftWeeks = [0, 1, 2, 3, 4, 5].map((index) => ({
+  const shiftWeeks = Array.from({ length: 9 }, (_, index) => index).map((index) => ({
     number: isoWeek(planDays[index * 7]),
     days: planDays.slice(index * 7, index * 7 + 7).map(shiftDay),
   }));
@@ -256,9 +258,34 @@ export default async function StaffPage({
       ? `${shortDate(localDate(extras.planChanged), lang)} ${localTime(extras.planChanged)}`
       : null,
     unavailable: extras.unavailable,
-    unavailableLabels: extras.unavailable.map(
-      (date) => `${weekdays[weekday(date)]} ${shortDate(date, lang)}`,
-    ),
+    unavailableAhead: extras.unavailableAhead,
+    availability: {
+      days: extras.unavailable.map((item) => ({
+        date: item.date,
+        text: `${weekdays[weekday(item.date)]} ${shortDate(item.date, lang)}, ${
+          item.start ? `${item.start}–${item.end}` : t.wholeDayLower
+        }`,
+      })),
+      rules: extras.availabilityRules.map((rule) => ({
+        id: rule.id,
+        text: [
+          rule.weeks === "all"
+            ? t.availEvery.replace("{day}", t.weekdayNames[rule.weekday - 1])
+            : t.availInWeeks[rule.weeks].replace("{days}", t.weekdayPlural[rule.weekday - 1]),
+          rule.start ? `${rule.start}–${rule.end}` : t.wholeDayLower,
+          rule.from > today
+            ? t.availFromPhrase.replace("{date}", shortDate(rule.from, lang))
+            : null,
+          rule.until ? t.availUntilPhrase.replace("{date}", shortDate(rule.until, lang)) : null,
+        ]
+          .filter(Boolean)
+          .join(", "),
+        note: rule.note,
+      })),
+      weekNumber: isoWeek(today),
+      even: isoWeek(today) % 2 === 0,
+      tomorrow: addDays(today, 1),
+    },
     until: addDays(today, 56),
     offers: extras.swaps
       .filter((swap) => swap.to_staff === record.me.id && swap.status === "offered")
@@ -466,6 +493,42 @@ export default async function StaffPage({
       })),
     },
     balance,
+    leaveCalendar: Array.from({ length: 7 }, (_, index) => {
+      const [y, m] = today.split("-").map(Number);
+      const key = new Date(Date.UTC(y, m - 1 + index, 1)).toISOString().slice(0, 7);
+      return {
+        key,
+        label: upper(monthName(key, lang)),
+        days: monthDays(key).map((date) => {
+          const absence =
+            record.absences.find(
+              (item) =>
+                item.status !== "rejected" && item.from_date <= date && item.to_date >= date,
+            ) ?? null;
+          const holidayText = holidayName(date, contract.country);
+          const shift = shiftOn.get(date);
+          return {
+            date,
+            absence:
+              absence && absence.status !== "rejected"
+                ? { kind: absence.kind, status: absence.status }
+                : null,
+            holiday: holidayText,
+            shift: shift ? `${shift.start}–${shift.end}` : null,
+            label: [
+              longDate(date, lang),
+              absence
+                ? `${ABSENCE_LABEL[lang][absence.kind]}, ${STATUS_LABEL[lang][absence.status].toLowerCase()}`
+                : null,
+              holidayText,
+              shift ? `${t.calShift.toLowerCase()} ${shift.start}–${shift.end}` : null,
+            ]
+              .filter(Boolean)
+              .join(", "),
+          };
+        }),
+      };
+    }),
     absences: record.absences.slice(0, 20).map((item) => ({
       id: item.id,
       kind: item.kind,
@@ -527,6 +590,21 @@ export default async function StaffPage({
             owed: day.owedMinutes,
             balance: day.balanceMinutes,
             flags: day.flags.map((flag) => FLAG_LABEL[lang][flag]),
+            /* What the plan said, beside what was stamped, and the stamp a
+               correction most likely asks for: the missing clock-out, or a
+               planned day with no clock-in at all. */
+            planned: (() => {
+              const dayPlan = planFor(day.date, contract);
+              return dayPlan ? `${dayPlan.start}–${dayPlan.end}` : null;
+            })(),
+            fix: day.flags.includes("missing_end")
+              ? ("out" as const)
+              : !day.shifts.length &&
+                  day.date < today &&
+                  planFor(day.date, contract) &&
+                  !day.absence
+                ? ("in" as const)
+                : null,
             corrections: touched.map((event) => ({
               time: localTime(event.at),
               kind: event.kind,

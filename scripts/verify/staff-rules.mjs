@@ -431,12 +431,61 @@ export async function verifyStaffRules() {
       { date: "2026-11-26", start: "08:00", end: "16:00" },
     ],
     [{ from_date: "2026-11-25", to_date: "2026-11-25", status: "approved" }],
-    ["2026-11-26"],
+    [
+      { date: "2026-11-26", start: null, end: null },
+      { date: "2026-11-23", start: "16:00", end: "20:00" },
+    ],
   );
   assert.deepEqual(warned["2026-11-23"], ["rest", "seventh"], "8 hours after 22:00, a 7th day");
   assert.deepEqual(warned["2026-11-25"], ["leave"]);
   assert.deepEqual(warned["2026-11-26"], ["unavailable"]);
   assert.equal(warned["2026-11-24"], undefined, "a day without a shift carries no warning");
+  /* "Kan ikke 16:00–20:00" leaves a morning shift alone (the 23rd's warnings
+     above are rest and seventh only) and catches one that runs into it. */
+  const partly = t.planWarnings(
+    "2026-11-23",
+    [{ date: "2026-11-23", start: "12:00", end: "16:30" }],
+    [],
+    [{ date: "2026-11-23", start: "16:00", end: "20:00" }],
+  );
+  assert.deepEqual(partly["2026-11-23"], ["unavailable"], "a shift into the time");
+  assert.equal(
+    t.overlapsUnavailable({ start: "08:00", end: "16:00" }, { start: "16:00", end: "20:00" }),
+    false,
+    "ending as the time starts is not a clash",
+  );
+
+  /* Even and odd weeks: ISO week 48 of 2026 starts Monday 23 November. */
+  const rule = {
+    id: "r",
+    weekday: 2,
+    weeks: "even",
+    start: null,
+    end: null,
+    from: "2026-11-01",
+    until: null,
+    note: null,
+  };
+  assert.equal(t.isoWeek("2026-11-24"), 48);
+  assert.equal(t.ruleCovers(rule, "2026-11-24"), true, "Tuesday of week 48, an even week");
+  assert.equal(t.ruleCovers(rule, "2026-12-01"), false, "Tuesday of week 49, odd");
+  assert.equal(t.ruleCovers(rule, "2026-11-25"), false, "a Wednesday");
+  assert.equal(t.ruleCovers({ ...rule, weeks: "odd" }, "2026-12-01"), true);
+  assert.equal(t.ruleCovers({ ...rule, until: "2026-11-30" }, "2026-12-08"), false, "after until");
+  assert.equal(t.ruleCovers({ ...rule, from: "2026-12-01" }, "2026-11-24"), false, "before from");
+  /* 2026 has 53 ISO weeks: week 53 (odd) is followed by week 1 (odd). */
+  assert.equal(t.isoWeek("2026-12-29"), 53);
+  assert.equal(t.isoWeek("2027-01-05"), 1);
+  const between = t.unavailableBetween(
+    "2026-11-23",
+    "2026-12-06",
+    [{ date: "2026-11-27", start: "08:00", end: "12:00" }],
+    [{ ...rule, weeks: "all", start: "14:00", end: "18:00" }],
+  );
+  assert.deepEqual(
+    between.map((item) => `${item.date} ${item.start}-${item.end} ${item.repeating}`),
+    ["2026-11-24 14:00-18:00 true", "2026-11-27 08:00-12:00 false", "2026-12-01 14:00-18:00 true"],
+  );
 
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");

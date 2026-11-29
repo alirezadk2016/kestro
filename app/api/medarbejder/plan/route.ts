@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import {
+  myAddAvailabilityRule,
   myAnswerSwap,
   myCancelSwap,
+  myDeleteAvailabilityRule,
   myOfferSwap,
   myPlanSeen,
   myReleaseShift,
@@ -18,7 +20,7 @@ const ID = /^[0-9a-f-]{36}$/;
 
 /*
  * The employee's side of the plan (29 November 2026): "I have seen it", a
- * day they cannot work, a shift offered to a colleague, the colleague's
+ * day or a time of it they cannot work, a fixed time that repeats, a shift offered to a colleague, the colleague's
  * answer, and taking an offer back; an own shift released to the others,
  * an open shift asked for, and either taken back. The manager decides every
  * swap and every open shift.
@@ -34,7 +36,31 @@ export async function POST(request: Request) {
         await myPlanSeen();
         return reply({ ok: true });
       case "unavailable":
-        return done(await mySetUnavailable(text(body.date, 10), body.value === true));
+        return done(
+          await mySetUnavailable(
+            text(body.date, 10),
+            body.value === true,
+            text(body.start, 5) || null,
+            text(body.end, 5) || null,
+          ),
+        );
+      case "rule-add":
+        return done(
+          await myAddAvailabilityRule({
+            weekday: Number(body.weekday),
+            weeks: text(body.weeks, 4),
+            start: text(body.start, 5) || null,
+            end: text(body.end, 5) || null,
+            from: text(body.from, 10),
+            until: text(body.until, 10) || null,
+            note: text(body.note, 400),
+          }),
+        );
+      case "rule-remove": {
+        const id = text(body.id, 36);
+        if (!ID.test(id)) return reply({ ok: false, reason: "gone" }, 422);
+        return done(await myDeleteAvailabilityRule(id));
+      }
       case "offer": {
         const toStaff = text(body.toStaff, 36);
         if (!ID.test(toStaff)) return reply({ ok: false, reason: "staff" }, 422);

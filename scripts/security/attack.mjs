@@ -1176,6 +1176,15 @@ async function main() {
       ["plan", { op: "release", date: "2026-12-24", note: "" }],
       ["plan", { op: "take", id: "00000000-0000-4000-8000-000000000001" }],
       ["plan", { op: "withdraw", id: "00000000-0000-4000-8000-000000000001" }],
+      [
+        "plan",
+        { op: "unavailable", date: "2026-12-24", value: true, start: "08:00", end: "12:00" },
+      ],
+      [
+        "plan",
+        { op: "rule-add", weekday: 2, weeks: "even", start: null, end: null, from: "2026-12-01" },
+      ],
+      ["plan", { op: "rule-remove", id: "00000000-0000-4000-8000-000000000001" }],
       ["message", { newsSeen: true }],
     ]) {
       for (const cookie of [
@@ -1266,6 +1275,20 @@ async function main() {
         "staff",
         `calendar file, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
         response.status === 401 && !response.text.includes("BEGIN:VCALENDAR"),
+        String(response.status),
+      );
+    }
+    /* The timesheet is the employee's own month: nobody else's cookie opens it. */
+    for (const cookie of [
+      undefined,
+      `${STAFF_COOKIE}=${forgedStaff}`,
+      `${STAFF_COOKIE}=${VALID}`,
+    ]) {
+      const response = await ask("/api/medarbejder/timeseddel?maaned=2026-11", { cookie });
+      record(
+        "staff",
+        `timesheet, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+        response.status === 401 && !response.text.includes(";"),
         String(response.status),
       );
     }

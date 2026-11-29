@@ -319,6 +319,27 @@ await step("leave is asked for, sickness is reported, overlaps are refused", asy
   const absence = await anna.page.locator("#absence-title").locator("xpath=..").innerText();
   assert.match(absence, /Afventer/);
   assert.match(absence, /Godkendt/, "sickness is recorded as approved");
+
+  /* The month calendar: two taps fill the form, and the asked days show as pending. */
+  const [y, m] = new Date()
+    .toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" })
+    .split("-")
+    .map(Number);
+  const nextMonth = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  await anna.page.click("[data-calendar-next]");
+  await anna.page.click(`[data-cal-day='${nextMonth}-10']`);
+  await anna.page.click(`[data-cal-day='${nextMonth}-12']`);
+  assert.equal(await anna.page.inputValue("#absence-from"), `${nextMonth}-10`);
+  assert.equal(await anna.page.inputValue("#absence-to"), `${nextMonth}-12`);
+  assert.equal(
+    await anna.page.getAttribute(`[data-cal-day='${nextMonth}-11']`, "aria-pressed"),
+    "true",
+    "the days between are chosen too",
+  );
+  await anna.page.selectOption("#absence-kind", "fri");
+  await anna.page.click("#absence-title >> xpath=.. >> button[type=submit]");
+  await anna.page.waitForSelector(`[data-cal-day='${nextMonth}-11'][data-absence=requested]`);
+  await noOverflow(anna.page, "the leave calendar at 390px");
 });
 
 await step("one employee cannot see or change another's record", async () => {
@@ -667,6 +688,29 @@ await step("a forgotten clock-out is said on the clock, and the next clock-in wo
     () => document.querySelector("[data-staff-state]")?.getAttribute("data-staff-state") === "in",
   );
   assert.match(await phone.page.locator("[data-stamp-message]").innerText(), /Stemplet ind kl\./);
+
+  /* Under Timer the day says what was stamped, and "Ret" opens the correction filled in. */
+  await phone.page.goto(`${base}/medarbejder?maaned=${yesterday.slice(0, 7)}#timer`);
+  await phone.page.waitForSelector("#panel-timer:not([hidden])");
+  const fix = phone.page.locator(`[data-fix-day='${yesterday}']`);
+  assert.match(await fix.innerText(), /mangler stempel ud/);
+  await fix.click();
+  await phone.page.waitForSelector("#panel-anmod:not([hidden])");
+  assert.equal(await phone.page.inputValue("#correction-date"), yesterday);
+  assert.equal(await phone.page.inputValue("#correction-kind"), "out");
+
+  /* The month as a spreadsheet, the employee's own. */
+  const sheet = await phone.page.request.get(
+    `${base}/api/medarbejder/timeseddel?maaned=${yesterday.slice(0, 7)}`,
+  );
+  assert.equal(sheet.status(), 200);
+  assert.match(sheet.headers()["content-type"] ?? "", /text\/csv/);
+  const sheetText = await sheet.text();
+  assert.match(sheetText, /"Dato";"Planlagt";"Ind";"Ud"/);
+  assert.match(sheetText, new RegExp(`"${yesterday}";[^\\n]*"08:00"`));
+  assert.match(sheetText, /"I alt"/);
+  const future = await phone.page.request.get(`${base}/api/medarbejder/timeseddel?maaned=2099-01`);
+  assert.equal(future.status(), 422, "a month that has not come is refused");
   for (const id of ["vagter", "timer", "anmod", "beskeder", "stempl"]) {
     await openTab(phone.page, id);
     await noOverflow(phone.page, `the ${id} tab at 390px`);
@@ -1156,22 +1200,32 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
     "who else is on shift that day",
   );
 
-  /* A day Dora cannot work, seen by the manager while planning. */
+  /* A time Dora cannot work, seen by the manager while planning. */
   while ((await doraPhone.page.locator(`[data-plan-day='${freeDay}']`).count()) === 0) {
     await doraPhone.page.click("[data-plan-step=next]");
   }
   await doraPhone.page.click(`[data-plan-day='${freeDay}'] [data-unavailable=no]`);
+  const picker = doraPhone.page.locator(`[data-plan-day='${freeDay}'] [data-unavailable-picker]`);
+  await picker.locator("[data-unavailable-start]").fill("15:00");
+  await picker.locator("[data-unavailable-end]").fill("20:00");
+  await picker.locator("[data-unavailable-part]").click();
   await doraPhone.page.waitForSelector(`[data-plan-day='${freeDay}'] [data-unavailable=yes]`);
-  assert.equal(await doraPhone.page.locator("[data-unavailable-days]").count(), 1);
+  assert.match(
+    await doraPhone.page
+      .locator(`[data-plan-day='${freeDay}'] [data-unavailable-time]`)
+      .innerText(),
+    /15:00–20:00/,
+  );
+  assert.match(await doraPhone.page.locator("[data-unavailable-days]").innerText(), /15:00–20:00/);
   const doraFile = await (await doraPhone.page.request.get(`${base}/api/medarbejder/data`)).json();
   assert.ok(
-    doraFile.days_cannot_work.some((day) => day.date === freeDay) &&
+    doraFile.days_cannot_work.some((day) => day.date === freeDay && day.from === "15:00") &&
       doraFile.shift_swaps.some((swap) => swap.status === "approved"),
-    "the data download holds the days and the swaps",
+    "the data download holds the days with their times, and the swaps",
   );
   await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(freeDay)}`);
   const cell = manager.page.locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}']`);
-  assert.match(await cell.innerText(), /Kan ikke/);
+  assert.match(await cell.innerText(), /Kan ikke 15:00–20:00/);
   await cell.locator("[data-plan-open]").click();
   await manager.page.locator("[data-shift-dialog] button[data-shift-type='Dag']").click();
   await manager.page.waitForURL(/gemt=vagt/);
@@ -1179,12 +1233,82 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
     await manager.page
       .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}'] [data-plan-warning]`)
       .innerText(),
-    /dagen ikke passer/,
-    "a shift on a day that does not suit is flagged",
+    /tid, der ikke passer/,
+    "a shift running into a time that does not suit is flagged",
   );
   await manager.page.locator("details:has(button[value=discard]) summary").click();
   await manager.page.click("button[value=discard]");
   await manager.page.waitForURL(/gemt=fortrudt/);
+
+  /* A fixed time in the weeks of one parity: on the next such day, not the week after.
+     The day is a free working day ahead (a public holiday shows no marks). */
+  let ruleDay = null;
+  for (const candidate of [plusDays(freeDay, 7), plusDays(freeDay, 14), plusDays(freeDay, 21)]) {
+    while ((await doraPhone.page.locator(`[data-plan-day='${candidate}']`).count()) === 0) {
+      await doraPhone.page.click("[data-plan-step=next]");
+    }
+    if (
+      await doraPhone.page.locator(`[data-plan-day='${candidate}'] [data-unavailable=no]`).count()
+    ) {
+      ruleDay = candidate;
+      break;
+    }
+  }
+  assert.ok(ruleDay, "a free working day for the fixed time");
+  const isoWeekOf = (date) => {
+    const day = new Date(`${date}T12:00:00Z`);
+    const thursday = new Date(day);
+    thursday.setUTCDate(day.getUTCDate() + 3 - ((day.getUTCDay() + 6) % 7));
+    const first = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+    return Math.floor((thursday.getTime() - first) / 86_400_000 / 7) + 1;
+  };
+  const parity = isoWeekOf(ruleDay) % 2 === 0 ? "even" : "odd";
+  await doraPhone.page.click("[data-availability-add]");
+  const ruleForm = doraPhone.page.locator("[data-availability-form]");
+  await ruleForm
+    .locator("[data-availability-weekday]")
+    .selectOption(String(((new Date(`${ruleDay}T12:00:00Z`).getUTCDay() + 6) % 7) + 1));
+  await ruleForm.locator("[data-availability-weeks]").selectOption(parity);
+  await ruleForm.locator("[data-availability-save]").click();
+  await doraPhone.page.waitForSelector("[data-availability-rule]");
+  assert.match(
+    await doraPhone.page.locator("[data-availability-rule]").innerText(),
+    parity === "even" ? /i lige uger, hele dagen/ : /i ulige uger, hele dagen/,
+  );
+  await noOverflow(doraPhone.page, "the fixed times at 390px");
+  while ((await doraPhone.page.locator(`[data-plan-day='${ruleDay}']`).count()) === 0) {
+    await doraPhone.page.click("[data-plan-step=next]");
+  }
+  assert.match(
+    await doraPhone.page
+      .locator(`[data-plan-day='${ruleDay}'] [data-unavailable-fixed]`)
+      .innerText(),
+    /Fast: kan ikke hele dagen/,
+  );
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(ruleDay)}`);
+  assert.match(
+    await manager.page
+      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${ruleDay}']`)
+      .innerText(),
+    /Kan ikke \(fast\)/,
+  );
+  await manager.page.goto(
+    `${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(plusDays(ruleDay, 7))}`,
+  );
+  assert.doesNotMatch(
+    await manager.page
+      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${plusDays(ruleDay, 7)}']`)
+      .innerText(),
+    /fast/,
+    "the other parity's week is free",
+  );
+  assert.equal(
+    (await (await doraPhone.page.request.get(`${base}/api/medarbejder/data`)).json())
+      .cannot_work_repeating[0].weeks,
+    parity,
+  );
+  await doraPhone.page.click("[data-availability-remove]");
+  await doraPhone.page.waitForFunction(() => !document.querySelector("[data-availability-rule]"));
 
   /* The shifts as a calendar file, the employee's own only. */
   const calendar = await carlPhone.page.request.get(`${base}/api/medarbejder/kalender`);

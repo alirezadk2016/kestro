@@ -734,6 +734,69 @@ export function decimalHours(minutes: number): string {
 
 export type PlanWarning = "leave" | "asked_leave" | "unavailable" | "rest" | "seventh";
 
+/* ---- When an employee cannot work (29 November 2026) ----------------------
+ * A day ahead, whole or from one time to another, or a rule that repeats:
+ * a weekday, every week or only the even or odd ISO weeks (as Danish rosters
+ * count "lige og ulige uger"; a year with a week 53 has two odd weeks in a
+ * row, as every Danish calendar has), from a date and until one if given. The
+ * manager sees it while planning; it refuses nothing.
+ */
+export type Unavailability = { date: string; start: string | null; end: string | null };
+export type AvailabilityWeeks = "all" | "even" | "odd";
+export const AVAILABILITY_WEEKS: AvailabilityWeeks[] = ["all", "even", "odd"];
+export type AvailabilityRule = {
+  id: string;
+  /** 1 Monday … 7 Sunday. */
+  weekday: number;
+  weeks: AvailabilityWeeks;
+  start: string | null;
+  end: string | null;
+  from: string;
+  until: string | null;
+  note: string | null;
+};
+
+/** Whether a repeating rule falls on a date. */
+export function ruleCovers(rule: AvailabilityRule, date: string): boolean {
+  if (date < rule.from || (rule.until && date > rule.until)) return false;
+  if (((weekday(date) + 6) % 7) + 1 !== rule.weekday) return false;
+  if (rule.weeks === "all") return true;
+  return (isoWeek(date) % 2 === 0) === (rule.weeks === "even");
+}
+
+/** Every time marked unavailable between two dates: the days marked, then what the rules add. */
+export function unavailableBetween(
+  from: string,
+  to: string,
+  days: Unavailability[],
+  rules: AvailabilityRule[],
+): (Unavailability & { repeating: boolean })[] {
+  const found = days
+    .filter((item) => item.date >= from && item.date <= to)
+    .map((item) => ({ ...item, repeating: false }));
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    for (const rule of rules) {
+      if (ruleCovers(rule, date)) {
+        found.push({ date, start: rule.start, end: rule.end, repeating: true });
+      }
+    }
+  }
+  return found.sort(
+    (a, b) => a.date.localeCompare(b.date) || (a.start ?? "").localeCompare(b.start ?? ""),
+  );
+}
+
+/** Whether a shift touches an unavailable time; a whole day touches every shift. */
+export function overlapsUnavailable(
+  shift: { start: string; end: string },
+  item: { start: string | null; end: string | null },
+): boolean {
+  if (!item.start || !item.end) return true;
+  return (
+    toMinutes(shift.start) < toMinutes(item.end) && toMinutes(item.start) < toMinutes(shift.end)
+  );
+}
+
 /** The rest the working-time rules ask for between two working days. */
 export const REST_MINUTES = 11 * 60;
 /** The week a planner warns about: 48 hours (the limit is an average; one week may go over). */
@@ -753,7 +816,7 @@ export function planWarnings(
   monday: string,
   shifts: { date: string; start: string; end: string }[],
   absences: { from_date: string; to_date: string; status: string }[],
-  unavailable: string[],
+  unavailable: Unavailability[],
 ): Record<string, PlanWarning[]> {
   const byDate = new Map(shifts.map((shift) => [shift.date, shift]));
   const warnings: Record<string, PlanWarning[]> = {};
@@ -764,7 +827,9 @@ export function planWarnings(
     const found: PlanWarning[] = [];
     const leave = absences.find((item) => item.from_date <= date && item.to_date >= date);
     if (leave) found.push(leave.status === "approved" ? "leave" : "asked_leave");
-    if (unavailable.includes(date)) found.push("unavailable");
+    if (unavailable.some((item) => item.date === date && overlapsUnavailable(shift, item))) {
+      found.push("unavailable");
+    }
     const before = byDate.get(addDays(date, -1));
     if (before && 24 * 60 - toMinutes(before.end) + toMinutes(shift.start) < REST_MINUTES) {
       found.push("rest");

@@ -29,6 +29,11 @@ import {
   holidayName,
   weekStart,
   deviationFor,
+  unavailableBetween,
+  AVAILABILITY_WEEKS,
+  type AvailabilityRule,
+  type AvailabilityWeeks,
+  type Unavailability,
   type DayPlan,
   type Deviation,
   type ReasonCode,
@@ -443,6 +448,23 @@ async function createSchema(): Promise<void> {
       date       DATE NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (staff_id, date)
+    )`;
+  /* A day can be marked for a part of it (29 November 2026, later the same
+     evening): both times empty is the whole day. */
+  await sql`ALTER TABLE staff_unavailable ADD COLUMN IF NOT EXISTS start_time TEXT`;
+  await sql`ALTER TABLE staff_unavailable ADD COLUMN IF NOT EXISTS end_time TEXT`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_availability_rules (
+      id         TEXT PRIMARY KEY,
+      staff_id   TEXT NOT NULL REFERENCES staff (id),
+      weekday    INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+      weeks      TEXT NOT NULL CHECK (weeks IN ('all', 'even', 'odd')),
+      start_time TEXT,
+      end_time   TEXT,
+      from_date  DATE NOT NULL,
+      until_date DATE,
+      note       TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`
     CREATE TABLE IF NOT EXISTS staff_swaps (
@@ -1000,6 +1022,7 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_requests WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_messages WHERE at < now() - interval '5 years 1 month'`;
   await sql`DELETE FROM staff_unavailable WHERE date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_availability_rules WHERE until_date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_swaps WHERE from_date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_shift_drafts WHERE date < (now() - interval '1 month')::date`;
   await sql`DELETE FROM staff_open_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
@@ -1056,8 +1079,10 @@ export type StaffDetail = {
   absences: AbsenceRecord[];
   audit: AuditLine[];
   shifts: PlannedShift[];
-  /** Days ahead the employee said they cannot work. */
-  unavailable: string[];
+  /** Times ahead the employee said they cannot work: days marked, and what their rules add. */
+  unavailable: (Unavailability & { repeating: boolean })[];
+  /** The employee's repeating rules. */
+  availabilityRules: AvailabilityRule[];
 };
 
 export async function adminStaffDetail(id: string): Promise<StaffDetail | null> {
@@ -1080,11 +1105,14 @@ export async function adminStaffDetail(id: string): Promise<StaffDetail | null> 
     events: await eventsFor(id),
     absences: await absencesFor(id),
     shifts: shiftRows.map(shiftRow),
-    unavailable: (
-      (await sql`
-        SELECT date::text AS date FROM staff_unavailable
-        WHERE staff_id = ${id} AND date >= CURRENT_DATE ORDER BY date`) as { date: string }[]
-    ).map((row) => String(row.date)),
+    ...(await (async () => {
+      const today = localDate(new Date());
+      const own = await availabilityOf(id, today, addDays(today, AHEAD_DAYS));
+      return {
+        unavailable: unavailableBetween(today, addDays(today, AHEAD_DAYS), own.days, own.rules),
+        availabilityRules: own.rules,
+      };
+    })()),
     audit: auditRows.map((row) => ({
       at: iso(row.at),
       actor: String(row.actor),
@@ -1834,8 +1862,15 @@ export async function myData(): Promise<Record<string, unknown>> {
     SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
     WHERE staff_id = ${me.id} ORDER BY at, id`) as Record<string, unknown>[];
   const unavailable = (await sql`
-    SELECT date::text AS date, created_at FROM staff_unavailable
+    SELECT date::text AS date, start_time, end_time, created_at FROM staff_unavailable
     WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
+  const rules = (await sql`
+    SELECT id, staff_id, weekday, weeks, start_time, end_time, from_date::text AS from_date,
+           until_date::text AS until_date, note, created_at
+    FROM staff_availability_rules WHERE staff_id = ${me.id} ORDER BY created_at`) as Record<
+    string,
+    unknown
+  >[];
   const swaps = (await sql`
     SELECT id, from_staff = ${me.id} AS offered_by_me, from_date::text AS from_date, from_start,
            from_end, to_date::text AS to_date, to_start, to_end, note, status, created_at,
@@ -1860,8 +1895,15 @@ export async function myData(): Promise<Record<string, unknown>> {
     messages: messages.map(messageRow),
     days_cannot_work: unavailable.map((row) => ({
       date: String(row.date),
+      from: row.start_time ? String(row.start_time) : null,
+      to: row.end_time ? String(row.end_time) : null,
       marked_at: iso(row.created_at),
     })),
+    cannot_work_repeating: rules.map((row) => {
+      const { staff_id: _staff, ...rule } = availabilityRuleRow(row);
+      void _staff;
+      return { ...rule, created_at: iso(row.created_at) };
+    }),
     shift_swaps: swaps.map((row) => ({
       id: String(row.id),
       offered_by_me: row.offered_by_me === true || row.offered_by_me === "t",
@@ -1910,8 +1952,8 @@ export type WeekPlan = {
   pending: number;
   /** Approved and asked-for leave touching the week. */
   absences: AbsenceRecord[];
-  /** Days in the week an employee said they cannot work. */
-  unavailable: { staff_id: string; date: string }[];
+  /** Times in the week an employee said they cannot work, from a day marked or a rule. */
+  unavailable: (Unavailability & { staff_id: string; repeating: boolean })[];
   /** The six days before the Monday as planned: for the rest and seventh-day warnings. */
   before: PlannedShift[];
   locked: boolean;
@@ -2030,22 +2072,24 @@ export async function adminWeekPlan(monday: string): Promise<WeekPlan> {
     string,
     unknown
   >[];
-  const unavailable = (await sql`
-    SELECT staff_id, date::text AS date FROM staff_unavailable
-    WHERE date BETWEEN ${monday}::date AND ${sunday}::date`) as {
-    staff_id: string;
-    date: string;
-  }[];
+  const marks = await availabilityOf(null, monday, sunday);
+  const unavailable = [
+    ...new Set([...marks.days, ...marks.rules].map((item) => item.staff_id)),
+  ].flatMap((staffId) =>
+    unavailableBetween(
+      monday,
+      sunday,
+      marks.days.filter((item) => item.staff_id === staffId),
+      marks.rules.filter((item) => item.staff_id === staffId),
+    ).map((item) => ({ ...item, staff_id: staffId })),
+  );
   return {
     staff: staffRows.map((row) => publicStaff(staffRow(row))),
     shifts,
     changed,
     pending: Number(pending[0]?.n ?? 0),
     absences: absences.map(absenceRow),
-    unavailable: unavailable.map((row) => ({
-      staff_id: String(row.staff_id),
-      date: String(row.date),
-    })),
+    unavailable,
     before: (await plannedBetween(addDays(monday, -6), addDays(monday, -1))).shifts,
     locked: await touchesLocked(monday, sunday),
   };
@@ -2584,23 +2628,169 @@ function shortName(name: string): string {
   return parts.length > 1 ? `${parts[0]} ${parts.at(-1)?.[0]}.` : parts[0];
 }
 
-/** A day the employee cannot work, marked or cleared. A planned day is asked about as leave. */
-export async function mySetUnavailable(date: string, unavailable: boolean): Promise<string | null> {
+/**
+ * A day the employee cannot work, marked or cleared: the whole day, or from
+ * one time to another. A planned day is asked about as leave.
+ */
+export async function mySetUnavailable(
+  date: string,
+  unavailable: boolean,
+  start: string | null = null,
+  end: string | null = null,
+): Promise<string | null> {
   const me = await staffOnly();
   if (!sql) return "unavailable";
   const today = localDate(new Date());
   if (!isIsoDate(date) || date <= today || date > addDays(today, AHEAD_DAYS)) return "date";
   if (unavailable) {
+    if (!timeRange(start, end)) return "time";
     const planned = (await sql`
       SELECT 1 FROM staff_shifts WHERE staff_id = ${me.id} AND date = ${date}::date`) as unknown[];
     if (planned.length) return "planned";
     await sql`
-      INSERT INTO staff_unavailable (staff_id, date) VALUES (${me.id}, ${date}::date)
-      ON CONFLICT (staff_id, date) DO NOTHING`;
+      INSERT INTO staff_unavailable (staff_id, date, start_time, end_time)
+      VALUES (${me.id}, ${date}::date, ${start || null}, ${end || null})
+      ON CONFLICT (staff_id, date) DO UPDATE
+        SET start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, created_at = now()`;
   } else {
     await sql`DELETE FROM staff_unavailable WHERE staff_id = ${me.id} AND date = ${date}::date`;
   }
-  await audit(me.id, "staff", unavailable ? "unavailable:set" : "unavailable:clear", { date });
+  await audit(me.id, "staff", unavailable ? "unavailable:set" : "unavailable:clear", {
+    date,
+    ...(unavailable && start ? { start, end } : {}),
+  });
+  return null;
+}
+
+/** Both times empty (the whole day), or both a time with the start first. */
+function timeRange(start: string | null, end: string | null): boolean {
+  if (!start && !end) return true;
+  return Boolean(start && end && TIME_OF_DAY.test(start) && TIME_OF_DAY.test(end) && start < end);
+}
+
+/** The most repeating rules one employee keeps: a week has seven days, two of each is plenty. */
+const RULES_MAX = 14;
+
+function availabilityRuleRow(
+  row: Record<string, unknown>,
+): AvailabilityRule & { staff_id: string } {
+  return {
+    id: String(row.id),
+    staff_id: String(row.staff_id),
+    weekday: Number(row.weekday),
+    weeks: String(row.weeks) as AvailabilityWeeks,
+    start: row.start_time ? String(row.start_time) : null,
+    end: row.end_time ? String(row.end_time) : null,
+    from: String(row.from_date),
+    until: row.until_date ? String(row.until_date) : null,
+    note: row.note ? String(row.note) : null,
+  };
+}
+
+/**
+ * The days marked and the rules in force between two dates, for one
+ * employee or (null) everyone. Not exported: each caller is a gated function.
+ */
+async function availabilityOf(
+  staffId: string | null,
+  from: string,
+  to: string,
+): Promise<{
+  days: (Unavailability & { staff_id: string })[];
+  rules: (AvailabilityRule & { staff_id: string })[];
+}> {
+  if (!sql) return { days: [], rules: [] };
+  const days = (
+    staffId
+      ? await sql`
+          SELECT staff_id, date::text AS date, start_time, end_time FROM staff_unavailable
+          WHERE staff_id = ${staffId} AND date BETWEEN ${from}::date AND ${to}::date ORDER BY date`
+      : await sql`
+          SELECT staff_id, date::text AS date, start_time, end_time FROM staff_unavailable
+          WHERE date BETWEEN ${from}::date AND ${to}::date ORDER BY date`
+  ) as Record<string, unknown>[];
+  const rules = (
+    staffId
+      ? await sql`
+          SELECT id, staff_id, weekday, weeks, start_time, end_time, from_date::text AS from_date,
+                 until_date::text AS until_date, note
+          FROM staff_availability_rules
+          WHERE staff_id = ${staffId} AND from_date <= ${to}::date
+            AND (until_date IS NULL OR until_date >= ${from}::date)
+          ORDER BY weekday, start_time NULLS FIRST`
+      : await sql`
+          SELECT id, staff_id, weekday, weeks, start_time, end_time, from_date::text AS from_date,
+                 until_date::text AS until_date, note
+          FROM staff_availability_rules
+          WHERE from_date <= ${to}::date AND (until_date IS NULL OR until_date >= ${from}::date)
+          ORDER BY weekday, start_time NULLS FIRST`
+  ) as Record<string, unknown>[];
+  return {
+    days: days.map((row) => ({
+      staff_id: String(row.staff_id),
+      date: String(row.date),
+      start: row.start_time ? String(row.start_time) : null,
+      end: row.end_time ? String(row.end_time) : null,
+    })),
+    rules: rules.map(availabilityRuleRow),
+  };
+}
+
+/** A repeating time the employee cannot work: a weekday, every week or the even or odd ones. */
+export async function myAddAvailabilityRule(input: {
+  weekday: number;
+  weeks: string;
+  start: string | null;
+  end: string | null;
+  from: string;
+  until: string | null;
+  note: string;
+}): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const today = localDate(new Date());
+  if (!Number.isInteger(input.weekday) || input.weekday < 1 || input.weekday > 7) return "weekday";
+  if (!AVAILABILITY_WEEKS.includes(input.weeks as AvailabilityWeeks)) return "weeks";
+  if (!timeRange(input.start, input.end)) return "time";
+  if (!isIsoDate(input.from) || input.from < today || input.from > addDays(today, 366)) {
+    return "date";
+  }
+  if (input.until && (!isIsoDate(input.until) || input.until < input.from)) return "until";
+  if (input.note.length > 200) return "length";
+  const count = (await sql`
+    SELECT count(*)::int AS n FROM staff_availability_rules
+    WHERE staff_id = ${me.id} AND (until_date IS NULL OR until_date >= ${today}::date)`) as {
+    n: number;
+  }[];
+  if ((count[0]?.n ?? 0) >= RULES_MAX) return "too_many";
+  const id = randomUUID();
+  await sql`
+    INSERT INTO staff_availability_rules
+      (id, staff_id, weekday, weeks, start_time, end_time, from_date, until_date, note)
+    VALUES (${id}, ${me.id}, ${input.weekday}, ${input.weeks}, ${input.start || null},
+            ${input.end || null}, ${input.from}::date, ${input.until || null}, ${input.note.trim() || null})`;
+  await audit(me.id, "staff", "availability:add", {
+    weekday: input.weekday,
+    weeks: input.weeks,
+    ...(input.start ? { start: input.start, end: input.end } : {}),
+    from: input.from,
+    ...(input.until ? { until: input.until } : {}),
+  });
+  return null;
+}
+
+/** A repeating rule removed by the employee who made it; nobody else's. */
+export async function myDeleteAvailabilityRule(id: string): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const rows = (await sql`
+    DELETE FROM staff_availability_rules WHERE id = ${id} AND staff_id = ${me.id}
+    RETURNING weekday, weeks`) as { weekday: number; weeks: string }[];
+  if (!rows[0]) return "gone";
+  await audit(me.id, "staff", "availability:remove", {
+    weekday: Number(rows[0].weekday),
+    weeks: rows[0].weeks,
+  });
   return null;
 }
 
@@ -2783,8 +2973,11 @@ export type MyPlanExtras = {
   planChanged: string | null;
   /** When the employee last looked at the plan: a shift sent after it is new to them. */
   planSeenAt: string | null;
-  /** Days ahead the employee said they cannot work. */
-  unavailable: string[];
+  /** Days ahead the employee marked, the whole day or a time of it. */
+  unavailable: Unavailability[];
+  /** Their repeating rules, and every time ahead those rules and the marked days cover. */
+  availabilityRules: AvailabilityRule[];
+  unavailableAhead: (Unavailability & { repeating: boolean })[];
   /** Swaps the employee offered or was offered, shortened names. */
   swaps: Swap[];
   /** Colleagues to offer a shift to, and their shifts from this Monday on (the team plan). */
@@ -2807,6 +3000,8 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
     planChanged: null,
     planSeenAt: null,
     unavailable: [],
+    availabilityRules: [],
+    unavailableAhead: [],
     swaps: [],
     colleagues: [],
     types: [],
@@ -2822,9 +3017,7 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
   >[];
   const changed = isoOrNull(seen[0]?.plan_changed_at);
   const looked = isoOrNull(seen[0]?.plan_seen_at);
-  const unavailable = (await sql`
-    SELECT date::text AS date FROM staff_unavailable
-    WHERE staff_id = ${me.id} AND date > ${today}::date ORDER BY date`) as { date: string }[];
+  const own = await availabilityOf(me.id, addDays(today, 1), last);
   const people = (await sql`
     SELECT id, name, department_id FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as {
     id: string;
@@ -2834,7 +3027,10 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
   /* From this Monday: the team plan shows the whole week, who else is on
      shift is shown for today too, and only days ahead are offered back in a
      swap (the page filters). */
-  const ahead = people.length ? await shiftsBetween(weekStart(today), last) : [];
+  /* The team plan shows nine whole weeks from this Monday. */
+  const ahead = people.length
+    ? await shiftsBetween(weekStart(today), addDays(weekStart(today), 62))
+    : [];
   const types = (await sql`
     SELECT id, name, color FROM staff_shift_types ORDER BY start_time`) as {
     id: string;
@@ -2849,7 +3045,12 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
   return {
     planChanged: changed && (!looked || looked < changed) ? changed : null,
     planSeenAt: looked,
-    unavailable: unavailable.map((row) => String(row.date)),
+    unavailable: own.days.map(({ date, start, end }) => ({ date, start, end })),
+    availabilityRules: own.rules.map(({ staff_id: _staff, ...rule }) => {
+      void _staff;
+      return rule;
+    }),
+    unavailableAhead: unavailableBetween(addDays(today, 1), last, own.days, own.rules),
     swaps: (await swapsWhere(me.id)).map((swap) => ({
       ...swap,
       from_name: shortName(swap.from_name),

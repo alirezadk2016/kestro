@@ -1,6 +1,6 @@
 import { adminAuthed } from "@/lib/admin-auth";
-import { csvCell } from "@/lib/admin-csv";
 import { reasonLine } from "@/lib/staff-copy";
+import { kronerCell as kr, signedDecimal, staffCsv as csv } from "@/lib/staff-csv";
 import { adminDepartments, adminExportMonth } from "@/lib/staff-db";
 import {
   copenhagenInstant,
@@ -32,15 +32,9 @@ const FLAG_LABEL: Record<string, string> = {
 };
 
 /*
- * The month for payroll (28 November 2026), as a spreadsheet.
- *
- * Semicolons and decimal commas, because that is what a Danish Excel opens
- * into columns without an import dialog, and what Danish payroll systems
- * read. Hours as decimal hours ("7,40") for payroll and as h:mm beside them
- * for a person. A number stays a number: the formula guard in csvCell
- * prefixes anything that starts with a minus, which would turn a negative
- * balance into text, so plain numbers are let through unprefixed and
- * everything else goes through csvCell.
+ * The month for payroll (28 November 2026), as a spreadsheet in the time
+ * clock's format (lib/staff-csv.ts). Hours as decimal hours ("7,40") for
+ * payroll and as h:mm beside them for a person.
  *
  *   ?maaned=2026-11&type=summary   one row per employee
  *   ?maaned=2026-11&type=days      one row per employee per day
@@ -51,15 +45,6 @@ const FLAG_LABEL: Record<string, string> = {
  * rows end with the reasons the employee gave for a late, early or extra
  * clock event.
  */
-const cell = (value: string | number | null) => {
-  const text = value == null ? "" : String(value);
-  return /^-?\d+(,\d+)?$/.test(text) ? `"${text}"` : csvCell(text);
-};
-const csv = (rows: (string | number | null)[][]) =>
-  "﻿" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
-const kr = (ore: number) => (ore / 100).toFixed(2).replace(".", ",");
-const signedDecimal = (minutes: number) =>
-  minutes < 0 ? `-${decimalHours(-minutes)}` : decimalHours(minutes);
 
 export async function GET(request: Request) {
   if (!(await adminAuthed())) return new Response("forbidden", { status: 403 });

@@ -91,7 +91,7 @@ const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 const WARNING_TEXT: Record<PlanWarning, string> = {
   leave: "Har fravær",
   asked_leave: "Har bedt om fri",
-  unavailable: "Har meldt, at dagen ikke passer",
+  unavailable: "Ligger i en tid, der ikke passer",
   rest: "Under 11 timers hvile",
   seventh: "7. dag i træk",
 };
@@ -236,9 +236,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     const own = plan.shifts.filter((shift) => shift.staff_id === person.id);
     const byDate = new Map(own.map((shift) => [shift.date, shift]));
     const absences = plan.absences.filter((item) => item.staff_id === person.id);
-    const unavailable = plan.unavailable
-      .filter((item) => item.staff_id === person.id)
-      .map((item) => item.date);
+    const unavailable = plan.unavailable.filter((item) => item.staff_id === person.id);
     const warnings = planWarnings(
       week,
       [...plan.before.filter((shift) => shift.staff_id === person.id), ...own],
@@ -295,7 +293,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           ? `${ABSENCE_LABEL.da[absence.kind]}${absence.status === "requested" ? " (ønsket)" : ""}`
           : null,
         holiday: holidayName(date, person.country),
-        unavailable: unavailable.includes(date),
+        unavailable:
+          unavailable
+            .filter((item) => item.date === date)
+            .map(
+              (item) =>
+                `Kan ikke${item.start ? ` ${item.start}–${item.end}` : ""}${
+                  item.repeating ? " (fast)" : ""
+                }`,
+            )
+            .join(", ") || null,
         norm,
         fixed: fixedDay,
         /* "Kan ikke" and the leave are said in the cell already; the warning

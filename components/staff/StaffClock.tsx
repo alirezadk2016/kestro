@@ -17,6 +17,7 @@ import {
   SOURCE_LABEL,
   STAFF_COPY,
   STATUS_LABEL,
+  shortDate,
   type StaffLang,
 } from "@/lib/staff-copy";
 import {
@@ -27,12 +28,14 @@ import {
   type ReasonCode,
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
+import LeaveCalendar, { type CalendarMonth } from "./LeaveCalendar";
 import {
   CalendarLink,
   DayActions,
   NewsView,
   OpenShiftsView,
   PlanNotices,
+  AvailabilityView,
   TeamPlanView,
   type OpenView,
   type ShiftDetail,
@@ -74,10 +77,23 @@ export type SwapStatus =
 export type PlanTools = {
   /** When the plan changed, if the employee has not looked since. */
   changed: string | null;
-  /** Days ahead the employee said they cannot work. */
-  unavailable: string[];
-  /** The same days as a person reads them: "tir 8. dec." */
-  unavailableLabels: string[];
+  /** Days ahead the employee marked: the whole day, or a time of it. */
+  unavailable: { date: string; start: string | null; end: string | null }[];
+  /** Every time ahead the marked days and the fixed times cover. */
+  unavailableAhead: {
+    date: string;
+    start: string | null;
+    end: string | null;
+    repeating: boolean;
+  }[];
+  /** The "When you can't work" section, as a person reads it. */
+  availability: {
+    days: { date: string; text: string }[];
+    rules: { id: string; text: string; note: string | null }[];
+    weekNumber: number;
+    even: boolean;
+    tomorrow: string;
+  };
   /** The last day a day can be marked or a shift offered. */
   until: string;
   /** Colleagues' offers waiting for this employee's answer. */
@@ -195,6 +211,8 @@ export type StaffView = {
     }[];
   };
   balance: number;
+  /** The leave calendar: this month and six ahead. */
+  leaveCalendar: CalendarMonth[];
   absences: {
     id: string;
     kind: string;
@@ -225,6 +243,9 @@ export type StaffView = {
       owed: number;
       balance: number;
       flags: string[];
+      /** The planned time, "08:00–16:00", and the stamp a correction most likely asks for. */
+      planned: string | null;
+      fix: "in" | "out" | null;
       corrections: { time: string; kind: EventKind; voided: boolean; reason: string | null }[];
     }[];
   };
@@ -375,6 +396,8 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const [note, setNote] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("stempl");
+  /* "Ret" on a day under Timer opens the correction under Anmodninger with the day filled in. */
+  const [correction, setCorrection] = useState<{ date: string; kind: EventKind } | null>(null);
   const [planWeek, setPlanWeek] = useState(0);
   /* The Vagter tab in three parts, as the planning apps divide it: mine,
      the open ones, and the department's. Beskeder in two: the manager and
@@ -1090,6 +1113,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   <CalendarLink lang={view.lang} />
                 )}
               </Section>
+              <AvailabilityView lang={view.lang} tools={view.planTools} />
               <Section id="hours" title={t.scheduleTitle}>
                 {view.workingHours.kind === "hourly" ? (
                   <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
@@ -1299,6 +1323,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   </Link>
                 )}
               </nav>
+              <a
+                href={`/api/medarbejder/timeseddel?maaned=${view.month.key}&sprog=${view.lang}`}
+                download
+                className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-300 hover:text-paper"
+                data-statement
+              >
+                {t.statementDownload.replace("{month}", view.month.label.toLowerCase())}
+              </a>
+              <p className="text-xs text-paper/75">{t.statementLead}</p>
               <dl className="mt-4 grid grid-cols-3 gap-3 rounded-lg bg-white/[0.04] p-3 text-sm">
                 <div>
                   <dt className="text-paper/75">{t.worked}</dt>
@@ -1328,8 +1361,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
                           {formatMinutes(row.worked)}
                         </span>
                       </div>
+                      {row.planned && (
+                        <p className="mt-0.5 tabular-nums text-paper/75" data-day-planned>
+                          {t.plannedShort} {row.planned}
+                        </p>
+                      )}
                       <p className="mt-0.5 tabular-nums text-paper/75">
-                        {row.in ? `${row.in}–${row.out ?? "?"}` : "–"}
+                        {t.stampedShort} {row.in ? `${row.in}–${row.out ?? "?"}` : "–"}
                         {row.breakMinutes
                           ? `, ${t.breaks.toLowerCase()} ${formatMinutes(row.breakMinutes)}`
                           : ""}
@@ -1358,6 +1396,22 @@ export default function StaffClock({ view }: { view: StaffView }) {
                           {item.reason ? ` (${item.reason})` : ""}
                         </p>
                       ))}
+                      <button
+                        type="button"
+                        className={`${quietButton} -ml-0.5`}
+                        onClick={() => {
+                          setCorrection({ date: row.date, kind: row.fix ?? "out" });
+                          choose("anmod");
+                          window.setTimeout(
+                            () => document.getElementById("correction-time")?.focus(),
+                            50,
+                          );
+                        }}
+                        aria-label={`${t.fixDay}: ${row.label}`}
+                        data-fix-day={row.date}
+                      >
+                        {row.fix ? t.fixMissing[row.fix] : t.fixDay}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -1375,7 +1429,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
               <AbsenceSection view={view} />
             </div>
             <div className="min-w-0 space-y-5">
-              <CorrectionSection view={view} />
+              <CorrectionSection
+                key={correction ? `${correction.date}:${correction.kind}` : "blank"}
+                view={view}
+                preset={correction}
+              />
             </div>
           </div>
         </div>
@@ -1569,7 +1627,13 @@ const decimal = (value: number, lang: StaffLang) =>
     value,
   );
 
-function CorrectionSection({ view }: { view: StaffView }) {
+function CorrectionSection({
+  view,
+  preset,
+}: {
+  view: StaffView;
+  preset: { date: string; kind: EventKind } | null;
+}) {
   const t = STAFF_COPY[view.lang];
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
@@ -1612,7 +1676,7 @@ function CorrectionSection({ view }: { view: StaffView }) {
               type="date"
               required
               max={today}
-              defaultValue={today}
+              defaultValue={preset?.date ?? today}
               className={`${field} mt-1.5`}
             />
           </div>
@@ -1624,7 +1688,7 @@ function CorrectionSection({ view }: { view: StaffView }) {
               id="correction-kind"
               name="kind"
               required
-              defaultValue="out"
+              defaultValue={preset?.kind ?? "out"}
               className={`${field} mt-1.5`}
             >
               {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
@@ -1809,11 +1873,41 @@ function AbsenceSection({ view }: { view: StaffView }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  /* First tap the first day, then the last; a tap before the first, or a
+     third tap, starts again. */
+  const pick = (date: string) => {
+    if (!from || to || date < from) {
+      setFrom(date);
+      setTo("");
+    } else {
+      setTo(date);
+    }
+  };
 
   return (
     <Section id="absence" title={t.absence} lead={t.absenceLead}>
+      <p className="mb-3 text-sm text-paper/85">{t.calLead}</p>
+      <LeaveCalendar
+        lang={view.lang}
+        months={view.leaveCalendar}
+        today={view.today}
+        from={from}
+        to={to}
+        onPick={pick}
+      />
+      {from && (
+        <p aria-live="polite" className="mt-2 text-sm text-paper/85" data-calendar-picked>
+          {t.calPicked.replace(
+            "{range}",
+            to && to !== from
+              ? `${shortDate(from, view.lang)}–${shortDate(to, view.lang)}`
+              : shortDate(from, view.lang),
+          )}
+        </p>
+      )}
       <form
-        className="grid gap-3 sm:grid-cols-2"
         onSubmit={async (event) => {
           event.preventDefault();
           const formElement = event.currentTarget;
@@ -1832,11 +1926,14 @@ function AbsenceSection({ view }: { view: StaffView }) {
           if (status === 401) return router.refresh();
           if (data.ok) {
             formElement.reset();
+            setFrom("");
+            setTo("");
             setMessage(t.saved);
             return router.refresh();
           }
           setMessage(t.absenceProblem[String(data.reason)] ?? t.error);
         }}
+        className="mt-4 grid gap-3 sm:grid-cols-2"
       >
         <div className="sm:col-span-2">
           <label htmlFor="absence-kind" className={fieldLabel}>
@@ -1854,13 +1951,29 @@ function AbsenceSection({ view }: { view: StaffView }) {
           <label htmlFor="absence-from" className={fieldLabel}>
             {t.from}
           </label>
-          <input id="absence-from" name="from" type="date" required className={`${field} mt-1.5`} />
+          <input
+            id="absence-from"
+            name="from"
+            type="date"
+            required
+            value={from}
+            onChange={(event) => setFrom(event.target.value)}
+            className={`${field} mt-1.5`}
+          />
         </div>
         <div>
           <label htmlFor="absence-to" className={fieldLabel}>
             {t.to}
           </label>
-          <input id="absence-to" name="to" type="date" className={`${field} mt-1.5`} />
+          <input
+            id="absence-to"
+            name="to"
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(event) => setTo(event.target.value)}
+            className={`${field} mt-1.5`}
+          />
         </div>
         <label className="flex min-h-[44px] items-center gap-3 text-sm text-paper sm:col-span-2">
           <input type="checkbox" name="half" className="h-5 w-5 accent-brand-500" />

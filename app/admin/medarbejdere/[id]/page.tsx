@@ -23,6 +23,7 @@ import {
   FLAG_LABEL,
   KIND_LABEL,
   SOURCE_LABEL,
+  STAFF_COPY,
   STATUS_LABEL,
   kroner,
   monthName,
@@ -127,7 +128,7 @@ export default async function StaffDetailPage({
   const [requests, messages] = await Promise.all([adminRequests(id), adminMessages(id)]);
   const query = await searchParams;
 
-  const { events, absences, audit, shifts, unavailable } = detail;
+  const { events, absences, audit, shifts, unavailable, availabilityRules } = detail;
   /* The employee as the rules read them: with the shift plan in. */
   const staff = {
     ...detail.staff,
@@ -520,16 +521,50 @@ export default async function StaffDetailPage({
                         : norm > 0
                           ? `Normtid ${formatMinutes(norm)}`
                           : "Fri"}
-                      {unavailable.includes(date) && (
-                        <span className="block text-xs text-rose-200" data-detail-unavailable>
-                          Har meldt, at dagen ikke passer
-                        </span>
-                      )}
+                      {unavailable
+                        .filter((item) => item.date === date)
+                        .map((item) => (
+                          <span
+                            key={`${item.start}`}
+                            className="block text-xs text-rose-200"
+                            data-detail-unavailable
+                          >
+                            Kan ikke {item.start ? `${item.start}–${item.end}` : "hele dagen"}
+                            {item.repeating ? " (fast)" : ""}
+                          </span>
+                        ))}
                     </span>
                   </li>
                 );
               })}
             </ul>
+            {availabilityRules.length > 0 && (
+              <div className="mt-4" data-detail-rules>
+                <h3 className="text-sm font-semibold">Faste tider, medarbejderen ikke kan</h3>
+                <ul className="mt-1 space-y-1 text-sm text-paper/85">
+                  {availabilityRules.map((rule) => (
+                    <li key={rule.id}>
+                      {[
+                        rule.weeks === "all"
+                          ? `Hver ${STAFF_COPY.da.weekdayNames[rule.weekday - 1]}`
+                          : STAFF_COPY.da.availInWeeks[rule.weeks].replace(
+                              "{days}",
+                              STAFF_COPY.da.weekdayPlural[rule.weekday - 1],
+                            ),
+                        rule.start ? `${rule.start}–${rule.end}` : "hele dagen",
+                        rule.from > today ? `fra ${shortDate(rule.from, "da")}` : null,
+                        rule.until ? `til og med ${shortDate(rule.until, "da")}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                      {rule.note && (
+                        <span className="block text-xs text-paper/75">{rule.note}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         </div>
       </div>

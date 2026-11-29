@@ -42,7 +42,8 @@ export type PlannerCell = {
   /** Leave on the day: "Ferie", or "Ferie (ønsket)" while it is asked for. */
   off: string | null;
   holiday: string | null;
-  unavailable: boolean;
+  /** "Kan ikke 14:00–18:00 (fast)": what the employee said, or nothing. */
+  unavailable: string | null;
   /** What applies on an empty day: "Fast 08–16" or "Normtid 7:24". */
   norm: string | null;
   fixed: { start: string; end: string; break: number } | null;
@@ -411,7 +412,11 @@ function Cell({
         </span>
       )}
       {cell.off && <span className="block truncate text-xs text-amber-200">{cell.off}</span>}
-      {cell.unavailable && <span className="block text-xs text-rose-200">Kan ikke</span>}
+      {cell.unavailable && (
+        <span className="block text-xs leading-tight text-rose-200" data-plan-unavailable>
+          {cell.unavailable}
+        </span>
+      )}
       {cell.warnings.length > 0 && (
         <span
           className="mt-0.5 block truncate text-xs font-semibold text-amber-200"
@@ -449,7 +454,7 @@ function Cell({
         type?.name,
         cell.shift?.note,
         cell.off,
-        cell.unavailable ? "kan ikke" : null,
+        cell.unavailable ? cell.unavailable.toLowerCase() : null,
         ...cell.warnings,
         cell.changed ? "ikke sendt" : null,
       ]
@@ -517,7 +522,7 @@ function DayEditor({
         >
           {cell.past && <li>Dagen er gået. En ændring ændrer dagens normtid og saldo.</li>}
           {cell.off && <li>{cell.off}</li>}
-          {cell.unavailable && <li>Har meldt, at dagen ikke passer</li>}
+          {cell.unavailable && <li>Har meldt: {cell.unavailable.toLowerCase()}</li>}
           {cell.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

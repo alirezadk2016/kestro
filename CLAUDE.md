@@ -245,8 +245,14 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   on shift that day, and a calendar file of their own shifts
   (`/api/medarbejder/kalender`, a download, not a subscription: a
   subscription URL would be a secret outside the gates). A free day ahead
-  can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), seen
-  by the manager while planning.
+  can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), the
+  whole day or from one time to another, and a fixed time repeats
+  (`staff_availability_rules`: a weekday, every week or only the even or
+  odd ISO weeks, the whole day or a time, from a date and until one;
+  `ruleCovers`, `unavailableBetween`). The manager sees both while
+  planning, as "Kan ikke 14:00–18:00 (fast)" in the cell, and a shift is
+  flagged only where it touches that time (`overlapsUnavailable`). It is
+  a notice, never a refusal.
 - **A swap needs the colleague and the manager** (the owner's rule,
   `staff_swaps`): an employee offers a shift ahead to a colleague, given
   away or for one of the colleague's; the colleague says yes or no; the
@@ -273,6 +279,16 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   department, beside the thread with the leader under Beskeder, marked
   until it is read (`staff.news_seen_at`). It is not a chat: employees read
   it, nobody answers it.
+- **Leave is asked for on a month calendar** (`components/staff/LeaveCalendar.tsx`,
+  this month and six ahead under Anmodninger): shifts, public holidays,
+  approved leave, sickness and what is still pending; two taps put the first
+  and the last day into the form, which stays the one way to ask.
+- **A past day can be put right from where it is read**: under Timer every
+  day shows the planned time beside the clocked one, and "Ret" opens the
+  correction under Anmodninger with the day and the most likely missing
+  stamp filled in. The employee's own month downloads as a spreadsheet
+  (`/api/medarbejder/timeseddel`, the time clock's CSV format in
+  `lib/staff-csv.ts`, through the employee's own gate, no id taken).
 - **A clock event off the plan needs a reason** (the owner's request,
   `deviationFor`): in more than 10 minutes after the planned start, out more
   than 10 before the planned end or 15 past it; without a plan, only time
@@ -306,8 +322,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   seventh day in a row without a day off.
 - **An employee can download everything held about them**
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
-  absence, shift, request, message, day marked "Kan ikke", swap, and open
-  shift they released or asked for.
+  absence, shift, request, message, day or fixed time marked "Kan ikke",
+  swap, and open shift they released or asked for.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with
