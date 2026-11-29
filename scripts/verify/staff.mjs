@@ -531,13 +531,20 @@ await step("five wrong PINs lock the employee, even against the right one", asyn
 
 await step("a username is never digits only, and a new one signs in", async () => {
   await manager.page.goto(people.anna.url);
-  const id = people.anna.url.split("/").pop();
-  const refused = await manager.page.evaluate(async (id) => {
-    const body = new URLSearchParams({ op: "username", id, username: "12345" });
-    const response = await fetch("/api/admin/medarbejdere/staff", { method: "POST", body });
-    return response.url;
-  }, id);
-  assert.match(refused, /fejl=username/, "digits only would read as an employee number");
+  /* The field's pattern stops this in the browser; the server must too. The
+     real form is posted (a fetch here would follow the redirect onto https,
+     which the local http server does not speak). */
+  await manager.page.locator("#access-username").evaluate((input) => {
+    input.removeAttribute("pattern");
+  });
+  await manager.page.fill("#access-username", "12345");
+  await manager.page.click("#adgang button:has-text('Gem brugernavn')");
+  await manager.page.waitForURL(/fejl=username/);
+  assert.equal(
+    (await manager.page.locator("[data-username]").textContent()).trim(),
+    "anna.jensen",
+    "digits only would read as an employee number",
+  );
   await manager.page.fill("#access-username", "AJensen");
   await manager.page.click("#adgang button:has-text('Gem brugernavn')");
   await manager.page.waitForURL(/gemt=brugernavn/);
