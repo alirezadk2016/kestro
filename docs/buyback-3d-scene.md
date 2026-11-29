@@ -1,5 +1,9 @@
 # Buyback equipment scene
 
+Archived from the active sell-to-us introduction on 29 November 2026 at the
+owner's request. The approved photographic process illustrations are documented
+in `docs/buyback-photographs.md`. The GLB remains available for compatibility.
+
 ## Purpose and provenance
 
 `public/models/buyback-studio.glb` is a purpose-built interactive 3D model of

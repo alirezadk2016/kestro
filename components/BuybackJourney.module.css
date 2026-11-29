@@ -101,40 +101,30 @@
   margin: 0;
   align-self: center;
 }
-.visual > [data-buyback-renderer] {
+.photoStage {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1.16;
+  aspect-ratio: 4 / 3;
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
 }
-.visual [data-buyback-poster] {
+.picture {
   position: absolute;
   inset: 0;
-  transition: opacity 220ms ease;
-}
-.visual canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-.visual [data-buyback-renderer="ready"] canvas {
-  opacity: 1;
-}
-.visual [data-buyback-renderer="ready"] [data-buyback-poster] {
   opacity: 0;
   visibility: hidden;
+  z-index: 0;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s linear 180ms;
 }
 .photo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 0 8px;
 }
 .caption {
   color: #b8c4d7;
@@ -143,14 +133,16 @@
   padding: 8px 4px 0;
   min-height: calc(3.2em + 8px);
 }
-.modelCaption {
-  display: none;
-}
-.visual:has([data-buyback-renderer="ready"]) .photoCaption {
-  display: none;
-}
-.visual:has([data-buyback-renderer="ready"]) .modelCaption {
-  display: inline;
+.root:has([data-buyback-choice="0"]:checked) [data-buyback-picture="0"],
+.root:has([data-buyback-choice="1"]:checked) [data-buyback-picture="1"],
+.root:has([data-buyback-choice="2"]:checked) [data-buyback-picture="2"],
+.root:has([data-buyback-choice="3"]:checked) [data-buyback-picture="3"] {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s;
 }
 .root:has([data-buyback-choice="0"]:checked) [data-buyback-copy="0"],
 .root:has([data-buyback-choice="1"]:checked) [data-buyback-copy="1"],
@@ -172,6 +164,10 @@
     visibility: visible;
     transform: none;
     margin-bottom: 20px;
+  }
+  .picture:first-child {
+    opacity: 1;
+    visibility: visible;
   }
 }
 @media (min-width: 390px) {
@@ -195,9 +191,6 @@
   .explanation p {
     font-size: 1rem;
   }
-  .visual > [data-buyback-renderer] {
-    aspect-ratio: 1.45;
-  }
 }
 @media (min-width: 1024px) {
   .root {
@@ -208,22 +201,13 @@
     grid-template-areas: "intro visual" "process visual" "copy visual";
     gap: 28px;
   }
-  .visual > [data-buyback-renderer] {
-    aspect-ratio: 1.14;
-  }
   .caption {
     padding-inline: 20px;
-  }
-  .photo {
-    padding: 10px 24px;
   }
 }
 @media (min-width: 1536px) {
   .layout {
     column-gap: 48px;
-  }
-  .visual > [data-buyback-renderer] {
-    aspect-ratio: 1.4;
   }
 }
 @media (prefers-reduced-motion: reduce) {

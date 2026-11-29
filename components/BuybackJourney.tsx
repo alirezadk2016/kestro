@@ -2,7 +2,7 @@ import Image from "next/image";
 import Container from "./Container";
 import PageHeader from "./PageHeader";
 import Button from "./Button";
-import BuybackScene from "./BuybackScene";
+import { buybackPhotographs } from "@/lib/buyback-photographs";
 import type { Lang } from "@/lib/i18n";
 import styles from "./BuybackJourney.module.css";
 
@@ -14,6 +14,10 @@ const steps = [
       da: "Send modeller, antal, cirka alder og stand. Fortæl også, hvornår udstyret er klar.",
       en: "Send the models, quantity, approximate age and condition, plus when the equipment is available.",
     },
+    alt: {
+      da: "AI-genereret illustration af en sort erhvervsbærbar, vist skråt forfra på et mørkt bord.",
+      en: "AI-generated illustration of a black business laptop, seen from the front three-quarter angle on a dark table.",
+    },
   },
   {
     label: { da: "Vurdering", en: "Assessment" },
@@ -21,6 +25,10 @@ const steps = [
     body: {
       da: "Vi vurderer udstyret og giver et bud. I vælger, om I vil gå videre.",
       en: "We assess the equipment and make an offer. You decide whether to continue.",
+    },
+    alt: {
+      da: "AI-genereret illustration af den bærbares låg og udvendige porte, vist skråt bagfra.",
+      en: "AI-generated illustration of the laptop lid and external ports, seen from a rear three-quarter angle.",
     },
   },
   {
@@ -30,6 +38,10 @@ const steps = [
       da: "Vi aftaler afhentning og datasletning. Krav til dokumentation afklarer vi på forhånd.",
       en: "We agree collection and data erasure. Documentation requirements are discussed in advance.",
     },
+    alt: {
+      da: "AI-genereret illustration af en lukket bærbar i en åben papkasse med beskyttende skum.",
+      en: "AI-generated illustration of a closed laptop supported by protective foam inside an open cardboard mailer.",
+    },
   },
   {
     label: { da: "Betaling", en: "Payment" },
@@ -38,6 +50,10 @@ const steps = [
       da: "Betaling sker efter de vilkår, vi aftaler med jer på forhånd.",
       en: "Payment follows the terms we agree with you in advance.",
     },
+    alt: {
+      da: "AI-genereret illustration af den samme papkasse, lukket og klar til afhentning.",
+      en: "AI-generated illustration of the same cardboard mailer, closed and ready for collection.",
+    },
   },
 ];
 
@@ -45,23 +61,19 @@ const copy = {
   da: {
     lead: "Vi køber jeres virksomheds brugte IT-udstyr i Danmark og Norge.",
     choose: "Følg salgets forløb",
-    photo: "Modelfoto: Lenovo ThinkPad T480.",
-    model: "Illustreret salgsforløb. Udstyr og emballage er eksempler.",
-    alt: "Ægte modelfoto af en Lenovo ThinkPad T480 set skråt bagfra med låg og porte.",
+    caption: "AI-genererede procesbilleder. Udstyr og emballage er eksempler.",
     crumb: "Sælg til os",
   },
   en: {
     lead: "We buy your company’s used IT equipment in Denmark and Norway.",
     choose: "Follow the sale process",
-    photo: "Model photo: Lenovo ThinkPad T480.",
-    model: "Illustrated sale process. Equipment and packaging are examples.",
-    alt: "Real model photo of a Lenovo ThinkPad T480 seen from the rear three-quarter angle, showing its lid and ports.",
+    caption: "AI-generated process images. Equipment and packaging are examples.",
     crumb: "Sell to us",
   },
 };
 
-/** Word-only native choices remain the single source of truth. The deferred
- * 3D studio is an enhancement; copy and the enquiry work without it. */
+/** Native choices synchronise the photograph and explanation, including
+ * without JavaScript. No separate animation or selection controller. */
 export default function BuybackJourney({
   lang,
   title,
@@ -112,7 +124,7 @@ export default function BuybackJourney({
                     defaultChecked={index === 0}
                     className="sr-only"
                     data-buyback-choice={index}
-                    aria-controls={`buyback-model buyback-copy-${index}`}
+                    aria-controls={`buyback-photographs buyback-picture-${index} buyback-copy-${index}`}
                     aria-label={`${step.label[lang]}, ${step.title[lang]}`}
                   />
                   <span className={styles.choiceText}>{step.label[lang]}</span>
@@ -142,24 +154,39 @@ export default function BuybackJourney({
 
           <figure
             className={styles.visual}
-            id="buyback-model"
+            id="buyback-photographs"
             aria-label={c.choose}
             data-buyback-scene
           >
-            <BuybackScene lang={lang}>
-              <Image
-                src="/thinkpad-t480-2-cutout.webp"
-                width={1179}
-                height={1120}
-                priority
-                sizes="(min-width: 1536px) 600px, (min-width: 1024px) 50vw, 100vw"
-                className={styles.photo}
-                alt={c.alt}
-              />
-            </BuybackScene>
-            <figcaption className={styles.caption}>
-              <span className={styles.photoCaption}>{c.photo}</span>
-              <span className={styles.modelCaption}>{c.model}</span>
+            <div className={styles.photoStage}>
+              {steps.map((step, index) => {
+                const photograph = buybackPhotographs[index];
+                return (
+                  <div
+                    key={photograph.src}
+                    className={styles.picture}
+                    id={`buyback-picture-${index}`}
+                    data-buyback-picture={index}
+                  >
+                    <Image
+                      src={photograph.src}
+                      width={photograph.width}
+                      height={photograph.height}
+                      priority={index === 0}
+                      loading="eager"
+                      fetchPriority={index === 0 ? "high" : "low"}
+                      unoptimized
+                      placeholder="blur"
+                      blurDataURL={photograph.blurDataURL}
+                      className={styles.photo}
+                      alt={step.alt[lang]}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <figcaption className={styles.caption} data-buyback-photo-caption>
+              {c.caption}
             </figcaption>
           </figure>
         </div>

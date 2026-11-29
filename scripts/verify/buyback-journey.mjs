@@ -2,41 +2,70 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { setTimeout as waitForPoll } from "node:timers/promises";
 import sharp from "sharp";
 
-const PHOTO = "/thinkpad-t480-2-cutout.webp";
-const MODEL = "/models/buyback-studio.glb";
+const PHOTOS = ["equipment", "assessment", "packing", "ready"].map(
+  (name) => `/buyback-photographs/${name}.webp`,
+);
 const LANGUAGES = [
-  { code: "da", path: "/saelg-til-os", labels: ["Udstyr", "Vurdering", "Afhentning", "Betaling"] },
+  {
+    code: "da",
+    path: "/saelg-til-os",
+    labels: ["Udstyr", "Vurdering", "Afhentning", "Betaling"],
+    titles: ["Beskriv udstyret", "Se vores vurdering", "Aftal afhentning", "Betaling som aftalt"],
+  },
   {
     code: "en",
     path: "/en/sell-to-us",
     labels: ["Equipment", "Assessment", "Collection", "Payment"],
+    titles: [
+      "Describe the equipment",
+      "Review our assessment",
+      "Arrange collection",
+      "Payment as agreed",
+    ],
   },
 ];
 const SCENARIOS = [
   { name: "320px", width: 320, height: 844 },
   { name: "390px-short", width: 390, height: 560 },
-  { name: "1440px", width: 1440, height: 900, capture: true, lifecycle: true },
+  { name: "1440px", width: 1440, height: 900, capture: true },
   { name: "1920px", width: 1920, height: 1080 },
-  { name: "390px-no-js", width: 390, height: 844, javaScriptEnabled: false },
+  { name: "390px-no-js", width: 390, height: 844, javaScriptEnabled: false, capture: true },
   { name: "1440px-reduced", width: 1440, height: 900, reducedMotion: "reduce" },
   { name: "390px-large-text", width: 390, height: 844, enlarged: true },
   { name: "1440px-save-data", width: 1440, height: 900, saveData: true },
-  { name: "1440px-model-unavailable", width: 1440, height: 900, assetFailure: true },
 ];
 
-function pixelDifference(first, second) {
-  assert.equal(first.length, second.length, "pose samples have comparable dimensions");
-  let difference = 0;
-  for (let i = 0; i < first.length; i++) difference += Math.abs(first[i] - second[i]);
-  return difference / (first.length * 255);
+async function sampleImage(bytes) {
+  return sharp(bytes)
+    .rotate()
+    .flatten({ background: "#ffffff" })
+    .resize(32, 24, { fit: "fill" })
+    .toColourspace("srgb")
+    .removeAlpha()
+    .raw()
+    .toBuffer();
 }
 
-/** Verify the seller's actual choices, delivered rendering and failure paths.
- * Metadata alone cannot prove that a WebGL scene drew the selected pose. */
+function imageDifference(first, second) {
+  assert.equal(
+    first.length,
+    second.length,
+    "delivered and source samples use the same colour space",
+  );
+  let total = 0;
+  for (let i = 0; i < first.length; i++) total += Math.abs(first[i] - second[i]);
+  return total / (first.length * 255);
+}
+
+/** Verify the seller's native choices and the actual photographs they reveal.
+ * Image dimensions alone cannot detect a wrong or duplicated delivered picture. */
 export async function verifyBuybackJourney(browser, base, fail) {
-  console.log("verify: word-only buyback choices, real 3D poses and photographic fallbacks");
+  console.log(
+    "verify: native buyback choices, four delivered photographs and accessible fallbacks",
+  );
   const origin = new URL(base);
   assert.ok(
     ["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname),
@@ -53,19 +82,67 @@ export async function verifyBuybackJourney(browser, base, fail) {
     await mkdir(directory, { recursive: true });
   }
 
-  // Finish optimizer requests even when a failed visitor is closed.
+  // Keep optimizer requests alive independently of a visitor's teardown. The
+  // source samples also prove that each delivered picture is the intended file,
+  // allowing ordinary lossy resizing rather than judging a photograph's pixels.
   const images = await browser.newContext();
   const pendingImages = new Set();
+  const sources = new Map();
+  const deliveries = new Map();
+  async function sourceSample(path) {
+    if (!sources.has(path))
+      sources.set(
+        path,
+        (async () => {
+          const response = await images.request.get(base + path, { maxRedirects: 0 });
+          assert.equal(response.status(), 200, `the source photograph is available: ${path}`);
+          const bytes = await response.body();
+          const metadata = await sharp(bytes).metadata();
+          assert.equal(metadata.width, 1448, "source photographs retain their authored resolution");
+          assert.equal(metadata.height, 1086, "source photographs retain their 4:3 composition");
+          return sampleImage(bytes);
+        })(),
+      );
+    return sources.get(path);
+  }
+  async function deliverySample(url) {
+    if (!deliveries.has(url))
+      deliveries.set(
+        url,
+        (async () => {
+          const response = await images.request.get(url, { maxRedirects: 0 });
+          assert.equal(response.status(), 200, "the displayed image response succeeds");
+          const bytes = await response.body();
+          const metadata = await sharp(bytes).metadata();
+          assert.ok(metadata.width > 0 && metadata.height > 0, "the delivered photograph decodes");
+          assert.ok(
+            Math.abs(metadata.width / metadata.height - 4 / 3) < 0.005,
+            "optimization preserves the full photograph's aspect ratio",
+          );
+          return sampleImage(bytes);
+        })(),
+      );
+    return deliveries.get(url);
+  }
+
   try {
+    const originals = await Promise.all(PHOTOS.map(sourceSample));
+    for (let first = 0; first < originals.length; first++)
+      for (let second = first + 1; second < originals.length; second++)
+        assert.notDeepEqual(
+          originals[first],
+          originals[second],
+          "the four stages have distinct photograph content",
+        );
+
     for (const language of LANGUAGES) {
       for (const options of SCENARIOS) {
         const name = `${language.code} ${options.name}`;
         const javaScriptEnabled = options.javaScriptEnabled !== false;
-        const staticOnly =
-          !javaScriptEnabled || options.reducedMotion === "reduce" || options.saveData;
-        const enhanced = !staticOnly && !options.assetFailure;
+        const touch = options.width < 640;
         const context = await browser.newContext({
           viewport: { width: options.width, height: options.height },
+          hasTouch: touch,
           javaScriptEnabled,
           reducedMotion: options.reducedMotion || "no-preference",
           locale: language.code === "da" ? "da-DK" : "en-GB",
@@ -77,29 +154,17 @@ export async function verifyBuybackJourney(browser, base, fail) {
         const writes = [];
         const modelRequests = [];
         await context.addInitScript(
-          ({ saveData, recordContexts }) => {
-            if (saveData) {
-              const connection = navigator.connection || {};
-              Object.defineProperty(connection, "saveData", {
+          ({ saveData }) => {
+            if (!saveData) return;
+            const connection = navigator.connection || {};
+            Object.defineProperty(connection, "saveData", { configurable: true, get: () => true });
+            if (!navigator.connection)
+              Object.defineProperty(navigator, "connection", {
                 configurable: true,
-                get: () => true,
+                value: connection,
               });
-              if (!navigator.connection)
-                Object.defineProperty(navigator, "connection", {
-                  configurable: true,
-                  value: connection,
-                });
-            }
-            if (recordContexts) {
-              window.__verifyBuybackWebgl = 0;
-              const original = HTMLCanvasElement.prototype.getContext;
-              HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-                if (/^webgl/.test(type)) window.__verifyBuybackWebgl++;
-                return Reflect.apply(original, this, [type, ...args]);
-              };
-            }
           },
-          { saveData: !!options.saveData, recordContexts: !!staticOnly },
+          { saveData: !!options.saveData },
         );
         await context.route("**/*", async (route) => {
           const request = route.request();
@@ -112,7 +177,6 @@ export async function verifyBuybackJourney(browser, base, fail) {
               return await route.abort();
             }
             if (/\.(glb|gltf)$/i.test(url.pathname)) modelRequests.push(url.pathname);
-            if (options.assetFailure && url.pathname === MODEL) return await route.abort();
             if (url.pathname === "/_next/image") {
               const fetch = images.request.get(request.url(), {
                 maxRedirects: 0,
@@ -130,7 +194,7 @@ export async function verifyBuybackJourney(browser, base, fail) {
             if (request.isNavigationRequest() || request.headers().rsc === "1") {
               const response = await route.fetch({ maxRedirects: 0 });
               const headers = response.headers();
-              // Local HTTP has no TLS endpoint. Preserve the rest of the real CSP.
+              // Local HTTP has no TLS endpoint. Preserve every other CSP rule.
               if (request.isNavigationRequest() && headers["content-security-policy"])
                 headers["content-security-policy"] = headers["content-security-policy"].replace(
                   /(^|;)\s*upgrade-insecure-requests\s*(?=;|$)/g,
@@ -149,6 +213,12 @@ export async function verifyBuybackJourney(browser, base, fail) {
         try {
           const response = await page.goto(base + language.path, { waitUntil: "networkidle" });
           assert.equal(response?.status(), 200, "the established sell-to-us route responds");
+          const serverHTML = await response.text();
+          assert.equal(
+            (serverHTML.match(/data-buyback-picture="[0-3]"/g) || []).length,
+            4,
+            "all four photographic stages are delivered in server HTML",
+          );
           if (javaScriptEnabled) {
             await page.evaluate(() => document.fonts.ready);
             const necessary = page.getByRole("button", {
@@ -156,25 +226,26 @@ export async function verifyBuybackJourney(browser, base, fail) {
             });
             if (await necessary.isVisible()) await necessary.click();
           }
+
           const journey = page.locator("[data-buyback-journey]");
-          const scene = journey.locator("[data-buyback-scene]");
-          const renderer = scene.locator("[data-buyback-renderer]");
-          const poster = renderer.locator("[data-buyback-poster]");
+          const scene = journey.locator("figure[data-buyback-scene]");
           const choices = journey.locator("input[data-buyback-choice]");
+          const pictures = journey.locator("[data-buyback-picture]");
           assert.equal(await journey.count(), 1, "one seller journey is present");
-          assert.equal(await scene.count(), 1, "one coherent equipment scene is present");
-          assert.equal(await renderer.count(), 1, "one enhancement owns that scene");
+          assert.equal(await scene.count(), 1, "one coherent photographic sequence is present");
+          assert.equal(await scene.getAttribute("id"), "buyback-photographs");
           assert.equal(await choices.count(), 4, "four native choices expose the sale process");
-          assert.equal(
-            await journey.locator("[data-buyback-copy] h3").count(),
-            4,
-            "all four explanations remain in server HTML",
-          );
-          assert.equal(
-            await poster.locator("img").count(),
-            1,
-            "one genuine photograph remains available as the fallback",
-          );
+          assert.equal(await pictures.count(), 4, "each sale stage has its own photograph");
+          assert.equal(await scene.locator("img").count(), 4, "all four photographs are available");
+          assert.equal(await journey.locator("[data-buyback-copy] h3").count(), 4);
+          assert.equal(await journey.locator("canvas,[data-buyback-renderer]").count(), 0);
+          const caption = scene.locator("figcaption[data-buyback-photo-caption]");
+          assert.equal(await caption.count(), 1, "one caption identifies the generated examples");
+          assert.ok(await caption.isVisible(), "image provenance is visible to the visitor");
+          const captionText = await caption.innerText();
+          assert.match(captionText, /AI[- ]generer|AI[- ]generated/i);
+          assert.match(captionText, /eksempel|eksempler|illustration|example/i);
+
           if (options.enlarged) {
             const fontSizes = () =>
               [
@@ -198,146 +269,33 @@ export async function verifyBuybackJourney(browser, base, fail) {
             );
           }
 
-          async function checkCopy(index) {
-            for (let candidate = 0; candidate < 4; candidate++) {
-              await journey
-                .locator(`[data-buyback-copy='${candidate}']`)
-                .waitFor({ state: candidate === index ? "visible" : "hidden" });
-              assert.equal(
-                await choices.nth(candidate).isChecked(),
-                candidate === index,
-                "one canonical native choice is selected",
-              );
-              assert.equal(
-                await journey.locator(`[data-buyback-copy='${candidate}']`).isVisible(),
-                candidate === index,
-                "the readable explanation follows the chosen step",
-              );
+          async function waitForPageState(predicate, argument, message) {
+            if (javaScriptEnabled)
+              return page.waitForFunction(predicate, argument, { polling: 100 });
+            // With scripting disabled, an injected polling timer can stop after
+            // its first sample. Poll from Node while the browser runs its real
+            // native CSS transition; do not fast-forward or remove that fade.
+            const deadline = Date.now() + 15000;
+            while (!(await page.evaluate(predicate, argument))) {
+              assert.ok(Date.now() < deadline, message);
+              await waitForPoll(100);
             }
           }
 
-          async function checkPoster() {
-            await poster.waitFor({ state: "visible" });
-            await page.waitForFunction(
-              () => {
-                const node = document.querySelector("[data-buyback-poster]");
-                return (
-                  node &&
-                  Number(getComputedStyle(node).opacity) > 0.95 &&
-                  getComputedStyle(node).visibility !== "hidden"
-                );
-              },
-              undefined,
-              { polling: 100 },
-            );
-            const photograph = await poster.locator("img").evaluate(async (node) => {
-              await node.decode();
-              const url = new URL(node.currentSrc || node.src, location.href);
-              return {
-                source:
-                  url.pathname === "/_next/image" ? url.searchParams.get("url") : url.pathname,
-                ready: node.complete && node.naturalWidth > 0,
-                fit: getComputedStyle(node).objectFit,
-                alt: node.alt,
+          async function measureLayout() {
+            return journey.evaluate((node) => {
+              const section = node.getBoundingClientRect();
+              const box = (element) => {
+                const rect = element.getBoundingClientRect();
+                return [rect.left - section.left, rect.top - section.top, rect.width, rect.height];
               };
+              return [
+                [section.width, section.height],
+                box(node.querySelector("[data-buyback-scene]")),
+                box(node.querySelector("a[href='#saelg-formular']")),
+                ...[...node.querySelectorAll("[data-buyback-picture]")].map(box),
+              ];
             });
-            assert.equal(
-              photograph.source,
-              PHOTO,
-              "fallbacks use the inspected real equipment photograph",
-            );
-            assert.ok(
-              photograph.ready && photograph.alt.trim().length > 10,
-              "the fallback decodes and has meaningful alternative text",
-            );
-            assert.equal(photograph.fit, "contain", "the complete real equipment remains visible");
-          }
-
-          async function readyPose(index) {
-            await scene.scrollIntoViewIfNeeded();
-            await page.waitForFunction(
-              () =>
-                ["ready", "fallback"].includes(
-                  document.querySelector("[data-buyback-renderer]")?.dataset.buybackRenderer,
-                ),
-              undefined,
-              { timeout: 30000 },
-            );
-            assert.equal(
-              await renderer.getAttribute("data-buyback-renderer"),
-              "ready",
-              "a normal visitor gets working 3D, not a silently substituted poster",
-            );
-            await page.waitForFunction(
-              (index) => {
-                const node = document.querySelector("[data-buyback-renderer]");
-                return (
-                  node?.dataset.stage === String(index) &&
-                  node.dataset.motion === "idle" &&
-                  Math.abs(Number(node.dataset.progress) - index) < 0.01 &&
-                  Number(node.dataset.frames) > 0 &&
-                  Number(node.dataset.meshes) > 0
-                );
-              },
-              index,
-              { timeout: 20000, polling: 100 },
-            );
-            const canvas = renderer.locator("canvas");
-            assert.equal(
-              await canvas.count(),
-              1,
-              "one canvas presents the continuous physical model",
-            );
-            assert.ok(await canvas.isVisible(), "the successful model draw is visible");
-            await canvas.evaluate(async (node) => {
-              await Promise.all(
-                node.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
-              );
-            });
-            return canvas;
-          }
-
-          async function samplePose(index) {
-            const canvas = await readyPose(index);
-            const box = await canvas.boundingBox();
-            assert.ok(
-              box?.width >= 64 && box?.height >= 64,
-              "the model has a useful rendered area",
-            );
-            const bytes = await canvas.screenshot();
-            const { data } = await sharp(bytes)
-              .resize(96, 96, { fit: "fill" })
-              .removeAlpha()
-              .raw()
-              .toBuffer({ resolveWithObject: true });
-            const background = [0, 1, 2].map(
-              (channel) =>
-                (data[channel] +
-                  data[95 * 3 + channel] +
-                  data[95 * 96 * 3 + channel] +
-                  data[(96 * 96 - 1) * 3 + channel]) /
-                4,
-            );
-            let foreground = 0;
-            for (let pixel = 0; pixel < data.length; pixel += 3)
-              if (
-                (Math.abs(data[pixel] - background[0]) +
-                  Math.abs(data[pixel + 1] - background[1]) +
-                  Math.abs(data[pixel + 2] - background[2])) /
-                  3 >
-                10
-              )
-                foreground++;
-            assert.ok(
-              foreground / (96 * 96) > 0.025,
-              "the canvas contains actual visible model pixels, not an empty background",
-            );
-            if (directory && (options.capture || options.name === "390px-short"))
-              await journey.screenshot({
-                path: join(directory, `buyback-${language.code}-${options.name}-pose-${index}.png`),
-                animations: "disabled",
-              });
-            return data;
           }
 
           async function checkGeometry() {
@@ -345,13 +303,12 @@ export async function verifyBuybackJourney(browser, base, fail) {
               const container = node.getBoundingClientRect();
               const visible = [
                 ...node.querySelectorAll(
-                  "h1,a[href='#saelg-formular'],[data-buyback-copy],[data-buyback-label],[data-buyback-scene]",
+                  "h1,a[href='#saelg-formular'],[data-buyback-copy],[data-buyback-label],[data-buyback-scene],[data-buyback-picture]",
                 ),
-              ].filter(
-                (item) =>
-                  getComputedStyle(item).visibility !== "hidden" &&
-                  getComputedStyle(item).display !== "none",
-              );
+              ].filter((item) => {
+                const css = getComputedStyle(item);
+                return css.visibility !== "hidden" && css.display !== "none";
+              });
               const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
               let text;
               let textClipped = false;
@@ -385,6 +342,8 @@ export async function verifyBuybackJourney(browser, base, fail) {
                   return (
                     !box.width ||
                     !box.height ||
+                    box.left < -2 ||
+                    box.right > innerWidth + 2 ||
                     box.left < container.left - 2 ||
                     box.right > container.right + 2 ||
                     box.bottom > container.bottom + 2
@@ -392,8 +351,8 @@ export async function verifyBuybackJourney(browser, base, fail) {
                 }),
               };
             });
-            // Enlarged text exposes an existing shared-header overflow outside
-            // this section. Keep whole-document checks at every normal width;
+            // The existing shared header overflows at 200% text, outside this
+            // section's scope. Keep whole-document checks at every normal width;
             // every actual journey text rectangle is still checked at 200%.
             if (!options.enlarged)
               assert.equal(
@@ -404,49 +363,154 @@ export async function verifyBuybackJourney(browser, base, fail) {
             assert.equal(
               geometry.textClipped,
               false,
-              "all visible journey text stays readable inside the viewport",
+              "all journey text stays readable inside the viewport",
             );
             assert.equal(
               geometry.clipped,
               false,
-              "the heading, choices, explanation, scene and CTA fit inside their section",
+              "the heading, choices, pictures, copy and CTA fit their section",
             );
           }
 
+          let baseline;
+          const alternatives = new Set();
           async function checkSelection(index) {
-            await checkCopy(index);
-            if (enhanced) await readyPose(index);
-            else {
-              if (javaScriptEnabled) await scene.scrollIntoViewIfNeeded();
-              if (options.assetFailure) {
-                await page.waitForFunction(
-                  () =>
-                    document.querySelector("[data-buyback-renderer]")?.dataset.buybackRenderer ===
-                    "fallback",
-                  undefined,
-                  { timeout: 30000 },
-                );
-                assert.equal(
-                  await renderer.getAttribute("data-failure"),
-                  "load",
-                  "an unavailable model is handled as a load failure",
-                );
-              }
-              await checkPoster();
+            await waitForPageState(
+              (selected) => {
+                return [0, 1, 2, 3].every((candidate) => {
+                  const picture = document.querySelector(`[data-buyback-picture='${candidate}']`);
+                  const copy = document.querySelector(`[data-buyback-copy='${candidate}']`);
+                  if (!picture || !copy) return false;
+                  return [picture, copy].every((node) => {
+                    const css = getComputedStyle(node);
+                    return candidate === selected
+                      ? css.visibility === "visible" && Number(css.opacity) > 0.99
+                      : css.visibility === "hidden" && Number(css.opacity) < 0.01;
+                  });
+                });
+              },
+              index,
+              `the ordinary native CSS fade settles on photograph and copy ${index}`,
+            );
+            for (let candidate = 0; candidate < 4; candidate++) {
+              assert.equal(
+                await choices.nth(candidate).isChecked(),
+                candidate === index,
+                "one native choice is selected",
+              );
+              assert.equal(
+                await pictures.nth(candidate).isVisible(),
+                candidate === index,
+                "the selected photograph alone is exposed",
+              );
+              assert.equal(
+                await journey.locator(`[data-buyback-copy='${candidate}']`).isVisible(),
+                candidate === index,
+                "the readable explanation follows its photograph",
+              );
             }
+            const explanation = journey.locator(`[data-buyback-copy='${index}']`);
+            assert.equal(
+              (await explanation.locator("h3").innerText()).trim(),
+              language.titles[index],
+              "the chosen photograph explains the matching stage of the sale",
+            );
+            assert.ok((await explanation.locator("p").innerText()).trim().length > 20);
+            const picture = journey.locator(`[data-buyback-picture='${index}']`);
+            assert.equal(await picture.getAttribute("id"), `buyback-picture-${index}`);
+            const photograph = await picture.locator("img").evaluate(async (node) => {
+              await node.decode();
+              const url = new URL(node.currentSrc || node.src, location.href);
+              const css = getComputedStyle(node);
+              const panel = node.parentElement.getBoundingClientRect();
+              const box = node.getBoundingClientRect();
+              return {
+                url: url.href,
+                source:
+                  url.pathname === "/_next/image" ? url.searchParams.get("url") : url.pathname,
+                ready: node.complete && node.naturalWidth > 0,
+                ratio: node.naturalWidth / node.naturalHeight,
+                width: node.getAttribute("width"),
+                height: node.getAttribute("height"),
+                fit: css.objectFit,
+                clip: css.clipPath,
+                transform: css.transform,
+                alt: node.alt,
+                loading: node.getAttribute("loading"),
+                priority: node.fetchPriority,
+                panelRatio: panel.width / panel.height,
+                contained:
+                  box.left >= panel.left - 1 &&
+                  box.right <= panel.right + 1 &&
+                  box.top >= panel.top - 1 &&
+                  box.bottom <= panel.bottom + 1,
+              };
+            });
+            assert.equal(
+              photograph.source,
+              PHOTOS[index],
+              "each selection delivers its intended stage photograph",
+            );
+            assert.ok(
+              photograph.ready && photograph.alt.trim().length > 15,
+              "the photograph decodes with meaningful alternative text",
+            );
+            assert.deepEqual(
+              [photograph.width, photograph.height],
+              ["1448", "1086"],
+              "SSR dimensions reserve the authored 4:3 frame",
+            );
+            assert.ok(Math.abs(photograph.ratio - 4 / 3) < 0.005);
+            assert.ok(
+              Math.abs(photograph.panelRatio - 4 / 3) < 0.005,
+              "the stage keeps its 4:3 frame at every viewport",
+            );
+            assert.equal(
+              photograph.fit,
+              "contain",
+              "the complete scene remains visible without cropping",
+            );
+            assert.equal(photograph.clip, "none", "the photograph has no clipping mask");
+            assert.equal(photograph.transform, "none", "photos do not spin or tilt between steps");
+            assert.ok(photograph.contained, "the photograph stays inside its reserved frame");
+            assert.equal(
+              photograph.priority,
+              index === 0 ? "high" : "low",
+              "initial visibility determines image priority",
+            );
+            assert.equal(
+              photograph.loading,
+              "eager",
+              "all photographs load before their first interaction",
+            );
+            assert.ok(
+              imageDifference(originals[index], await deliverySample(photograph.url)) < 0.03,
+              "the decoded delivered content matches the source photograph after lossy optimization",
+            );
+            alternatives.add(photograph.alt);
+            const layout = await measureLayout();
+            if (!baseline) baseline = layout;
+            else
+              assert.ok(
+                layout.every((rect, i) =>
+                  rect.every((value, j) => Math.abs(value - baseline[i][j]) < 1),
+                ),
+                "switching photographs does not move the frame, section or enquiry action",
+              );
             await checkGeometry();
           }
 
-          assert.ok(await choices.first().isChecked(), "the first choice is selected on arrival");
-          const poses = [];
-          let firstCanvas;
-          let meshCount;
+          assert.ok(
+            await choices.first().isChecked(),
+            "the first photograph is selected on arrival",
+          );
+          await checkSelection(0);
           for (let index = 0; index < 4; index++) {
             const label = journey.locator(`[data-buyback-label='${index}']`);
             assert.equal(
               (await label.innerText()).trim(),
               language.labels[index],
-              "choices are plain words without numbered or symbolic decoration",
+              "choices are plain words without indices or symbols",
             );
             assert.equal(
               await label.locator("svg").count(),
@@ -456,53 +520,42 @@ export async function verifyBuybackJourney(browser, base, fail) {
             const box = await label.boundingBox();
             assert.ok(
               box?.width >= 44 && box?.height >= 44,
-              "every native choice has a usable touch target",
+              "every choice has a usable touch target",
             );
+            assert.equal(await choices.nth(index).getAttribute("type"), "radio");
+            assert.equal(await choices.nth(index).getAttribute("name"), "buyback-step");
             assert.equal(
               await label.getAttribute("for"),
               await choices.nth(index).getAttribute("id"),
-              "labels retain their native input association",
+              "labels retain their native radio association",
             );
             const controlled = (
               (await choices.nth(index).getAttribute("aria-controls")) || ""
             ).split(/\s+/);
-            assert.ok(
-              controlled.includes(await scene.getAttribute("id")) &&
-                controlled.includes(`buyback-copy-${index}`),
-              "each choice names the common scene and its own explanation",
-            );
+            for (const id of [
+              "buyback-photographs",
+              `buyback-picture-${index}`,
+              `buyback-copy-${index}`,
+            ])
+              assert.ok(
+                controlled.includes(id),
+                "each choice identifies the shared sequence, its photograph and explanation",
+              );
             assert.ok(
               ((await choices.nth(index).getAttribute("aria-label")) || "").includes(
                 language.labels[index],
               ),
-              "the accessible name contains the visible choice text",
+              "the accessible name includes the visible choice text",
             );
-            await label.click();
+            if (touch) await label.tap();
+            else await label.click();
             await checkSelection(index);
-            if (enhanced) {
-              poses[index] = await samplePose(index);
-              if (!firstCanvas) {
-                firstCanvas = await renderer.locator("canvas").elementHandle();
-                meshCount = await renderer.getAttribute("data-meshes");
-              } else {
-                assert.ok(
-                  await renderer
-                    .locator("canvas")
-                    .evaluate((node, original) => node === original, firstCanvas),
-                  "all phases use the same continuous rendering surface",
-                );
-                assert.equal(
-                  await renderer.getAttribute("data-meshes"),
-                  meshCount,
-                  "the loaded equipment scene persists between poses",
-                );
-                assert.ok(
-                  pixelDifference(poses[index - 1], poses[index]) > 0.002,
-                  "adjacent sale stages produce genuinely different rendered poses",
-                );
-              }
-            }
+            if (directory && options.capture)
+              await journey.screenshot({
+                path: join(directory, `buyback-${language.code}-${options.name}-step-${index}.png`),
+              });
           }
+          assert.equal(alternatives.size, 4, "each photograph has its own relevant description");
 
           await choices.nth(3).focus();
           await page.keyboard.press("ArrowLeft");
@@ -513,49 +566,17 @@ export async function verifyBuybackJourney(browser, base, fail) {
           await page.keyboard.press("Space");
           await checkSelection(0);
 
-          if (enhanced) {
-            assert.deepEqual(
-              modelRequests,
-              [MODEL],
-              "one model supplies the complete continuous scene",
-            );
-            await journey.locator("[data-buyback-label='3']").click();
-            await journey.locator("[data-buyback-label='1']").click();
-            await journey.locator("[data-buyback-label='2']").click();
-            await checkSelection(2);
-            assert.ok(
-              pixelDifference(await samplePose(2), poses[2]) < 0.015,
-              "rapid retargeting returns to the chosen physical pose without a stale frame",
-            );
-            await journey.locator("[data-buyback-label='0']").click();
-            await checkSelection(0);
-          } else if (staticOnly) {
-            assert.deepEqual(
-              modelRequests,
-              [],
-              "no-JS, reduced-motion and data-saving visitors do not download the 3D model",
-            );
-            assert.equal(
-              await page.evaluate(() => window.__verifyBuybackWebgl || 0),
-              0,
-              "static visitors create no WebGL context",
-            );
-            assert.notEqual(
-              await renderer.getAttribute("data-buyback-renderer"),
-              "ready",
-              "a real photographic fallback remains active",
-            );
-          } else {
-            assert.deepEqual(
-              modelRequests,
-              [MODEL],
-              "the failed asset is attempted once without a retry loop",
-            );
-          }
+          // Native input changes can interrupt an unfinished fade. The settled
+          // image and copy must always follow the final choice, including no-JS.
+          for (const index of [3, 1, 0, 2])
+            await journey.locator(`[data-buyback-label='${index}']`).click();
+          await checkSelection(2);
+          await journey.locator("[data-buyback-label='0']").click();
+          await checkSelection(0);
 
           if (options.reducedMotion === "reduce") {
             const moving = await journey.evaluate((node) =>
-              [...node.querySelectorAll("[data-buyback-copy],[data-buyback-poster],canvas")]
+              [...node.querySelectorAll("*")]
                 .filter((item) => {
                   const css = getComputedStyle(item);
                   const lasts = (value) => value.split(",").some((part) => parseFloat(part) > 0.01);
@@ -566,92 +587,33 @@ export async function verifyBuybackJourney(browser, base, fail) {
                 })
                 .map((item) => item.tagName),
             );
-            assert.deepEqual(moving, [], "the static fallback respects reduced motion");
+            assert.deepEqual(moving, [], "the photographic journey respects reduced motion");
           }
-
-          if (options.lifecycle && language.code === "da") {
-            async function pausedFrames(reason) {
-              await page.waitForFunction(
-                () => document.querySelector("[data-buyback-renderer]")?.dataset.motion === "idle",
-              );
-              // Drain pending layout/resize work, then observe a bounded idle
-              // budget. This measures stopped rendering, not a navigation delay.
-              await page.evaluate(
-                () =>
-                  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-              );
-              const before = await renderer.getAttribute("data-frames");
-              await page.waitForTimeout(350);
-              assert.equal(await renderer.getAttribute("data-frames"), before, reason);
-            }
-            await pausedFrames("a settled pose does not keep drawing idle frames");
-            await journey.locator("[data-buyback-label='3']").click();
-            await page.waitForFunction(
-              () => document.querySelector("[data-buyback-renderer]")?.dataset.motion === "running",
-            );
-            await page.locator("footer").scrollIntoViewIfNeeded();
-            await pausedFrames("an offscreen scene stops rendering");
-            await readyPose(3);
-            await journey.locator("[data-buyback-label='1']").click();
-            await page.waitForFunction(
-              () => document.querySelector("[data-buyback-renderer]")?.dataset.motion === "running",
-            );
-            // Exercise the public visibility-change lifecycle independently of
-            // headless Chrome's treatment of background tabs.
-            try {
-              await page.evaluate(() => {
-                Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-                Object.defineProperty(document, "visibilityState", {
-                  configurable: true,
-                  get: () => "hidden",
-                });
-                document.dispatchEvent(new Event("visibilitychange"));
-              });
-              await pausedFrames("the hidden-document lifecycle stops rendering");
-            } finally {
-              await page.evaluate(() => {
-                delete document.hidden;
-                delete document.visibilityState;
-                document.dispatchEvent(new Event("visibilitychange"));
-              });
-            }
-            await readyPose(1);
-            const lost = await renderer.locator("canvas").evaluate((canvas) => {
-              const extension = canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context");
-              if (!extension) return false;
-              extension.loseContext();
-              return true;
-            });
-            assert.ok(lost, "the regression fixture can exercise real WebGL context loss");
-            await page.waitForFunction(
-              () =>
-                document.querySelector("[data-buyback-renderer]")?.dataset.buybackRenderer ===
-                "fallback",
-            );
-            assert.equal(
-              await renderer.getAttribute("data-failure"),
-              "context",
-              "a lost graphics context selects the recoverable fallback",
-            );
-            await checkPoster();
-            await journey.locator("[data-buyback-label='3']").click();
-            await checkCopy(3);
-            await journey.locator("[data-buyback-label='0']").click();
-            await checkCopy(0);
-            assert.deepEqual(
-              modelRequests,
-              [MODEL],
-              "context loss leaves usable native controls without repeatedly downloading the model",
-            );
-          }
+          assert.deepEqual(
+            modelRequests,
+            [],
+            "photographic choices never download a 3D model, even with JavaScript",
+          );
+          assert.equal(
+            await journey.locator("canvas").count(),
+            0,
+            "photographs need no graphics rendering surface",
+          );
 
           const formLink = journey.locator("a[href='#saelg-formular']");
           assert.equal(await formLink.count(), 1, "one primary action reaches the real enquiry");
+          const actionBox = await formLink.boundingBox();
+          assert.ok(
+            actionBox?.width >= 44 && actionBox?.height >= 44,
+            "the enquiry action remains easy to tap",
+          );
           await formLink.click();
           await page.waitForURL((url) => url.hash === "#saelg-formular");
-          const target = page.locator("#saelg-formular");
-          assert.ok(await target.isVisible(), "the actual enquiry remains available");
-          await page.waitForFunction(
+          assert.ok(
+            await page.locator("#saelg-formular").isVisible(),
+            "the actual enquiry remains available",
+          );
+          await waitForPageState(
             () => {
               const target = document.querySelector("#saelg-formular");
               const header = document.querySelector("body > header");
@@ -660,21 +622,24 @@ export async function verifyBuybackJourney(browser, base, fail) {
               return top >= header.getBoundingClientRect().bottom - 2 && top < innerHeight;
             },
             undefined,
-            { polling: 100 },
+            "the enquiry target scrolls into view below the shared header",
           );
           if (!javaScriptEnabled)
             assert.ok(
               await page.locator("noscript a[href='mailto:kontakt@kestro.dk']").isVisible(),
               "the established no-script contact alternative remains visible",
             );
-          assert.deepEqual(writes, [], "exploring the process does not submit an enquiry");
-          assert.deepEqual(
-            errors,
-            [],
-            "the process and its recovery paths have no JavaScript errors",
-          );
+          assert.deepEqual(writes, [], "exploring photographs does not submit an enquiry");
+          assert.deepEqual(errors, [], "the complete process has no JavaScript errors");
           console.log(`verify: buyback passed: ${name}`);
         } catch (error) {
+          if (directory)
+            await page
+              .screenshot({
+                path: join(directory, `buyback-${language.code}-${options.name}-failure.png`),
+                fullPage: true,
+              })
+              .catch(() => undefined);
           fail(`buyback ${name}`, error.stack || error.message);
         } finally {
           closing = true;
