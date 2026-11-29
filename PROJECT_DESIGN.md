@@ -1,5 +1,23 @@
 # Kestro: current design scope
 
+## Equipment-led selling story, superseding the picture deck
+
+On 28 November the owner rejected the published stationery/empty-box/folder
+deck as unrelated. The subsequent 2.5D route was also rejected before publication:
+no surrounding signs, coin, arrows, badge annotations, numbered markers or
+visible step counters. These directions supersede the historical briefs below.
+
+Only BuybackJourney is in scope. Use plain native word choices, one active short
+explanation and one existing enquiry action. The new direction is a genuine
+interactive studio model: the same equipment opens, is viewed for assessment,
+closes into protective packaging and is handed over; agreed payment remains
+plain factual copy. No symbolic payment object is needed. Keep the genuine
+owner photograph as the SSR/reduced-motion/failure fallback and label the
+interactive model as an illustration, never a real stock photograph. Preserve
+the homepage, shared shell, H1/metadata, routes, form and conditional terms.
+Do not equate passing technical tests with premium aesthetics or user approval.
+Current review: `design/art-direction/buyback-studio-2026-11-28.md`.
+
 ## Sell-to-us journey — 28 November 2026
 
 The owner explicitly requested a creative but simple 3D picture sequence for

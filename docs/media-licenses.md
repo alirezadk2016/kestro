@@ -1,5 +1,18 @@
 # Reference Product Photography
 
+## Original interactive buyback model
+
+- Asset: `public/models/buyback-studio.glb`, authored for Kestro on 28–29 November 2026.
+- Original procedural geometry, PBR materials and animation created in the free
+  hosted Blender authoring tool. No third-party mesh, texture or photograph was imported.
+- The small printed case mark uses Kestro's existing owned `lib/brand-mark.tsx`
+  polygons. It is part of the physical model, not a surrounding interface symbol.
+- This is an illustrative laptop and packaging example, visibly labelled on
+  the sell-to-us page. It does not depict available stock or a specific T480 unit.
+- The existing owner-supplied T480 photograph remains the photographic fallback.
+- Full provenance, source project, dimensions, clip contract and asset hash:
+  `docs/buyback-3d-scene.md`.
+
 These photographs identify a model, not an available unit, its condition,
 its configuration or a relationship with the manufacturer or photographer.
 The model gallery carries a visible source and licence credit.
