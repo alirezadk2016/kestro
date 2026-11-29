@@ -156,7 +156,7 @@ bodies.
 ## The installed app
 
 Since 28 November 2026 the site installs as an app (the owner asked for it):
-`app/manifest.ts`, icons drawn from the one tile in `lib/brand-mark.tsx`, and
+`app/manifest.webmanifest/route.ts` (linked by the site layout; the time clock links its own), icons drawn from the one tile in `lib/brand-mark.tsx`, and
 `public/sw.js`.
 
 - **The worker registers only in an installed window** —
@@ -197,23 +197,37 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   The pages read through those functions first; their layout gates nothing.
 - **Its own cookies**, signed with a key derived from the panel's secret under
   its own label (`STAFF_SESSION_SECRET` overrides it): an employee cookie
-  carries the PIN generation, so a new PIN, a reset or a deactivation signs
-  every phone out; a tablet cookie opens the tablet page and nothing else.
+  carries the PIN generation, so a new PIN, a reset, a deactivation or "Log
+  ud på alle enheder" signs every phone out; a tablet cookie opens the tablet
+  page and nothing else, and setting a tablet up signs the panel out on it.
 - **PINs** are six digits, scrypt-hashed, locked for 15 minutes after five
-  wrong (per employee) or thirty (per address). A new PIN is shown to the
-  manager once, carried in a two-minute cookie, never in a URL.
+  wrong (per employee) or thirty (per address); the manager can lift a lock.
+  A new PIN is shown to the manager once, carried in a two-minute cookie,
+  never in a URL. An employee signs in with the number or a username, which
+  is never digits only (a login of digits is read as a number).
+- **A clock-in is one transaction** under a per-employee advisory lock, so a
+  double tap on two devices records one event, not two.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with
   a reason and adds the manager's entry, both visible to the employee, and
   everything lands in `staff_audit`. Records older than five years are purged.
 - **The rules are in `lib/staff-time.ts`** (Copenhagen days, Danish and
-  Norwegian holidays, contract hours over Monday to Friday, which leave is
-  neutral and which spends the balance, the 11-hour rest flag). Change them
-  there and nowhere else; the screens, the export and the panel all call it.
+  Norwegian holidays, contract hours over Monday to Friday or a fixed week
+  per weekday, hourly pay with no norm, which leave is neutral and which
+  spends the balance, the late flag, the 11-hour rest between days, counting
+  from the later of the first working day and the day the employee was
+  added, and today owing nothing until it is over). Change them there and
+  nowhere else; the screens, the export and the panel all call it.
+  `scripts/verify/staff-rules.mjs` checks them on known dates.
+- **Departments** group the directory and the export. One is deleted only
+  when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware
   leaves `/medarbejder` alone, `next.config.mjs` sends `noindex`, and
-  `public/sw.js` never touches it.
+  `public/sw.js` never touches it. It installs as its own app
+  (`app/medarbejder/manifest.webmanifest/route.ts`, start and scope
+  `/medarbejder`), which is why the site's manifest is a route linked by the
+  site layout and not a file that Next would put on every page.
 - **`npm run verify` runs it against a real Postgres**: a third server with
   `scripts/verify/staff-fixture.cjs` (PGlite behind the Neon driver) and
   `scripts/verify/staff.mjs`. Add a step when you add a rule.

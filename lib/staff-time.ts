@@ -20,6 +20,13 @@
  *   - Expected time is the contract's weekly hours spread over Monday to
  *     Friday, nothing on a weekend or a public holiday, and nothing outside
  *     the employment.
+ *   - Counting starts on the later of the first working day and the day
+ *     the employee was added to the clock. An employee who has worked here
+ *     since 2023 and is added today does not owe every day since 2023, which
+ *     is what reading only the first working day did.
+ *   - Today is not owed until it is over. Until then it adds overtime once
+ *     the day's norm is passed and takes nothing away, so the balance at 8
+ *     in the morning is yesterday's balance, not that minus a whole day.
  *   - Approved leave, sickness and unpaid leave take the day's expected time
  *     away, so they neither earn nor cost overtime. Time off in lieu does
  *     not: it is the day the overtime balance pays for.
@@ -60,12 +67,86 @@ export type Absence = {
   note: string | null;
 };
 
+export type Employment = "fuldtid" | "deltid" | "timeloen";
+export const EMPLOYMENTS: Employment[] = ["fuldtid", "deltid", "timeloen"];
+
+/** One weekday's working time: "08:00" to "16:00" with a 30-minute break. */
+export type DayPlan = { start: string; end: string; break: number };
+/** ISO weekdays, "1" Monday to "7" Sunday. A missing day is a day off. */
+export type Schedule = Partial<Record<"1" | "2" | "3" | "4" | "5" | "6" | "7", DayPlan>>;
+export const WEEKDAY_KEYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
+
 export type Contract = {
   country: StaffCountry;
   weekly_minutes: number;
   started_on: string;
   ended_on: string | null;
+  /** First day the clock counts; defaults to started_on. */
+  counts_from?: string;
+  /** A fixed week, if the manager has set one; otherwise the weekly hours
+      are spread evenly over Monday to Friday. */
+  schedule?: Schedule | null;
+  /** Hourly staff owe no norm: their hours are what they worked. */
+  employment?: Employment;
 };
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+export function planMinutes(plan: DayPlan): number {
+  return Math.max(0, toMinutes(plan.end) - toMinutes(plan.start) - plan.break);
+}
+
+/** A schedule as stored, or null if it is not one. Same-day shifts only. */
+export function parseSchedule(value: unknown): Schedule | null {
+  const raw =
+    typeof value === "string"
+      ? (() => {
+          try {
+            return JSON.parse(value);
+          } catch {
+            return null;
+          }
+        })()
+      : value;
+  if (!raw || typeof raw !== "object") return null;
+  const schedule: Schedule = {};
+  for (const key of WEEKDAY_KEYS) {
+    const day = (raw as Record<string, unknown>)[key] as Record<string, unknown> | undefined;
+    if (!day) continue;
+    const start = String(day.start ?? "");
+    const end = String(day.end ?? "");
+    const pause = Number(day.break ?? 0);
+    if (!TIME.test(start) || !TIME.test(end) || toMinutes(end) <= toMinutes(start)) return null;
+    if (!Number.isInteger(pause) || pause < 0 || pause >= toMinutes(end) - toMinutes(start))
+      return null;
+    schedule[key] = { start, end, break: pause };
+  }
+  return Object.keys(schedule).length ? schedule : null;
+}
+
+export function scheduleWeeklyMinutes(schedule: Schedule): number {
+  return WEEKDAY_KEYS.reduce(
+    (sum, key) => sum + (schedule[key] ? planMinutes(schedule[key]) : 0),
+    0,
+  );
+}
+
+/** The planned working time on a date, if the schedule has one. */
+export function planFor(date: string, contract: Contract): DayPlan | null {
+  if (!contract.schedule || contract.employment === "timeloen") return null;
+  const iso = String(((weekday(date) + 6) % 7) + 1) as (typeof WEEKDAY_KEYS)[number];
+  return contract.schedule[iso] ?? null;
+}
+
+/** How late counts as late: ten minutes after the planned start. */
+export const LATE_GRACE_MINUTES = 10;
+
+/** The later of the first working day and the day the employee was added. */
+export function countsFrom(startedOn: string, createdAt: string): string {
+  const added = localDate(createdAt);
+  return added > startedOn ? added : startedOn;
+}
 
 export const ABSENCE_KINDS: AbsenceKind[] = ["ferie", "syg", "barn_syg", "afspadsering", "fri"];
 
@@ -211,11 +292,16 @@ export function holidayName(date: string, country: StaffCountry): string | null 
 
 /** What the contract expects on one date, in minutes. */
 export function expectedMinutes(date: string, contract: Contract): number {
-  if (date < contract.started_on) return 0;
+  if (date < (contract.counts_from ?? contract.started_on)) return 0;
   if (contract.ended_on && date > contract.ended_on) return 0;
+  if (contract.employment === "timeloen") return 0;
+  if (holidayName(date, contract.country)) return 0;
+  if (contract.schedule) {
+    const plan = planFor(date, contract);
+    return plan ? planMinutes(plan) : 0;
+  }
   const day = weekday(date);
   if (day === 0 || day === 6) return 0;
-  if (holidayName(date, contract.country)) return 0;
   return Math.round(contract.weekly_minutes / 5);
 }
 
@@ -325,7 +411,7 @@ export function allowedActions(state: ClockState["state"]): EventKind[] {
 
 /* ---- Days and periods ----------------------------------------------------- */
 
-export type DayFlag = "missing_end" | "short_rest" | "long_shift";
+export type DayFlag = "missing_end" | "short_rest" | "long_shift" | "late";
 
 export type DayRow = {
   date: string;
@@ -397,13 +483,24 @@ export function summarize(
       if (NEUTRAL.has(absence.kind)) owed = absence.half_day ? Math.round(expected / 2) : 0;
     }
     const flags = new Set<DayFlag>();
+    /* The rest the law asks for is eleven hours in every 24, so the gap that
+       counts is the one before the day's first shift. Two shifts on one day
+       (out for lunch and back in) are a working day, not a broken night. */
+    if (own[0] && previousEnd && minutesBetween(previousEnd, own[0].start) < 11 * 60) {
+      flags.add("short_rest");
+    }
     for (const shift of own) {
       if (shift.missingEnd) flags.add("missing_end");
-      if (previousEnd && minutesBetween(previousEnd, shift.start) < 11 * 60) {
-        flags.add("short_rest");
-      }
       if (shift.end && minutesBetween(shift.start, shift.end) > 13 * 60) flags.add("long_shift");
       if (shift.end) previousEnd = shift.end;
+    }
+    /* Late: the first clock-in of a planned day more than the grace after
+       its start, on a day without leave. Information for the manager, not
+       a deduction: the hours are what was worked. */
+    const plan = planFor(date, contract);
+    if (plan && own[0] && !absence && expected > 0) {
+      const started = toMinutes(localTime(own[0].start));
+      if (started > toMinutes(plan.start) + LATE_GRACE_MINUTES) flags.add("late");
     }
     const worked = own.reduce((sum, shift) => sum + shift.workedMinutes, 0);
     days.push({
@@ -415,7 +512,7 @@ export function summarize(
       expectedMinutes: expected,
       absence,
       owedMinutes: owed,
-      balanceMinutes: worked - owed,
+      balanceMinutes: date === today ? Math.max(0, worked - owed) : worked - owed,
       flags: [...flags],
     });
   }
@@ -428,7 +525,7 @@ export function summarize(
     breakMinutes: sum("breakMinutes"),
     expectedMinutes: sum("expectedMinutes"),
     owedMinutes: sum("owedMinutes"),
-    balanceMinutes: sum("workedMinutes") - sum("owedMinutes"),
+    balanceMinutes: days.reduce((total, day) => total + day.balanceMinutes, 0),
     absenceDays,
     flagged: days.filter((day) => day.flags.length).length,
   };

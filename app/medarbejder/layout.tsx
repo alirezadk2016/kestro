@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: "Kestro stempelur",
   robots: { index: false, follow: false, nocache: true },
+  /* Its own manifest, so installing from here installs the clock. */
+  manifest: "/medarbejder/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Stempelur", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {

@@ -47,7 +47,7 @@ const csp = [
      rather than leaving a reader to derive it, and so a later change to
      default-src cannot quietly widen them. The site frames nothing and plays
      no media; its one worker (public/sw.js) and its manifest
-     (app/manifest.ts) are its own, from its own origin. */
+     (app/manifest.webmanifest/route.ts) are its own, from its own origin. */
   "frame-src 'none'",
   "worker-src 'self'",
   "manifest-src 'self'",

@@ -125,7 +125,7 @@ const verification = {
 /*
  * The colour of the browser's own bar, and of the installed app's title bar:
  * the top of the header (globals.css .glass-nav), so either one runs into the
- * page without a seam. The same value as theme_color in app/manifest.ts.
+ * page without a seam. The same value as theme_color in app/manifest.webmanifest/route.ts.
  */
 export const viewport: Viewport = {
   themeColor: "#080D1B",
@@ -143,8 +143,11 @@ export async function generateMetadata(props: {
     ...(Object.keys(verification).length > 0 ? { verification } : {}),
     /* For "Add to Home Screen" on an iPhone: the name under the icon, and a
        black status bar over the navy header rather than a white one. The
-       icon itself is app/apple-icon.tsx; the rest is app/manifest.ts. */
+       icon itself is app/apple-icon.tsx; the rest is app/manifest.webmanifest/route.ts. */
     appleWebApp: { capable: true, title: "Kestro", statusBarStyle: "black" },
+    /* The site's app (app/manifest.webmanifest/route.ts); the time clock
+       names its own in app/medarbejder/layout.tsx. */
+    manifest: "/manifest.webmanifest",
     ...metaFor("/", lang),
   };
 }

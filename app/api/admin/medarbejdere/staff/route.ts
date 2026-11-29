@@ -2,10 +2,21 @@ import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
 import { secureCookie } from "@/lib/staff-auth";
-import { PIN_COOKIE, field, staffAdminForm, staffInputFrom, uuid } from "@/lib/staff-admin-form";
+import {
+  PIN_COOKIE,
+  field,
+  scheduleFrom,
+  staffAdminForm,
+  staffInputFrom,
+  uuid,
+} from "@/lib/staff-admin-form";
 import {
   adminCreateStaff,
   adminResetPin,
+  adminSetSchedule,
+  adminSetUsername,
+  adminSignOutEverywhere,
+  adminUnlock,
   adminUpdateStaff,
   staffInputProblem,
 } from "@/lib/staff-db";
@@ -37,7 +48,7 @@ export async function POST(request: Request) {
   if (op === "create") {
     const input = staffInputFrom(form);
     const problem = staffInputProblem(input);
-    if (problem) return seeOther(`/admin/medarbejdere?fejl=${problem}#ny`);
+    if (problem) return seeOther(`/admin/medarbejdere/ny?fejl=${problem}`);
     const created = await adminCreateStaff(input);
     return withPin(request, `/admin/medarbejdere/${created.id}?ny=1`, created.id, created.pin);
   }
@@ -59,6 +70,29 @@ export async function POST(request: Request) {
     const pin = await adminResetPin(id);
     if (!pin) return seeOther(`/admin/medarbejdere/${id}?fejl=staff`);
     return withPin(request, `/admin/medarbejdere/${id}?gemt=pin#pin`, id, pin);
+  }
+  if (op === "username") {
+    const problem = await adminSetUsername(id, field(form, "username", 40));
+    return seeOther(
+      `/admin/medarbejdere/${id}?${problem ? `fejl=${problem}` : "gemt=brugernavn"}#adgang`,
+    );
+  }
+  if (op === "unlock") {
+    const done = await adminUnlock(id);
+    return seeOther(`/admin/medarbejdere/${id}?${done ? "gemt=laast_op" : "fejl=staff"}#adgang`);
+  }
+  if (op === "signout") {
+    const done = await adminSignOutEverywhere(id);
+    return seeOther(`/admin/medarbejdere/${id}?${done ? "gemt=logget_ud" : "fejl=staff"}#adgang`);
+  }
+  if (op === "schedule") {
+    const schedule = scheduleFrom(form);
+    if (schedule === "invalid")
+      return seeOther(`/admin/medarbejdere/${id}?fejl=schedule#arbejdstid`);
+    const done = await adminSetSchedule(id, schedule);
+    return seeOther(
+      `/admin/medarbejdere/${id}?${done ? "gemt=arbejdstid" : "fejl=staff"}#arbejdstid`,
+    );
   }
   return new NextResponse("invalid op", { status: 422 });
 }

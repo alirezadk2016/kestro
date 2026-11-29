@@ -1,4 +1,11 @@
-import type { AbsenceKind, AbsenceStatus, DayFlag, EventKind, EventSource } from "@/lib/staff-time";
+import type {
+  AbsenceKind,
+  AbsenceStatus,
+  DayFlag,
+  Employment,
+  EventKind,
+  EventSource,
+} from "@/lib/staff-time";
 
 /*
  * The time clock's words, in Danish and English (28 November 2026).
@@ -16,7 +23,7 @@ export const KIND_LABEL: Record<StaffLang, Record<EventKind, string>> = {
     in: "Stemplet ind",
     out: "Stemplet ud",
     break_start: "Pause startet",
-    break_end: "Pause slut",
+    break_end: "Pause afsluttet",
   },
   en: {
     in: "Clocked in",
@@ -63,12 +70,19 @@ export const FLAG_LABEL: Record<StaffLang, Record<DayFlag, string>> = {
     missing_end: "Mangler udstempling",
     short_rest: "Under 11 timers hvile",
     long_shift: "Vagt over 13 timer",
+    late: "Mødt for sent",
   },
   en: {
     missing_end: "Clock-out missing",
     short_rest: "Less than 11 hours' rest",
     long_shift: "Shift over 13 hours",
+    late: "Late start",
   },
+};
+
+export const EMPLOYMENT_LABEL: Record<StaffLang, Record<Employment, string>> = {
+  da: { fuldtid: "Fuldtid", deltid: "Deltid", timeloen: "Timelønnet" },
+  en: { fuldtid: "Full time", deltid: "Part time", timeloen: "Hourly" },
 };
 
 export const STAFF_COPY = {
@@ -105,7 +119,7 @@ export const STAFF_COPY = {
     balance: "Over-/undertid",
     balanceTitle: "Din saldo",
     balanceLead:
-      "Arbejdet tid minus normtid siden din første dag, efter godkendt fravær. Plus er overtid, minus er tid til gode for firmaet.",
+      "Arbejdet tid minus normtid, efter godkendt fravær, fra den dag stempeluret begyndte at tælle for dig. I dag tæller først med, når dagen er slut; indtil da kun som overtid. Plus er overtid, minus er tid til gode for firmaet.",
     absence: "Fravær",
     absenceLead:
       "Ferie, afspadsering og fri skal godkendes af din leder. Sygdom registreres med det samme.",
@@ -144,12 +158,19 @@ export const STAFF_COPY = {
     pinWrong: "Den nuværende PIN-kode passer ikke.",
     privacyTitle: "Hvad registreres?",
     privacy: [
-      "Når du stempler, gemmes tidspunktet fra Kestros server, hvilken slags enhed det skete fra (din telefon eller kontorets stempelur) og en eventuel bemærkning. Ikke hvor du er, og ikke din IP-adresse.",
+      "Når du stempler, gemmes tidspunktet fra Kestros server, hvilken slags enhed det skete fra (din telefon eller kontorets stempelur) og en eventuel bemærkning. Ikke hvor du er, og ikke din IP-adresse. Kun når en PIN-kode tastes forkert, gemmes netværksadressen i højst et døgn, uden navn, for at kunne stoppe gætteri.",
       "Registreringen sker, fordi arbejdsgivere i Danmark siden 1. juli 2024 skal registrere den daglige arbejdstid, og fordi den er grundlaget for løn, overtid og fravær.",
       "Du kan altid se alle dine registreringer her, også dem en leder har rettet, med begrundelsen. En rettelse sletter aldrig den oprindelige registrering.",
       "Registreringerne gemmes i fem år og slettes derefter.",
     ],
     holiday: "Helligdag",
+    scheduleTitle: "Din arbejdstid",
+    scheduleNone:
+      "Ingen fast arbejdstid er sat. Normtiden er dine ugentlige timer fordelt på mandag til fredag:",
+    scheduleHourly: "Du er timelønnet: der er ingen normtid, og dine timer er dem, du stempler.",
+    scheduleOff: "Fri",
+    plannedToday: "Planlagt i dag",
+    perWeek: "timer om ugen",
     weekdays: ["søn", "man", "tir", "ons", "tor", "fre", "lør"],
     sessionExpired: "Du er blevet logget ud. Log ind igen.",
     terminalTitle: "Kontorets stempelur",
@@ -199,7 +220,7 @@ export const STAFF_COPY = {
     balance: "Over/under",
     balanceTitle: "Your balance",
     balanceLead:
-      "Time worked minus contracted time since your first day, after approved absence. Plus is overtime, minus is time owed to the company.",
+      "Time worked minus contracted time, after approved absence, from the day the clock started counting for you. Today counts once the day is over; until then only as overtime. Plus is overtime, minus is time owed to the company.",
     absence: "Absence",
     absenceLead:
       "Holiday, time off in lieu and unpaid leave need your manager's approval. Sickness is recorded straight away.",
@@ -237,12 +258,20 @@ export const STAFF_COPY = {
     pinWrong: "The current PIN is not right.",
     privacyTitle: "What is recorded?",
     privacy: [
-      "When you clock in or out, the time from Kestro's server is stored, with the kind of device it came from (your phone or the office clock) and any note. Not where you are, and not your IP address.",
+      "When you clock in or out, the time from Kestro's server is stored, with the kind of device it came from (your phone or the office clock) and any note. Not where you are, and not your IP address. Only when a PIN is typed wrong is the network address kept, for at most a day and without a name, to stop guessing.",
       "It is recorded because employers in Denmark have had to record daily working time since 1 July 2024, and because it is the basis for pay, overtime and absence.",
       "You can always see all your entries here, including those a manager has corrected, with the reason. A correction never deletes the original entry.",
       "Entries are kept for five years and then deleted.",
     ],
     holiday: "Public holiday",
+    scheduleTitle: "Your working hours",
+    scheduleNone:
+      "No fixed working hours are set. Your contracted time is your weekly hours spread over Monday to Friday:",
+    scheduleHourly:
+      "You are paid by the hour: there is no contracted time, and your hours are the ones you clock.",
+    scheduleOff: "Off",
+    plannedToday: "Planned today",
+    perWeek: "hours a week",
     weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     sessionExpired: "You have been signed out. Sign in again.",
     terminalTitle: "Office time clock",

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const response = reply({ ok: true });
     response.cookies.set(STAFF_COOKIE, session.value, {
       httpOnly: true,
-      sameSite: "strict",
+      sameSite: "lax",
       secure: secureCookie(request),
       path: "/",
       maxAge: session.maxAge,

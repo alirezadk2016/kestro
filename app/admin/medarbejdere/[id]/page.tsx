@@ -19,6 +19,7 @@ import { SITE_ORIGIN } from "@/lib/site";
 import { PIN_COOKIE } from "@/lib/staff-admin-form";
 import {
   ABSENCE_LABEL,
+  EMPLOYMENT_LABEL,
   FLAG_LABEL,
   KIND_LABEL,
   SOURCE_LABEL,
@@ -26,9 +27,11 @@ import {
   monthName,
   shortDate,
 } from "@/lib/staff-copy";
-import { adminStaffDetail } from "@/lib/staff-db";
+import { adminDepartments, adminStaffDetail } from "@/lib/staff-db";
 import {
   ABSENCE_KINDS,
+  WEEKDAY_KEYS,
+  planMinutes,
   clockState,
   formatMinutes,
   isMonth,
@@ -64,6 +67,22 @@ const ACTION_TEXT: Record<string, string> = {
   "absence:add": "Fravær registreret af leder",
   "absence:approve": "Fravær godkendt",
   "absence:reject": "Fravær afvist",
+  "username:set": "Brugernavn ændret",
+  "pin:unlock": "Lås ophævet af leder",
+  "session:revoke": "Logget ud på alle enheder af leder",
+  "schedule:set": "Arbejdstid ændret",
+};
+/* Day, start, end, break, hours: one set of columns for the header and the rows. */
+const SCHEDULE_COLUMNS = "sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_3rem]";
+
+const WEEKDAY_NAMES: Record<(typeof WEEKDAY_KEYS)[number], string> = {
+  "1": "Mandag",
+  "2": "Tirsdag",
+  "3": "Onsdag",
+  "4": "Torsdag",
+  "5": "Fredag",
+  "6": "Lørdag",
+  "7": "Søndag",
 };
 const ACTOR_TEXT = (actor: string) =>
   actor === "admin"
@@ -93,7 +112,7 @@ export default async function StaffDetailPage({
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const detail = await adminStaffDetail(id);
+  const [detail, departments] = await Promise.all([adminStaffDetail(id), adminDepartments()]);
   if (!detail) notFound();
   const query = await searchParams;
 
@@ -106,7 +125,7 @@ export default async function StaffDetailPage({
   const days = monthDays(month);
   const summary = summarize(days[0], days.at(-1) as string, events, absences, staff, now);
   const balance = summarize(
-    staff.started_on <= today ? staff.started_on : today,
+    staff.counts_from <= today ? staff.counts_from : today,
     today,
     events,
     absences,
@@ -122,6 +141,10 @@ export default async function StaffDetailPage({
   /* A PIN made in the last two minutes, for this employee only. */
   const pinCookie = (await cookies()).get(PIN_COOKIE)?.value ?? "";
   const newPin = pinCookie.startsWith(`${id}:`) ? pinCookie.slice(id.length + 1) : null;
+  const departmentName = departments.find((item) => item.id === staff.department_id)?.name ?? null;
+  const locked = Boolean(staff.locked_until && Date.parse(staff.locked_until) > Date.now());
+  const when = (value: string | null) =>
+    value ? `${shortDate(localDate(value), "da")} kl. ${localTime(value)}` : null;
   const saved = SAVED[scalar(query.gemt)];
   const problem = PROBLEM[scalar(query.fejl)];
   const monthEvents = events.filter((event) => localDate(event.at).slice(0, 7) === month);
@@ -139,9 +162,18 @@ export default async function StaffDetailPage({
         <h1 className={`${PAGE_TITLE} mt-1`}>{staff.name}</h1>
         <p className="mt-1 text-sm text-paper/75">
           Nr. {staff.number}
-          {staff.title ? `, ${staff.title}` : ""}, {staff.country === "DK" ? "Danmark" : "Norge"},{" "}
-          {formatMinutes(staff.weekly_minutes)} timer om ugen
+          {staff.username ? `, brugernavn ${staff.username}` : ""}
+          {staff.title ? `, ${staff.title}` : ""}
+          {staff.department_id && departmentName ? `, ${departmentName}` : ""},{" "}
+          {EMPLOYMENT_LABEL.da[staff.employment].toLowerCase()},{" "}
+          {staff.country === "DK" ? "Danmark" : "Norge"}
+          {staff.employment === "timeloen"
+            ? ""
+            : `, ${formatMinutes(staff.weekly_minutes)} timer om ugen`}
           {staff.active ? "" : ", fratrådt"}
+          {staff.counts_from > staff.started_on
+            ? `, saldoen tæller fra ${shortDate(staff.counts_from, "da")}, da medarbejderen kom på stempeluret`
+            : ""}
           {staff.locked_until && Date.parse(staff.locked_until) > Date.now()
             ? ", låst efter forkerte PIN-koder"
             : ""}
@@ -194,7 +226,7 @@ export default async function StaffDetailPage({
           </dd>
         </div>
         <div className={`${CARD} p-4`}>
-          <dt className={EYEBROW}>Saldo siden start</dt>
+          <dt className={EYEBROW}>Saldo til og med i dag</dt>
           <dd
             className={`${FIGURE} mt-1 text-2xl ${balance < 0 ? "text-amber-300" : balance > 0 ? "text-emerald-300" : ""}`}
           >
@@ -578,7 +610,7 @@ export default async function StaffDetailPage({
         >
           <input type="hidden" name="op" value="update" />
           <input type="hidden" name="id" value={id} />
-          <StaffFields today={today} values={staff} />
+          <StaffFields today={today} departments={departments} values={staff} />
           <label className="flex min-h-11 items-center gap-2 self-end text-sm">
             <input
               type="checkbox"
@@ -594,20 +626,203 @@ export default async function StaffDetailPage({
         </form>
       </section>
 
-      <section id="pin" aria-labelledby="pin-title" className={`${CARD} p-5`}>
-        <h2 id="pin-title" className="font-semibold">
-          PIN-kode
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm text-paper/75">
-          En ny PIN-kode logger medarbejderen ud på alle telefoner og ophæver en lås efter forkerte
-          forsøg. Den nye kode vises her én gang.
-        </p>
-        <form method="post" action="/api/admin/medarbejdere/staff" className="mt-3">
-          <input type="hidden" name="op" value="pin" />
-          <input type="hidden" name="id" value={id} />
-          <button className={BUTTON}>Lav ny PIN-kode</button>
-        </form>
-      </section>
+      {/* Access is a short list; the week needs room for five columns. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section id="adgang" aria-labelledby="access-title" className={`${CARD} min-w-0 p-5`}>
+          <h2 id="access-title" className="font-semibold">
+            Login og adgang
+          </h2>
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-paper/75">Medarbejdernummer</dt>
+            <dd className="font-semibold tabular-nums">{staff.number}</dd>
+            <dt className="text-paper/75">Brugernavn</dt>
+            <dd className="font-semibold" data-username>
+              {staff.username ?? "Intet"}
+            </dd>
+            <dt className="text-paper/75">PIN-kode</dt>
+            <dd>
+              {staff.pin_changed_at
+                ? `Valgt af medarbejderen ${when(staff.pin_changed_at)}`
+                : "Udleveret af leder, ikke skiftet endnu"}
+            </dd>
+            <dt className="text-paper/75">Sidste login</dt>
+            <dd>{when(staff.last_login_at) ?? "Aldrig"}</dd>
+            <dt className="text-paper/75">Forkerte forsøg</dt>
+            <dd
+              className={locked ? "text-amber-300" : ""}
+              data-access-lock={locked ? "locked" : "open"}
+            >
+              {locked
+                ? `Låst til kl. ${localTime(staff.locked_until as string)} efter fem forkerte PIN-koder`
+                : staff.failed_pins
+                  ? `${staff.failed_pins} siden sidste rigtige`
+                  : "Ingen"}
+            </dd>
+            <dt className="text-paper/75">Logger ind på</dt>
+            <dd className="break-all">{SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder</dd>
+          </dl>
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/staff"
+            className="mt-4 flex flex-wrap items-end gap-2 border-t border-white/10 pt-4"
+          >
+            <input type="hidden" name="op" value="username" />
+            <input type="hidden" name="id" value={id} />
+            <div className="min-w-0 flex-1">
+              <label htmlFor="access-username" className={EYEBROW}>
+                Brugernavn
+              </label>
+              <input
+                id="access-username"
+                name="username"
+                required
+                maxLength={32}
+                pattern="(?=[^a-zA-Z]*[a-zA-Z])[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}"
+                aria-describedby="access-username-rule"
+                defaultValue={staff.username ?? ""}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <button className={BUTTON}>Gem brugernavn</button>
+            <p id="access-username-rule" className="basis-full text-xs text-paper/75">
+              3 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små
+              bogstaver.
+            </p>
+          </form>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+            <form method="post" action="/api/admin/medarbejdere/staff">
+              <input type="hidden" name="op" value="pin" />
+              <input type="hidden" name="id" value={id} />
+              <button className={BUTTON}>Lav ny PIN-kode</button>
+            </form>
+            {(locked || staff.failed_pins > 0) && (
+              <form method="post" action="/api/admin/medarbejdere/staff">
+                <input type="hidden" name="op" value="unlock" />
+                <input type="hidden" name="id" value={id} />
+                <button className={BUTTON}>Ophæv lås</button>
+              </form>
+            )}
+            <form method="post" action="/api/admin/medarbejdere/staff">
+              <input type="hidden" name="op" value="signout" />
+              <input type="hidden" name="id" value={id} />
+              <button className={BUTTON}>Log ud på alle enheder</button>
+            </form>
+          </div>
+          <p className="mt-3 text-sm text-paper/75">
+            En ny PIN-kode vises én gang og logger ud overalt. Log ud på alle enheder bruges ved en
+            mistet telefon, uden ny kode.
+          </p>
+        </section>
+
+        <section id="arbejdstid" aria-labelledby="schedule-title" className={`${CARD} min-w-0 p-5`}>
+          <h2 id="schedule-title" className="font-semibold">
+            Arbejdstid
+          </h2>
+          <p className="mt-1 text-sm text-paper/75">
+            {staff.employment === "timeloen"
+              ? "Timelønnet: ingen normtid. En fast arbejdstid bruges kun til at vise planen."
+              : staff.schedule
+                ? `Fast arbejdstid, ${formatMinutes(staff.weekly_minutes)} timer om ugen. Normtiden og »mødt for sent« følger den; helligdage er fri.`
+                : `Ingen fast arbejdstid: ${formatMinutes(staff.weekly_minutes)} timer om ugen fordelt på mandag til fredag. Sæt dage og tider her for deltid, skæve uger eller »mødt for sent«.`}
+          </p>
+          <form method="post" action="/api/admin/medarbejdere/staff" className="mt-3">
+            <input type="hidden" name="op" value="schedule" />
+            <input type="hidden" name="id" value={id} />
+            {/* A row per day. On a phone the day and its hours sit on one
+                line and the three fields under it, so nothing hides off the
+                card's edge; from sm the rows line up under one header. */}
+            <div className="text-sm">
+              <div
+                aria-hidden="true"
+                className={`hidden gap-x-2 pb-1.5 text-paper/75 sm:grid ${SCHEDULE_COLUMNS}`}
+              >
+                <span>Dag</span>
+                <span>Møder</span>
+                <span>Går</span>
+                <span>Pause (min.)</span>
+                <span className="text-right">Timer</span>
+              </div>
+              <ul>
+                {WEEKDAY_KEYS.map((key) => {
+                  const plan = staff.schedule?.[key];
+                  const weekday = Number(key) <= 5;
+                  const name = WEEKDAY_NAMES[key];
+                  return (
+                    <li
+                      key={key}
+                      data-schedule-day={key}
+                      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-end gap-x-2 gap-y-1 border-t border-white/10 py-2 sm:items-center ${SCHEDULE_COLUMNS}`}
+                    >
+                      <label className="col-span-2 inline-flex min-h-11 items-center gap-2 sm:col-span-1">
+                        <input
+                          type="checkbox"
+                          name={`d${key}`}
+                          defaultChecked={Boolean(plan)}
+                          className="h-5 w-5 accent-brand-500"
+                        />
+                        {name}
+                      </label>
+                      <span className="self-center text-right tabular-nums text-paper/85 sm:order-last">
+                        {plan ? formatMinutes(planMinutes(plan)) : "–"}
+                      </span>
+                      <div className="min-w-0">
+                        <label htmlFor={`d${key}-start`} className="text-xs text-paper/75 sm:sr-only">
+                          <span className="sr-only">{name}, </span>Møder
+                        </label>
+                        <input
+                          id={`d${key}-start`}
+                          name={`d${key}_start`}
+                          type="time"
+                          defaultValue={plan?.start ?? (weekday ? "08:00" : "")}
+                          className={`${INPUT} block w-full min-w-0 pl-2.5 pr-1.5`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`d${key}-end`} className="text-xs text-paper/75 sm:sr-only">
+                          <span className="sr-only">{name}, </span>Går
+                        </label>
+                        <input
+                          id={`d${key}-end`}
+                          name={`d${key}_end`}
+                          type="time"
+                          defaultValue={plan?.end ?? (weekday ? "16:00" : "")}
+                          className={`${INPUT} block w-full min-w-0 pl-2.5 pr-1.5`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`d${key}-break`} className="text-xs text-paper/75 sm:sr-only">
+                          <span className="sr-only">{name}, </span>Pause (min.)
+                        </label>
+                        <input
+                          id={`d${key}-break`}
+                          name={`d${key}_break`}
+                          inputMode="numeric"
+                          maxLength={3}
+                          defaultValue={String(plan?.break ?? (weekday ? 30 : 0))}
+                          className={`${INPUT} block w-full min-w-0`}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className={PRIMARY_BUTTON}>Gem arbejdstid</button>
+            </div>
+          </form>
+          {staff.schedule && (
+            <form method="post" action="/api/admin/medarbejdere/staff" className="mt-2">
+              <input type="hidden" name="op" value="schedule" />
+              <input type="hidden" name="id" value={id} />
+              <button className={BUTTON}>Fjern fast arbejdstid</button>
+            </form>
+          )}
+        </section>
+      </div>
 
       <section id="log" aria-labelledby="log-title" className={`${CARD} p-5`}>
         <h2 id="log-title" className="font-semibold">

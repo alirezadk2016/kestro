@@ -21,7 +21,10 @@ import {
   isoWeek,
   localDate,
   localTime,
+  WEEKDAY_KEYS,
   monthDays,
+  planFor,
+  planMinutes,
   summarize,
   weekStart,
   weekday,
@@ -73,7 +76,7 @@ export default async function StaffPage({
     contract,
     now,
   );
-  const since = contract.started_on <= today ? contract.started_on : today;
+  const since = contract.counts_from <= today ? contract.counts_from : today;
   const balance = summarize(
     since,
     today,
@@ -88,8 +91,27 @@ export default async function StaffPage({
   const previous = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
   const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
 
+  const plan = planFor(today, contract);
+  const dayNames =
+    lang === "da"
+      ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
+      : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
   const view: StaffView = {
     lang,
+    plannedToday: plan ? `${plan.start}–${plan.end}` : null,
+    workingHours: {
+      kind: contract.employment === "timeloen" ? "hourly" : contract.schedule ? "fixed" : "spread",
+      weeklyMinutes: contract.weekly_minutes,
+      days: WEEKDAY_KEYS.map((key, index) => {
+        const day = contract.schedule?.[key];
+        return {
+          name: dayNames[index],
+          time: day ? `${day.start}–${day.end}` : null,
+          minutes: day ? planMinutes(day) : 0,
+        };
+      }),
+    },
     name: record.me.name,
     number: record.me.number,
     serverNow: now.toISOString(),
@@ -150,7 +172,9 @@ export default async function StaffPage({
       balance: monthSummary.balanceMinutes,
       rows: monthSummary.days
         /* Days that owed nothing and held nothing (an ordinary weekend) are
-           left out: on a phone they were half the table. */
+           left out: on a phone they were half the table. A day with any
+           entry stays, even one a manager voided: the employee sees every
+           correction, and why. */
         .filter(
           (day) =>
             day.date <= today &&
@@ -158,7 +182,8 @@ export default async function StaffPage({
               day.owedMinutes ||
               day.absence ||
               day.holiday ||
-              day.flags.length),
+              day.flags.length ||
+              record.events.some((event) => localDate(event.at) === day.date)),
         )
         .reverse()
         .map((day) => {

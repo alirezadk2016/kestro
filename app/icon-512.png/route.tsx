@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { brandTile } from "@/lib/brand-mark";
 
 /*
- * The installed app's large icon, for app/manifest.ts (28 November 2026).
+ * The installed app's large icon, for app/manifest.webmanifest/route.ts (28 November 2026).
  *
  * A browser asks a manifest for a 192 and a 512 before it offers to install a
  * site; the 192 is the favicon's (app/icon.tsx), and this is the 512 in the

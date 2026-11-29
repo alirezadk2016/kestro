@@ -7,24 +7,26 @@ import {
   secureCookie,
   staffConfigured,
 } from "@/lib/staff-auth";
-import { staffLogin } from "@/lib/staff-db";
+import { loginIdentifier, staffLogin } from "@/lib/staff-db";
 import { reply, staffJson } from "@/lib/staff-request";
 import { clientIp } from "@/lib/visits";
 
 export const runtime = "nodejs";
 
-/* Employee number and PIN for a sixty-day cookie on this phone. The lockout
+/* Employee number and PIN for a sixty-day cookie on this phone. Lax, not
+   Strict: with Strict, opening the clock from a link in a mail or a chat
+   showed the login form to someone already signed in. Posts from another
+   site are still refused, by crossSitePost in staffJson. The lockout
    lives in staffLogin: five wrong PINs lock the employee for fifteen
    minutes, thirty wrong from one address lock the address. */
 export async function POST(request: Request) {
   const body = await staffJson(request);
   if (body instanceof NextResponse) return body;
   if (!staffConfigured) return reply({ ok: false, reason: "unavailable" }, 503);
-  const number = Number(body.number);
-  if (!Number.isInteger(number) || number < 1 || number > 99999 || !pinShaped(body.pin)) {
-    return reply({ ok: false, reason: "wrong" }, 401);
-  }
-  const result = await staffLogin(number, body.pin, clientIp(request.headers));
+  /* The number or the username, whichever was typed. */
+  const identifier = loginIdentifier(String(body.number ?? body.identifier ?? ""));
+  if (!identifier || !pinShaped(body.pin)) return reply({ ok: false, reason: "wrong" }, 401);
+  const result = await staffLogin(identifier, body.pin, clientIp(request.headers));
   if (!result.ok) {
     const status =
       result.reason === "ip" || result.reason === "locked"
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   const response = reply({ ok: true });
   response.cookies.set(STAFF_COOKIE, session.value, {
     httpOnly: true,
-    sameSite: "strict",
+    sameSite: "lax",
     secure: secureCookie(request),
     path: "/",
     maxAge: session.maxAge,

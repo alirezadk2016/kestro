@@ -1,6 +1,6 @@
 import { adminAuthed } from "@/lib/admin-auth";
 import { csvCell } from "@/lib/admin-csv";
-import { adminExportMonth } from "@/lib/staff-db";
+import { adminDepartments, adminExportMonth } from "@/lib/staff-db";
 import {
   copenhagenInstant,
   decimalHours,
@@ -25,6 +25,7 @@ const FLAG_LABEL: Record<string, string> = {
   missing_end: "Mangler udstempling",
   short_rest: "Hviletid under 11 timer",
   long_shift: "Vagt over 13 timer",
+  late: "Mødt for sent",
 };
 
 /*
@@ -64,7 +65,16 @@ export async function GET(request: Request) {
   const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
   const fromIso = (copenhagenInstant(first, "00:00") as Date).toISOString();
   const toIso = (copenhagenInstant(next, "00:00") as Date).toISOString();
-  const data = await adminExportMonth(fromIso, toIso);
+  const [data, departments] = await Promise.all([
+    adminExportMonth(fromIso, toIso),
+    adminDepartments(),
+  ]);
+  const department = new Map(departments.map((item) => [item.id, item.name]));
+  const EMPLOYMENT: Record<string, string> = {
+    fuldtid: "Fuldtid",
+    deltid: "Deltid",
+    timeloen: "Timelønnet",
+  };
 
   const people = data.staff.filter(
     (person) => person.started_on <= last && (!person.ended_on || person.ended_on >= first),
@@ -75,6 +85,8 @@ export async function GET(request: Request) {
     rows.push([
       "Medarbejdernr.",
       "Navn",
+      "Afdeling",
+      "Ansættelse",
       "Land",
       "Ugentlige timer",
       "Arbejdet (timer)",
@@ -100,8 +112,10 @@ export async function GET(request: Request) {
       rows.push([
         person.number,
         person.name,
+        person.department_id ? (department.get(person.department_id) ?? null) : null,
+        EMPLOYMENT[person.employment],
         person.country,
-        decimalHours(person.weekly_minutes),
+        person.employment === "timeloen" ? null : decimalHours(person.weekly_minutes),
         decimalHours(s.workedMinutes),
         `${Math.floor(s.workedMinutes / 60)}:${String(s.workedMinutes % 60).padStart(2, "0")}`,
         decimalHours(s.owedMinutes),
@@ -121,6 +135,7 @@ export async function GET(request: Request) {
       "Dato",
       "Medarbejdernr.",
       "Navn",
+      "Afdeling",
       "Ind",
       "Ud",
       "Pause (min.)",
@@ -148,6 +163,7 @@ export async function GET(request: Request) {
           day.date,
           person.number,
           person.name,
+          person.department_id ? (department.get(person.department_id) ?? null) : null,
           firstShift ? localTime(firstShift.start) : null,
           lastShift?.end ? localTime(lastShift.end) : null,
           day.breakMinutes,

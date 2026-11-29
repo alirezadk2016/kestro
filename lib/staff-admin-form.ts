@@ -4,6 +4,7 @@ import { adminAuthed } from "@/lib/admin-auth";
 import { adminForm } from "@/lib/admin-form";
 import { crossSitePost } from "@/lib/same-site";
 import type { StaffInput } from "@/lib/staff-db";
+import { WEEKDAY_KEYS, parseSchedule, type Schedule } from "@/lib/staff-time";
 
 /*
  * The panel's time-clock forms (28 November 2026): the session first, then
@@ -33,11 +34,38 @@ export function minutesFromHours(value: string): number {
   return Number.isFinite(decimal) ? Math.round(decimal * 60) : -1;
 }
 
+/*
+ * A week of working hours from the form: per weekday a checkbox (d1 … d7)
+ * and a start, an end and a break in minutes. Returns null for "no fixed
+ * hours" and "invalid" when a ticked day does not hold together.
+ */
+export function scheduleFrom(form: FormData): Schedule | null | "invalid" {
+  const raw: Record<string, { start: string; end: string; break: number }> = {};
+  for (const key of WEEKDAY_KEYS) {
+    if (field(form, `d${key}`, 3) !== "on") continue;
+    raw[key] = {
+      start: field(form, `d${key}_start`, 5),
+      end: field(form, `d${key}_end`, 5),
+      break: Number(field(form, `d${key}_break`, 3) || "0"),
+    };
+  }
+  if (!Object.keys(raw).length) return null;
+  const schedule = parseSchedule(raw);
+  return schedule && Object.keys(schedule).length === Object.keys(raw).length
+    ? schedule
+    : "invalid";
+}
+
 export function staffInputFrom(form: FormData): StaffInput {
   return {
     name: field(form, "name", 120),
     email: field(form, "email", 200) || null,
     title: field(form, "title", 120) || null,
+    phone: field(form, "phone", 20) || null,
+    departmentId: field(form, "department", 36) || null,
+    employment: (["fuldtid", "deltid", "timeloen"].includes(field(form, "employment", 10))
+      ? field(form, "employment", 10)
+      : "fuldtid") as StaffInput["employment"],
     country: field(form, "country", 2) === "NO" ? "NO" : "DK",
     weeklyMinutes: minutesFromHours(field(form, "hours", 8)),
     startedOn: field(form, "started", 10),

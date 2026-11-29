@@ -1,117 +1,176 @@
 import { EYEBROW, INPUT } from "@/components/admin/tokens";
+import { EMPLOYMENT_LABEL } from "@/lib/staff-copy";
+import type { Department, StaffMember } from "@/lib/staff-db";
+import { EMPLOYMENTS, formatMinutes } from "@/lib/staff-time";
 
-/** The profile fields, shared by "new employee" and an employee's own page. */
+/*
+ * The profile and contract fields, shared by "new employee" and an
+ * employee's own page (28 November 2026). The weekly hours are typed only
+ * while there is no fixed week; once there is, they follow from it and the
+ * field says so instead of letting the two disagree.
+ */
 export default function StaffFields({
   today,
+  departments,
   values,
 }: {
   today: string;
-  values?: {
-    name: string;
-    email: string | null;
-    title: string | null;
-    country: string;
-    weekly_minutes: number;
-    started_on: string;
-    ended_on: string | null;
-  };
+  departments: Department[];
+  values?: StaffMember;
 }) {
   const hours = values ? (values.weekly_minutes / 60).toString().replace(".", ",") : "37";
+  const field = (id: string, label: string, input: React.ReactNode, wide = false) => (
+    <div className={wide ? "sm:col-span-2" : ""}>
+      <label htmlFor={id} className={EYEBROW}>
+        {label}
+      </label>
+      <div className="mt-1">{input}</div>
+    </div>
+  );
   return (
     <>
-      <div>
-        <label htmlFor="staff-name" className={EYEBROW}>
-          Navn
-        </label>
+      {field(
+        "staff-name",
+        "Navn",
         <input
           id="staff-name"
           name="name"
           required
           maxLength={120}
           defaultValue={values?.name}
-          className={`${INPUT} mt-1 block w-full`}
-        />
-      </div>
-      <div>
-        <label htmlFor="staff-title" className={EYEBROW}>
-          Stilling (valgfri)
-        </label>
+          autoComplete="off"
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
+        "staff-title",
+        "Stilling (valgfri)",
         <input
           id="staff-title"
           name="title"
           maxLength={120}
           defaultValue={values?.title ?? ""}
-          className={`${INPUT} mt-1 block w-full`}
-        />
-      </div>
-      <div>
-        <label htmlFor="staff-email" className={EYEBROW}>
-          E-mail (valgfri)
-        </label>
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
+        "staff-department",
+        "Afdeling",
+        <select
+          id="staff-department"
+          name="department"
+          defaultValue={values?.department_id ?? ""}
+          className={`${INPUT} block w-full`}
+        >
+          <option value="">Ingen afdeling</option>
+          {departments.map((department) => (
+            <option key={department.id} value={department.id}>
+              {department.name}
+            </option>
+          ))}
+        </select>,
+      )}
+      {field(
+        "staff-employment",
+        "Ansættelse",
+        <select
+          id="staff-employment"
+          name="employment"
+          defaultValue={values?.employment ?? "fuldtid"}
+          className={`${INPUT} block w-full`}
+        >
+          {EMPLOYMENTS.map((kind) => (
+            <option key={kind} value={kind}>
+              {EMPLOYMENT_LABEL.da[kind]}
+              {kind === "timeloen" ? " (ingen normtid)" : ""}
+            </option>
+          ))}
+        </select>,
+      )}
+      {field(
+        "staff-email",
+        "E-mail (valgfri)",
         <input
           id="staff-email"
           name="email"
           type="email"
           maxLength={200}
           defaultValue={values?.email ?? ""}
-          className={`${INPUT} mt-1 block w-full`}
-        />
-      </div>
-      <div>
-        <label htmlFor="staff-country" className={EYEBROW}>
-          Ansat i
-        </label>
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
+        "staff-phone",
+        "Telefon (valgfri)",
+        <input
+          id="staff-phone"
+          name="phone"
+          type="tel"
+          maxLength={20}
+          defaultValue={values?.phone ?? ""}
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
+        "staff-country",
+        "Ansat i",
         <select
           id="staff-country"
           name="country"
           defaultValue={values?.country ?? "DK"}
-          className={`${INPUT} mt-1 block w-full`}
+          className={`${INPUT} block w-full`}
         >
           <option value="DK">Danmark (danske helligdage)</option>
           <option value="NO">Norge (norske helligdage)</option>
-        </select>
-      </div>
-      <div>
-        <label htmlFor="staff-hours" className={EYEBROW}>
-          Timer om ugen
-        </label>
-        <input
-          id="staff-hours"
-          name="hours"
-          inputMode="decimal"
-          required
-          maxLength={8}
-          defaultValue={hours}
-          className={`${INPUT} mt-1 block w-full`}
-        />
-      </div>
-      <div>
-        <label htmlFor="staff-started" className={EYEBROW}>
-          Første arbejdsdag
-        </label>
+        </select>,
+      )}
+      {values?.schedule ? (
+        <div>
+          <p className={EYEBROW}>Timer om ugen</p>
+          <p className="mt-1 flex min-h-11 items-center text-sm text-paper/85">
+            {formatMinutes(values.weekly_minutes)} efter den faste arbejdstid
+          </p>
+          <input type="hidden" name="hours" value={hours} />
+        </div>
+      ) : (
+        field(
+          "staff-hours",
+          "Timer om ugen",
+          <input
+            id="staff-hours"
+            name="hours"
+            inputMode="decimal"
+            required
+            maxLength={8}
+            defaultValue={hours}
+            className={`${INPUT} block w-full`}
+          />,
+        )
+      )}
+      {field(
+        "staff-started",
+        "Første arbejdsdag",
         <input
           id="staff-started"
           name="started"
           type="date"
           required
           defaultValue={values?.started_on ?? today}
-          className={`${INPUT} mt-1 block w-full`}
-        />
-      </div>
-      {values && (
-        <div>
-          <label htmlFor="staff-ended" className={EYEBROW}>
-            Sidste arbejdsdag (valgfri)
-          </label>
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {values &&
+        field(
+          "staff-ended",
+          "Sidste arbejdsdag (valgfri)",
           <input
             id="staff-ended"
             name="ended"
             type="date"
             defaultValue={values.ended_on ?? ""}
-            className={`${INPUT} mt-1 block w-full`}
-          />
-        </div>
-      )}
+            className={`${INPUT} block w-full`}
+          />,
+        )}
     </>
   );
 }

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { verifyStaffRules } from "./staff-rules.mjs";
 
 /*
  * The time clock, end to end, against a real Postgres (28 November 2026).
@@ -106,7 +107,7 @@ const manager = await context({ width: 1440, height: 1000 }, true);
 const people = {};
 
 async function createEmployee(name, hours) {
-  await manager.page.goto(base + "/admin/medarbejdere");
+  await manager.page.goto(base + "/admin/medarbejdere/ny");
   await manager.page.fill("#staff-name", name);
   await manager.page.fill("#staff-hours", hours);
   await manager.page.fill("#staff-started", "2026-11-02");
@@ -129,10 +130,90 @@ async function signIn(page, person) {
   await page.waitForSelector("[data-staff-state]");
 }
 
+await step("the working-time rules hold on known cases", verifyStaffRules);
+
+await step("the clock installs as its own app", async () => {
+  const response = await manager.page.request.get(base + "/medarbejder/manifest.webmanifest");
+  assert.equal(response.status(), 200);
+  const manifest = await response.json();
+  assert.equal(manifest.start_url, "/medarbejder", "installing the clock opens the clock");
+  await manager.page.goto(base + "/medarbejder");
+  assert.equal(
+    await manager.page.locator('link[rel="manifest"]').getAttribute("href"),
+    "/medarbejder/manifest.webmanifest",
+  );
+  assert.equal(
+    await manager.page.locator('link[rel="manifest"]').count(),
+    1,
+    "one manifest, the clock's",
+  );
+});
+
 await step("a manager creates two employees", async () => {
   people.anna = await createEmployee("Anna Jensen", "37");
   people.bo = await createEmployee("Bo Nielsen", "30");
   assert.notEqual(people.anna.number, people.bo.number);
+  await manager.page.goto(people.anna.url);
+  assert.equal((await manager.page.locator("[data-username]").textContent()).trim(), "anna.jensen");
+});
+
+await step("departments group the directory and filter it", async () => {
+  await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+  await manager.page.fill("#new-department", "Klargøring");
+  await manager.page.click("button:has-text('Opret afdeling')");
+  await manager.page.waitForURL(/gemt=afdeling/);
+  await manager.page.fill("#new-department", "klargøring");
+  await manager.page.click("button:has-text('Opret afdeling')");
+  await manager.page.waitForURL(/fejl=department_taken/);
+  await manager.page.goto(people.anna.url);
+  await manager.page.selectOption("#staff-department", { label: "Klargøring" });
+  await manager.page.click("button:has-text('Gem profil')");
+  await manager.page.waitForURL(/gemt=profil/);
+  await manager.page.goto(base + "/admin/medarbejdere");
+  assert.equal(
+    await manager.page.locator("h2", { hasText: "Klargøring" }).count(),
+    1,
+    "a group per department",
+  );
+  const id = await manager.page
+    .locator("#staff-department-filter option", { hasText: "Klargøring" })
+    .getAttribute("value");
+  await manager.page.goto(base + `/admin/medarbejdere?vis=personale&afdeling=${id}`);
+  assert.deepEqual(
+    await manager.page
+      .locator("[data-staff-row]")
+      .evaluateAll((rows) => rows.map((row) => row.dataset.staffRow)),
+    ["Anna Jensen"],
+  );
+  await manager.page.goto(base + "/admin/medarbejdere?vis=personale&q=bo");
+  assert.deepEqual(
+    await manager.page
+      .locator("[data-staff-row]")
+      .evaluateAll((rows) => rows.map((row) => row.dataset.staffRow)),
+    ["Bo Nielsen"],
+  );
+  await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+  assert.ok(
+    await manager.page.locator("[data-department='Klargøring'] button[value=delete]").isDisabled(),
+    "a department with people cannot be deleted",
+  );
+});
+
+await step("a fixed working week sets the norm", async () => {
+  await manager.page.goto(people.bo.url);
+  for (const key of ["1", "2", "3", "4"]) await manager.page.check(`input[name=d${key}]`);
+  await manager.page.fill("input[name=d1_start]", "08:00");
+  await manager.page.fill("input[name=d1_end]", "16:00");
+  await manager.page.click("button:has-text('Gem arbejdstid')");
+  await manager.page.waitForURL(/gemt=arbejdstid/);
+  assert.match(
+    await manager.page.locator("#arbejdstid").innerText(),
+    /30:00 timer om ugen/,
+    "four days of 7:30",
+  );
+  await manager.page.fill("input[name=d1_end]", "07:00");
+  await manager.page.click("button:has-text('Gem arbejdstid')");
+  await manager.page.waitForURL(/fejl=schedule/);
 });
 
 const anna = await context();
@@ -220,6 +301,15 @@ await step("leave is asked for, sickness is reported, overlaps are refused", asy
 
 await step("one employee cannot see or change another's record", async () => {
   await signIn(bo.page, people.bo);
+  assert.equal(
+    (await bo.page.locator("[data-staff-balance]").textContent()).trim(),
+    "0:00",
+    "a new employee starts at zero",
+  );
+  assert.match(
+    await bo.page.locator("#hours-title").locator("xpath=..").innerText(),
+    /Mandag\s+08:00–16:00/,
+  );
   const text = await bo.page.locator("main").innerText();
   assert.ok(!text.includes("Anna"), "Bo's page names nobody else");
   assert.equal(await bo.page.locator("#today-title ~ div ol li").count(), 0);
@@ -235,7 +325,7 @@ await step("one employee cannot see or change another's record", async () => {
 });
 
 await step("the manager approves, corrects and voids, and the employee sees why", async () => {
-  await manager.page.goto(base + "/admin/medarbejdere");
+  await manager.page.goto(base + "/admin/medarbejdere?vis=fravaer");
   assert.equal(await manager.page.locator("#pending-title").count(), 1);
   await manager.page.click("#fravaer button[value=approve]");
   await manager.page.waitForURL(/gemt=approve/);
@@ -314,7 +404,7 @@ await step("the payroll export opens in a Danish spreadsheet", async () => {
   assert.ok(text.startsWith("﻿"), "with a BOM for Excel");
   const lines = text.trim().split("\r\n");
   assert.equal(lines.length, 3, "a header and one line per employee");
-  assert.match(lines[1], /"Anna Jensen";"DK";"37,00"/);
+  assert.match(lines[1], /"Anna Jensen";"Klargøring";"Fuldtid";"DK";"37,00"/);
   const days = await manager.page.request.get(
     base + "/api/admin/medarbejdere/export?maaned=2026-11&type=days",
   );
@@ -366,11 +456,15 @@ await step("a manager's reset and a deactivation close the door", async () => {
 
 await step("the office tablet clocks with a PIN, and stops when revoked", async () => {
   const tablet = await context({ width: 1024, height: 768 }, true);
-  await tablet.page.goto(base + "/admin/medarbejdere");
+  await tablet.page.goto(base + "/admin/medarbejdere?vis=stempelure");
   await tablet.page.click("button:has-text('Brug denne enhed som stempelur')");
   await tablet.page.waitForURL(/\/medarbejder\/terminal$/);
-  await tablet.ctx.clearCookies({ name: "__Host-kestro_admin" });
-  await tablet.page.reload();
+  const panel = await tablet.page.request.get(base + "/admin/medarbejdere", { maxRedirects: 0 });
+  assert.equal(
+    panel.status(),
+    404,
+    "the tablet is signed out of the panel when it becomes a clock",
+  );
   const names = await tablet.page.locator("[data-terminal-person]").allInnerTexts();
   assert.deepEqual(names, ["Anna J."], "active employees only, first name and initial");
   await tablet.page.click("[data-terminal-person]");
@@ -386,7 +480,7 @@ await step("the office tablet clocks with a PIN, and stops when revoked", async 
   await tablet.page.click("[data-terminal-stamp=break_start]");
   await tablet.page.waitForSelector("[data-terminal-done]");
   await noOverflow(tablet.page, "tablet");
-  await manager.page.goto(base + "/admin/medarbejdere#terminaler");
+  await manager.page.goto(base + "/admin/medarbejdere?vis=stempelure");
   await manager.page.click("#terminaler button:has-text('Fjern')");
   await manager.page.waitForURL(/gemt=terminal/);
   await tablet.page.reload();
@@ -420,12 +514,57 @@ await step("five wrong PINs lock the employee, even against the right one", asyn
   assert.equal(right.status, 429, "locked for fifteen minutes");
   await manager.page.goto(people.anna.url);
   assert.match(await manager.page.locator("header p").first().innerText(), /låst/);
+  assert.equal(await manager.page.getAttribute("[data-access-lock]", "data-access-lock"), "locked");
+  await manager.page.click("#adgang button:has-text('Ophæv lås')");
+  await manager.page.waitForURL(/gemt=laast_op/);
+  const byName = await postJson(stranger.page, "/api/medarbejder/login", {
+    number: "Anna.Jensen",
+    pin: people.anna.pin,
+  });
+  assert.equal(byName.status, 200, "unlocked, and the username signs in like the number");
   await stranger.ctx.close();
+});
+
+await step("a username is never digits only, and a new one signs in", async () => {
+  await manager.page.goto(people.anna.url);
+  const id = people.anna.url.split("/").pop();
+  const refused = await manager.page.evaluate(async (id) => {
+    const body = new URLSearchParams({ op: "username", id, username: "12345" });
+    const response = await fetch("/api/admin/medarbejdere/staff", { method: "POST", body });
+    return response.url;
+  }, id);
+  assert.match(refused, /fejl=username/, "digits only would read as an employee number");
+  await manager.page.fill("#access-username", "AJensen");
+  await manager.page.click("#adgang button:has-text('Gem brugernavn')");
+  await manager.page.waitForURL(/gemt=brugernavn/);
+  assert.equal((await manager.page.locator("[data-username]").textContent()).trim(), "ajensen");
+  const phone = await context();
+  await phone.page.goto(base + "/medarbejder");
+  const signedIn = await postJson(phone.page, "/api/medarbejder/login", {
+    identifier: "ajensen",
+    pin: people.anna.pin,
+  });
+  assert.equal(signedIn.status, 200);
+  await phone.ctx.close();
+});
+
+await step("signing out everywhere ends every session", async () => {
+  await manager.page.goto(people.anna.url);
+  await manager.page.click("#adgang button:has-text('Log ud på alle enheder')");
+  await manager.page.waitForURL(/gemt=logget_ud/);
+  const stale = await postJson(anna.page, "/api/medarbejder/stamp", { kind: "out" });
+  assert.equal(stale.status, 401, "the phone is signed out");
+  assert.match(await manager.page.locator("#adgang").innerText(), /Sidste login/);
 });
 
 await step("the panel's pages hold together at 390px", async () => {
   const phone = await context({ width: 390, height: 844 }, true);
-  for (const path of ["/admin/medarbejdere", people.anna.url.replace(base, "")]) {
+  for (const path of [
+    "/admin/medarbejdere",
+    "/admin/medarbejdere/ny",
+    "/admin/medarbejdere?vis=afdelinger",
+    people.anna.url.replace(base, ""),
+  ]) {
     await phone.page.goto(base + path);
     await noOverflow(phone.page, path);
   }

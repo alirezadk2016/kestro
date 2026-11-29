@@ -15,7 +15,7 @@ export default function LanguageSwitch({ lang, label }: { lang: StaffLang; label
       className={quietButton}
       onClick={() => {
         const next = lang === "da" ? "en" : "da";
-        document.cookie = `${STAFF_LANG_COOKIE}=${next}; path=/medarbejder; max-age=31536000; samesite=strict`;
+        document.cookie = `${STAFF_LANG_COOKIE}=${next}; path=/medarbejder; max-age=31536000; samesite=lax`;
         router.refresh();
       }}
     >

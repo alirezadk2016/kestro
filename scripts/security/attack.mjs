@@ -147,6 +147,8 @@ async function main() {
     ["content detail", "/admin/indhold/tjek-batterikapacitet"],
     ["media library", "/admin/medier"],
     ["staff overview", "/admin/medarbejdere"],
+    ["new employee", "/admin/medarbejdere/ny"],
+    ["departments", "/admin/medarbejdere?vis=afdelinger"],
     ["employee record", "/admin/medarbejdere/00000000-0000-4000-8000-000000000001"],
   ]) {
     await shutOut("L1", `${name}, plain GET`, path, {}, [404]);
@@ -210,6 +212,7 @@ async function main() {
     "medarbejdere/entry",
     "medarbejdere/absence",
     "medarbejdere/terminal",
+    "medarbejdere/department",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -928,6 +931,7 @@ async function main() {
       "app/admin/indhold/[slug]/page.tsx",
       "app/admin/medier/page.tsx",
       "app/admin/medarbejdere/page.tsx",
+      "app/admin/medarbejdere/ny/page.tsx",
       "app/admin/medarbejdere/[id]/page.tsx",
     ]) {
       const source = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -1125,6 +1129,15 @@ async function main() {
     }
     const robots = (await ask("/medarbejder")).headers.get("x-robots-tag") ?? "";
     record("staff", "clock page is not indexed", /noindex/.test(robots), robots);
+    const manifest = await ask("/medarbejder/manifest.webmanifest");
+    record(
+      "staff",
+      "the clock's manifest reveals nobody",
+      manifest.status === 200 &&
+        !/"(name|short_name)":"(?!Kestro stempelur|Stempelur)/.test(manifest.text) &&
+        !manifest.text.includes("@"),
+      String(manifest.status),
+    );
 
     for (const [name, body] of [
       ["stamp", { kind: "in" }],

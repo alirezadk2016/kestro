@@ -28,6 +28,12 @@ import {
 
 export type StaffView = {
   lang: StaffLang;
+  plannedToday: string | null;
+  workingHours: {
+    kind: "fixed" | "spread" | "hourly";
+    weeklyMinutes: number;
+    days: { name: string; time: string | null; minutes: number }[];
+  };
   name: string;
   number: number;
   serverNow: string;
@@ -213,7 +219,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
             <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-paper sm:text-6xl">
               {clockFormat.format(new Date(now))}
             </p>
-            <p className="mt-1 text-sm capitalize text-paper/75">{view.todayLabel}</p>
+            <p className="mt-1 text-sm text-paper/75">
+              <span className="capitalize">{view.todayLabel}</span>
+              {view.plannedToday && (
+                <span data-planned-today>
+                  {", "}
+                  {t.plannedToday.toLowerCase()} {view.plannedToday}
+                </span>
+              )}
+            </p>
             <p
               className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-paper"
               data-staff-state={view.state}
@@ -365,13 +379,50 @@ export default function StaffClock({ view }: { view: StaffView }) {
         </div>
 
         <div className="min-w-0 space-y-5 lg:col-span-5">
-          <Section id="balance" title={t.balanceTitle} lead={t.balanceLead}>
-            <p
-              className={`font-display text-4xl font-extrabold tabular-nums ${signedClass(view.balance)}`}
-              data-staff-balance
-            >
-              {formatMinutes(view.balance, true)}
-            </p>
+          {view.workingHours.kind === "hourly" ? (
+            <Section id="balance" title={`${t.worked}, ${view.month.label}`}>
+              <p
+                className="font-display text-4xl font-extrabold tabular-nums text-paper"
+                data-staff-balance
+              >
+                {formatMinutes(view.month.worked)}
+              </p>
+            </Section>
+          ) : (
+            <Section id="balance" title={t.balanceTitle} lead={t.balanceLead}>
+              <p
+                className={`font-display text-4xl font-extrabold tabular-nums ${signedClass(view.balance)}`}
+                data-staff-balance
+              >
+                {formatMinutes(view.balance, true)}
+              </p>
+            </Section>
+          )}
+
+          <Section id="hours" title={t.scheduleTitle}>
+            {view.workingHours.kind === "hourly" ? (
+              <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
+            ) : view.workingHours.kind === "spread" ? (
+              <p className="text-sm leading-[1.6] text-paper/75">
+                {t.scheduleNone} {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}.
+              </p>
+            ) : (
+              <>
+                <ul className="divide-y divide-white/10 text-sm">
+                  {view.workingHours.days.map((day) => (
+                    <li key={day.name} className="flex justify-between gap-3 py-1.5">
+                      <span className="text-paper">{day.name}</span>
+                      <span className="tabular-nums text-paper/85">
+                        {day.time ? `${day.time} (${formatMinutes(day.minutes)})` : t.scheduleOff}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-paper/75">
+                  {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}
+                </p>
+              </>
+            )}
           </Section>
 
           <AbsenceSection view={view} />

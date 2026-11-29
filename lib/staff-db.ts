@@ -20,14 +20,19 @@ import {
   allowedActions,
   clockState,
   copenhagenInstant,
+  countsFrom,
   isIsoDate,
+  parseSchedule,
+  scheduleWeeklyMinutes,
   localDate,
   type Absence,
   type AbsenceKind,
   type ClockEvent,
   type ClockState,
   type EventKind,
+  type Employment,
   type EventSource,
+  type Schedule,
   type StaffCountry,
 } from "@/lib/staff-time";
 
@@ -81,9 +86,26 @@ export type StaffMember = {
   active: boolean;
   locked_until: string | null;
   created_at: string;
+  /** The first day the balance counts: see countsFrom in lib/staff-time.ts. */
+  counts_from: string;
+  /** Signs in with this as well as the number. Lower case, unique. */
+  username: string | null;
+  department_id: string | null;
+  schedule: Schedule | null;
+  employment: Employment;
+  phone: string | null;
+  pin_changed_at: string | null;
+  last_login_at: string | null;
+  /** Wrong PINs since the last right one; the panel shows it. */
+  failed_pins: number;
 };
 
-type StaffRow = StaffMember & { pin_hash: string; pin_version: number; failed_pins: number };
+export type Department = { id: string; name: string; members: number; former: number };
+
+type StaffRow = Omit<StaffMember, "counts_from"> & {
+  pin_hash: string;
+  pin_version: number;
+};
 
 export type AbsenceRecord = Absence & {
   staff_id: string;
@@ -109,7 +131,8 @@ const isoOrNull = (value: unknown) => (value === null || value === undefined ? n
 const STAFF_COLUMNS = sql
   ? sql`id, number, name, email, title, country, weekly_minutes,
         started_on::text AS started_on, ended_on::text AS ended_on, active,
-        locked_until, created_at, pin_hash, pin_version, failed_pins`
+        locked_until, created_at, pin_hash, pin_version, failed_pins,
+        username, department_id, schedule, employment, phone, pin_changed_at, last_login_at`
   : null;
 
 function staffRow(row: Record<string, unknown>): StaffRow {
@@ -129,6 +152,14 @@ function staffRow(row: Record<string, unknown>): StaffRow {
     pin_hash: String(row.pin_hash ?? ""),
     pin_version: Number(row.pin_version ?? 0),
     failed_pins: Number(row.failed_pins ?? 0),
+    username: (row.username as string | null) ?? null,
+    department_id: (row.department_id as string | null) ?? null,
+    schedule: parseSchedule(row.schedule),
+    employment:
+      row.employment === "deltid" || row.employment === "timeloen" ? row.employment : "fuldtid",
+    phone: (row.phone as string | null) ?? null,
+    pin_changed_at: isoOrNull(row.pin_changed_at),
+    last_login_at: isoOrNull(row.last_login_at),
   };
 }
 
@@ -146,6 +177,15 @@ function publicStaff(row: StaffRow): StaffMember {
     active: row.active,
     locked_until: row.locked_until,
     created_at: row.created_at,
+    counts_from: countsFrom(row.started_on, row.created_at),
+    username: row.username,
+    department_id: row.department_id,
+    schedule: row.schedule,
+    employment: row.employment,
+    phone: row.phone,
+    pin_changed_at: row.pin_changed_at,
+    last_login_at: row.last_login_at,
+    failed_pins: row.failed_pins,
   };
 }
 
@@ -257,6 +297,23 @@ async function createSchema(): Promise<void> {
       at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS staff_attempts_ip ON staff_attempts (ip, at)`;
+  /* Added the same day, after the first version: a database created by it
+     gets the columns here, one that is new gets them the same way. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_departments (
+      id         TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS staff_departments_name ON staff_departments (lower(name))`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS username TEXT`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS department_id TEXT REFERENCES staff_departments (id)`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS schedule JSONB`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS employment TEXT NOT NULL DEFAULT 'fuldtid'`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS phone TEXT`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS pin_changed_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS staff_username ON staff (lower(username)) WHERE username IS NOT NULL`;
 }
 
 function ensureSchema(): Promise<void> {
@@ -367,21 +424,39 @@ async function stamp(
   if (!allowedActions(before.state).includes(kind)) {
     return { ok: false, reason: "not_allowed", state: before };
   }
-  if (kind === "out" && before.state === "break") {
-    await sql`
-      INSERT INTO staff_events (staff_id, kind, at, source)
-      VALUES (${staff.id}, 'break_end', now(), ${source})`;
-  }
-  const rows = (await sql`
+  /*
+   * One employee's clock events are written one at a time. The conditional
+   * insert alone was not enough: two requests can both read "out" as the
+   * last event before either has written, and on a real Postgres both
+   * clock-ins were recorded (measured on 16, 28 November 2026; the test
+   * database runs queries one by one and could not show it). A transaction
+   * that first takes a lock keyed on the employee makes the second request
+   * wait, then read the first one's event, then write nothing.
+   */
+  const lock = sql`SELECT pg_advisory_xact_lock(hashtext(${staff.id}))`;
+  const last = sql`
+    SELECT kind FROM staff_events
+    WHERE staff_id = ${staff.id} AND voided_at IS NULL
+    ORDER BY at DESC, id DESC LIMIT 1`;
+  const write = sql`
     INSERT INTO staff_events (staff_id, kind, at, source, note)
     SELECT ${staff.id}, ${kind}, now(), ${source}, ${note}
-    WHERE (
-      SELECT kind FROM staff_events
-      WHERE staff_id = ${staff.id} AND voided_at IS NULL
-      ORDER BY at DESC, id DESC LIMIT 1
-    ) IS DISTINCT FROM ${kind}
-    RETURNING at
-  `) as { at: unknown }[];
+    WHERE (${last}) IS DISTINCT FROM ${kind}
+    RETURNING at`;
+  /* Clocking out from a break ends the break first, in the same transaction. */
+  const queries =
+    kind === "out" && before.state === "break"
+      ? [
+          lock,
+          sql`
+            INSERT INTO staff_events (staff_id, kind, at, source)
+            SELECT ${staff.id}, 'break_end', now(), ${source}
+            WHERE (${last}) = 'break_start'`,
+          write,
+        ]
+      : [lock, write];
+  const results = (await sql.transaction(queries)) as unknown[][];
+  const rows = (results.at(-1) ?? []) as { at: unknown }[];
   const after = clockState(await eventsFor(staff.id, recentSince()));
   if (!rows[0]) return { ok: false, reason: "not_allowed", state: after };
   await audit(staff.id, actor, `stamp:${kind}`, note ? { note } : {});
@@ -392,12 +467,16 @@ const IP_LIMIT = 30;
 
 /* Checks a PIN behind both locks. Wrong numbers and wrong PINs cost the same. */
 async function checkPin(
-  where: { number: number } | { id: string },
+  where: { number: number } | { username: string } | { id: string },
   pin: string,
   ip: string,
 ): Promise<{ ok: true; staff: StaffRow } | { ok: false; reason: "ip" | "locked" | "wrong" }> {
   if (!sql) throw new Error("staff-db: no database");
   await ensureSchema();
+  /* Addresses are kept for one day only, and that day is enforced on every
+     attempt, right or wrong. It ran only after a wrong PIN before, so an
+     address could stay for as long as nobody mistyped again. */
+  await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
   const tries = (await sql`
     SELECT count(*)::int AS n FROM staff_attempts
     WHERE ip = ${ip} AND at > now() - interval '15 minutes'
@@ -407,7 +486,9 @@ async function checkPin(
   const rows = (
     "number" in where
       ? await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE number = ${where.number} AND active`
-      : await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${where.id} AND active`
+      : "username" in where
+        ? await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE lower(username) = ${where.username} AND active`
+        : await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${where.id} AND active`
   ) as Record<string, unknown>[];
   const staff = rows[0] ? staffRow(rows[0]) : null;
   if (staff?.locked_until && Date.parse(staff.locked_until) > Date.now()) {
@@ -420,7 +501,6 @@ async function checkPin(
     return { ok: true, staff };
   }
   await sql`INSERT INTO staff_attempts (ip) VALUES (${ip})`;
-  await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
   if (staff) {
     await sql`
       UPDATE staff SET
@@ -434,14 +514,23 @@ async function checkPin(
 
 /* ---- The door --------------------------------------------------------------- */
 
+/** An employee number or a username, as typed on the login form. */
+export function loginIdentifier(value: string): { number: number } | { username: string } | null {
+  const text = value.trim().toLowerCase();
+  if (/^\d{1,5}$/.test(text)) return { number: Number(text) };
+  if (USERNAME.test(text)) return { username: text };
+  return null;
+}
+
 export async function staffLogin(
-  number: number,
+  identifier: { number: number } | { username: string },
   pin: string,
   ip: string,
 ): Promise<{ ok: true; id: string; version: number } | { ok: false; reason: string }> {
   if (!sql) return { ok: false, reason: "unavailable" };
-  const result = await checkPin({ number }, pin, ip);
+  const result = await checkPin(identifier, pin, ip);
   if (!result.ok) return result;
+  await sql`UPDATE staff SET last_login_at = now() WHERE id = ${result.staff.id}`;
   await audit(result.staff.id, "staff", "login");
   return { ok: true, id: result.staff.id, version: result.staff.pin_version };
 }
@@ -551,7 +640,8 @@ export async function myChangePin(
   if (!check.ok) return check;
   if (!pinAcceptable(next)) return { ok: false, reason: "weak" };
   const rows = (await sql`
-    UPDATE staff SET pin_hash = ${hashPin(next)}, pin_version = pin_version + 1
+    UPDATE staff SET pin_hash = ${hashPin(next)}, pin_version = pin_version + 1,
+      pin_changed_at = now()
     WHERE id = ${me.id} RETURNING pin_version`) as { pin_version: number }[];
   await audit(me.id, "staff", "pin:change");
   return { ok: true, version: Number(rows[0].pin_version) };
@@ -629,6 +719,7 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_events WHERE at < now() - interval '5 years 1 month'`;
   await sql`DELETE FROM staff_absence WHERE to_date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_audit WHERE at < now() - interval '5 years 1 month'`;
+  await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
 }
 
 export type BoardRow = StaffMember & {
@@ -709,17 +800,46 @@ export type StaffInput = {
   name: string;
   email: string | null;
   title: string | null;
+  phone: string | null;
+  departmentId: string | null;
+  employment: Employment;
   country: StaffCountry;
   weeklyMinutes: number;
   startedOn: string;
   endedOn: string | null;
 };
 
+/**
+ * Lower case letters, digits, dot, dash, underscore; 3 to 32, a letter or
+ * digit first, and at least one letter: a login of digits only is read as an
+ * employee number, so an all-digit username could never sign in.
+ */
+export const USERNAME = /^(?=[^a-z]*[a-z])[a-z0-9][a-z0-9._-]{2,31}$/;
+
+/** "Anna Sørensen" to "anna.soerensen", as Danish addresses spell it. */
+export function usernameFrom(name: string): string {
+  const base = name
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "oe")
+    .replace(/å/g, "aa")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 24)
+    .replace(/\.+$/g, "");
+  return base.length >= 3 && /[a-z]/.test(base) ? base : `medarbejder${base ? `.${base}` : ""}`;
+}
+
 export function staffInputProblem(input: StaffInput): string | null {
   if (!input.name || input.name.length > 120) return "name";
   if (input.email && (input.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)))
     return "email";
   if (input.title && input.title.length > 120) return "title";
+  if (input.phone && !/^[+0-9 ()-]{6,20}$/.test(input.phone)) return "phone";
+  if (input.departmentId && !/^[0-9a-f-]{36}$/.test(input.departmentId)) return "department";
+  if (!["fuldtid", "deltid", "timeloen"].includes(input.employment)) return "employment";
   if (input.country !== "DK" && input.country !== "NO") return "country";
   if (
     !Number.isInteger(input.weeklyMinutes) ||
@@ -741,12 +861,39 @@ export async function adminCreateStaff(
   await ensureSchema();
   const id = randomUUID();
   const pin = generatePin();
-  const rows = (await sql`
-    INSERT INTO staff (id, number, name, email, title, country, weekly_minutes, started_on, ended_on, pin_hash)
-    VALUES (${id}, (SELECT COALESCE(MAX(number), 100) + 1 FROM staff), ${input.name}, ${input.email},
-            ${input.title}, ${input.country}, ${input.weeklyMinutes}, ${input.startedOn}::date,
-            ${input.endedOn}::date, ${hashPin(pin)})
-    RETURNING number`) as { number: number }[];
+  /* The next number is read and written in one statement; two managers
+     creating at the same moment can still pick the same one, and the unique
+     constraint refuses the second. It tries again rather than failing. */
+  /* A username from the name, with a number after it if somebody has it. */
+  const base = usernameFrom(input.name);
+  const taken = new Set(
+    (
+      (await sql`
+      SELECT lower(username) AS username FROM staff
+      WHERE lower(username) LIKE ${`${base}%`}`) as { username: string }[]
+    ).map((row) => row.username),
+  );
+  let username = base;
+  for (let n = 2; taken.has(username); n += 1) username = `${base}${n}`;
+  let rows: { number: number }[] = [];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      rows = (await sql`
+        INSERT INTO staff (id, number, name, email, title, phone, department_id, employment, username,
+                           country, weekly_minutes, started_on, ended_on, pin_hash, pin_changed_at)
+        VALUES (${id}, (SELECT COALESCE(MAX(number), 100) + 1 FROM staff), ${input.name}, ${input.email},
+                ${input.title}, ${input.phone},
+                (SELECT id FROM staff_departments WHERE id = ${input.departmentId}),
+                ${input.employment}, ${username},
+                ${input.country}, ${input.weeklyMinutes}, ${input.startedOn}::date,
+                ${input.endedOn}::date, ${hashPin(pin)}, NULL)
+        RETURNING number`) as { number: number }[];
+      break;
+    } catch (error) {
+      if (attempt >= 2 || String((error as { code?: unknown })?.code) !== "23505") throw error;
+      username = `${base}${Date.now() % 1000}`;
+    }
+  }
   await audit(id, "admin", "staff:create", { name: input.name });
   return { id, number: Number(rows[0].number), pin };
 }
@@ -759,7 +906,11 @@ export async function adminUpdateStaff(
   if (!sql) return false;
   const rows = (await sql`
     UPDATE staff SET name = ${input.name}, email = ${input.email}, title = ${input.title},
-      country = ${input.country}, weekly_minutes = ${input.weeklyMinutes},
+      phone = ${input.phone},
+      department_id = (SELECT id FROM staff_departments WHERE id = ${input.departmentId}),
+      employment = ${input.employment},
+      country = ${input.country},
+      weekly_minutes = CASE WHEN schedule IS NULL THEN ${input.weeklyMinutes} ELSE weekly_minutes END,
       started_on = ${input.startedOn}::date, ended_on = ${input.endedOn}::date,
       active = ${input.active},
       pin_version = CASE WHEN active AND NOT ${input.active} THEN pin_version + 1 ELSE pin_version END
@@ -780,7 +931,7 @@ export async function adminResetPin(id: string): Promise<string | null> {
   const pin = generatePin();
   const rows = (await sql`
     UPDATE staff SET pin_hash = ${hashPin(pin)}, pin_version = pin_version + 1,
-      failed_pins = 0, locked_until = NULL
+      failed_pins = 0, locked_until = NULL, pin_changed_at = NULL
     WHERE id = ${id} RETURNING id`) as unknown[];
   if (!rows.length) return null;
   await audit(id, "admin", "pin:reset");
@@ -964,4 +1115,130 @@ export async function adminRevokeTerminal(id: string): Promise<boolean> {
     WHERE id = ${id} AND revoked_at IS NULL RETURNING label`) as { label: string }[];
   if (rows.length) await audit(null, "admin", "terminal:revoke", { label: rows[0].label });
   return rows.length > 0;
+}
+
+/* ---- Access, working hours and departments ---------------------------------- */
+
+/** A username the employee signs in with, beside the number. */
+export async function adminSetUsername(id: string, username: string): Promise<string | null> {
+  await adminOnly("changing a username");
+  if (!sql) return "unavailable";
+  const value = username.trim().toLowerCase();
+  if (!USERNAME.test(value)) return "username";
+  try {
+    const rows = (await sql`
+      UPDATE staff SET username = ${value} WHERE id = ${id} RETURNING id`) as unknown[];
+    if (!rows.length) return "staff";
+  } catch (error) {
+    if (String((error as { code?: unknown })?.code) === "23505") return "username_taken";
+    throw error;
+  }
+  await audit(id, "admin", "username:set", { username: value });
+  return null;
+}
+
+/** Lifts a lock after wrong PINs without changing the PIN. */
+export async function adminUnlock(id: string): Promise<boolean> {
+  await adminOnly("unlocking an employee");
+  if (!sql) return false;
+  const rows = (await sql`
+    UPDATE staff SET failed_pins = 0, locked_until = NULL WHERE id = ${id} RETURNING id`) as unknown[];
+  if (rows.length) await audit(id, "admin", "pin:unlock");
+  return rows.length > 0;
+}
+
+/** Signs the employee out on every phone, for a lost phone, without a new PIN. */
+export async function adminSignOutEverywhere(id: string): Promise<boolean> {
+  await adminOnly("signing an employee out");
+  if (!sql) return false;
+  const rows = (await sql`
+    UPDATE staff SET pin_version = pin_version + 1 WHERE id = ${id} RETURNING id`) as unknown[];
+  if (rows.length) await audit(id, "admin", "session:revoke");
+  return rows.length > 0;
+}
+
+/*
+ * A fixed week. The weekly hours follow from it, so the two cannot disagree;
+ * with no schedule the weekly hours are spread over Monday to Friday again.
+ */
+export async function adminSetSchedule(id: string, schedule: Schedule | null): Promise<boolean> {
+  await adminOnly("setting working hours");
+  if (!sql) return false;
+  const rows = (
+    schedule
+      ? await sql`
+          UPDATE staff SET schedule = ${JSON.stringify(schedule)}::jsonb,
+            weekly_minutes = ${scheduleWeeklyMinutes(schedule)}
+          WHERE id = ${id} RETURNING id`
+      : await sql`UPDATE staff SET schedule = NULL WHERE id = ${id} RETURNING id`
+  ) as unknown[];
+  if (rows.length) {
+    await audit(id, "admin", "schedule:set", {
+      weekly_minutes: schedule ? scheduleWeeklyMinutes(schedule) : null,
+    });
+  }
+  return rows.length > 0;
+}
+
+export async function adminDepartments(): Promise<Department[]> {
+  await adminOnly("the departments");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT d.id, d.name,
+      count(s.id) FILTER (WHERE s.active)::int AS members,
+      count(s.id) FILTER (WHERE NOT s.active)::int AS former
+    FROM staff_departments d LEFT JOIN staff s ON s.department_id = d.id
+    GROUP BY d.id, d.name ORDER BY lower(d.name)`) as Record<string, unknown>[];
+  return rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    members: Number(row.members),
+    former: Number(row.former),
+  }));
+}
+
+export async function adminSaveDepartment(id: string | null, name: string): Promise<string | null> {
+  await adminOnly("saving a department");
+  if (!sql) return "unavailable";
+  const value = name.trim();
+  if (!value || value.length > 60) return "department_name";
+  await ensureSchema();
+  try {
+    if (id) {
+      const rows = (await sql`
+        UPDATE staff_departments SET name = ${value} WHERE id = ${id} RETURNING id`) as unknown[];
+      if (!rows.length) return "department";
+    } else {
+      await sql`INSERT INTO staff_departments (id, name) VALUES (${randomUUID()}, ${value})`;
+    }
+  } catch (error) {
+    if (String((error as { code?: unknown })?.code) === "23505") return "department_taken";
+    throw error;
+  }
+  await audit(null, "admin", id ? "department:rename" : "department:create", { name: value });
+  return null;
+}
+
+/** Only an empty department goes; its people would otherwise lose their place. */
+export async function adminDeleteDepartment(id: string): Promise<string | null> {
+  await adminOnly("deleting a department");
+  if (!sql) return "unavailable";
+  /* One statement, so nobody is put in it between the check and the delete. */
+  let rows: { name: string }[];
+  try {
+    rows = (await sql`
+      DELETE FROM staff_departments
+      WHERE id = ${id} AND NOT EXISTS (SELECT 1 FROM staff WHERE department_id = ${id})
+      RETURNING name`) as { name: string }[];
+  } catch (error) {
+    if (String((error as { code?: unknown })?.code) === "23503") return "department_in_use";
+    throw error;
+  }
+  if (!rows.length) {
+    const exists = (await sql`SELECT 1 FROM staff_departments WHERE id = ${id}`) as unknown[];
+    return exists.length ? "department_in_use" : "department";
+  }
+  await audit(null, "admin", "department:delete", { name: rows[0].name });
+  return null;
 }

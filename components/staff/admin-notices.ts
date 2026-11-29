@@ -8,6 +8,12 @@ export const SAVED: Record<string, string> = {
   approve: "Fraværet er godkendt.",
   reject: "Fraværet er afvist.",
   terminal: "Enheden kan ikke længere bruges som stempelur.",
+  brugernavn: "Brugernavnet er gemt.",
+  laast_op: "Låsen er ophævet. PIN-koden er den samme.",
+  logget_ud: "Medarbejderen er logget ud på alle enheder.",
+  arbejdstid: "Arbejdstiden er gemt.",
+  afdeling: "Afdelingen er gemt.",
+  afdeling_slettet: "Afdelingen er slettet.",
 };
 
 export const PROBLEM: Record<string, string> = {
@@ -32,4 +38,14 @@ export const PROBLEM: Record<string, string> = {
   absence: "Fraværet kunne ikke ændres.",
   terminal: "Enheden kunne ikke sættes op.",
   unavailable: "Databasen svarer ikke.",
+  phone: "Tjek telefonnummeret.",
+  department: "Afdelingen findes ikke.",
+  employment: "Vælg en ansættelsesform.",
+  username:
+    "Brugernavnet skal være 3 til 32 tegn: små bogstaver, tal, punktum, bindestreg eller understreg.",
+  username_taken: "Brugernavnet er allerede i brug.",
+  schedule: "Tjek arbejdstiden: sluttid efter starttid, og pausen kortere end dagen.",
+  department_name: "Skriv et navn på højst 60 tegn.",
+  department_taken: "Der findes allerede en afdeling med det navn.",
+  department_in_use: "Afdelingen har stadig medarbejdere, også fratrådte. Flyt dem først.",
 };
