@@ -255,6 +255,24 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   given a day they work or are on leave, no week flipped between plan and
   fixed hours) and expires when its day comes. Colleagues see each other's
   coming shifts for this; the privacy text says so.
+- **Open shifts take the manager's yes too** (29 November 2026, after the
+  owner showed two planning apps, `staff_open_shifts`): the manager posts
+  one in the plan's first row ("Ledige vagter", for everyone or a
+  department); an employee releases a shift of their own from its details
+  ("Frigiv vagten", with a reason) and it stays theirs until it is given
+  away; a colleague asks for one under Vagter, Ledige; the manager approves
+  under Anmodninger, and only then does it move, checked as a swap is
+  (`takeProblem`). It expires when its day comes.
+- **A shift is one tap**: a day in "Mine vagter" opens its details (time,
+  hours, type, department, note, who else is on, when it was last sent) and
+  the two things to do with it, send it to a colleague or release it. The
+  Vagter tab has three segments: Mine vagter, Ledige and Afdelingen (who
+  works when in the employee's department, one week at a time, a column
+  per day on a wide screen). A segment shows only itself.
+- **Firmanyt** (`staff_news`) is the manager's notice to everyone or one
+  department, beside the thread with the leader under Beskeder, marked
+  until it is read (`staff.news_seen_at`). It is not a chat: employees read
+  it, nobody answers it.
 - **A clock event off the plan needs a reason** (the owner's request,
   `deviationFor`): in more than 10 minutes after the planned start, out more
   than 10 before the planned end or 15 past it; without a plan, only time
@@ -288,7 +306,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   seventh day in a row without a day off.
 - **An employee can download everything held about them**
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
-  absence, shift, request, message, day marked "Kan ikke" and swap.
+  absence, shift, request, message, day marked "Kan ikke", swap, and open
+  shift they released or asked for.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

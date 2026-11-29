@@ -464,6 +464,36 @@ async function createSchema(): Promise<void> {
       decided_at  TIMESTAMPTZ
     )`;
   await sql`CREATE INDEX IF NOT EXISTS staff_swaps_status ON staff_swaps (status, created_at DESC)`;
+  /* The same evening, after the owner showed two planning apps: open shifts
+     (posted by the manager, or released by an employee) and company news. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_open_shifts (
+      id            TEXT PRIMARY KEY,
+      date          DATE NOT NULL,
+      start_time    TEXT NOT NULL,
+      end_time      TEXT NOT NULL,
+      break_minutes INTEGER NOT NULL DEFAULT 0,
+      note          TEXT,
+      type_id       TEXT,
+      department_id TEXT,
+      owner_id      TEXT REFERENCES staff (id),
+      status        TEXT NOT NULL DEFAULT 'open'
+                    CHECK (status IN ('open', 'requested', 'filled', 'cancelled', 'expired')),
+      requested_by  TEXT REFERENCES staff (id),
+      requested_at  TIMESTAMPTZ,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      decided_at    TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_open_shifts_date ON staff_open_shifts (status, date)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_news (
+      id            TEXT PRIMARY KEY,
+      title         TEXT NOT NULL,
+      body          TEXT NOT NULL,
+      department_id TEXT,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS news_seen_at TIMESTAMPTZ`;
 }
 
 function ensureSchema(): Promise<void> {
@@ -972,6 +1002,8 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_unavailable WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_swaps WHERE from_date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_shift_drafts WHERE date < (now() - interval '1 month')::date`;
+  await sql`DELETE FROM staff_open_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_news WHERE created_at < now() - interval '5 years 1 month'`;
 }
 
 export type BoardRow = StaffMember & {
@@ -1810,6 +1842,13 @@ export async function myData(): Promise<Record<string, unknown>> {
            answered_at, decided_at
     FROM staff_swaps WHERE from_staff = ${me.id} OR to_staff = ${me.id}
     ORDER BY created_at`) as Record<string, unknown>[];
+  /* Open shifts the employee released or asked for; whoever else asked stays out. */
+  const open = (await sql`
+    SELECT id, owner_id = ${me.id} AS released_by_me, requested_by = ${me.id} AS asked_by_me,
+           date::text AS date, start_time, end_time, break_minutes, note, status, created_at,
+           requested_at, decided_at
+    FROM staff_open_shifts WHERE owner_id = ${me.id} OR requested_by = ${me.id}
+    ORDER BY created_at`) as Record<string, unknown>[];
   await audit(me.id, "staff", "data:download");
   return {
     exported_at: new Date().toISOString(),
@@ -1836,6 +1875,26 @@ export async function myData(): Promise<Record<string, unknown>> {
       answered_at: isoOrNull(row.answered_at),
       decided_at: isoOrNull(row.decided_at),
     })),
+    open_shifts: open.map((row) => {
+      const mine = row.released_by_me === true || row.released_by_me === "t";
+      const asked = row.asked_by_me === true || row.asked_by_me === "t";
+      return {
+        id: String(row.id),
+        released_by_me: mine,
+        asked_for_by_me: asked,
+        shift: {
+          date: String(row.date),
+          start: row.start_time,
+          end: row.end_time,
+          break_minutes: Number(row.break_minutes),
+        },
+        note: row.note ?? null,
+        status: row.status,
+        created_at: iso(row.created_at),
+        asked_at: asked ? isoOrNull(row.requested_at) : null,
+        decided_at: isoOrNull(row.decided_at),
+      };
+    }),
   };
 }
 
@@ -2728,12 +2787,17 @@ export type MyPlanExtras = {
   unavailable: string[];
   /** Swaps the employee offered or was offered, shortened names. */
   swaps: Swap[];
-  /** Colleagues to offer a shift to, and their shifts ahead to take in return. */
+  /** Colleagues to offer a shift to, and their shifts from this Monday on (the team plan). */
   colleagues: {
     id: string;
     label: string;
-    shifts: { date: string; start: string; end: string }[];
+    department_id: string | null;
+    shifts: { date: string; start: string; end: string; type_id: string | null }[];
   }[];
+  /** The shift types by id, for a shift's name and colour on the employee's screen. */
+  types: { id: string; name: string; color: string }[];
+  /** The employee's own department's name, if they have one. */
+  department: string | null;
 };
 
 /** What the Vagter tab needs beside the employee's own record. */
@@ -2745,6 +2809,8 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
     unavailable: [],
     swaps: [],
     colleagues: [],
+    types: [],
+    department: null,
   };
   if (!sql) return empty;
   const today = localDate(new Date());
@@ -2760,13 +2826,26 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
     SELECT date::text AS date FROM staff_unavailable
     WHERE staff_id = ${me.id} AND date > ${today}::date ORDER BY date`) as { date: string }[];
   const people = (await sql`
-    SELECT id, name FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as {
+    SELECT id, name, department_id FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as {
     id: string;
     name: string;
+    department_id: string | null;
   }[];
-  /* From today: who else is on shift is shown for today too; only days
-     ahead are offered back in a swap. */
-  const ahead = people.length ? await shiftsBetween(today, last) : [];
+  /* From this Monday: the team plan shows the whole week, who else is on
+     shift is shown for today too, and only days ahead are offered back in a
+     swap (the page filters). */
+  const ahead = people.length ? await shiftsBetween(weekStart(today), last) : [];
+  const types = (await sql`
+    SELECT id, name, color FROM staff_shift_types ORDER BY start_time`) as {
+    id: string;
+    name: string;
+    color: string;
+  }[];
+  const department = me.department_id
+    ? ((await sql`SELECT name FROM staff_departments WHERE id = ${me.department_id}`) as {
+        name: string;
+      }[])
+    : [];
   return {
     planChanged: changed && (!looked || looked < changed) ? changed : null,
     planSeenAt: looked,
@@ -2779,10 +2858,22 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
     colleagues: people.map((person) => ({
       id: person.id,
       label: shortName(person.name),
+      department_id: person.department_id ?? null,
       shifts: ahead
         .filter((shift) => shift.staff_id === person.id)
-        .map((shift) => ({ date: shift.date, start: shift.start, end: shift.end })),
+        .map((shift) => ({
+          date: shift.date,
+          start: shift.start,
+          end: shift.end,
+          type_id: shift.type_id,
+        })),
     })),
+    types: types.map((type) => ({
+      id: String(type.id),
+      name: String(type.name),
+      color: String(type.color),
+    })),
+    department: department[0]?.name ?? null,
   };
 }
 
@@ -2949,4 +3040,396 @@ export async function adminDecideSwap(id: string, approve: boolean): Promise<str
   }[];
   for (const person of people) await notifyEmployee(person.email, "Svar på et vagtbytte");
   return null;
+}
+
+/* ---- Open shifts and company news (29 November 2026) --------------------- */
+
+/*
+ * An open shift is one nobody has yet: the manager posts it, or an employee
+ * releases their own ("Frigiv", as the planning apps the owner showed call
+ * it). A colleague asks to take it; the manager approves, and only then does
+ * it become anyone's shift. A released shift stays its owner's until then,
+ * and the screen says so. The checks are the swap's: nobody gets a day they
+ * already work or are on leave, and no week flips between plan and fixed
+ * hours behind the manager's back.
+ */
+export type OpenShiftStatus = "open" | "requested" | "filled" | "cancelled" | "expired";
+
+export type OpenShift = DayPlan & {
+  id: string;
+  date: string;
+  note: string | null;
+  type_id: string | null;
+  department_id: string | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  status: OpenShiftStatus;
+  requested_by: string | null;
+  requester_name: string | null;
+  created_at: string;
+};
+
+function openShiftRow(row: Record<string, unknown>): OpenShift {
+  return {
+    id: String(row.id),
+    date: String(row.date),
+    start: String(row.start_time),
+    end: String(row.end_time),
+    break: Number(row.break_minutes ?? 0),
+    note: (row.note as string | null) ?? null,
+    type_id: (row.type_id as string | null) ?? null,
+    department_id: (row.department_id as string | null) ?? null,
+    owner_id: (row.owner_id as string | null) ?? null,
+    owner_name: (row.owner_name as string | null) ?? null,
+    status: row.status as OpenShiftStatus,
+    requested_by: (row.requested_by as string | null) ?? null,
+    requester_name: (row.requester_name as string | null) ?? null,
+    created_at: iso(row.created_at),
+  };
+}
+
+async function openShiftsBetween(from: string, to: string): Promise<OpenShift[]> {
+  if (!sql) return [];
+  /* A day that came with nobody approved is over, and says so. */
+  await sql`
+    UPDATE staff_open_shifts SET status = 'expired', decided_at = now()
+    WHERE status IN ('open', 'requested') AND date < ${localDate(new Date())}::date`;
+  const rows = (await sql`
+    SELECT o.id, o.date::text AS date, o.start_time, o.end_time, o.break_minutes, o.note,
+           o.type_id, o.department_id, o.owner_id, ow.name AS owner_name, o.status,
+           o.requested_by, rq.name AS requester_name, o.created_at
+    FROM staff_open_shifts o
+    LEFT JOIN staff ow ON ow.id = o.owner_id
+    LEFT JOIN staff rq ON rq.id = o.requested_by
+    WHERE o.date BETWEEN ${from}::date AND ${to}::date
+    ORDER BY o.date, o.start_time`) as Record<string, unknown>[];
+  return rows.map(openShiftRow);
+}
+
+/** Whether `takerId` can be given this open shift now. */
+async function takeProblem(open: OpenShift, takerId: string): Promise<string | null> {
+  if (!sql) return "unavailable";
+  if (open.date < localDate(new Date())) return "date";
+  if (open.owner_id === takerId) return "staff";
+  const taker = (await sql`
+    SELECT department_id, active FROM staff WHERE id = ${takerId}`) as {
+    department_id: string | null;
+    active: boolean;
+  }[];
+  if (!taker[0]?.active) return "staff";
+  if (open.department_id && taker[0].department_id !== open.department_id) return "staff";
+  if (await liveShift(takerId, open.date)) return "busy";
+  if (await onLeave(takerId, open.date)) return "busy";
+  if (!(await weekStaysPlanned(takerId, null, open.date))) return "week";
+  if (open.owner_id) {
+    const owned = await liveShift(open.owner_id, open.date);
+    if (!owned || owned.start !== open.start || owned.end !== open.end) return "shift";
+    if (!(await weekStaysPlanned(open.owner_id, open.date, null))) return "week";
+  }
+  return null;
+}
+
+/** The week's open shifts for the manager's plan, released ones included. */
+export async function adminOpenShifts(from: string, to: string): Promise<OpenShift[]> {
+  await adminOnly("the open shifts");
+  if (!sql) return [];
+  await ensureSchema();
+  return openShiftsBetween(from, to);
+}
+
+/** Open shifts a colleague has asked to take, waiting for the manager. */
+export async function adminOpenRequests(): Promise<OpenShift[]> {
+  await adminOnly("the open shift requests");
+  if (!sql) return [];
+  await ensureSchema();
+  const today = localDate(new Date());
+  return (await openShiftsBetween(today, addDays(today, 366))).filter(
+    (open) => open.status === "requested",
+  );
+}
+
+export async function adminAddOpenShift(input: {
+  date: string;
+  plan: DayPlan;
+  note: string | null;
+  typeId: string | null;
+  departmentId: string | null;
+}): Promise<string | null> {
+  await adminOnly("posting an open shift");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  if (!isIsoDate(input.date) || input.date < localDate(new Date())) return "date";
+  if (await touchesLocked(input.date, input.date)) return "locked";
+  if (!validShift(input.plan)) return "shift";
+  if (input.note && input.note.length > 120) return "note";
+  let department: string | null = null;
+  if (input.departmentId) {
+    const rows = (await sql`
+      SELECT id FROM staff_departments WHERE id = ${input.departmentId}`) as { id: string }[];
+    if (!rows[0]) return "department";
+    department = rows[0].id;
+  }
+  const id = randomUUID();
+  await sql`
+    INSERT INTO staff_open_shifts
+      (id, date, start_time, end_time, break_minutes, note, type_id, department_id)
+    VALUES (${id}, ${input.date}::date, ${input.plan.start}, ${input.plan.end}, ${input.plan.break},
+            ${input.note || null}, ${await knownType(input.typeId)}, ${department})`;
+  await audit(null, "admin", "open:add", { id, date: input.date });
+  return null;
+}
+
+/** The manager withdraws an open shift; one asked for tells the asker. */
+export async function adminCancelOpenShift(id: string): Promise<boolean> {
+  await adminOnly("withdrawing an open shift");
+  if (!sql) return false;
+  const rows = (await sql`
+    UPDATE staff_open_shifts SET status = 'cancelled', decided_at = now()
+    WHERE id = ${id} AND status IN ('open', 'requested')
+    RETURNING requested_by, owner_id`) as {
+    requested_by: string | null;
+    owner_id: string | null;
+  }[];
+  if (!rows[0]) return false;
+  for (const person of [rows[0].requested_by, rows[0].owner_id]) {
+    if (!person) continue;
+    const email = (await sql`SELECT email FROM staff WHERE id = ${person}`) as {
+      email: string | null;
+    }[];
+    await notifyEmployee(email[0]?.email ?? null, "Svar om en ledig vagt");
+  }
+  await audit(null, "admin", "open:cancel", { id });
+  return true;
+}
+
+/*
+ * The manager's yes moves the shift: a released one leaves its owner, and the
+ * taker gets it, in one transaction; any unsent change on those days goes.
+ * A no puts it back on offer for the others.
+ */
+export async function adminDecideOpenShift(id: string, approve: boolean): Promise<string | null> {
+  await adminOnly("deciding an open shift");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  const today = localDate(new Date());
+  const open = (await openShiftsBetween(today, addDays(today, 366))).find(
+    (item) => item.id === id && item.status === "requested",
+  );
+  if (!open || !open.requested_by) return "request";
+  const taker = open.requested_by;
+  if (!approve) {
+    await sql`
+      UPDATE staff_open_shifts SET status = 'open', requested_by = NULL, requested_at = NULL
+      WHERE id = ${id} AND status = 'requested'`;
+  } else {
+    const problem = await takeProblem(open, taker);
+    if (problem) return problem;
+    if (await touchesLocked(open.date, open.date)) return "locked";
+    const queries = [
+      ...(open.owner_id
+        ? [
+            sql`DELETE FROM staff_shifts WHERE staff_id = ${open.owner_id} AND date = ${open.date}::date`,
+          ]
+        : []),
+      sql`
+        INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note, type_id)
+        VALUES (${taker}, ${open.date}::date, ${open.start}, ${open.end}, ${open.break},
+                ${open.owner_id ? null : open.note}, ${open.type_id})`,
+      sql`
+        DELETE FROM staff_shift_drafts
+        WHERE date = ${open.date}::date AND staff_id IN (${taker}, ${open.owner_id ?? taker})`,
+      sql`UPDATE staff_open_shifts SET status = 'filled', decided_at = now() WHERE id = ${id}`,
+      sql`UPDATE staff SET plan_changed_at = now() WHERE id IN (${taker}, ${open.owner_id ?? taker})`,
+    ];
+    await sql.transaction(queries);
+  }
+  await audit(taker, "admin", approve ? "open:approve" : "open:reject", { id });
+  const people = (await sql`
+    SELECT email FROM staff WHERE id IN (${taker}, ${open.owner_id ?? taker})`) as {
+    email: string | null;
+  }[];
+  for (const person of people) await notifyEmployee(person.email, "Svar om en ledig vagt");
+  return null;
+}
+
+export type MyOpenShifts = {
+  /** Open shifts this employee can ask for, and the ones they asked for. */
+  available: OpenShift[];
+  /** Shifts this employee released, while they wait or were decided lately. */
+  released: OpenShift[];
+};
+
+export async function myOpenShifts(): Promise<MyOpenShifts> {
+  const me = await staffOnly();
+  if (!sql) return { available: [], released: [] };
+  const today = localDate(new Date());
+  const all = await openShiftsBetween(today, addDays(today, AHEAD_DAYS));
+  const mine = (open: OpenShift) => ({
+    ...open,
+    owner_name: open.owner_name ? shortName(open.owner_name) : null,
+    requester_name: open.requester_name ? shortName(open.requester_name) : null,
+  });
+  return {
+    available: all
+      .filter(
+        (open) =>
+          open.owner_id !== me.id &&
+          (!open.department_id || open.department_id === me.department_id) &&
+          (open.status === "open" || (open.status === "requested" && open.requested_by === me.id)),
+      )
+      .map(mine),
+    released: all
+      .filter((open) => open.owner_id === me.id && open.status !== "cancelled")
+      .map(mine),
+  };
+}
+
+/** "Frigiv": the employee's own shift ahead offered to the others. Still theirs until approved. */
+export async function myReleaseShift(date: string, note: string): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const today = localDate(new Date());
+  if (!isIsoDate(date) || date <= today || date > addDays(today, AHEAD_DAYS)) return "date";
+  if (note.length > 200) return "length";
+  const shift = await liveShift(me.id, date);
+  if (!shift) return "shift";
+  if (!(await weekStaysPlanned(me.id, date, null))) return "week";
+  const open = (await sql`
+    SELECT 1 FROM staff_open_shifts WHERE owner_id = ${me.id} AND date = ${date}::date
+      AND status IN ('open', 'requested')`) as unknown[];
+  if (open.length) return "open";
+  const id = randomUUID();
+  await sql`
+    INSERT INTO staff_open_shifts
+      (id, date, start_time, end_time, break_minutes, note, type_id, department_id, owner_id)
+    VALUES (${id}, ${date}::date, ${shift.start}, ${shift.end}, ${shift.break},
+            ${note.trim() || null}, ${shift.type_id}, ${me.department_id}, ${me.id})`;
+  await audit(me.id, "staff", "open:release", { id, date });
+  return null;
+}
+
+/** The employee asks for an open shift; the manager decides. */
+export async function myTakeOpenShift(id: string): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const today = localDate(new Date());
+  const open = (await openShiftsBetween(today, addDays(today, AHEAD_DAYS))).find(
+    (item) => item.id === id && item.status === "open",
+  );
+  if (!open) return "request";
+  const problem = await takeProblem(open, me.id);
+  if (problem) return problem;
+  const rows = (await sql`
+    UPDATE staff_open_shifts SET status = 'requested', requested_by = ${me.id},
+      requested_at = now()
+    WHERE id = ${id} AND status = 'open' RETURNING id`) as unknown[];
+  if (!rows.length) return "request";
+  await audit(me.id, "staff", "open:take", { id });
+  await notifyManager("En ledig vagt", me.name, me.id);
+  return null;
+}
+
+/** Taking back a request to take, or a release, before the manager decides. */
+export async function myWithdrawOpenShift(id: string): Promise<boolean> {
+  const me = await staffOnly();
+  if (!sql) return false;
+  const asked = (await sql`
+    UPDATE staff_open_shifts SET status = 'open', requested_by = NULL, requested_at = NULL
+    WHERE id = ${id} AND status = 'requested' AND requested_by = ${me.id}
+    RETURNING id`) as unknown[];
+  const released = asked.length
+    ? []
+    : ((await sql`
+        UPDATE staff_open_shifts SET status = 'cancelled', decided_at = now()
+        WHERE id = ${id} AND owner_id = ${me.id} AND status IN ('open', 'requested')
+        RETURNING id`) as unknown[]);
+  const done = asked.length + released.length > 0;
+  if (done) await audit(me.id, "staff", "open:withdraw", { id });
+  return done;
+}
+
+/* ---- Company news ---------------------------------------------------------- */
+
+export type NewsItem = {
+  id: string;
+  title: string;
+  body: string;
+  department_id: string | null;
+  created_at: string;
+};
+
+function newsRow(row: Record<string, unknown>): NewsItem {
+  return {
+    id: String(row.id),
+    title: String(row.title),
+    body: String(row.body),
+    department_id: (row.department_id as string | null) ?? null,
+    created_at: iso(row.created_at),
+  };
+}
+
+export async function adminNews(): Promise<NewsItem[]> {
+  await adminOnly("the company news");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT id, title, body, department_id, created_at FROM staff_news
+    ORDER BY created_at DESC LIMIT 50`) as Record<string, unknown>[];
+  return rows.map(newsRow);
+}
+
+export async function adminPostNews(
+  title: string,
+  body: string,
+  departmentId: string | null,
+): Promise<string | null> {
+  await adminOnly("posting company news");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  if (!title.trim() || title.length > 120) return "news_title";
+  if (!body.trim() || body.length > 2000) return "length";
+  let department: string | null = null;
+  if (departmentId) {
+    const rows = (await sql`
+      SELECT id FROM staff_departments WHERE id = ${departmentId}`) as { id: string }[];
+    if (!rows[0]) return "department";
+    department = rows[0].id;
+  }
+  const id = randomUUID();
+  await sql`
+    INSERT INTO staff_news (id, title, body, department_id)
+    VALUES (${id}, ${title.trim()}, ${body.trim()}, ${department})`;
+  await audit(null, "admin", "news:post", { id });
+  return null;
+}
+
+export async function adminDeleteNews(id: string): Promise<boolean> {
+  await adminOnly("deleting company news");
+  if (!sql) return false;
+  const rows = (await sql`DELETE FROM staff_news WHERE id = ${id} RETURNING id`) as unknown[];
+  if (rows.length) await audit(null, "admin", "news:delete", { id });
+  return rows.length > 0;
+}
+
+/** The news for this employee: all of the company's, and their department's. */
+export async function myNews(): Promise<{ items: NewsItem[]; unread: number }> {
+  const me = await staffOnly();
+  if (!sql) return { items: [], unread: 0 };
+  const rows = (await sql`
+    SELECT id, title, body, department_id, created_at FROM staff_news
+    WHERE department_id IS NULL OR department_id = ${me.department_id}
+    ORDER BY created_at DESC LIMIT 30`) as Record<string, unknown>[];
+  const seen = (await sql`SELECT news_seen_at FROM staff WHERE id = ${me.id}`) as Record<
+    string,
+    unknown
+  >[];
+  const since = isoOrNull(seen[0]?.news_seen_at) ?? "";
+  const items = rows.map(newsRow);
+  return { items, unread: items.filter((item) => item.created_at > since).length };
+}
+
+export async function myNewsSeen(): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  await sql`UPDATE staff SET news_seen_at = now() WHERE id = ${me.id}`;
 }

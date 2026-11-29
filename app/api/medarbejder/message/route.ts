@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { myMarkRead, mySendMessage } from "@/lib/staff-db";
+import { myMarkRead, myNewsSeen, mySendMessage } from "@/lib/staff-db";
 import { denied, reply, staffJson } from "@/lib/staff-request";
 
 export const runtime = "nodejs";
@@ -10,6 +10,11 @@ export async function POST(request: Request) {
   const body = await staffJson(request);
   if (body instanceof NextResponse) return body;
   try {
+    /* The company news has been looked at: its mark goes. */
+    if (body.newsSeen === true) {
+      await myNewsSeen();
+      return reply({ ok: true });
+    }
     if (body.read === true) {
       await myMarkRead();
       return reply({ ok: true });

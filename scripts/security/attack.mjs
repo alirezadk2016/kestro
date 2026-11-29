@@ -221,6 +221,8 @@ async function main() {
     "medarbejdere/message",
     "medarbejdere/lock",
     "medarbejdere/swap",
+    "medarbejdere/open",
+    "medarbejdere/news",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -1171,6 +1173,10 @@ async function main() {
       ],
       ["plan", { op: "answer", id: "00000000-0000-4000-8000-000000000001", accept: true }],
       ["plan", { op: "cancel", id: "00000000-0000-4000-8000-000000000001" }],
+      ["plan", { op: "release", date: "2026-12-24", note: "" }],
+      ["plan", { op: "take", id: "00000000-0000-4000-8000-000000000001" }],
+      ["plan", { op: "withdraw", id: "00000000-0000-4000-8000-000000000001" }],
+      ["message", { newsSeen: true }],
     ]) {
       for (const cookie of [
         undefined,
@@ -1290,6 +1296,9 @@ async function main() {
       ["shift", "op=publish&date=2026-11-30"],
       ["shift", "op=discard&date=2026-11-30"],
       ["swap", "op=approve&id=00000000-0000-4000-8000-000000000001"],
+      ["open", "op=add&date=2026-12-24&start=08:00&end=16:00&break=30"],
+      ["open", "op=approve&id=00000000-0000-4000-8000-000000000001"],
+      ["news", "op=post&title=Hej&body=Alle%20har%20fri"],
     ]) {
       const response = await ask(`/api/admin/medarbejdere/${name}`, {
         method: "POST",

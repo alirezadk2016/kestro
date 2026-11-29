@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 
@@ -195,10 +195,25 @@ export function CalendarLink({ lang }: { lang: StaffLang }) {
   );
 }
 
+/** What the details window shows about one planned day. */
+export type ShiftDetail = {
+  longLabel: string;
+  time: string;
+  hours: string;
+  breakMinutes: number;
+  typeName: string | null;
+  note: string | null;
+  department: string | null;
+  sentAt: string | null;
+  coworkers: string | null;
+};
+
 /*
- * A day in the employee's plan, with what it offers: a shift to swap, or a
- * free day to mark. The action sits under the date, beside the time, so a
- * day stays one compact row; the swap form opens full width below it.
+ * A day in the employee's plan. A planned shift is one tap: it opens a
+ * details window (time, hours, type, department, who else is on, when it was
+ * last changed) with what can be done with it ahead of the day: send it to a
+ * colleague, or release it to everyone, as the planning apps the owner
+ * showed do it. A free day ahead can be marked "Kan ikke" under its date.
  */
 export function DayActions({
   lang,
@@ -209,6 +224,7 @@ export function DayActions({
   today,
   left,
   right,
+  detail,
 }: {
   lang: StaffLang;
   tools: PlanTools;
@@ -220,14 +236,19 @@ export function DayActions({
   today: string;
   left: ReactNode;
   right: ReactNode;
+  detail?: ShiftDetail;
 }) {
   const t = STAFF_COPY[lang];
   const { busy, problem, run } = useAction(lang);
-  const [open, setOpen] = useState(false);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<"view" | "send" | "release">("view");
   const [colleague, setColleague] = useState("");
   const [back, setBack] = useState("");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
+  const future = date > today && date <= tools.until;
+  const fill = (text: string, values: Record<string, string>) =>
+    Object.entries(values).reduce((out, [key, value]) => out.replace(`{${key}}`, value), text);
   const row = (action: ReactNode, below: ReactNode = null) => (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -240,11 +261,11 @@ export function DayActions({
       {below}
     </>
   );
-  if (date <= today || date > tools.until || (off && !planned)) return row(null);
-  const marked = tools.unavailable.includes(date);
   const action = `${quietButton} -ml-0.5 justify-start`;
 
-  if (!planned) {
+  if (!planned || !detail) {
+    if (!future || off || planned) return row(null);
+    const marked = tools.unavailable.includes(date);
     return row(
       <>
         {marked && <span className="block text-xs text-rose-200">{t.unavailableSet}</span>}
@@ -266,118 +287,527 @@ export function DayActions({
     );
   }
 
-  if (tools.openOffers.includes(date) || sent) {
-    return row(
-      <span className="block text-xs text-paper/75" data-swap-pending>
-        {sent ? t.swapSent : t.swapPending}
-      </span>,
-    );
-  }
-
+  const release = tools.releases.find(
+    (item) => item.date === date && (item.status === "open" || item.status === "requested"),
+  );
+  const offered = tools.openOffers.includes(date) || sent;
+  const status = release
+    ? fill(t.releasedStatus[release.status], { name: release.requester ?? "" })
+    : offered
+      ? sent
+        ? t.swapSent
+        : t.swapPending
+      : null;
   const person = tools.colleagues.find((item) => item.id === colleague);
-  return row(
-    !open && (
-      <button type="button" className={action} onClick={() => setOpen(true)} data-swap-open={date}>
-        {t.swapOpen}
-      </button>
-    ),
-    open && (
-      <form
-        className="mt-1 grid gap-3 rounded-lg bg-brand-950/50 p-3"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (!colleague) return;
-          const done = await run({
-            op: "offer",
-            fromDate: date,
-            toStaff: colleague,
-            toDate: back || null,
-            note,
-          });
-          if (done) {
-            setSent(true);
-            setOpen(false);
-          }
-        }}
-        data-swap-form
+  const close = () => {
+    sheet.current?.close();
+    setMode("view");
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => sheet.current?.showModal()}
+        aria-haspopup="dialog"
+        aria-label={`${t.sheetOpen}: ${detail.longLabel}, ${detail.time}`}
+        className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+        data-shift-open={date}
       >
-        <p className="text-sm font-semibold text-paper">{t.swapTitle}</p>
-        <p className="text-xs text-paper/75">{t.swapLead}</p>
-        <div>
-          <label htmlFor={`swap-to-${date}`} className={fieldLabel}>
-            {t.swapColleague}
-          </label>
-          <select
-            id={`swap-to-${date}`}
-            value={colleague}
-            required
-            onChange={(event) => {
-              setColleague(event.target.value);
-              setBack("");
-            }}
-            className={`${field} mt-1`}
-          >
-            <option value="">{t.swapChoose}</option>
-            {tools.colleagues.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {person && (
-          <div>
-            <label htmlFor={`swap-back-${date}`} className={fieldLabel}>
-              {t.swapReturn}
-            </label>
-            <select
-              id={`swap-back-${date}`}
-              value={back}
-              onChange={(event) => setBack(event.target.value)}
-              className={`${field} mt-1`}
+        <span className="min-w-0">
+          {left}
+          {status && (
+            <span
+              className="block text-xs text-paper/75"
+              data-swap-pending={offered ? "" : undefined}
+              data-released={release ? release.status : undefined}
             >
-              <option value="">{t.swapGiveAway}</option>
-              {person.shifts
-                /* Only a day the employee is free, or this same day. */
-                .filter((shift) => shift.date === date || !tools.myShiftDates.includes(shift.date))
-                .map((shift) => (
-                  <option key={shift.date} value={shift.date}>
-                    {shift.text}
-                  </option>
-                ))}
-            </select>
+              {status}
+            </span>
+          )}
+        </span>
+        <span className="flex-none text-right tabular-nums">{right}</span>
+      </button>
+
+      <dialog
+        ref={sheet}
+        onClose={() => setMode("view")}
+        aria-labelledby={`sheet-${date}`}
+        className="bottom-0 top-auto m-0 max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-white/10 bg-brand-950 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-paper backdrop:bg-black/60 sm:bottom-auto sm:top-[12vh] sm:mx-auto sm:max-w-md sm:rounded-2xl"
+        data-shift-sheet
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={`sheet-${date}`} className="font-display text-lg font-extrabold">
+            {t.sheetTitle}
+          </h2>
+          <button type="button" onClick={close} className={smallButton}>
+            {t.sheetClose}
+          </button>
+        </div>
+        <p className="mt-3 font-semibold text-paper">{detail.longLabel}</p>
+        <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-paper/75">{t.sheetPlanned}</dt>
+          <dd className="font-semibold tabular-nums">{detail.time}</dd>
+          <dt className="text-paper/75">{t.sheetHours}</dt>
+          <dd className="tabular-nums">
+            {detail.hours}
+            {detail.breakMinutes > 0
+              ? `, ${t.breakShort} ${detail.breakMinutes} ${t.minutesShort}`
+              : ""}
+          </dd>
+          {detail.typeName && (
+            <>
+              <dt className="text-paper/75">{t.sheetType}</dt>
+              <dd>{detail.typeName}</dd>
+            </>
+          )}
+          {detail.department && (
+            <>
+              <dt className="text-paper/75">{t.sheetDepartment}</dt>
+              <dd>{detail.department}</dd>
+            </>
+          )}
+          {detail.note && (
+            <>
+              <dt className="text-paper/75">{t.sheetNote}</dt>
+              <dd>{detail.note}</dd>
+            </>
+          )}
+          {detail.coworkers && (
+            <>
+              <dt className="text-paper/75">{t.coworkers.replace(/:$/, "")}</dt>
+              <dd>{detail.coworkers}</dd>
+            </>
+          )}
+          {detail.sentAt && (
+            <>
+              <dt className="text-paper/75">{t.sheetChanged}</dt>
+              <dd className="tabular-nums">{detail.sentAt}</dd>
+            </>
+          )}
+        </dl>
+
+        {status && <p className="mt-4 text-sm text-paper/85">{status}</p>}
+        {release && (
+          <button
+            type="button"
+            disabled={busy}
+            className={`${quietButton} -ml-0.5`}
+            onClick={async () => {
+              if (await run({ op: "withdraw", id: release.id })) close();
+            }}
+            data-release-withdraw
+          >
+            {t.openWithdraw}
+          </button>
+        )}
+
+        {future && !release && !offered && mode === "view" && (
+          <div className="mt-5 grid gap-2">
+            <button
+              type="button"
+              className={`${smallButton} min-h-[52px] justify-start`}
+              onClick={() => setMode("send")}
+              data-swap-open={date}
+            >
+              {t.sheetSend}
+            </button>
+            <button
+              type="button"
+              className={`${smallButton} min-h-[52px] justify-start`}
+              onClick={() => setMode("release")}
+              data-release-open={date}
+            >
+              {t.sheetRelease}
+            </button>
           </div>
         )}
-        <div>
-          <label htmlFor={`swap-note-${date}`} className={fieldLabel}>
-            {t.swapNote}
-          </label>
-          <input
-            id={`swap-note-${date}`}
-            value={note}
-            maxLength={200}
-            onChange={(event) => setNote(event.target.value)}
-            className={`${field} mt-1`}
-          />
-        </div>
+
+        {mode === "release" && (
+          <form
+            className="mt-4 grid gap-3 rounded-lg bg-white/[0.04] p-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (await run({ op: "release", date, note })) close();
+            }}
+            data-release-form
+          >
+            <p className="text-sm font-semibold text-paper">{t.sheetRelease}</p>
+            <div>
+              <label htmlFor={`release-note-${date}`} className={fieldLabel}>
+                {t.releaseNote}
+              </label>
+              <input
+                id={`release-note-${date}`}
+                value={note}
+                maxLength={200}
+                onChange={(event) => setNote(event.target.value)}
+                className={`${field} mt-1`}
+              />
+            </div>
+            <p className="text-xs text-paper/75">{t.releaseInfo}</p>
+            {problem && (
+              <p role="alert" className="text-sm text-amber-200">
+                {problem}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className={smallButton} onClick={() => setMode("view")}>
+                {t.swapClose}
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className={`${primaryButton} min-h-[44px] px-4 text-sm`}
+                data-release-confirm
+              >
+                {t.releaseConfirm}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === "send" && (
+          <form
+            className="mt-4 grid gap-3 rounded-lg bg-white/[0.04] p-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!colleague) return;
+              const done = await run({
+                op: "offer",
+                fromDate: date,
+                toStaff: colleague,
+                toDate: back || null,
+                note,
+              });
+              if (done) {
+                setSent(true);
+                close();
+              }
+            }}
+            data-swap-form
+          >
+            <p className="text-sm font-semibold text-paper">{t.swapTitle}</p>
+            <p className="text-xs text-paper/75">{t.swapLead}</p>
+            <div>
+              <label htmlFor={`swap-to-${date}`} className={fieldLabel}>
+                {t.swapColleague}
+              </label>
+              <select
+                id={`swap-to-${date}`}
+                value={colleague}
+                required
+                onChange={(event) => {
+                  setColleague(event.target.value);
+                  setBack("");
+                }}
+                className={`${field} mt-1`}
+              >
+                <option value="">{t.swapChoose}</option>
+                {tools.colleagues.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {person && (
+              <div>
+                <label htmlFor={`swap-back-${date}`} className={fieldLabel}>
+                  {t.swapReturn}
+                </label>
+                <select
+                  id={`swap-back-${date}`}
+                  value={back}
+                  onChange={(event) => setBack(event.target.value)}
+                  className={`${field} mt-1`}
+                >
+                  <option value="">{t.swapGiveAway}</option>
+                  {person.shifts
+                    /* Only a day the employee is free, or this same day. */
+                    .filter(
+                      (shift) => shift.date === date || !tools.myShiftDates.includes(shift.date),
+                    )
+                    .map((shift) => (
+                      <option key={shift.date} value={shift.date}>
+                        {shift.text}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label htmlFor={`swap-note-${date}`} className={fieldLabel}>
+                {t.swapNote}
+              </label>
+              <input
+                id={`swap-note-${date}`}
+                value={note}
+                maxLength={200}
+                onChange={(event) => setNote(event.target.value)}
+                className={`${field} mt-1`}
+              />
+            </div>
+            {problem && (
+              <p role="alert" className="text-sm text-amber-200">
+                {problem}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className={smallButton} onClick={() => setMode("view")}>
+                {t.swapClose}
+              </button>
+              <button
+                type="submit"
+                disabled={busy || !colleague}
+                className={`${primaryButton} min-h-[44px] px-4 text-sm`}
+              >
+                {t.swapSend}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
+    </>
+  );
+}
+
+export type OpenView = {
+  available: {
+    id: string;
+    label: string;
+    time: string;
+    typeName: string | null;
+    note: string | null;
+    owner: string | null;
+    asked: boolean;
+  }[];
+  released: {
+    id: string;
+    label: string;
+    time: string;
+    status: "open" | "requested" | "filled" | "cancelled" | "expired";
+    requester: string | null;
+  }[];
+};
+
+/** "Ledige vagter": shifts nobody has, one tap to ask for one; and the employee's own releases. */
+export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView }) {
+  const t = STAFF_COPY[lang];
+  const { busy, problem, run } = useAction(lang);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+      <section aria-labelledby="open-title" className="plate min-w-0 p-5 sm:p-6" data-open-list>
+        <h2 id="open-title" className="font-display text-lg font-extrabold text-paper">
+          {t.openTitle}
+        </h2>
+        <p className="mt-1 text-sm text-paper/75">{t.openLead}</p>
+        {open.available.length ? (
+          <ul className="mt-4 space-y-2">
+            {open.available.map((item) => (
+              <li
+                key={item.id}
+                className="rounded-lg bg-white/[0.04] p-3 text-sm"
+                data-open-shift={item.id}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-paper">{item.label}</span>
+                    <span className="block text-xs text-paper/75">
+                      {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
+                      {item.typeName ? `, ${item.typeName}` : ""}
+                    </span>
+                    {item.note && <span className="block text-xs text-paper/75">{item.note}</span>}
+                  </span>
+                  <span className="flex-none font-semibold tabular-nums text-paper">
+                    {item.time}
+                  </span>
+                </div>
+                {item.asked ? (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-paper/85" data-open-asked>
+                      {t.openAsked}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={quietButton}
+                      onClick={() => run({ op: "withdraw", id: item.id })}
+                    >
+                      {t.openWithdraw}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={`${smallButton} mt-2 w-full`}
+                    onClick={() => run({ op: "take", id: item.id })}
+                    data-open-take
+                  >
+                    {t.openTake}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-paper/75">{t.openEmpty}</p>
+        )}
         {problem && (
-          <p role="alert" className="text-sm text-amber-200">
+          <p role="alert" className="mt-3 text-sm text-amber-200">
             {problem}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={smallButton} onClick={() => setOpen(false)}>
-            {t.swapClose}
-          </button>
-          <button
-            type="submit"
-            disabled={busy || !colleague}
-            className={`${primaryButton} min-h-[44px] px-4 text-sm`}
+      </section>
+
+      {open.released.length > 0 && (
+        <section aria-labelledby="released-title" className="plate min-w-0 p-5 sm:p-6">
+          <h2 id="released-title" className="font-semibold text-paper">
+            {t.myReleasedTitle}
+          </h2>
+          <ul className="mt-2 divide-y divide-white/10">
+            {open.released.map((item) => (
+              <li key={item.id} className="py-2.5 text-sm" data-released-item={item.status}>
+                <span className="flex justify-between gap-3">
+                  <span className="text-paper">{item.label}</span>
+                  <span className="tabular-nums text-paper">{item.time}</span>
+                </span>
+                <span
+                  className={`block text-xs ${item.status === "filled" ? "text-emerald-300" : "text-paper/75"}`}
+                >
+                  {t.releasedStatus[item.status].replace("{name}", item.requester ?? "")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export type TeamWeek = {
+  number: number;
+  days: {
+    date: string;
+    label: string;
+    today: boolean;
+    people: { name: string; time: string; me: boolean }[];
+  }[];
+};
+
+/** "Afdelingsplan": who works when in the employee's department, one week at a time. */
+export function TeamPlanView({
+  lang,
+  title,
+  weeks,
+}: {
+  lang: StaffLang;
+  title: string | null;
+  weeks: TeamWeek[];
+}) {
+  const t = STAFF_COPY[lang];
+  const [index, setIndex] = useState(0);
+  const week = weeks[index] ?? weeks[0];
+  if (!week) return null;
+  return (
+    <section aria-labelledby="team-title" className="plate min-w-0 p-5 sm:p-6" data-team-plan>
+      <h2 id="team-title" className="font-display text-lg font-extrabold text-paper">
+        {t.teamTitle}
+      </h2>
+      <p className="mt-1 text-sm text-paper/75">{title ?? t.teamAll}</p>
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className={smallButton}
+          disabled={index === 0}
+          onClick={() => setIndex((value) => Math.max(0, value - 1))}
+        >
+          {t.previousWeek}
+        </button>
+        <p className="font-semibold text-paper">
+          {t.weekWord} {week.number}
+        </p>
+        <button
+          type="button"
+          className={smallButton}
+          disabled={index >= weeks.length - 1}
+          onClick={() => setIndex((value) => Math.min(weeks.length - 1, value + 1))}
+          data-team-next
+        >
+          {t.nextWeek}
+        </button>
+      </div>
+      {/* A roster reads across: a column per day on a wide screen, a list on a phone. */}
+      <ul className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-7">
+        {week.days.map((day) => (
+          <li
+            key={day.date}
+            className={`rounded-lg px-3 py-2.5 text-sm ${day.today ? "bg-brand-500/15 ring-1 ring-brand-400/40" : "bg-white/[0.04]"}`}
+            data-team-day={day.date}
           >
-            {t.swapSend}
-          </button>
-        </div>
-      </form>
-    ),
+            <p className="font-semibold text-paper">{day.label}</p>
+            {day.people.length ? (
+              <ul className="mt-1 space-y-0.5">
+                {day.people.map((person) => (
+                  <li
+                    key={person.name}
+                    className="flex justify-between gap-3 lg:block lg:pt-1 lg:first:pt-0"
+                  >
+                    <span
+                      className={`lg:block ${person.me ? "font-semibold text-brand-200" : "text-paper/85"}`}
+                    >
+                      {person.me ? t.teamYou : person.name}
+                    </span>
+                    <span className="tabular-nums text-paper/85 lg:block">{person.time}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-0.5 text-paper/75">{t.teamNobody}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "Firmanyt": what the manager posted to everyone or the department. */
+export function NewsView({
+  lang,
+  news,
+}: {
+  lang: StaffLang;
+  news: { id: string; title: string; body: string; when: string; fresh: boolean }[];
+}) {
+  const t = STAFF_COPY[lang];
+  return (
+    <section aria-labelledby="news-title" className="plate min-w-0 p-5 sm:p-6" data-news>
+      <h2 id="news-title" className="font-display text-lg font-extrabold text-paper">
+        {t.segNews}
+      </h2>
+      {news.length ? (
+        <ul className="mt-4 space-y-3">
+          {news.map((item) => (
+            <li key={item.id} className="rounded-lg bg-white/[0.04] p-4" data-news-item>
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-paper">{item.title}</span>
+                {item.fresh && (
+                  <span className="rounded-full bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                    {t.planNew}
+                  </span>
+                )}
+              </p>
+              <p className="text-xs text-paper/75">{item.when}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-paper/85">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-paper/75">{t.newsEmpty}</p>
+      )}
+    </section>
   );
 }

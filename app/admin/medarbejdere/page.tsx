@@ -34,6 +34,9 @@ import {
   adminDepartments,
   adminLockedMonths,
   adminRequests,
+  adminNews,
+  adminOpenRequests,
+  adminOpenShifts,
   adminShiftTypes,
   adminStaffBoard,
   adminSwaps,
@@ -149,19 +152,35 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     addDays(monday, -1) < addDays(today, -15) ? addDays(monday, -1) : addDays(today, -15);
   const since = (copenhagenInstant(firstDay, "00:00") as Date).toISOString();
   const week = isIsoDate(scalar(params.uge)) ? weekStart(scalar(params.uge)) : monday;
-  const [board, departments, terminals, waiting, requests, threads, plan, locks, types, swaps] =
-    await Promise.all([
-      adminStaffBoard(since),
-      adminDepartments(),
-      adminTerminals(),
-      adminWaiting(),
-      adminRequests(),
-      adminThreads(),
-      adminWeekPlan(week),
-      adminLockedMonths(),
-      adminShiftTypes(),
-      adminSwaps(),
-    ]);
+  const [
+    board,
+    departments,
+    terminals,
+    waiting,
+    requests,
+    threads,
+    plan,
+    locks,
+    types,
+    swaps,
+    openWeek,
+    openAsked,
+    news,
+  ] = await Promise.all([
+    adminStaffBoard(since),
+    adminDepartments(),
+    adminTerminals(),
+    adminWaiting(),
+    adminRequests(),
+    adminThreads(),
+    adminWeekPlan(week),
+    adminLockedMonths(),
+    adminShiftTypes(),
+    adminSwaps(),
+    adminOpenShifts(week, addDays(week, 6)),
+    adminOpenRequests(),
+    adminNews(),
+  ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
   const saved = SAVED[scalar(params.gemt)];
@@ -193,7 +212,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
   const tabCounts: Partial<Record<View, number>> = {
     personale: active.length,
-    fravaer: pending.length + openRequests.length + swapsWaiting.length,
+    fravaer: pending.length + openRequests.length + swapsWaiting.length + openAsked.length,
     beskeder: unread,
     afdelinger: departments.length,
     stempelure: terminals.filter((terminal) => !terminal.revoked_at).length,
@@ -360,7 +379,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     Object.values(waiting).reduce(
       (sum, item) => sum + item.requests + item.absences + item.unread,
       0,
-    ) + swapsWaiting.length;
+    ) +
+    swapsWaiting.length +
+    openAsked.length;
 
   return (
     <div className="space-y-6">
@@ -705,6 +726,28 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               locked={plan.locked}
               costs={plannerCosts}
               department={departmentFilter}
+              departments={departments.map((item) => ({ id: item.id, name: item.name }))}
+              openDays={weekDates.map((date) =>
+                openWeek
+                  .filter(
+                    (item) =>
+                      item.date === date &&
+                      (item.status === "open" || item.status === "requested") &&
+                      (!departmentFilter ||
+                        !item.department_id ||
+                        item.department_id === departmentFilter),
+                  )
+                  .map((item) => ({
+                    id: item.id,
+                    start: item.start,
+                    end: item.end,
+                    typeId: item.type_id,
+                    note: item.note,
+                    owner: item.owner_name,
+                    requester: item.status === "requested" ? item.requester_name : null,
+                    department: item.department_id,
+                  })),
+              )}
               title={`Vagtplan, uge ${isoWeek(week)}, ${shortDate(week, "da")} – ${shortDate(addDays(week, 6), "da")}`}
             />
           ) : (
@@ -822,6 +865,94 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       )}
 
       {view === "beskeder" && (
+        <section id="nyt" aria-labelledby="news-title" className={`${CARD} mb-6 p-5`}>
+          <h2 id="news-title" className="font-semibold">
+            Firmanyt
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-paper/75">
+            Nyt til alle medarbejdere eller én afdeling. Det står under Beskeder i stempeluret, med
+            et mærke, til det er læst.
+          </p>
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/news"
+            className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+          >
+            <label htmlFor="news-heading" className="sr-only">
+              Overskrift
+            </label>
+            <input
+              id="news-heading"
+              name="title"
+              required
+              maxLength={120}
+              placeholder="Overskrift"
+              className={INPUT}
+            />
+            <label htmlFor="news-for" className="sr-only">
+              Til
+            </label>
+            <select id="news-for" name="for" defaultValue="" className={INPUT}>
+              <option value="">Alle</option>
+              {departments.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.name}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="news-body" className="sr-only">
+              Tekst
+            </label>
+            <textarea
+              id="news-body"
+              name="body"
+              required
+              maxLength={2000}
+              rows={3}
+              placeholder="Hvad skal medarbejderne vide?"
+              className={`${INPUT} sm:col-span-2`}
+            />
+            <button
+              name="op"
+              value="post"
+              className={`${PRIMARY_BUTTON} sm:col-span-2 sm:justify-self-start`}
+            >
+              Læg nyheden op
+            </button>
+          </form>
+          {news.length > 0 && (
+            <ul className="mt-4 divide-y divide-white/10">
+              {news.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-start justify-between gap-3 py-3"
+                  data-news-item
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.title}</span>
+                    <span className="block text-xs text-paper/75">
+                      {shortDate(localDate(item.created_at), "da")} {localTime(item.created_at)}
+                      {item.department_id
+                        ? `, til ${departmentName.get(item.department_id) ?? "en afdeling"}`
+                        : ", til alle"}
+                    </span>
+                    <span className="mt-1 block whitespace-pre-line text-sm text-paper/85">
+                      {item.body}
+                    </span>
+                  </span>
+                  <form method="post" action="/api/admin/medarbejdere/news">
+                    <input type="hidden" name="id" value={item.id} />
+                    <button name="op" value="delete" className={BUTTON}>
+                      Slet
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {view === "beskeder" && (
         <section id="beskeder" aria-labelledby="threads-title" className={`${CARD} p-5`}>
           <h2 id="threads-title" className="font-semibold">
             Beskeder fra medarbejdere
@@ -896,6 +1027,54 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
 
       {view === "fravaer" && (
         <div className="space-y-6">
+          <section id="ledige" aria-labelledby="open-title" className={`${CARD} p-5`}>
+            <h2 id="open-title" className="font-semibold">
+              Ledige vagter
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-paper/75">
+              En medarbejder har bedt om en ledig vagt. Godkender du, kommer den i medarbejderens
+              vagtplan med det samme; er den frigivet af en kollega, går den fra kollegaen.
+            </p>
+            {openAsked.length ? (
+              <ul className="mt-3 space-y-3">
+                {openAsked.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    data-open-request={item.requester_name ?? ""}
+                  >
+                    <p>
+                      <span className="font-semibold">{item.requester_name}</span> beder om vagten{" "}
+                      <span className="tabular-nums">
+                        {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")} {item.start}–
+                        {item.end}
+                      </span>
+                      {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
+                    </p>
+                    {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/open"
+                      className="mt-2 flex flex-wrap gap-2"
+                    >
+                      <input type="hidden" name="id" value={item.id} />
+                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                        Godkend
+                      </button>
+                      <button name="op" value="reject" className={BUTTON}>
+                        Afvis
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-paper/75">
+                Ingen beder om en ledig vagt lige nu. Læg en op i vagtplanens øverste række.
+              </p>
+            )}
+          </section>
+
           <section id="bytte" aria-labelledby="swaps-title" className={`${CARD} p-5`}>
             <h2 id="swaps-title" className="font-semibold">
               Vagtbytte

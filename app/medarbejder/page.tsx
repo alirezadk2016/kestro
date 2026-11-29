@@ -14,7 +14,7 @@ import {
   shortDate,
   staffLang,
 } from "@/lib/staff-copy";
-import { myPlanExtras, myRecord } from "@/lib/staff-db";
+import { myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
 import {
   addDays,
   allowedActions,
@@ -26,6 +26,7 @@ import {
   WEEKDAY_KEYS,
   absenceOn,
   expectedMinutes,
+  formatMinutes,
   holidayBalance,
   holidayName,
   monthDays,
@@ -130,10 +131,15 @@ export default async function StaffPage({
   const nowTime = localTime(now);
   const planDays = Array.from({ length: 42 }, (_, index) => addDays(monday, index));
   const notes = new Map(record.shifts.map((shift) => [shift.date, shift.note]));
+  const shiftOn = new Map(record.shifts.map((shift) => [shift.date, shift]));
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
   /* Swaps, days the employee cannot work, whether the plan changed, and
      who else is on shift: read before the days are built. */
   const extras = await myPlanExtras();
+  const opens = await myOpenShifts();
+  const typeName = new Map(extras.types.map((type) => [type.id, type.name]));
+  const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const when = (iso: string) => `${shortDate(localDate(iso), lang)} ${localTime(iso)}`;
   const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
   const together = new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" });
   const coworkersOn = (date: string) => {
@@ -175,6 +181,22 @@ export default async function StaffPage({
         (sentAt.get(date) ?? "") > (extras.planSeenAt ?? ""),
       ),
       coworkers: contract.planned[date] && date >= today ? coworkersOn(date) : null,
+      /* The details window of a shift from the plan. */
+      detail: (() => {
+        const shift = shiftOn.get(date);
+        if (!shift) return null;
+        return {
+          longLabel: upper(longDate(date, lang)),
+          time: `${shift.start}–${shift.end}`,
+          hours: `${formatMinutes(planMinutes(shift))} ${t.hoursShort}`,
+          breakMinutes: shift.break,
+          typeName: shift.type_id ? (typeName.get(shift.type_id) ?? null) : null,
+          note: shift.note,
+          department: extras.department,
+          sentAt: shift.updated_at ? when(shift.updated_at) : null,
+          coworkers: coworkersOn(date),
+        };
+      })(),
     };
   };
   const shiftWeeks = [0, 1, 2, 3, 4, 5].map((index) => ({
@@ -200,6 +222,8 @@ export default async function StaffPage({
         time: next.time as string,
         breakMinutes: next.breakMinutes,
         note: next.note,
+        typeName: next.detail?.typeName ?? null,
+        department: next.detail ? extras.department : null,
       }
     : null;
   const holiday = holidayBalance(contract, record.absences, today, record.me.holiday_adjustment);
@@ -273,6 +297,12 @@ export default async function StaffPage({
         })),
     })),
     myShiftDates: record.shifts.filter((shift) => shift.date > today).map((shift) => shift.date),
+    releases: opens.released.map((item) => ({
+      id: item.id,
+      date: item.date,
+      status: item.status,
+      requester: item.requester_name,
+    })),
     openOffers: extras.swaps
       .filter(
         (swap) =>
@@ -282,9 +312,75 @@ export default async function StaffPage({
       .map((swap) => swap.from_date),
   };
 
+  /* The open shifts, the department's week and the company news. */
+  const shiftLabel = (date: string) => upper(`${weekdays[weekday(date)]} ${shortDate(date, lang)}`);
+  const openShifts = {
+    available: opens.available.map((item) => ({
+      id: item.id,
+      label: shiftLabel(item.date),
+      time: `${item.start}–${item.end}`,
+      typeName: item.type_id ? (typeName.get(item.type_id) ?? null) : null,
+      note: item.note,
+      owner: item.owner_name,
+      asked: item.status === "requested",
+    })),
+    released: opens.released.map((item) => ({
+      id: item.id,
+      label: shiftLabel(item.date),
+      time: `${item.start}–${item.end}`,
+      status: item.status,
+      requester: item.requester_name,
+    })),
+  };
+  const teammates = extras.colleagues.filter(
+    (person) => !record.me.department_id || person.department_id === record.me.department_id,
+  );
+  const team = {
+    title: extras.department,
+    weeks: shiftWeeks.map((week) => ({
+      number: week.number,
+      days: week.days.map((day) => ({
+        date: day.date,
+        label: upper(day.label),
+        today: day.today,
+        people: [
+          ...teammates.flatMap((person) =>
+            person.shifts
+              .filter((shift) => shift.date === day.date)
+              .map((shift) => ({
+                name: person.label,
+                time: `${shift.start}–${shift.end}`,
+                me: false,
+              })),
+          ),
+          ...(shiftOn.get(day.date)
+            ? [
+                {
+                  name: record.me.name,
+                  time: `${shiftOn.get(day.date)?.start}–${shiftOn.get(day.date)?.end}`,
+                  me: true,
+                },
+              ]
+            : []),
+        ].sort((a, b) => a.time.localeCompare(b.time)),
+      })),
+    })),
+  };
+  const news = await myNews();
+
   const view: StaffView = {
     lang,
     planTools,
+    openShifts,
+    team,
+    news: news.items.map((item, index) => ({
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      when: when(item.created_at),
+      fresh: index < news.unread,
+    })),
+    newsUnread: news.unread,
     pay,
     nextShift,
     shiftWeeks,

@@ -63,6 +63,21 @@ export type PlannerRow = {
 
 export type PlannerGroup = { name: string | null; rows: PlannerRow[] };
 
+/** An open shift on the plan: posted by the manager, or released by its owner. */
+export type PlannerOpen = {
+  id: string;
+  start: string;
+  end: string;
+  typeId: string | null;
+  note: string | null;
+  /** Who released it; null when the manager posted it. */
+  owner: string | null;
+  /** Who has asked to take it, waiting for the manager. */
+  requester: string | null;
+  /** The department it is for, or null for everyone. */
+  department: string | null;
+};
+
 export type PlannerDay = {
   date: string;
   label: string;
@@ -102,9 +117,14 @@ export default function ShiftPlanner({
   costs,
   department,
   title,
+  openDays,
+  departments,
 }: {
   /** "Vagtplan, uge 49, 30. nov. – 6. dec.": the printed page's heading. */
   title: string;
+  /** The week's open shifts by date, in the order of `days`. */
+  openDays: PlannerOpen[][];
+  departments: { id: string; name: string }[];
   week: string;
   days: PlannerDay[];
   groups: PlannerGroup[];
@@ -119,16 +139,20 @@ export default function ShiftPlanner({
     null,
   );
   const [wholeWeek, setWholeWeek] = useState(false);
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const typeOf = new Map(types.map((type) => [type.id, type]));
 
   useEffect(() => {
-    if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, [open]);
+    if ((open || openDay !== null) && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+    }
+  }, [open, openDay]);
 
   const print = () => window.print();
   const close = () => {
     dialog.current?.close();
     setOpen(null);
+    setOpenDay(null);
     setWholeWeek(false);
   };
 
@@ -179,6 +203,60 @@ export default function ShiftPlanner({
               ))}
             </tr>
           </thead>
+          {/* Open shifts first, as the planning apps list "Ledige vagter":
+              nobody's yet, so above everybody. */}
+          <tbody data-open-row>
+            <tr className="border-b border-[color:var(--admin-border)] bg-amber-400/[0.04]">
+              <th
+                scope="row"
+                className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-left align-top font-normal"
+              >
+                <span className="flex min-h-[44px] items-center font-semibold text-paper">
+                  Ledige vagter
+                </span>
+                <span className="block text-xs text-paper/75">Til den, der beder om dem</span>
+              </th>
+              {days.map((day, index) => {
+                const items = openDays[index] ?? [];
+                return (
+                  <td key={day.date} className="p-1 align-top" data-open-cell={day.date}>
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => setOpenDay(index)}
+                      aria-label={`Ledige vagter, ${day.label}: ${items.length || "ingen"}`}
+                      className="relative block min-h-[60px] w-full rounded-lg border border-dashed border-amber-300/30 px-2 py-1.5 text-left transition-colors hover:border-amber-300/70 disabled:cursor-default"
+                      data-open-day
+                    >
+                      {items.length ? (
+                        items.map((item) => (
+                          <span key={item.id} className="block">
+                            <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
+                              {item.start}–{item.end}
+                            </span>
+                            <span className="block truncate text-xs text-amber-200">
+                              {item.requester
+                                ? `${item.requester} beder om den`
+                                : item.owner
+                                  ? `Frigivet af ${item.owner}`
+                                  : "Ledig"}
+                            </span>
+                          </span>
+                        ))
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="block text-lg leading-none text-paper/65"
+                        >
+                          +
+                        </span>
+                      )}
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
           {groups.map((group) => (
             <tbody key={group.name ?? "none"}>
               {groups.length > 1 && (
@@ -261,6 +339,7 @@ export default function ShiftPlanner({
         ref={dialog}
         onClose={() => {
           setOpen(null);
+          setOpenDay(null);
           setWholeWeek(false);
         }}
         aria-labelledby="shift-dialog-title"
@@ -278,6 +357,16 @@ export default function ShiftPlanner({
             onWholeWeek={setWholeWeek}
             onClose={close}
             department={department}
+          />
+        )}
+        {openDay !== null && days[openDay] && (
+          <OpenEditor
+            day={days[openDay]}
+            items={openDays[openDay] ?? []}
+            types={types}
+            departments={departments}
+            department={department}
+            onClose={close}
           />
         )}
       </dialog>
@@ -560,6 +649,178 @@ function DayEditor({
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+/*
+ * The open shifts of one day: the ones on offer, each to take down, and one
+ * to post: a shift type or a time of its own, for everyone or one
+ * department. A colleague's request to take one is answered under
+ * Anmodninger, beside the swaps.
+ */
+function OpenEditor({
+  day,
+  items,
+  types,
+  departments,
+  department,
+  onClose,
+}: {
+  day: PlannerDay;
+  items: PlannerOpen[];
+  types: PlannerType[];
+  departments: { id: string; name: string }[];
+  department: string | null;
+  onClose: () => void;
+}) {
+  const first = types[0];
+  const [type, setType] = useState(first?.id ?? "");
+  const chosen = types.find((item) => item.id === type);
+  const [start, setStart] = useState(first?.start ?? "08:00");
+  const [end, setEnd] = useState(first?.end ?? "16:00");
+  const [rest, setRest] = useState(String(first?.break ?? 30));
+  const typeName = new Map(types.map((item) => [item.id, item.name]));
+  const hidden = (
+    <>
+      <input type="hidden" name="date" value={day.date} />
+      {department && <input type="hidden" name="afdeling" value={department} />}
+    </>
+  );
+  return (
+    <div className="grid gap-4" data-open-editor>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="shift-dialog-title" className="font-display text-lg font-extrabold">
+            Ledige vagter
+          </h2>
+          <p className="text-sm text-paper/85">{day.label}</p>
+        </div>
+        <button type="button" onClick={onClose} className={BUTTON}>
+          Luk
+        </button>
+      </div>
+
+      {items.length > 0 && (
+        <ul className="grid gap-2">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+              data-open-item
+            >
+              <span className="min-w-0">
+                <span className="block font-semibold tabular-nums">
+                  {item.start}–{item.end}
+                  {item.typeId && typeName.get(item.typeId) ? ` ${typeName.get(item.typeId)}` : ""}
+                </span>
+                <span className="block text-xs text-paper/85">
+                  {item.owner ? `Frigivet af ${item.owner}` : "Lagt op af dig"}
+                  {item.department
+                    ? `, for ${departments.find((entry) => entry.id === item.department)?.name ?? "en afdeling"}`
+                    : ""}
+                </span>
+                {item.requester && (
+                  <span className="block text-xs text-amber-200">
+                    {item.requester} beder om den. Svar under Anmodninger.
+                  </span>
+                )}
+                {item.note && <span className="block text-xs text-paper/75">{item.note}</span>}
+              </span>
+              <form method="post" action="/api/admin/medarbejdere/open">
+                {hidden}
+                <input type="hidden" name="id" value={item.id} />
+                <button name="op" value="cancel" className={BUTTON}>
+                  Tag ned
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form method="post" action="/api/admin/medarbejdere/open" className="grid grid-cols-2 gap-2">
+        {hidden}
+        <p className="col-span-2 text-sm font-semibold">Læg en ledig vagt op</p>
+        <label className="col-span-2 text-xs text-paper/85">
+          Vagt
+          <select
+            name="type"
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value);
+              const next = types.find((item) => item.id === event.target.value);
+              if (next) {
+                setStart(next.start);
+                setEnd(next.end);
+                setRest(String(next.break));
+              }
+            }}
+            className={`${INPUT} mt-1 block w-full`}
+          >
+            {types.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} {item.start}–{item.end}
+              </option>
+            ))}
+            <option value="">Andet tidspunkt</option>
+          </select>
+        </label>
+        <label className="text-xs text-paper/85">
+          Møder
+          <input
+            name="start"
+            type="time"
+            required
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
+            readOnly={Boolean(chosen)}
+            className={`${INPUT} mt-1 block w-full`}
+          />
+        </label>
+        <label className="text-xs text-paper/85">
+          Går
+          <input
+            name="end"
+            type="time"
+            required
+            value={end}
+            onChange={(event) => setEnd(event.target.value)}
+            readOnly={Boolean(chosen)}
+            className={`${INPUT} mt-1 block w-full`}
+          />
+        </label>
+        <label className="text-xs text-paper/85">
+          Pause (min.)
+          <input
+            name="break"
+            inputMode="numeric"
+            maxLength={3}
+            value={rest}
+            onChange={(event) => setRest(event.target.value)}
+            readOnly={Boolean(chosen)}
+            className={`${INPUT} mt-1 block w-full`}
+          />
+        </label>
+        <label className="text-xs text-paper/85">
+          For
+          <select name="for" defaultValue="" className={`${INPUT} mt-1 block w-full`}>
+            <option value="">Alle</option>
+            {departments.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="col-span-2 text-xs text-paper/85">
+          Note (valgfri)
+          <input name="note" maxLength={120} className={`${INPUT} mt-1 block w-full`} />
+        </label>
+        <button name="op" value="add" className={`${PRIMARY_BUTTON} col-span-2`} data-open-add>
+          Læg vagten op
+        </button>
+      </form>
     </div>
   );
 }

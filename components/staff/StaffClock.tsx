@@ -27,7 +27,17 @@ import {
   type ReasonCode,
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
-import { CalendarLink, DayActions, PlanNotices } from "./PlanTools";
+import {
+  CalendarLink,
+  DayActions,
+  NewsView,
+  OpenShiftsView,
+  PlanNotices,
+  TeamPlanView,
+  type OpenView,
+  type ShiftDetail,
+  type TeamWeek,
+} from "./PlanTools";
 import {
   field,
   fieldLabel,
@@ -54,6 +64,8 @@ export type ShiftDay = {
   changed: boolean;
   /** Colleagues on shift the same day, as a sentence. */
   coworkers: string | null;
+  /** What the details window shows, for a shift from the plan. */
+  detail: ShiftDetail | null;
 };
 
 export type SwapStatus =
@@ -84,11 +96,22 @@ export type PlanTools = {
   openOffers: string[];
   /** Days ahead this employee already works: no colleague's shift on them is offered back. */
   myShiftDates: string[];
+  /** Shifts this employee released to everyone, with where each stands. */
+  releases: {
+    id: string;
+    date: string;
+    status: "open" | "requested" | "filled" | "cancelled" | "expired";
+    requester: string | null;
+  }[];
 };
 
 export type StaffView = {
   lang: StaffLang;
   planTools: PlanTools;
+  openShifts: OpenView;
+  team: { title: string | null; weeks: TeamWeek[] };
+  news: { id: string; title: string; body: string; when: string; fresh: boolean }[];
+  newsUnread: number;
   /** The employee's own pay, if the manager has set an hourly rate. */
   pay: {
     rateOre: number;
@@ -103,6 +126,8 @@ export type StaffView = {
     time: string;
     breakMinutes: number;
     note: string | null;
+    typeName: string | null;
+    department: string | null;
   } | null;
   shiftWeeks: { number: number; days: ShiftDay[] }[];
   holiday: {
@@ -351,6 +376,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("stempl");
   const [planWeek, setPlanWeek] = useState(0);
+  /* The Vagter tab in three parts, as the planning apps divide it: mine,
+     the open ones, and the department's. Beskeder in two: the manager and
+     the company news. */
+  const [shiftsView, setShiftsView] = useState<"mine" | "open" | "team">("mine");
+  const [messagesView, setMessagesView] = useState<"leader" | "news">("leader");
+  const newsSent = useRef(false);
+  const [newsSeen, setNewsSeen] = useState(false);
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
@@ -379,6 +411,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
     setPlanSeen(true);
     void post("/api/medarbejder/plan", { op: "seen" });
   }, [tab, view.planTools.changed]);
+  /* The news counts as read once its part of Beskeder has been opened. */
+  useEffect(() => {
+    if (tab !== "beskeder" || messagesView !== "news" || !view.newsUnread || newsSent.current) {
+      return;
+    }
+    newsSent.current = true;
+    setNewsSeen(true);
+    void post("/api/medarbejder/message", { newsSeen: true });
+  }, [tab, messagesView, view.newsUnread]);
+  const messageBadge = view.unread + (newsSeen ? 0 : view.newsUnread);
   /* Offers waiting for an answer, and a changed plan until it has been looked at. */
   const planBadge = view.planTools.offers.length + (view.planTools.changed && !planSeen ? 1 : 0);
 
@@ -549,12 +591,12 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       <span className="sr-only"> {t.badgeWaiting}</span>
                     </span>
                   )}
-                  {id === "beskeder" && view.unread > 0 && (
+                  {id === "beskeder" && messageBadge > 0 && (
                     <span
                       className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
-                      data-unread={view.unread}
+                      data-unread={messageBadge}
                     >
-                      {view.unread}
+                      {messageBadge}
                       <span className="sr-only"> {t.badgeUnread}</span>
                       <span className="sr-only"> {view.lang === "da" ? "nye" : "new"}</span>
                     </span>
@@ -836,7 +878,29 @@ export default function StaffClock({ view }: { view: StaffView }) {
           aria-labelledby="tab-vagter"
           hidden={tab !== "vagter"}
         >
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Segments
+            label={t.segLabel}
+            value={shiftsView}
+            onChange={setShiftsView}
+            options={[
+              { value: "mine", label: t.segMine },
+              {
+                value: "open",
+                label: t.segOpen,
+                count: view.openShifts.available.filter((item) => !item.asked).length,
+              },
+              { value: "team", label: t.segTeam },
+            ]}
+          />
+          {shiftsView === "open" && <OpenShiftsView lang={view.lang} open={view.openShifts} />}
+          {shiftsView === "team" && (
+            <TeamPlanView lang={view.lang} title={view.team.title} weeks={view.team.weeks} />
+          )}
+          {/* `hidden` alone loses to the grid class's display, so the class decides. */}
+          <div
+            hidden={shiftsView !== "mine"}
+            className={`${shiftsView === "mine" ? "grid" : "hidden"} grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}
+          >
             <div className="min-w-0 space-y-5">
               <section
                 aria-labelledby="next-title"
@@ -854,9 +918,30 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     {view.nextShift.when !== view.nextShift.date && (
                       <p className="text-sm text-paper/75">{upperFirst(view.nextShift.date)}</p>
                     )}
-                    <p className="mt-3 font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
-                      {view.nextShift.time}
-                    </p>
+                    {/* Start and end apart and large, as a shift app shows them. */}
+                    <div className="mt-4 flex items-end justify-between gap-4">
+                      <p>
+                        <span className="block text-xs text-paper/75">{t.startLabel}</span>
+                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
+                          {view.nextShift.time.split("–")[0]}
+                        </span>
+                      </p>
+                      <p className="text-right">
+                        <span className="block text-xs text-paper/75">{t.endLabel}</span>
+                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
+                          {view.nextShift.time.split("–")[1]}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="sr-only">{view.nextShift.time}</span>
+                    {(view.nextShift.typeName || view.nextShift.department) && (
+                      <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-paper">
+                        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-300" />
+                        {[view.nextShift.typeName, view.nextShift.department]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                    )}
                     <p className="mt-1 text-sm text-paper/75">
                       {view.nextShift.breakMinutes
                         ? `${upperFirst(t.breakShort)} ${view.nextShift.breakMinutes} ${t.minutesShort}`
@@ -939,6 +1024,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                               tools={view.planTools}
                               date={day.date}
                               planned={day.source === "plan" && Boolean(day.time)}
+                              detail={day.detail ?? undefined}
                               off={Boolean(day.absence || day.holiday)}
                               today={view.today}
                               left={
@@ -1301,7 +1387,20 @@ export default function StaffClock({ view }: { view: StaffView }) {
           aria-labelledby="tab-beskeder"
           hidden={tab !== "beskeder"}
         >
-          <MessagesSection view={view} />
+          <Segments
+            label={t.segLabel}
+            value={messagesView}
+            onChange={setMessagesView}
+            options={[
+              { value: "leader", label: t.segLeader, count: view.unread },
+              { value: "news", label: t.segNews, count: newsSeen ? 0 : view.newsUnread },
+            ]}
+          />
+          {messagesView === "news" ? (
+            <NewsView lang={view.lang} news={view.news} />
+          ) : (
+            <MessagesSection view={view} />
+          )}
         </div>
 
         {/* ---- Mig ---- */}
@@ -1903,5 +2002,49 @@ function PinSection({ lang }: { lang: StaffLang }) {
         </div>
       </form>
     </Section>
+  );
+}
+
+/* Two or three parts of one tab, as a row of pressed and unpressed pills. */
+function Segments<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; count?: number }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="mb-5 grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
+            value === option.value
+              ? "bg-brand-600 text-white"
+              : "text-paper/85 hover:bg-white/[0.06] hover:text-paper"
+          }`}
+          data-segment={option.value}
+        >
+          <span className="truncate">{option.label}</span>
+          {option.count ? (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white/15 px-1.5 text-xs tabular-nums">
+              {option.count}
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </div>
   );
 }
