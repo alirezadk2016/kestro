@@ -1,5 +1,27 @@
 # Kestro: current design scope
 
+## Approved photographic process images, 29 November 2026
+
+The owner rejected the grey interactive model's appearance, requested realistic
+images and then explicitly asked to save and apply the generated set. Only the
+sell-to-us introduction is in scope. Use the four approved final WebPs in
+`public/buyback-photographs/`: equipment, rear exterior assessment, protective
+packing and the closed mailer. These are clearly labelled AI-generated process
+illustrations based on model references, not stock, configuration or transaction
+evidence. This is the owner's narrow exception to the earlier interior-photo
+rule; other product imagery keeps its existing policy.
+
+Keep the navy/cobalt Jakarta identity, existing headings, concise service copy,
+native word choices and enquiry route. Native checked state synchronises each
+image and explanation through CSS, including without JavaScript. Use one 4:3
+frame with `contain`, eager photos, a small same-image loading preview and a
+short interruptible fade. No numbered controls, floating symbols, spinning,
+autoplay, wheel capture or separate selection controller. The previous GLB is
+retained for compatibility but is no longer used by this section.
+
+Current review: `design/art-direction/buyback-photographs-2026-11-29.md`.
+Earlier directions below are historical.
+
 ## Equipment-led selling story, superseding the picture deck
 
 On 28 November the owner rejected the published stationery/empty-box/folder

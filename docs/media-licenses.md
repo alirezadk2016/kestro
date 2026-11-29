@@ -1,15 +1,52 @@
 # Reference Product Photography
 
-## Original interactive buyback model
+## Owner-approved sell-to-us process images (29 November 2026)
+
+The owner explicitly approved applying four selected AI-generated,
+photographic-style process illustrations to `/saelg-til-os` and its English
+equivalent. This is a narrow exception for that explanation only; the existing
+real-machine-photo rule for product catalogues, articles, repairs and other
+interior pages is unchanged. The site must visibly identify the sequence as
+AI-generated process imagery with example equipment and packaging.
+
+- Assets: `public/buyback-photographs/equipment.webp`, `assessment.webp`,
+  `packing.webp` and `ready.webp`, all 1448 × 1086.
+- Created with built-in OpenAI `image_gen.imagegen` edits on 29 November 2026.
+- Equipment source: the unchanged existing owner-supplied
+  `public/thinkpad-t480-4.jpg`; its generated derivative changes the white
+  background and red promotional screen to a restrained navy studio and quiet
+  blue wallpaper.
+- Assessment source: the unchanged owner-supplied `public/thinkpad-t480-2.jpg`,
+  with the equipment image as a studio/lighting reference. The selected rear
+  view replaces an excluded keyboard macro.
+- Packing is generated from those selected views; ready is an edit closing the
+  illustrated mailer. Final material-only edits refine the cardboard texture.
+- The four selected WebPs were copied without re-encoding from the approved
+  final pack. Their dimensions, lengths and SHA256 hashes match its manifest.
+- These are not documentary photographs of a customer, stock, an exact offered
+  unit or configuration, a Nordic keyboard, an actual inspection/data-erasure
+  operation, agreed value, payment, or completed collection. They do not claim
+  a certified handling process or specific packaging supplied by Kestro.
+- No new retailer/manufacturer photograph was downloaded and no third-party
+  Creative Commons licence is asserted for the generated derivatives. The
+  original owner-supplied photographs remain unchanged.
+- Exact asset map, hashes, source chain and scope:
+  [`buyback-photographs.md`](buyback-photographs.md). Complete generation/base
+  prompts, final refinements and excluded-variant reason:
+  [`buyback-photographs-prompts.json`](buyback-photographs-prompts.json).
+
+## Archived interactive buyback model
 
 - Asset: `public/models/buyback-studio.glb`, authored for Kestro on 28–29 November 2026.
 - Original procedural geometry, PBR materials and animation created in the free
   hosted Blender authoring tool. No third-party mesh, texture or photograph was imported.
 - The small printed case mark uses Kestro's existing owned `lib/brand-mark.tsx`
   polygons. It is part of the physical model, not a surrounding interface symbol.
-- This is an illustrative laptop and packaging example, visibly labelled on
-  the sell-to-us page. It does not depict available stock or a specific T480 unit.
-- The existing owner-supplied T480 photograph remains the photographic fallback.
+- This is an illustrative laptop and packaging example. It does not depict
+  available stock or a specific T480 unit.
+- Retained as an archived alternative on 29 November 2026; the active sell-to-us
+  sequence now uses the four explicitly approved process images above. The
+  source model and original owner-supplied photographs are not deleted.
 - Full provenance, source project, dimensions, clip contract and asset hash:
   `docs/buyback-3d-scene.md`.
 
@@ -519,12 +556,14 @@ unused `VidenPlate`, `Statement` and `RepairPhotoSequence` components. The
 front page still uses the hero scene and the category cards in `public/hero/`
 and `public/cards/`; `fleet-scene.webp` is linked from no public page.
 
-### Sell-to-us process artwork
+### Archived sell-to-us conceptual still-lifes
 
-The interactive four-step explanation also uses three original, generated
+An earlier four-step explanation used three original, generated
 conceptual still-lifes: `/buyback-journey/offer.webp`, `collection.webp` and
 `agreement.webp`. They show stationery, an empty packing box and a document
-folio. They are labelled as process illustrations and depict no machine,
+folio. They were labelled as process illustrations and depict no machine,
 actual transaction, certification or payment receipt. The hardware picture
-remains the owner's genuine T480 photograph. Full prompts and provenance:
+was the owner's genuine T480 photograph. These files remain archived design
+alternatives and are not the active sell-to-us imagery after the owner's
+29 November 2026 selection above. Full historical prompts and provenance:
 [`buyback-journey-artwork.md`](buyback-journey-artwork.md).

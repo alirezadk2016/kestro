@@ -21,6 +21,34 @@
     "format": "webp"
   },
   {
+    "src": "/buyback-photographs/assessment.webp",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 117272,
+    "format": "webp"
+  },
+  {
+    "src": "/buyback-photographs/equipment.webp",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 116404,
+    "format": "webp"
+  },
+  {
+    "src": "/buyback-photographs/packing.webp",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 161158,
+    "format": "webp"
+  },
+  {
+    "src": "/buyback-photographs/ready.webp",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 89420,
+    "format": "webp"
+  },
+  {
     "src": "/cards/cat-desktops.webp",
     "width": 1600,
     "height": 900,
