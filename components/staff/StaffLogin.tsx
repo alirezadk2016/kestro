@@ -42,7 +42,7 @@ export default function StaffLogin({
             setBusy(true);
             setMessage(null);
             const { status, data } = await post("/api/medarbejder/login", {
-              number: Number(form.get("number")),
+              identifier: String(form.get("identifier") ?? "").trim(),
               pin: String(form.get("pin") ?? ""),
             });
             setBusy(false);
@@ -62,14 +62,17 @@ export default function StaffLogin({
             <label htmlFor="staff-number" className={fieldLabel}>
               {t.number}
             </label>
+            {/* A number or a username, so the keyboard is the ordinary one:
+                a numeric pad and a digits pattern kept every username out. */}
             <input
               id="staff-number"
-              name="number"
-              inputMode="numeric"
-              pattern="[0-9]*"
+              name="identifier"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
-              maxLength={5}
+              maxLength={32}
               className={`${field} mt-1.5`}
             />
           </div>

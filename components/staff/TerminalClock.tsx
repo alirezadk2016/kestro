@@ -270,8 +270,8 @@ export default function TerminalClock({
             </h1>
             <p className="mt-2 text-paper/75">
               {step.state === "out" ? t.statusOut : step.state === "in" ? t.stateIn : t.stateBreak}
-              {" · "}
-              {t.terminalTodaySoFar} {formatMinutes(step.todayMinutes)}
+              {". "}
+              {t.terminalTodaySoFar}: {formatMinutes(step.todayMinutes)}
             </p>
             <div className="mt-8 grid gap-3">
               {allowedActions(step.state).map((kind, index) => (

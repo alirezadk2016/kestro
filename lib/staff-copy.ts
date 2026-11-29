@@ -90,11 +90,11 @@ export const STAFF_COPY = {
     title: "Stempelur",
     loginTitle: "Log ind på stempeluret",
     loginLead:
-      "Brug dit medarbejdernummer og din personlige PIN-kode på seks cifre. Du får begge af din leder.",
-    number: "Medarbejdernummer",
+      "Brug dit medarbejdernummer eller brugernavn og din personlige PIN-kode på seks cifre. Du får dem af din leder.",
+    number: "Medarbejdernummer eller brugernavn",
     pin: "PIN-kode",
     login: "Log ind",
-    loginWrong: "Nummer eller PIN-kode passer ikke.",
+    loginWrong: "Nummer, brugernavn eller PIN-kode passer ikke.",
     loginLocked:
       "For mange forkerte forsøg. Prøv igen om 15 minutter, eller bed din leder om en ny PIN-kode.",
     unavailable: "Stempeluret er ikke sat op endnu. Kontakt din leder.",
@@ -191,11 +191,11 @@ export const STAFF_COPY = {
     title: "Time clock",
     loginTitle: "Sign in to the time clock",
     loginLead:
-      "Use your employee number and your personal six-digit PIN. Your manager gives you both.",
-    number: "Employee number",
+      "Use your employee number or username and your personal six-digit PIN. Your manager gives you both.",
+    number: "Employee number or username",
     pin: "PIN",
     login: "Sign in",
-    loginWrong: "The number or the PIN is not right.",
+    loginWrong: "The number, username or PIN is not right.",
     loginLocked:
       "Too many wrong attempts. Try again in 15 minutes, or ask your manager for a new PIN.",
     unavailable: "The time clock is not set up yet. Contact your manager.",

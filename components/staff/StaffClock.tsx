@@ -214,7 +214,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
           {/* The clock: what the employee came for, first and largest. */}
           <section aria-labelledby="clock-title" className="plate p-5 sm:p-7">
             <h1 id="clock-title" className="text-sm font-semibold text-paper/85">
-              {view.name} <span className="font-normal text-paper/75">· {view.number}</span>
+              {view.name}
+              <span className="font-normal text-paper/75">
+                , {view.lang === "da" ? "nr." : "no."} {view.number}
+              </span>
             </h1>
             <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-paper sm:text-6xl">
               {clockFormat.format(new Date(now))}

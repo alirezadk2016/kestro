@@ -549,13 +549,9 @@ await step("a username is never digits only, and a new one signs in", async () =
   await manager.page.click("#adgang button:has-text('Gem brugernavn')");
   await manager.page.waitForURL(/gemt=brugernavn/);
   assert.equal((await manager.page.locator("[data-username]").textContent()).trim(), "ajensen");
+  /* Through the phone's own form: its field once took digits only. */
   const phone = await context();
-  await phone.page.goto(base + "/medarbejder");
-  const signedIn = await postJson(phone.page, "/api/medarbejder/login", {
-    identifier: "ajensen",
-    pin: people.anna.pin,
-  });
-  assert.equal(signedIn.status, 200);
+  await signIn(phone.page, { number: "AJensen", pin: people.anna.pin });
   await phone.ctx.close();
 });
 
