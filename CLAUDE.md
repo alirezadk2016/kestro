@@ -251,8 +251,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   odd ISO weeks, the whole day or a time, from a date and until one;
   `ruleCovers`, `unavailableBetween`). The manager sees both while
   planning, as "Kan ikke 14:00–18:00 (fast)" in the cell, and a shift is
-  flagged only where it touches that time (`overlapsUnavailable`). It is
-  a notice, never a refusal.
+  flagged only where it touches that time (`overlapsUnavailable`); a shift
+  sent into it anyway says so on the employee's shift. It is a notice,
+  never a refusal.
 - **A swap needs the colleague and the manager** (the owner's rule,
   `staff_swaps`): an employee offers a shift ahead to a colleague, given
   away or for one of the colleague's; the colleague says yes or no; the

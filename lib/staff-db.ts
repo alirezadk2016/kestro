@@ -2753,7 +2753,7 @@ export async function myAddAvailabilityRule(input: {
   if (!AVAILABILITY_WEEKS.includes(input.weeks as AvailabilityWeeks)) return "weeks";
   if (!timeRange(input.start, input.end)) return "time";
   if (!isIsoDate(input.from) || input.from < today || input.from > addDays(today, 366)) {
-    return "date";
+    return "rule_date";
   }
   if (input.until && (!isIsoDate(input.until) || input.until < input.from)) return "until";
   if (input.note.length > 200) return "length";

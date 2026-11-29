@@ -284,6 +284,7 @@ export default async function StaffPage({
       })),
       weekNumber: isoWeek(today),
       even: isoWeek(today) % 2 === 0,
+      today,
       tomorrow: addDays(today, 1),
     },
     until: addDays(today, 56),

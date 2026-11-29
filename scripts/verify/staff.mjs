@@ -1322,6 +1322,32 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
       .cannot_work_repeating[0].weeks,
     parity,
   );
+  /* A shift planned into that time anyway: the employee is told on the shift itself. */
+  const planShift = (form) =>
+    manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, { form, maxRedirects: 0 });
+  await planShift({
+    op: "set",
+    id: idOf(dora),
+    date: ruleDay,
+    start: "08:00",
+    end: "16:00",
+    break: "30",
+  });
+  await planShift({ op: "publish" });
+  await doraPhone.page.reload();
+  await openTab(doraPhone.page, "vagter");
+  while ((await doraPhone.page.locator(`[data-plan-day='${ruleDay}']`).count()) === 0) {
+    await doraPhone.page.click("[data-plan-step=next]");
+  }
+  assert.match(
+    await doraPhone.page.locator(`[data-plan-day='${ruleDay}'] [data-shift-clash]`).innerText(),
+    /Du har meldt: kan ikke hele dagen/,
+  );
+  await planShift({ op: "remove", id: idOf(dora), date: ruleDay });
+  await planShift({ op: "publish" });
+  await doraPhone.page.reload();
+  await openTab(doraPhone.page, "vagter");
+
   await doraPhone.page.click("[data-availability-remove]");
   await doraPhone.page.waitForFunction(() => !document.querySelector("[data-availability-rule]"));
 

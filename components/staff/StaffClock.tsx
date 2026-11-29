@@ -92,6 +92,7 @@ export type PlanTools = {
     rules: { id: string; text: string; note: string | null }[];
     weekNumber: number;
     even: boolean;
+    today: string;
     tomorrow: string;
   };
   /** The last day a day can be marked or a shift offered. */
@@ -1396,22 +1397,26 @@ export default function StaffClock({ view }: { view: StaffView }) {
                           {item.reason ? ` (${item.reason})` : ""}
                         </p>
                       ))}
-                      <button
-                        type="button"
-                        className={`${quietButton} -ml-0.5`}
-                        onClick={() => {
-                          setCorrection({ date: row.date, kind: row.fix ?? "out" });
-                          choose("anmod");
-                          window.setTimeout(
-                            () => document.getElementById("correction-time")?.focus(),
-                            50,
-                          );
-                        }}
-                        aria-label={`${t.fixDay}: ${row.label}`}
-                        data-fix-day={row.date}
-                      >
-                        {row.fix ? t.fixMissing[row.fix] : t.fixDay}
-                      </button>
+                      {/* "Ret" where there is a time to put right: a stamp, a
+                          plan or hours owed; not on a holiday with nothing on it. */}
+                      {(row.fix || row.in || row.planned || row.owed > 0) && (
+                        <button
+                          type="button"
+                          className={`${quietButton} -ml-0.5`}
+                          onClick={() => {
+                            setCorrection({ date: row.date, kind: row.fix ?? "out" });
+                            choose("anmod");
+                            window.setTimeout(
+                              () => document.getElementById("correction-time")?.focus(),
+                              50,
+                            );
+                          }}
+                          aria-label={`${t.fixDay}: ${row.label}`}
+                          data-fix-day={row.date}
+                        >
+                          {row.fix ? t.fixMissing[row.fix] : t.fixDay}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

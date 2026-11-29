@@ -373,6 +373,20 @@ export function DayActions({
         : t.swapPending
       : null;
   const person = tools.colleagues.find((item) => item.id === colleague);
+  /* A shift planned into a time the employee said they cannot work: the
+     manager was warned while planning; the employee is told here. */
+  const [shiftStart, shiftEnd] = detail.time.split("–");
+  const clashes = tools.unavailableAhead
+    .filter(
+      (item) =>
+        item.date === date &&
+        (!item.start || !item.end || (shiftStart < item.end && item.start < shiftEnd)),
+    )
+    .map((item) =>
+      fill(t.clashNote, {
+        time: item.start ? `${item.start}–${item.end}` : t.wholeDayLower,
+      }),
+    );
   const close = () => {
     sheet.current?.close();
     setMode("view");
@@ -399,6 +413,11 @@ export function DayActions({
               {status}
             </span>
           )}
+          {clashes.map((text) => (
+            <span key={text} className="block text-xs text-rose-200" data-shift-clash>
+              {text}
+            </span>
+          ))}
         </span>
         <span className="flex-none text-right tabular-nums">{right}</span>
       </button>
@@ -462,6 +481,11 @@ export function DayActions({
         </dl>
 
         {status && <p className="mt-4 text-sm text-paper/85">{status}</p>}
+        {clashes.map((text) => (
+          <p key={text} className="mt-3 text-sm text-rose-200">
+            {text}. {t.clashHelp}
+          </p>
+        ))}
         {release && (
           <button
             type="button"
@@ -1087,6 +1111,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
               type="date"
               required
               value={from}
+              min={a.today}
               onChange={(event) => setFrom(event.target.value)}
               className={`${field} mt-1`}
             />

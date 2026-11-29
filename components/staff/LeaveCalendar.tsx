@@ -50,8 +50,13 @@ export default function LeaveCalendar({
   const end = to || from;
 
   return (
-    <div className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/10" data-leave-calendar>
-      <div className="flex items-center justify-between gap-2">
+    /* On a phone the calendar runs to the panel's edges, so seven days of
+       44px fit across a 390px screen; from sm it is a panel of its own. */
+    <div
+      className="-mx-5 bg-white/[0.03] px-2 py-3 sm:mx-0 sm:rounded-xl sm:p-3 sm:ring-1 sm:ring-white/10"
+      data-leave-calendar
+    >
+      <div className="flex items-center justify-between gap-2 px-1 sm:px-0">
         <button
           type="button"
           className={smallButton}
