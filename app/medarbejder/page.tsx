@@ -6,6 +6,8 @@ import StaffLogin from "@/components/staff/StaffLogin";
 import {
   ABSENCE_LABEL,
   FLAG_LABEL,
+  KIND_LABEL,
+  STAFF_COPY,
   STAFF_LANG_COOKIE,
   longDate,
   monthName,
@@ -22,6 +24,10 @@ import {
   localDate,
   localTime,
   WEEKDAY_KEYS,
+  absenceOn,
+  expectedMinutes,
+  holidayBalance,
+  holidayName,
   monthDays,
   planFor,
   planMinutes,
@@ -59,7 +65,17 @@ export default async function StaffPage({
   const thisMonth = today.slice(0, 7);
   const firstMonth = record.me.started_on.slice(0, 7);
   const month = isMonth(maaned) && maaned <= thisMonth && maaned >= firstMonth ? maaned : thisMonth;
-  const contract = record.me;
+  /* The contract as the rules read it, with the shift plan in it. */
+  const contract = {
+    ...record.me,
+    planned: Object.fromEntries(
+      record.shifts.map((shift) => [
+        shift.date,
+        { start: shift.start, end: shift.end, break: shift.break },
+      ]),
+    ),
+  };
+  const t = STAFF_COPY[lang];
   const weekdays =
     lang === "da"
       ? ["søn", "man", "tir", "ons", "tor", "fre", "lør"]
@@ -89,7 +105,7 @@ export default async function StaffPage({
 
   const [y, m] = month.split("-").map(Number);
   const previous = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
-  const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
+  const following = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
 
   const plan = planFor(today, contract);
   /* A clock-out forgotten in the last two weeks, said on the clock itself:
@@ -110,8 +126,107 @@ export default async function StaffPage({
       ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
       : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+  /* Four weeks of the plan from this Monday: what each day holds. */
+  const nowTime = localTime(now);
+  const planDays = Array.from({ length: 28 }, (_, index) => addDays(monday, index));
+  const notes = new Map(record.shifts.map((shift) => [shift.date, shift.note]));
+  const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
+  const shiftDay = (date: string) => {
+    const dayPlan = planFor(date, contract);
+    const absence =
+      absenceOn(date, absenceAhead) ??
+      absenceAhead.find((item) => item.from_date <= date && item.to_date >= date) ??
+      null;
+    return {
+      date,
+      label: `${weekdays[weekday(date)]} ${shortDate(date, lang)}`,
+      time: dayPlan ? `${dayPlan.start}–${dayPlan.end}` : null,
+      breakMinutes: dayPlan?.break ?? 0,
+      minutes: dayPlan ? planMinutes(dayPlan) : expectedMinutes(date, contract),
+      note: notes.get(date) ?? null,
+      source: (contract.planned[date] ? "plan" : dayPlan ? "fixed" : expectedMinutes(date, contract) > 0 ? "norm" : "off") as
+        | "plan"
+        | "fixed"
+        | "norm"
+        | "off",
+      holiday: holidayName(date, contract.country),
+      absence: absence
+        ? `${ABSENCE_LABEL[lang][absence.kind]}${absence.status === "requested" ? ` (${lang === "da" ? "afventer" : "pending"})` : ""}`
+        : null,
+      today: date === today,
+      past: date < today,
+    };
+  };
+  const shiftWeeks = [0, 1, 2, 3].map((index) => ({
+    number: isoWeek(planDays[index * 7]),
+    days: planDays.slice(index * 7, index * 7 + 7).map(shiftDay),
+  }));
+  const next = planDays
+    .filter((date) => date >= today)
+    .map(shiftDay)
+    .find(
+      (day) =>
+        day.time &&
+        !day.absence &&
+        (day.date > today || (day.time.split("–")[1] ?? "") > nowTime),
+    );
+  const nextShift = next
+    ? {
+        when:
+          next.date === today
+            ? t.todayWord
+            : next.date === addDays(today, 1)
+              ? t.tomorrowWord
+              : longDate(next.date, lang),
+        date: longDate(next.date, lang),
+        time: next.time as string,
+        breakMinutes: next.breakMinutes,
+        note: next.note,
+      }
+    : null;
+  const holiday = holidayBalance(contract, record.absences, today, record.me.holiday_adjustment);
+  const sickToday = record.absences.some(
+    (item) =>
+      item.status === "approved" &&
+      (item.kind === "syg" || item.kind === "barn_syg") &&
+      item.from_date <= today &&
+      item.to_date >= today,
+  );
+
   const view: StaffView = {
     lang,
+    nextShift,
+    shiftWeeks,
+    holiday: holiday
+      ? {
+          from: shortDate(holiday.start, lang),
+          to: shortDate(holiday.end, lang),
+          earned: holiday.earned,
+          used: holiday.used,
+          adjustment: holiday.adjustment,
+          left: holiday.left,
+        }
+      : null,
+    sickToday,
+    today,
+    requests: record.requests.map((item) => ({
+      id: item.id,
+      what: KIND_LABEL[lang][item.event_kind],
+      when: `${weekdays[weekday(item.date)]} ${shortDate(item.date, lang)} ${item.time}`,
+      reason: item.reason,
+      status: item.status,
+      decisionNote: item.decision_note,
+    })),
+    messages: record.messages.map((item) => ({
+      id: item.id,
+      sender: item.sender,
+      body: item.body,
+      when:
+        localDate(item.at) === today
+          ? localTime(item.at)
+          : `${shortDate(localDate(item.at), lang)} ${localTime(item.at)}`,
+    })),
+    unread: record.messages.filter((item) => item.sender === "admin" && !item.read_at).length,
     plannedToday: plan ? `${plan.start}–${plan.end}` : null,
     workingHours: {
       kind: contract.employment === "timeloen" ? "hourly" : contract.schedule ? "fixed" : "spread",
@@ -181,7 +296,7 @@ export default async function StaffPage({
       key: month,
       label: monthName(month, lang),
       previous: previous >= firstMonth ? previous : null,
-      next: next <= thisMonth ? next : null,
+      next: following <= thisMonth ? following : null,
       worked: monthSummary.workedMinutes,
       owed: monthSummary.owedMinutes,
       balance: monthSummary.balanceMinutes,

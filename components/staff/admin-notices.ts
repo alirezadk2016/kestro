@@ -14,6 +14,16 @@ export const SAVED: Record<string, string> = {
   arbejdstid: "Arbejdstiden er gemt.",
   afdeling: "Afdelingen er gemt.",
   afdeling_slettet: "Afdelingen er slettet.",
+  vagt: "Vagten er gemt.",
+  vagt_fjernet: "Vagten er fjernet.",
+  uge_fyldt: "Ugen er fyldt ud. Dage der allerede var planlagt, er ikke ændret.",
+  uge_ryddet: "Ugens vagter er fjernet.",
+  rettelse_godkendt: "Rettelsen er godkendt og står nu i tidsregistreringen.",
+  rettelse_afvist: "Rettelsen er afvist.",
+  besked: "Beskeden er sendt.",
+  laast: "Måneden er godkendt og låst.",
+  aabnet: "Måneden er åbnet igen. Begrundelsen står i loggen.",
+  ferie: "Feriesaldoen er rettet.",
 };
 
 export const PROBLEM: Record<string, string> = {
@@ -48,4 +58,12 @@ export const PROBLEM: Record<string, string> = {
   department_name: "Skriv et navn på højst 60 tegn.",
   department_taken: "Der findes allerede en afdeling med det navn.",
   department_in_use: "Afdelingen har stadig medarbejdere, også fratrådte. Flyt dem først.",
+  locked: "Måneden er godkendt og låst. Åbn den under Løn-eksport, hvis der skal rettes.",
+  shift: "Tjek vagten: sluttid efter starttid, og pausen kortere end vagten.",
+  date: "Tjek datoen.",
+  request: "Anmodningen findes ikke eller er allerede besvaret.",
+  length: "Skriv en besked på højst 2000 tegn.",
+  month: "Vælg en måned.",
+  not_over: "Kun en måned, der er slut, kan godkendes og låses.",
+  holiday: "Skriv et antal dage mellem −60 og 60, fx 2,5.",
 };

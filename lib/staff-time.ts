@@ -32,7 +32,12 @@
  *     not: it is the day the overtime balance pays for.
  *   - Two flags from the working-time rules both countries share: a rest
  *     shorter than 11 hours between two shifts, and a shift longer than
- *     13 hours (the most a day can hold with that rest).
+ *     13 hours (the most a day can hold with that rest). A third (29
+ *     November 2026): a seventh day worked in a row, with no day off in the
+ *     seven. The 48-hour average is worked out by averageWeeklyMinutes.
+ *   - A shift the manager planned for a date (the shift plan) is that day's
+ *     norm, before the fixed week; a week with any planned shift follows the
+ *     plan, and its other days are off.
  */
 
 export const TIME_ZONE = "Europe/Copenhagen";
@@ -88,7 +93,17 @@ export type Contract = {
   schedule?: Schedule | null;
   /** Hourly staff owe no norm: their hours are what they worked. */
   employment?: Employment;
+  /** Shifts from the shift plan, by date. A week with any of them follows
+      the plan alone: its days without one are off. */
+  planned?: Record<string, DayPlan>;
 };
+
+/** Whether the shift plan covers the week a date is in. */
+function plannedWeek(date: string, contract: Contract): boolean {
+  if (!contract.planned) return false;
+  const monday = weekStart(date);
+  return Object.keys(contract.planned).some((day) => weekStart(day) === monday);
+}
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -132,8 +147,11 @@ export function scheduleWeeklyMinutes(schedule: Schedule): number {
   );
 }
 
-/** The planned working time on a date, if the schedule has one. */
+/** The planned working time on a date: the shift plan first, then the fixed week. */
 export function planFor(date: string, contract: Contract): DayPlan | null {
+  const planned = contract.planned?.[date];
+  if (planned) return planned;
+  if (plannedWeek(date, contract)) return null;
   if (!contract.schedule || contract.employment === "timeloen") return null;
   const iso = String(((weekday(date) + 6) % 7) + 1) as (typeof WEEKDAY_KEYS)[number];
   return contract.schedule[iso] ?? null;
@@ -295,6 +313,10 @@ export function expectedMinutes(date: string, contract: Contract): number {
   if (date < (contract.counts_from ?? contract.started_on)) return 0;
   if (contract.ended_on && date > contract.ended_on) return 0;
   if (contract.employment === "timeloen") return 0;
+  /* A shift planned on a holiday is worked: the manager planned it. */
+  const planned = contract.planned?.[date];
+  if (planned) return planMinutes(planned);
+  if (plannedWeek(date, contract)) return 0;
   if (holidayName(date, contract.country)) return 0;
   if (contract.schedule) {
     const plan = planFor(date, contract);
@@ -414,7 +436,7 @@ export function allowedActions(state: ClockState["state"]): EventKind[] {
 
 /* ---- Days and periods ----------------------------------------------------- */
 
-export type DayFlag = "missing_end" | "short_rest" | "long_shift" | "late";
+export type DayFlag = "missing_end" | "short_rest" | "long_shift" | "late" | "no_day_off";
 
 export type DayRow = {
   date: string;
@@ -465,6 +487,11 @@ export function summarize(
   const shifts = buildShifts(events, now);
   const today = localDate(now);
   const days: DayRow[] = [];
+  /* Dates with hours worked, before the period too: a seventh day in a row
+     is seven days whichever month the first six were in. */
+  const workedDates = new Set(
+    shifts.filter((shift) => shift.workedMinutes > 0).map((shift) => shift.date),
+  );
   const absenceDays: Record<AbsenceKind, number> = {
     ferie: 0,
     syg: 0,
@@ -505,6 +532,13 @@ export function summarize(
       const started = toMinutes(localTime(own[0].start));
       if (started > toMinutes(plan.start) + LATE_GRACE_MINUTES) flags.add("late");
     }
+    /* Both countries ask for a day off in every seven. */
+    if (
+      workedDates.has(date) &&
+      [1, 2, 3, 4, 5, 6].every((back) => workedDates.has(addDays(date, -back)))
+    ) {
+      flags.add("no_day_off");
+    }
     const worked = own.reduce((sum, shift) => sum + shift.workedMinutes, 0);
     days.push({
       date,
@@ -532,6 +566,94 @@ export function summarize(
     absenceDays,
     flagged: days.filter((day) => day.flags.length).length,
   };
+}
+
+/**
+ * Average hours a week over the 17 whole weeks before this one: about four
+ * months, the period over which Danish law holds the week to 48 hours on
+ * average. In minutes.
+ */
+export const AVERAGE_WEEKS = 17;
+export const AVERAGE_LIMIT_MINUTES = 48 * 60;
+export function averageWeeklyMinutes(events: ClockEvent[], now: Date = new Date()): number {
+  const end = weekStart(localDate(now));
+  const start = addDays(end, -7 * AVERAGE_WEEKS);
+  const worked = buildShifts(events, now)
+    .filter((shift) => shift.date >= start && shift.date < end)
+    .reduce((sum, shift) => sum + shift.workedMinutes, 0);
+  return Math.round(worked / AVERAGE_WEEKS);
+}
+
+/* ---- Holiday (Denmark) ---------------------------------------------------- */
+
+/**
+ * Danish holiday: 2.08 days for each month of employment (25 a year), earned
+ * in the holiday year from 1 September to 31 August. Days are counted where
+ * the employee would have worked; a half day is half. Norway's rules differ
+ * and are not counted here: for an employee in Norway the balance is null.
+ */
+export const HOLIDAY_DAYS_PER_MONTH = 2.08;
+
+export function holidayYear(date: string): { start: string; end: string } {
+  const [y, m] = date.split("-").map(Number);
+  const first = m >= 9 ? y : y - 1;
+  return { start: `${first}-09-01`, end: `${first + 1}-08-31` };
+}
+
+/** A day the employee would work: their norm, or Monday to Friday for hourly staff. */
+export function workingDay(date: string, contract: Contract): boolean {
+  if (contract.employment === "timeloen") {
+    const day = weekday(date);
+    return (
+      Boolean(contract.planned?.[date]) ||
+      (day !== 0 && day !== 6 && !holidayName(date, contract.country))
+    );
+  }
+  return expectedMinutes(date, contract) > 0;
+}
+
+export type HolidayBalance = {
+  start: string;
+  end: string;
+  earned: number;
+  used: number;
+  adjustment: number;
+  left: number;
+};
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+export function holidayBalance(
+  contract: Contract,
+  absences: Absence[],
+  today: string,
+  adjustment = 0,
+): HolidayBalance | null {
+  if (contract.country !== "DK") return null;
+  const { start, end } = holidayYear(today);
+  /* Earned at the end of each month worked: the months before this one, a
+     month begun or ended part-way counted by its days. */
+  let earned = 0;
+  for (let month = start.slice(0, 7); month < today.slice(0, 7); ) {
+    const days = monthDays(month);
+    const employed = days.filter(
+      (day) => day >= contract.started_on && (!contract.ended_on || day <= contract.ended_on),
+    ).length;
+    earned += (HOLIDAY_DAYS_PER_MONTH * employed) / days.length;
+    const [y, m] = month.split("-").map(Number);
+    month = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  }
+  earned = Math.min(25, round2(earned));
+  let used = 0;
+  for (const item of absences) {
+    if (item.kind !== "ferie" || item.status !== "approved") continue;
+    for (let day = item.from_date; day <= item.to_date; day = addDays(day, 1)) {
+      if (day < start || day > end || !workingDay(day, contract)) continue;
+      used += item.half_day ? 0.5 : 1;
+    }
+  }
+  used = round2(used);
+  return { start, end, earned, used, adjustment, left: round2(earned + adjustment - used) };
 }
 
 /** 7:24, or −1:05 for a negative balance. */

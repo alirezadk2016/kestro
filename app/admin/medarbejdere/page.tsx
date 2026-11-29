@@ -15,18 +15,35 @@ import {
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
 import { requireAdmin } from "@/lib/admin-auth";
 import { SITE_ORIGIN } from "@/lib/site";
-import { ABSENCE_LABEL, EMPLOYMENT_LABEL, shortDate } from "@/lib/staff-copy";
-import { adminDepartments, adminStaffBoard, adminTerminals, type BoardRow } from "@/lib/staff-db";
+import { ABSENCE_LABEL, EMPLOYMENT_LABEL, KIND_LABEL, monthName, shortDate } from "@/lib/staff-copy";
 import {
+  adminDepartments,
+  adminLockedMonths,
+  adminRequests,
+  adminStaffBoard,
+  adminTerminals,
+  adminThreads,
+  adminWaiting,
+  adminWeekPlan,
+  type BoardRow,
+} from "@/lib/staff-db";
+import {
+  absenceOn,
   addDays,
   buildShifts,
   copenhagenInstant,
+  expectedMinutes,
   formatMinutes,
+  holidayName,
+  isIsoDate,
   isoWeek,
   localDate,
   localTime,
+  planFor,
+  planMinutes,
   summarize,
   weekStart,
+  weekday,
 } from "@/lib/staff-time";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +58,22 @@ const STATE: Record<BoardRow["state"]["state"], { label: string; dot: string }> 
 };
 const VIEWS = [
   ["personale", "Personale"],
-  ["fravaer", "Fravær"],
+  ["vagtplan", "Vagtplan"],
+  ["fravaer", "Anmodninger"],
+  ["beskeder", "Beskeder"],
   ["afdelinger", "Afdelinger"],
   ["stempelure", "Stempelure"],
   ["eksport", "Løn-eksport"],
 ] as const;
+const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const names = (people: { name: string }[], max = 4) =>
+  people.length
+    ? `${people
+        .slice(0, max)
+        .map((person) => person.name)
+        .join(", ")}${people.length > max ? ` og ${people.length - max} mere` : ""}`
+    : "Ingen";
 type View = (typeof VIEWS)[number][0];
 
 const initials = (name: string) => {
@@ -70,11 +98,20 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const now = new Date();
   const today = localDate(now);
   const monday = weekStart(today);
-  const since = (copenhagenInstant(addDays(monday, -1), "00:00") as Date).toISOString();
-  const [board, departments, terminals] = await Promise.all([
+  /* From the earlier of the week's Sunday and fifteen days back: the week so
+     far, and a forgotten clock-out in the last two weeks. */
+  const firstDay = addDays(monday, -1) < addDays(today, -15) ? addDays(monday, -1) : addDays(today, -15);
+  const since = (copenhagenInstant(firstDay, "00:00") as Date).toISOString();
+  const week = isIsoDate(scalar(params.uge)) ? weekStart(scalar(params.uge)) : monday;
+  const [board, departments, terminals, waiting, requests, threads, plan, locks] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
     adminTerminals(),
+    adminWaiting(),
+    adminRequests(),
+    adminThreads(),
+    adminWeekPlan(week),
+    adminLockedMonths(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -101,12 +138,42 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     out: active.filter((person) => person.state.state === "out").length,
   };
   const href = (next: View, extra = "") => `/admin/medarbejdere?vis=${next}${extra}`;
+  const openRequests = requests.filter((item) => item.status === "requested");
+  const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
   const tabCounts: Partial<Record<View, number>> = {
     personale: active.length,
-    fravaer: pending.length,
+    fravaer: pending.length + openRequests.length,
+    beskeder: unread,
     afdelinger: departments.length,
     stempelure: terminals.filter((terminal) => !terminal.revoked_at).length,
   };
+
+  /* Today, for the manager: who is in, who should be and is not, who is off,
+     and what is waiting for an answer. */
+  const nowTime = localTime(now);
+  const todayOf = (person: BoardRow) => summarize(today, today, person.events, person.absences, person, now).days[0];
+  const offToday = active.filter((person) =>
+    absenceOn(today, person.absences),
+  );
+  const lateToday = active.filter((person) => todayOf(person).flags.includes("late"));
+  const missingToday = active.filter((person) => {
+    const dayPlan = planFor(today, person);
+    return (
+      dayPlan &&
+      dayPlan.start < nowTime &&
+      !absenceOn(today, person.absences) &&
+      !buildShifts(person.events, now).some((shift) => shift.date === today)
+    );
+  });
+  const forgot = active.filter((person) =>
+    summarize(addDays(today, -14), addDays(today, -1), person.events, person.absences, person, now).days.some(
+      (day) => day.flags.includes("missing_end"),
+    ),
+  );
+  const waitingTotal = Object.values(waiting).reduce(
+    (sum, item) => sum + item.requests + item.absences + item.unread,
+    0,
+  );
 
   return (
     <div className="space-y-6">
@@ -135,19 +202,54 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </p>
       )}
 
-      <dl className="grid grid-cols-3 gap-3">
-        {(["in", "break", "out"] as const).map((key) => (
-          <div key={key} className={`${CARD} p-4`}>
-            <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
-              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
-              {STATE[key].label} nu
-            </dt>
-            <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
-              {counts[key]}
+      <section aria-labelledby="today-title" data-today-overview>
+        <h2 id="today-title" className="sr-only">
+          I dag
+        </h2>
+        <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {(["in", "break", "out"] as const).map((key) => (
+            <div key={key} className={`${CARD} min-w-0 p-4`}>
+              <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
+                {STATE[key].label} nu
+              </dt>
+              <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
+                {counts[key]}
+              </dd>
+              {key !== "out" && (
+                <dd className="mt-1 truncate text-xs text-paper/75">
+                  {names(active.filter((person) => person.state.state === key))}
+                </dd>
+              )}
+            </div>
+          ))}
+          <div className={`${CARD} min-w-0 p-4`}>
+            <dt className={EYEBROW}>Ikke mødt efter planen</dt>
+            <dd className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`} data-today-missing={missingToday.length}>
+              {missingToday.length}
+            </dd>
+            <dd className="mt-1 truncate text-xs text-paper/75">
+              {missingToday.length ? names(missingToday) : lateToday.length ? `Sent: ${names(lateToday)}` : "Alle efter planen"}
             </dd>
           </div>
-        ))}
-      </dl>
+          <div className={`${CARD} min-w-0 p-4`}>
+            <dt className={EYEBROW}>Fravær i dag</dt>
+            <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
+              {offToday.length}
+            </dd>
+            <dd className="mt-1 truncate text-xs text-paper/75">{names(offToday)}</dd>
+          </div>
+          <div className={`${CARD} min-w-0 p-4`}>
+            <dt className={EYEBROW}>Venter på dig</dt>
+            <dd className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`} data-today-waiting={waitingTotal}>
+              {waitingTotal}
+            </dd>
+            <dd className="mt-1 truncate text-xs text-paper/75">
+              {forgot.length ? `Glemt udstempling: ${names(forgot, 2)}` : "Anmodninger og beskeder"}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <nav aria-label="Visninger" className={TAB_BAR}>
         {VIEWS.map(([key, label]) => (
@@ -167,6 +269,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
 
       {view === "personale" && (
         <Directory
+          waiting={waiting}
           board={board}
           departments={departments}
           departmentName={departmentName}
@@ -177,8 +280,376 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         />
       )}
 
+
+      {view === "vagtplan" && (
+        <section id="vagtplan" aria-labelledby="plan-title" className="space-y-4">
+          <div className={`${CARD} p-5`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="plan-title" className="font-semibold">
+                  Vagtplan, uge {isoWeek(week)}
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                  {shortDate(week, "da")} – {shortDate(addDays(week, 6), "da")} Medarbejderne ser
+                  deres vagter med det samme. En uge med vagter følger planen, og dage uden vagt er
+                  fri; uden vagter gælder den faste arbejdstid.
+                </p>
+              </div>
+              <nav aria-label="Uge" className="flex flex-wrap gap-2">
+                <Link href={href("vagtplan", `&uge=${addDays(week, -7)}`)} className={BUTTON}>
+                  Forrige uge
+                </Link>
+                {week !== monday && (
+                  <Link href={href("vagtplan")} className={BUTTON}>
+                    Denne uge
+                  </Link>
+                )}
+                <Link href={href("vagtplan", `&uge=${addDays(week, 7)}`)} className={BUTTON}>
+                  Næste uge
+                </Link>
+              </nav>
+            </div>
+            {plan.locked ? (
+              <p className="mt-3 text-sm text-amber-200">
+                Ugen ligger i en godkendt måned og kan ikke ændres.
+              </p>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-start gap-2">
+                <form method="post" action="/api/admin/medarbejdere/shift">
+                  <input type="hidden" name="date" value={week} />
+                  <input type="hidden" name="from" value="schedule" />
+                  <button name="op" value="fill" className={BUTTON}>
+                    Fyld ud fra fast arbejdstid
+                  </button>
+                </form>
+                <form method="post" action="/api/admin/medarbejdere/shift">
+                  <input type="hidden" name="date" value={week} />
+                  <input type="hidden" name="from" value="previous" />
+                  <button name="op" value="fill" className={BUTTON}>
+                    Kopiér forrige uge
+                  </button>
+                </form>
+                <details>
+                  <summary className={`${BUTTON} cursor-pointer list-none`}>Ryd ugen</summary>
+                  <form
+                    method="post"
+                    action="/api/admin/medarbejdere/shift"
+                    className="mt-2 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                  >
+                    <input type="hidden" name="date" value={week} />
+                    <p>Fjern alle vagter i uge {isoWeek(week)}?</p>
+                    <button name="op" value="clear" className={`${BUTTON} mt-2`}>
+                      Ja, ryd ugen
+                    </button>
+                  </form>
+                </details>
+              </div>
+            )}
+          </div>
+
+          {plan.staff.length ? (
+            plan.staff.map((person) => {
+              const own = new Map(
+                plan.shifts.filter((shift) => shift.staff_id === person.id).map((shift) => [shift.date, shift]),
+              );
+              const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+              const planned = days.reduce((sum, date) => {
+                const shift = own.get(date);
+                return sum + (shift ? planMinutes(shift) : 0);
+              }, 0);
+              const absences = board.find((row) => row.id === person.id)?.absences ?? [];
+              /* What applies on a day without a shift: in a planned week the
+                 day is off; otherwise the fixed week, or the weekly hours
+                 spread over Monday to Friday. It said "Fri" for all of them. */
+              const contract = {
+                ...person,
+                planned: Object.fromEntries(
+                  [...own.values()].map((shift) => [
+                    shift.date,
+                    { start: shift.start, end: shift.end, break: shift.break },
+                  ]),
+                ),
+              };
+              return (
+                <section
+                  key={person.id}
+                  aria-labelledby={`plan-${person.id}`}
+                  className={`${CARD} p-4`}
+                  data-plan-person={person.name}
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 id={`plan-${person.id}`} className="font-semibold">
+                      <Link href={`/admin/medarbejdere/${person.id}`} className="hover:text-brand-200">
+                        {person.name}
+                      </Link>
+                    </h3>
+                    <p className="text-sm tabular-nums text-paper/75">
+                      {own.size
+                        ? `${formatMinutes(planned)} timer planlagt`
+                        : person.schedule
+                          ? "Ingen vagter: den faste arbejdstid gælder"
+                          : "Ingen vagter planlagt"}
+                    </p>
+                  </div>
+                  <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-7">
+                    {days.map((date) => {
+                      const shift = own.get(date);
+                      const holiday = holidayName(date, person.country);
+                      const absence = absenceOn(date, absences);
+                      const fixed =
+                        person.schedule?.[String(((weekday(date) + 6) % 7) + 1) as "1"] ?? null;
+                      const suggestion = shift ?? fixed ?? { start: "08:00", end: "16:00", break: 30 };
+                      return (
+                        <li
+                          key={date}
+                          data-plan-cell={date}
+                          className={`min-w-0 rounded-lg p-2.5 text-sm ${
+                            shift ? "bg-brand-500/15 ring-1 ring-brand-400/30" : "bg-[var(--admin-inset)]"
+                          }`}
+                        >
+                          <p className="text-xs text-paper/75">
+                            {upperFirst(DAY_SHORT[weekday(date)])} {shortDate(date, "da")}
+                          </p>
+                          {shift ? (
+                            <p className="font-semibold tabular-nums">
+                              {shift.start}–{shift.end}
+                            </p>
+                          ) : planFor(date, contract) ? (
+                            <p className="tabular-nums text-paper/85">
+                              Fast {planFor(date, contract)?.start}–{planFor(date, contract)?.end}
+                            </p>
+                          ) : expectedMinutes(date, contract) > 0 ? (
+                            <p className="tabular-nums text-paper/85">
+                              Normtid {formatMinutes(expectedMinutes(date, contract))}
+                            </p>
+                          ) : (
+                            <p className="font-semibold">Fri</p>
+                          )}
+                          {shift && shift.break > 0 && (
+                            <p className="text-xs text-paper/75">Pause {shift.break} min.</p>
+                          )}
+                          {shift?.note && <p className="truncate text-xs text-paper/75">{shift.note}</p>}
+                          {(holiday || absence) && (
+                            <p className="text-xs text-amber-200">
+                              {absence ? ABSENCE_LABEL.da[absence.kind] : holiday}
+                            </p>
+                          )}
+                          {!plan.locked && (
+                            <details className="mt-1">
+                              <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-brand-300 hover:text-paper">
+                                {shift ? "Ret vagt" : "Tilføj vagt"}
+                              </summary>
+                              <form
+                                method="post"
+                                action="/api/admin/medarbejdere/shift"
+                                className="mt-1 grid gap-1.5"
+                              >
+                                <input type="hidden" name="id" value={person.id} />
+                                <input type="hidden" name="date" value={date} />
+                                <label className="text-xs text-paper/75" htmlFor={`s-${person.id}-${date}`}>
+                                  Møder
+                                </label>
+                                <input
+                                  id={`s-${person.id}-${date}`}
+                                  name="start"
+                                  type="time"
+                                  required
+                                  defaultValue={suggestion.start}
+                                  className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
+                                />
+                                <label className="text-xs text-paper/75" htmlFor={`e-${person.id}-${date}`}>
+                                  Går
+                                </label>
+                                <input
+                                  id={`e-${person.id}-${date}`}
+                                  name="end"
+                                  type="time"
+                                  required
+                                  defaultValue={suggestion.end}
+                                  className={`${INPUT} w-full min-w-0 pl-2 pr-1`}
+                                />
+                                <label className="text-xs text-paper/75" htmlFor={`b-${person.id}-${date}`}>
+                                  Pause (min.)
+                                </label>
+                                <input
+                                  id={`b-${person.id}-${date}`}
+                                  name="break"
+                                  inputMode="numeric"
+                                  maxLength={3}
+                                  defaultValue={String(suggestion.break)}
+                                  className={`${INPUT} w-full min-w-0`}
+                                />
+                                <label className="text-xs text-paper/75" htmlFor={`n-${person.id}-${date}`}>
+                                  Note (valgfri)
+                                </label>
+                                <input
+                                  id={`n-${person.id}-${date}`}
+                                  name="note"
+                                  maxLength={120}
+                                  defaultValue={shift?.note ?? ""}
+                                  className={`${INPUT} w-full min-w-0`}
+                                />
+                                <button name="op" value="set" className={`${PRIMARY_BUTTON} w-full`}>
+                                  Gem vagt
+                                </button>
+                                {shift && (
+                                  <button
+                                    name="op"
+                                    value="remove"
+                                    formNoValidate
+                                    className={`${BUTTON} w-full`}
+                                  >
+                                    Fjern vagt
+                                  </button>
+                                )}
+                              </form>
+                            </details>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })
+          ) : (
+            <p className={`${CARD} p-5 text-sm text-paper/75`}>Ingen aktive medarbejdere i ugen.</p>
+          )}
+        </section>
+      )}
+
+      {view === "beskeder" && (
+        <section id="beskeder" aria-labelledby="threads-title" className={`${CARD} p-5`}>
+          <h2 id="threads-title" className="font-semibold">
+            Beskeder fra medarbejdere
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-paper/75">
+            Hver medarbejder har én samtale med lederen. Svar på medarbejderens side; kun
+            medarbejderen og panelet kan læse den.
+          </p>
+          {threads.length ? (
+            <ul className="mt-4 divide-y divide-white/10">
+              {threads.map((thread) => (
+                <li key={thread.staff_id} data-thread-row={thread.name}>
+                  <Link
+                    href={`/admin/medarbejdere/${thread.staff_id}#beskeder`}
+                    className="flex min-h-[56px] items-center justify-between gap-3 py-2.5 hover:text-brand-200"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{thread.name}</span>
+                      <span className="block text-xs text-paper/75">
+                        {thread.last_sender === "staff" ? "Medarbejderen skrev" : "Du skrev"}{" "}
+                        {localDate(thread.last_at) === today
+                          ? `i dag kl. ${localTime(thread.last_at)}`
+                          : `${shortDate(localDate(thread.last_at), "da")} kl. ${localTime(thread.last_at)}`}
+                      </span>
+                    </span>
+                    {thread.unread > 0 && (
+                      <span className="flex-none rounded-full bg-brand-500 px-2.5 py-1 text-xs font-bold text-white">
+                        {thread.unread} {thread.unread === 1 ? "ny" : "nye"}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-paper/75">Ingen beskeder endnu.</p>
+          )}
+          {active.length > 0 && (
+            <form
+              method="post"
+              action="/api/admin/medarbejdere/message"
+              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-xl"
+            >
+              <label htmlFor="new-message-to" className={EYEBROW}>
+                Skriv til
+              </label>
+              <select id="new-message-to" name="id" required className={INPUT}>
+                {active.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="new-message-body" className={EYEBROW}>
+                Besked
+              </label>
+              <textarea
+                id="new-message-body"
+                name="body"
+                required
+                maxLength={2000}
+                rows={3}
+                className={`${INPUT} min-h-[88px]`}
+              />
+              <div>
+                <button className={PRIMARY_BUTTON}>Send besked</button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
       {view === "fravaer" && (
         <div className="space-y-6">
+          <section id="anmodninger" aria-labelledby="corrections-title" className={`${CARD} p-5`}>
+            <h2 id="corrections-title" className="font-semibold">
+              Rettelser fra medarbejdere
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-paper/75">
+              En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens
+              begrundelse.
+            </p>
+            {openRequests.length ? (
+              <ul className="mt-3 space-y-3">
+                {openRequests.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    data-correction-request={item.name}
+                  >
+                    <p>
+                      <Link
+                        href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
+                        className="font-semibold hover:text-brand-200"
+                      >
+                        {item.name}
+                      </Link>
+                      : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
+                      {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
+                    </p>
+                    <p className="mt-1 text-paper/75">{item.reason}</p>
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/request"
+                      className="mt-2 flex flex-wrap items-center gap-2"
+                    >
+                      <input type="hidden" name="request" value={item.id} />
+                      <label className="sr-only" htmlFor={`rnote-${item.id}`}>
+                        Bemærkning til medarbejderen
+                      </label>
+                      <input
+                        id={`rnote-${item.id}`}
+                        name="note"
+                        maxLength={300}
+                        placeholder="Bemærkning (valgfri)"
+                        className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                      />
+                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                        Godkend
+                      </button>
+                      <button name="op" value="reject" className={BUTTON}>
+                        Afvis
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-paper/75">Ingen rettelser venter.</p>
+            )}
+          </section>
           <section id="fravaer" aria-labelledby="pending-title" className={`${CARD} p-5`}>
             <h2 id="pending-title" className="font-semibold">
               Venter på svar
@@ -438,11 +909,81 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           </form>
         </section>
       )}
+
+      {view === "eksport" && (
+        <section id="laas" aria-labelledby="lock-title" className={`${CARD} p-5`}>
+          <h2 id="lock-title" className="font-semibold">
+            Godkend måneden til løn
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-paper/75">
+            En godkendt måned er låst: ingen rettelse, intet fravær og ingen anmodning kan ændre
+            den, før den åbnes igen med en begrundelse. Kun en måned, der er slut, kan godkendes.
+          </p>
+          <ul className="mt-3 divide-y divide-white/10 text-sm">
+            {Array.from({ length: 6 }, (_, index) => {
+              const [y, m] = today.slice(0, 7).split("-").map(Number);
+              const date = new Date(Date.UTC(y, m - 2 - index, 1));
+              return date.toISOString().slice(0, 7);
+            }).map((month) => {
+              const lock = locks.find((item) => item.month === month);
+              return (
+                <li
+                  key={month}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  data-lock-month={month}
+                  data-locked={lock ? "yes" : "no"}
+                >
+                  <span>
+                    <span className="font-semibold">{upperFirst(monthName(month, "da"))}</span>
+                    <span className="ml-2 text-paper/75">
+                      {lock ? `Godkendt ${shortDate(localDate(lock.locked_at), "da")}` : "Ikke godkendt"}
+                    </span>
+                  </span>
+                  {lock ? (
+                    <details>
+                      <summary className={`${BUTTON} cursor-pointer list-none`}>Åbn igen</summary>
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/lock"
+                        className="mt-2 flex flex-wrap items-center gap-2"
+                      >
+                        <input type="hidden" name="month" value={month} />
+                        <label className="sr-only" htmlFor={`unlock-${month}`}>
+                          Begrundelse
+                        </label>
+                        <input
+                          id={`unlock-${month}`}
+                          name="reason"
+                          required
+                          maxLength={300}
+                          placeholder="Begrundelse"
+                          className={`${INPUT} placeholder:text-paper/65`}
+                        />
+                        <button name="op" value="unlock" className={BUTTON}>
+                          Åbn måneden
+                        </button>
+                      </form>
+                    </details>
+                  ) : (
+                    <form method="post" action="/api/admin/medarbejdere/lock">
+                      <input type="hidden" name="month" value={month} />
+                      <button name="op" value="lock" className={BUTTON}>
+                        Godkend og lås
+                      </button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
 function Directory({
+  waiting,
   board,
   departments,
   departmentName,
@@ -451,6 +992,7 @@ function Directory({
   monday,
   now,
 }: {
+  waiting: Record<string, { requests: number; absences: number; unread: number }>;
   board: BoardRow[];
   departments: { id: string; name: string }[];
   departmentName: Map<string, string>;
@@ -575,6 +1117,17 @@ function Directory({
                   .reduce((sum, shift) => sum + shift.workedMinutes, 0);
                 const locked =
                   person.locked_until && Date.parse(person.locked_until) > now.getTime();
+                const waits = waiting[person.id];
+                const waitText = waits
+                  ? [
+                      waits.unread ? `${waits.unread} ${waits.unread === 1 ? "ny besked" : "nye beskeder"}` : "",
+                      waits.requests + waits.absences
+                        ? `${waits.requests + waits.absences} ${waits.requests + waits.absences === 1 ? "anmodning" : "anmodninger"}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(", ")
+                  : "";
                 return (
                   <li
                     key={person.id}
@@ -637,6 +1190,11 @@ function Directory({
                               {formatMinutes(week.balanceMinutes, true)}
                             </span>
                           </>
+                        )}
+                        {waitText && (
+                          <span className="block text-xs font-semibold text-brand-200" data-waiting={waitText}>
+                            {waitText}
+                          </span>
                         )}
                         {week.flagged ? (
                           <span className="block text-xs text-amber-300">

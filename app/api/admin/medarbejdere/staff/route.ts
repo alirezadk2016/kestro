@@ -13,6 +13,7 @@ import {
 import {
   adminCreateStaff,
   adminResetPin,
+  adminSetHolidayAdjustment,
   adminSetSchedule,
   adminSetUsername,
   adminSignOutEverywhere,
@@ -93,6 +94,11 @@ export async function POST(request: Request) {
     return seeOther(
       `/admin/medarbejdere/${id}?${done ? "gemt=arbejdstid" : "fejl=staff"}#arbejdstid`,
     );
+  }
+  if (op === "holiday") {
+    const days = Number(field(form, "days", 8).replace(",", ".").replace("−", "-"));
+    const done = await adminSetHolidayAdjustment(id, days);
+    return seeOther(`/admin/medarbejdere/${id}?${done ? "gemt=ferie" : "fejl=holiday"}#ferie`);
   }
   return new NextResponse("invalid op", { status: 422 });
 }

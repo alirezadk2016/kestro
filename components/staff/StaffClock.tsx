@@ -27,8 +27,51 @@ import {
   smallButton,
 } from "./ui";
 
+export type ShiftDay = {
+  date: string;
+  label: string;
+  time: string | null;
+  breakMinutes: number;
+  minutes: number;
+  note: string | null;
+  source: "plan" | "fixed" | "norm" | "off";
+  holiday: string | null;
+  absence: string | null;
+  today: boolean;
+  past: boolean;
+};
+
 export type StaffView = {
   lang: StaffLang;
+  nextShift: {
+    when: string;
+    date: string;
+    time: string;
+    breakMinutes: number;
+    note: string | null;
+  } | null;
+  shiftWeeks: { number: number; days: ShiftDay[] }[];
+  holiday: {
+    from: string;
+    to: string;
+    earned: number;
+    used: number;
+    adjustment: number;
+    left: number;
+  } | null;
+  sickToday: boolean;
+  /** Today in Copenhagen, from the server. */
+  today: string;
+  requests: {
+    id: string;
+    what: string;
+    when: string;
+    reason: string;
+    status: "requested" | "approved" | "rejected";
+    decisionNote: string | null;
+  }[];
+  messages: { id: number; sender: "staff" | "admin"; body: string; when: string }[];
+  unread: number;
   plannedToday: string | null;
   workingHours: {
     kind: "fixed" | "spread" | "hourly";
@@ -126,22 +169,27 @@ const clockFormat = new Intl.DateTimeFormat("en-GB", {
  * nothing else is on it but today; the rest is one tap away, in a bar where
  * the thumb is.
  */
-const TABS = ["stempl", "timer", "fravaer", "mig"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ["stempl", "vagter", "timer", "anmod", "beskeder"] as const;
+/* "Mig" is opened from the header, not the bar: five is what fits a thumb. */
+type Tab = (typeof TABS)[number] | "mig";
 
 /* Addresses from before the tabs still land on the right one. */
 const HASH_TAB: Record<string, Tab> = {
   stempl: "stempl",
+  vagter: "vagter",
   timer: "timer",
-  fravaer: "fravaer",
+  anmod: "anmod",
+  beskeder: "beskeder",
   mig: "mig",
+  fravaer: "anmod",
   history: "timer",
   "history-title": "timer",
   balance: "timer",
   week: "timer",
-  absence: "fravaer",
-  "absence-title": "fravaer",
-  hours: "mig",
+  ferie: "timer",
+  absence: "anmod",
+  "absence-title": "anmod",
+  hours: "vagter",
   pin: "mig",
 };
 
@@ -170,11 +218,24 @@ function TabIcon({ tab }: { tab: Tab }) {
         <path d="M7.5 16.5v-4.5M12 16.5V7.5M16.5 16.5v-7" />
       </svg>
     );
-  if (tab === "fravaer")
+  if (tab === "vagter")
     return (
       <svg {...props}>
         <rect x="4" y="5.5" width="16" height="14" rx="2" />
-        <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+        <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h3" />
+      </svg>
+    );
+  if (tab === "anmod")
+    return (
+      <svg {...props}>
+        <path d="M7 3.5h7l4 4v13H7z" />
+        <path d="M14 3.5v4h4M10 12.5h5M10 16h3.5" />
+      </svg>
+    );
+  if (tab === "beskeder")
+    return (
+      <svg {...props}>
+        <path d="M5 6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3.5v-3.5H7a2 2 0 0 1-2-2z" />
       </svg>
     );
   return (
@@ -294,27 +355,52 @@ export default function StaffClock({ view }: { view: StaffView }) {
       ? t.statusOut
       : `${view.state === "in" ? t.statusIn : t.statusBreak} ${view.sinceTime}`;
 
+  /* "Syg i dag": asked once more before it is sent, because a sick day is
+     recorded at once and a thumb on the wrong button should not do that. */
+  const [sickAsk, setSickAsk] = useState(false);
+  async function reportSick() {
+    setBusy("sick");
+    const { status: code, data } = await post("/api/medarbejder/absence", { sickToday: true });
+    setBusy(null);
+    setSickAsk(false);
+    if (code === 401) return router.refresh();
+    setMessage(
+      data.ok
+        ? { ok: true, text: t.sickDone }
+        : { ok: false, text: t.absenceProblem[String(data.reason)] ?? t.error },
+    );
+    router.refresh();
+  }
+
+  /* The manager's messages count as read when the tab is opened. */
+  useEffect(() => {
+    if (tab !== "beskeder" || view.unread === 0) return;
+    void post("/api/medarbejder/message", { read: true }).then(() => router.refresh());
+  }, [tab, view.unread, router]);
+
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-32 pt-5 sm:px-6 lg:pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="inline-flex items-center gap-3">
-          <Logo className="h-8 w-auto" idPrefix="staff" />
-          <span className="leading-tight">
+      <header className="flex items-center justify-between gap-x-3">
+        <span className="inline-flex min-w-0 items-center gap-3">
+          <Logo className="h-8 w-auto flex-none" idPrefix="staff" />
+          <span className="min-w-0 leading-tight">
             <span className="block font-display text-lg font-extrabold tracking-tight">Kestro</span>
             <span className="block text-sm text-paper/75">{t.title}</span>
           </span>
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex flex-none items-center gap-1">
           <LanguageSwitch lang={view.lang} label={t.language} />
           <button
             type="button"
-            className={quietButton + " px-2"}
-            onClick={async () => {
-              await post("/api/medarbejder/logout", {});
-              router.refresh();
-            }}
+            onClick={() => choose("mig")}
+            aria-label={t.meOpen}
+            aria-current={tab === "mig" ? "page" : undefined}
+            data-open-me
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
+              tab === "mig" ? "bg-white/[0.1] text-paper" : "text-paper/85 hover:bg-white/[0.06]"
+            }`}
           >
-            {t.logout}
+            <TabIcon tab="mig" />
           </button>
         </span>
       </header>
@@ -324,7 +410,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
         aria-label={t.tabsLabel}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-brand-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:mt-6 lg:rounded-xl lg:border lg:bg-white/[0.03] lg:pb-0 lg:backdrop-blur-none"
       >
-        <div role="tablist" aria-label={t.tabsLabel} className="mx-auto grid max-w-md grid-cols-4 lg:max-w-none">
+        <div
+          role="tablist"
+          aria-label={t.tabsLabel}
+          className="mx-auto grid max-w-lg grid-cols-5 lg:max-w-none"
+        >
           {TABS.map((id, index) => {
             const selected = tab === id;
             return (
@@ -338,7 +428,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 id={`tab-${id}`}
                 aria-selected={selected}
                 aria-controls={`panel-${id}`}
-                tabIndex={selected ? 0 : -1}
+                tabIndex={selected || (tab === "mig" && index === 0) ? 0 : -1}
                 onClick={() => choose(id)}
                 onKeyDown={(event) => {
                   const step =
@@ -347,20 +437,29 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   event.preventDefault();
                   choose(TABS[(index + step + TABS.length) % TABS.length], true);
                 }}
-                className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300 lg:min-h-[52px] lg:flex-row lg:gap-2 lg:text-sm ${
+                className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300 min-[400px]:text-xs lg:min-h-[52px] lg:flex-row lg:gap-2 lg:text-sm ${
                   selected ? "text-paper" : "text-paper/75 hover:text-paper"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-5 top-0 h-0.5 rounded-full lg:bottom-0 lg:top-auto ${
+                  className={`absolute inset-x-4 top-0 h-0.5 rounded-full lg:bottom-0 lg:top-auto ${
                     selected ? "bg-brand-400" : "bg-transparent"
                   }`}
                 />
-                <span className={selected ? "text-brand-300" : ""}>
+                <span className={`relative ${selected ? "text-brand-300" : ""}`}>
                   <TabIcon tab={id} />
+                  {id === "beskeder" && view.unread > 0 && (
+                    <span
+                      className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
+                      data-unread={view.unread}
+                    >
+                      {view.unread}
+                      <span className="sr-only"> {view.lang === "da" ? "nye" : "new"}</span>
+                    </span>
+                  )}
                 </span>
-                {t.tabs[id]}
+                <span className="max-w-full truncate">{t.tabs[id]}</span>
               </button>
             );
           })}
@@ -368,12 +467,8 @@ export default function StaffClock({ view }: { view: StaffView }) {
       </nav>
 
       <main id="indhold" className="mt-6">
-        <div
-          role="tabpanel"
-          id="panel-stempl"
-          aria-labelledby="tab-stempl"
-          hidden={tab !== "stempl"}
-        >
+        {/* ---- Stempl ---- */}
+        <div role="tabpanel" id="panel-stempl" aria-labelledby="tab-stempl" hidden={tab !== "stempl"}>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             {/* The clock: what the employee came for, first and largest. */}
             <section aria-labelledby="clock-title" className="plate min-w-0 p-5 sm:p-7">
@@ -388,7 +483,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   className="mt-4 rounded-lg border border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-sm leading-[1.6] text-amber-100"
                   data-missing-end
                 >
-                  {t.missingEnd(daysInWords(view.missingEnd, t.on, t.and))}
+                  {t.missingEnd(daysInWords(view.missingEnd, t.on, t.and))}{" "}
+                  <button
+                    type="button"
+                    onClick={() => choose("anmod")}
+                    className="inline-flex min-h-[44px] items-center font-semibold text-amber-50 underline underline-offset-4"
+                  >
+                    {t.correctionTitle}
+                  </button>
                 </p>
               )}
               <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-paper sm:text-6xl">
@@ -419,6 +521,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 />
                 {status}
               </p>
+              {view.state === "out" && view.nextShift && (
+                <p className="mt-3 text-sm text-paper/85" data-next-shift-line>
+                  {t.nextShift}: {view.nextShift.when.toLowerCase() === view.nextShift.date.toLowerCase()
+                    ? upperFirst(view.nextShift.date)
+                    : view.nextShift.when.toLowerCase()}{" "}
+                  {view.nextShift.time}
+                </p>
+              )}
 
               {/* What just happened, said where the eye is: above the buttons
                   that changed, not in small print under a note field. */}
@@ -426,7 +536,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 {message && (
                   <p
                     className={`mt-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-base font-semibold ${
-                      message.ok ? "bg-emerald-400/10 text-emerald-200" : "bg-amber-400/10 text-amber-100"
+                      message.ok
+                        ? "bg-emerald-400/10 text-emerald-200"
+                        : "bg-amber-400/10 text-amber-100"
                     }`}
                     data-stamp-message
                   >
@@ -463,9 +575,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   </button>
                 ))}
               </div>
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
                 {noteOpen ? (
-                  <>
+                  <div className="w-full">
                     <label htmlFor="stamp-note" className="text-sm text-paper/75">
                       {t.note}
                     </label>
@@ -476,7 +588,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       onChange={(event) => setNote(event.target.value)}
                       className={`${field} mt-1.5 min-h-[44px] text-sm`}
                     />
-                  </>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -487,7 +599,45 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     {t.addNote}
                   </button>
                 )}
+                {view.state === "out" && !view.sickToday && !sickAsk && (
+                  <button
+                    type="button"
+                    className={quietButton}
+                    onClick={() => setSickAsk(true)}
+                    data-sick-today
+                  >
+                    {t.sickToday}
+                  </button>
+                )}
+                {view.sickToday && (
+                  <p className="inline-flex min-h-[44px] items-center text-sm text-paper/85" data-sick-registered>
+                    {t.sickAlready}
+                  </p>
+                )}
               </div>
+              {sickAsk && (
+                <div
+                  className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] p-3"
+                  role="group"
+                  aria-label={t.sickConfirm}
+                >
+                  <p className="text-sm font-semibold text-paper">{t.sickConfirm}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className={smallButton}
+                      disabled={busy !== null}
+                      onClick={reportSick}
+                      data-sick-confirm
+                    >
+                      {t.sickYes}
+                    </button>
+                    <button type="button" className={quietButton} onClick={() => setSickAsk(false)}>
+                      {t.sickNo}
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             <Section id="today" title={t.today}>
@@ -534,12 +684,131 @@ export default function StaffClock({ view }: { view: StaffView }) {
           </div>
         </div>
 
-        <div
-          role="tabpanel"
-          id="panel-timer"
-          aria-labelledby="tab-timer"
-          hidden={tab !== "timer"}
-        >
+        {/* ---- Vagter ---- */}
+        <div role="tabpanel" id="panel-vagter" aria-labelledby="tab-vagter" hidden={tab !== "vagter"}>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="min-w-0 space-y-5">
+              <section aria-labelledby="next-title" className="plate min-w-0 p-5 sm:p-6" data-next-shift>
+                <h2 id="next-title" className="text-sm font-semibold text-paper/85">
+                  {t.nextShift}
+                </h2>
+                {view.nextShift ? (
+                  <>
+                    <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-paper">
+                      {upperFirst(view.nextShift.when)}
+                    </p>
+                    {view.nextShift.when !== view.nextShift.date && (
+                      <p className="text-sm text-paper/75">{upperFirst(view.nextShift.date)}</p>
+                    )}
+                    <p className="mt-3 font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
+                      {view.nextShift.time}
+                    </p>
+                    <p className="mt-1 text-sm text-paper/75">
+                      {view.nextShift.breakMinutes
+                        ? `${upperFirst(t.breakShort)} ${view.nextShift.breakMinutes} ${t.minutesShort}`
+                        : ""}
+                      {view.nextShift.note ? `${view.nextShift.breakMinutes ? ". " : ""}${view.nextShift.note}` : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-paper/75">
+                    {view.shiftWeeks.some((week) => week.days.some((day) => day.source === "norm"))
+                      ? t.noNextShiftNorm
+                      : t.noNextShift}
+                  </p>
+                )}
+              </section>
+
+              <Section id="hours" title={t.scheduleTitle}>
+                {view.workingHours.kind === "hourly" ? (
+                  <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
+                ) : view.workingHours.kind === "spread" ? (
+                  <p className="text-sm leading-[1.6] text-paper/75">
+                    {t.scheduleNone} {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}.
+                  </p>
+                ) : (
+                  <>
+                    <ul className="divide-y divide-white/10 text-sm">
+                      {view.workingHours.days.map((day) => (
+                        <li key={day.name} className="flex justify-between gap-3 py-1.5">
+                          <span className="text-paper">{day.name}</span>
+                          <span className="tabular-nums text-paper/85">
+                            {day.time ? `${day.time} (${formatMinutes(day.minutes)})` : t.scheduleOff}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-3 text-sm text-paper/75">
+                      {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}
+                    </p>
+                  </>
+                )}
+              </Section>
+            </div>
+
+            <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead}>
+              <div className="space-y-5">
+                {view.shiftWeeks.map((week) => (
+                  <div key={week.number}>
+                    <h3 className="text-sm font-semibold text-paper/85">
+                      {t.weekWord} {week.number}
+                    </h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {week.days.map((day) => (
+                        <li
+                          key={day.date}
+                          data-plan-day={day.date}
+                          className={`flex items-start justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
+                            day.today
+                              ? "bg-brand-500/15 ring-1 ring-brand-400/40"
+                              : day.time || day.source === "norm"
+                                ? "bg-white/[0.04]"
+                                : ""
+                          } ${day.past && !day.today ? "opacity-70" : ""}`}
+                        >
+                          <span className="min-w-0">
+                            <span className="font-semibold text-paper">{upperFirst(day.label)}</span>
+                            {day.today && (
+                              <span className="ml-2 text-xs font-semibold text-brand-200">
+                                {t.todayWord}
+                              </span>
+                            )}
+                            {(day.holiday || day.absence || day.note) && (
+                              <span className="block text-paper/75">
+                                {[day.absence, day.holiday, day.note].filter(Boolean).join(". ")}
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex-none text-right tabular-nums">
+                            {day.time ? (
+                              <>
+                                <span className="font-semibold text-paper">{day.time}</span>
+                                {day.breakMinutes > 0 && (
+                                  <span className="block text-xs text-paper/75">
+                                    {t.breakShort} {day.breakMinutes} {t.minutesShort}
+                                  </span>
+                                )}
+                              </>
+                            ) : day.source === "norm" ? (
+                              <span className="text-paper/85">
+                                {t.shiftsNorm}, {formatMinutes(day.minutes)}
+                              </span>
+                            ) : (
+                              <span className="text-paper/75">{t.dayOff}</span>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          </div>
+        </div>
+
+        {/* ---- Timer ---- */}
+        <div role="tabpanel" id="panel-timer" aria-labelledby="tab-timer" hidden={tab !== "timer"}>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               {view.workingHours.kind === "hourly" ? (
@@ -565,6 +834,34 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     </summary>
                     <p className="mt-1 leading-[1.6] text-paper/75">{t.balanceLead}</p>
                   </details>
+                </Section>
+              )}
+
+              {view.holiday && (
+                <Section id="ferie" title={t.holidayTitle} lead={t.holidayLead}>
+                  <p className="font-display text-4xl font-extrabold tabular-nums text-paper" data-holiday-left>
+                    {decimal(view.holiday.left, view.lang)}{" "}
+                    <span className="text-base font-semibold text-paper/85">{t.holidayLeft}</span>
+                  </p>
+                  <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
+                    <dt className="text-paper/75">{t.holidayEarned}</dt>
+                    <dd className="text-right tabular-nums">{decimal(view.holiday.earned, view.lang)}</dd>
+                    <dt className="text-paper/75">{t.holidayUsed}</dt>
+                    <dd className="text-right tabular-nums">{decimal(view.holiday.used, view.lang)}</dd>
+                    {view.holiday.adjustment !== 0 && (
+                      <>
+                        <dt className="text-paper/75">{t.holidayAdjusted}</dt>
+                        <dd className="text-right tabular-nums">
+                          {view.holiday.adjustment > 0 ? "+" : ""}
+                          {decimal(view.holiday.adjustment, view.lang)}
+                        </dd>
+                      </>
+                    )}
+                    <dt className="text-paper/75">{t.holidayPeriod}</dt>
+                    <dd className="text-right">
+                      {view.holiday.from} – {view.holiday.to}
+                    </dd>
+                  </dl>
                 </Section>
               )}
 
@@ -708,16 +1005,30 @@ export default function StaffClock({ view }: { view: StaffView }) {
           </div>
         </div>
 
-        <div
-          role="tabpanel"
-          id="panel-fravaer"
-          aria-labelledby="tab-fravaer"
-          hidden={tab !== "fravaer"}
-        >
-          <AbsenceSection view={view} />
+        {/* ---- Anmodninger ---- */}
+        <div role="tabpanel" id="panel-anmod" aria-labelledby="tab-anmod" hidden={tab !== "anmod"}>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+            <div className="min-w-0 space-y-5">
+              <AbsenceSection view={view} />
+            </div>
+            <div className="min-w-0 space-y-5">
+              <CorrectionSection view={view} />
+            </div>
+          </div>
         </div>
 
-        <div role="tabpanel" id="panel-mig" aria-labelledby="tab-mig" hidden={tab !== "mig"}>
+        {/* ---- Beskeder ---- */}
+        <div
+          role="tabpanel"
+          id="panel-beskeder"
+          aria-labelledby="tab-beskeder"
+          hidden={tab !== "beskeder"}
+        >
+          <MessagesSection view={view} />
+        </div>
+
+        {/* ---- Mig ---- */}
+        <div role="region" id="panel-mig" aria-label={t.meOpen} hidden={tab !== "mig"}>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               <Section id="me" title={t.meTitle}>
@@ -731,6 +1042,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     </>
                   )}
                 </dl>
+                <button
+                  type="button"
+                  className={`${smallButton} mt-4`}
+                  onClick={async () => {
+                    await post("/api/medarbejder/logout", {});
+                    router.refresh();
+                  }}
+                  data-logout
+                >
+                  {t.logout}
+                </button>
               </Section>
 
               <InstallApp
@@ -743,30 +1065,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
               />
 
-              <Section id="hours" title={t.scheduleTitle}>
-                {view.workingHours.kind === "hourly" ? (
-                  <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
-                ) : view.workingHours.kind === "spread" ? (
-                  <p className="text-sm leading-[1.6] text-paper/75">
-                    {t.scheduleNone} {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}.
-                  </p>
-                ) : (
-                  <>
-                    <ul className="divide-y divide-white/10 text-sm">
-                      {view.workingHours.days.map((day) => (
-                        <li key={day.name} className="flex justify-between gap-3 py-1.5">
-                          <span className="text-paper">{day.name}</span>
-                          <span className="tabular-nums text-paper/85">
-                            {day.time ? `${day.time} (${formatMinutes(day.minutes)})` : t.scheduleOff}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-sm text-paper/75">
-                      {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}
-                    </p>
-                  </>
-                )}
+              <Section id="data" title={t.dataTitle} lead={t.dataLead}>
+                <a href="/api/medarbejder/data" download className={smallButton} data-my-data>
+                  {t.dataButton}
+                </a>
               </Section>
             </div>
             <div className="min-w-0 space-y-5">
@@ -783,6 +1085,245 @@ export default function StaffClock({ view }: { view: StaffView }) {
         </div>
       </main>
     </div>
+  );
+}
+
+/** 12,5 in Danish, 12.5 in English. */
+const decimal = (value: number, lang: StaffLang) =>
+  new Intl.NumberFormat(lang === "da" ? "da-DK" : "en-GB", { maximumFractionDigits: 2 }).format(value);
+
+function CorrectionSection({ view }: { view: StaffView }) {
+  const t = STAFF_COPY[view.lang];
+  const router = useRouter();
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const today = view.today;
+  return (
+    <>
+      <Section id="correction" title={t.correctionTitle} lead={t.correctionLead}>
+        <form
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const formElement = event.currentTarget;
+            const form = new FormData(formElement);
+            setBusy(true);
+            setMessage(null);
+            const { status, data } = await post("/api/medarbejder/request", {
+              date: String(form.get("date") ?? ""),
+              kind: String(form.get("kind") ?? ""),
+              time: String(form.get("time") ?? ""),
+              reason: String(form.get("reason") ?? ""),
+            });
+            setBusy(false);
+            if (status === 401) return router.refresh();
+            if (data.ok) {
+              formElement.reset();
+              setMessage(t.correctionSent);
+              return router.refresh();
+            }
+            setMessage(t.requestProblem[String(data.reason)] ?? t.error);
+          }}
+        >
+          <div>
+            <label htmlFor="correction-date" className={fieldLabel}>
+              {t.correctionDate}
+            </label>
+            <input
+              id="correction-date"
+              name="date"
+              type="date"
+              required
+              max={today}
+              defaultValue={today}
+              className={`${field} mt-1.5`}
+            />
+          </div>
+          <div>
+            <label htmlFor="correction-kind" className={fieldLabel}>
+              {t.correctionWhat}
+            </label>
+            <select
+              id="correction-kind"
+              name="kind"
+              required
+              defaultValue="out"
+              className={`${field} mt-1.5`}
+            >
+              {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
+                <option key={kind} value={kind}>
+                  {KIND_LABEL[view.lang][kind]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="correction-time" className={fieldLabel}>
+              {t.correctionTime}
+            </label>
+            <input
+              id="correction-time"
+              name="time"
+              type="time"
+              required
+              className={`${field} mt-1.5`}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="correction-reason" className={fieldLabel}>
+              {t.correctionReason}
+            </label>
+            <input
+              id="correction-reason"
+              name="reason"
+              required
+              maxLength={300}
+              className={`${field} mt-1.5`}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button type="submit" disabled={busy} className={smallButton}>
+              {t.correctionSend}
+            </button>
+            <p aria-live="polite" className="text-sm text-paper" data-correction-message>
+              {message}
+            </p>
+          </div>
+        </form>
+      </Section>
+
+      <Section id="requests" title={t.requestsTitle}>
+        {view.requests.length ? (
+          <ul className="space-y-2">
+            {view.requests.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-sm"
+                data-request={item.status}
+              >
+                <span className="min-w-0">
+                  <span className="font-semibold text-paper">
+                    {item.what} {item.when}
+                  </span>
+                  <span className="block text-paper/75">{item.reason}</span>
+                  {item.decisionNote && (
+                    <span className="block text-paper/75">{item.decisionNote}</span>
+                  )}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      item.status === "approved"
+                        ? "bg-emerald-400/15 text-emerald-200"
+                        : item.status === "rejected"
+                          ? "bg-white/10 text-paper/75"
+                          : "bg-amber-400/15 text-amber-200"
+                    }`}
+                  >
+                    {STATUS_LABEL[view.lang][item.status]}
+                  </span>
+                  {item.status === "requested" && (
+                    <button
+                      type="button"
+                      className={quietButton}
+                      onClick={async () => {
+                        await post("/api/medarbejder/request", { cancel: item.id });
+                        router.refresh();
+                      }}
+                    >
+                      {t.cancel}
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-paper/75">{t.requestsNone}</p>
+        )}
+      </Section>
+    </>
+  );
+}
+
+function MessagesSection({ view }: { view: StaffView }) {
+  const t = STAFF_COPY[view.lang];
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [view.messages.length]);
+  return (
+    <Section id="messages" title={t.messagesTitle} lead={t.messagesLead}>
+      {view.messages.length ? (
+        <ol className="space-y-3" data-thread>
+          {view.messages.map((item) => {
+            const mine = item.sender === "staff";
+            return (
+              <li key={item.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-[1.55] ${
+                    mine
+                      ? "rounded-br-md bg-brand-600 text-white"
+                      : "rounded-bl-md border border-white/10 bg-white/[0.06] text-paper"
+                  }`}
+                  data-message={item.sender}
+                >
+                  <p className="whitespace-pre-wrap break-words">{item.body}</p>
+                  <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-paper/75"}`}>
+                    {mine ? t.messageYou : t.messageManager}, {item.when}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="text-sm text-paper/75">{t.messagesNone}</p>
+      )}
+      <div ref={end} />
+      <form
+        className="mt-5 grid gap-2"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!text.trim()) return;
+          setBusy(true);
+          setProblem(null);
+          const { status, data } = await post("/api/medarbejder/message", { body: text });
+          setBusy(false);
+          if (status === 401) return router.refresh();
+          if (data.ok) {
+            setText("");
+            return router.refresh();
+          }
+          setProblem(t.messageProblem[String(data.reason)] ?? t.error);
+        }}
+      >
+        <label htmlFor="message-body" className={fieldLabel}>
+          {t.messageLabel}
+        </label>
+        <textarea
+          id="message-body"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={2000}
+          rows={3}
+          placeholder={t.messagePlaceholder}
+          className={`${field} min-h-[96px] py-2.5`}
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={busy || !text.trim()} className={primaryButton}>
+            {t.messageSend}
+          </button>
+          <p aria-live="polite" className="text-sm text-amber-100">
+            {problem}
+          </p>
+        </div>
+      </form>
+    </Section>
   );
 }
 

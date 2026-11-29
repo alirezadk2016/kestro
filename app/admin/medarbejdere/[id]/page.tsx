@@ -27,11 +27,24 @@ import {
   monthName,
   shortDate,
 } from "@/lib/staff-copy";
-import { adminDepartments, adminStaffDetail } from "@/lib/staff-db";
+import {
+  adminDepartments,
+  adminMessages,
+  adminRequests,
+  adminStaffDetail,
+} from "@/lib/staff-db";
 import {
   ABSENCE_KINDS,
+  AVERAGE_LIMIT_MINUTES,
+  AVERAGE_WEEKS,
   WEEKDAY_KEYS,
+  addDays,
+  averageWeeklyMinutes,
+  expectedMinutes,
+  holidayBalance,
+  planFor,
   planMinutes,
+  weekStart,
   clockState,
   formatMinutes,
   isMonth,
@@ -114,9 +127,17 @@ export default async function StaffDetailPage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [detail, departments] = await Promise.all([adminStaffDetail(id), adminDepartments()]);
   if (!detail) notFound();
+  const [requests, messages] = await Promise.all([adminRequests(id), adminMessages(id)]);
   const query = await searchParams;
 
-  const { staff, events, absences, audit } = detail;
+  const { events, absences, audit, shifts } = detail;
+  /* The employee as the rules read them: with the shift plan in. */
+  const staff = {
+    ...detail.staff,
+    planned: Object.fromEntries(
+      shifts.map((shift) => [shift.date, { start: shift.start, end: shift.end, break: shift.break }]),
+    ),
+  };
   const now = new Date();
   const today = localDate(now);
   const thisMonth = today.slice(0, 7);
@@ -148,6 +169,10 @@ export default async function StaffDetailPage({
   const saved = SAVED[scalar(query.gemt)];
   const problem = PROBLEM[scalar(query.fejl)];
   const monthEvents = events.filter((event) => localDate(event.at).slice(0, 7) === month);
+  const average = averageWeeklyMinutes(events, now);
+  const flagCount = (flag: string) =>
+    summary.days.filter((day) => day.flags.includes(flag as (typeof day.flags)[number])).length;
+  const holiday = holidayBalance(staff, absences, today, staff.holiday_adjustment);
 
   return (
     <div className="space-y-6">
@@ -251,6 +276,224 @@ export default async function StaffDetailPage({
           </dd>
         </div>
       </dl>
+
+      {/* What the rules ask of the manager, and the holiday balance. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+        <section id="regler" aria-labelledby="rules-title" className={`${CARD} min-w-0 p-5`}>
+          <h2 id="rules-title" className="font-semibold">
+            Arbejdstidsregler
+          </h2>
+          <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-paper/75">Gennemsnit pr. uge, de sidste {AVERAGE_WEEKS} uger</dt>
+            <dd
+              className={`text-right font-semibold tabular-nums ${average > AVERAGE_LIMIT_MINUTES ? "text-amber-300" : ""}`}
+              data-average-week={average}
+            >
+              {formatMinutes(average)}
+            </dd>
+            <dt className="text-paper/75">Dage uden 11 timers hvile, {monthName(month, "da")}</dt>
+            <dd className="text-right font-semibold tabular-nums">{flagCount("short_rest")}</dd>
+            <dt className="text-paper/75">7. dag i træk uden fridag, {monthName(month, "da")}</dt>
+            <dd className="text-right font-semibold tabular-nums">{flagCount("no_day_off")}</dd>
+          </dl>
+          <p className="mt-3 text-sm text-paper/75">
+            {average > AVERAGE_LIMIT_MINUTES
+              ? "Over 48 timer om ugen i gennemsnit over fire måneder. Det tillader loven ikke."
+              : "Højst 48 timer om ugen i gennemsnit over fire måneder, 11 timers hvile i døgnet og en fridag hver uge."}
+          </p>
+        </section>
+
+        <section id="ferie" aria-labelledby="holiday-title" className={`${CARD} min-w-0 p-5`}>
+          <h2 id="holiday-title" className="font-semibold">
+            Ferie
+          </h2>
+          {holiday ? (
+            <>
+              <p className={`${FIGURE} mt-2 text-3xl`} data-holiday-left={holiday.left}>
+                {String(holiday.left).replace(".", ",")}{" "}
+                <span className="text-base font-semibold text-paper/75">dage tilbage</span>
+              </p>
+              <p className="mt-1 text-sm text-paper/75">
+                Ferieåret {shortDate(holiday.start, "da")} – {shortDate(holiday.end, "da")}: optjent{" "}
+                {String(holiday.earned).replace(".", ",")}, afholdt og godkendt{" "}
+                {String(holiday.used).replace(".", ",")}
+                {holiday.adjustment ? `, rettet ${String(holiday.adjustment).replace(".", ",")}` : ""}.
+                2,08 dage pr. måneds ansættelse.
+              </p>
+              <form
+                method="post"
+                action="/api/admin/medarbejdere/staff"
+                className="mt-3 flex flex-wrap items-end gap-2"
+              >
+                <input type="hidden" name="op" value="holiday" />
+                <input type="hidden" name="id" value={id} />
+                <div>
+                  <label htmlFor="holiday-days" className={EYEBROW}>
+                    Overført eller rettet (dage)
+                  </label>
+                  <input
+                    id="holiday-days"
+                    name="days"
+                    inputMode="decimal"
+                    maxLength={8}
+                    defaultValue={String(staff.holiday_adjustment).replace(".", ",")}
+                    className={`${INPUT} mt-1 block w-32`}
+                  />
+                </div>
+                <button className={BUTTON}>Gem</button>
+              </form>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-paper/75">
+              Ansat i Norge: feriedagene følger den norske ferielov og tælles ikke her. Afholdt
+              ferie i år: {String(year.absenceDays.ferie).replace(".", ",")} dage.
+            </p>
+          )}
+        </section>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+        <section id="beskeder" aria-labelledby="messages-title" className={`${CARD} min-w-0 p-5`}>
+          <h2 id="messages-title" className="font-semibold">
+            Beskeder
+          </h2>
+          {messages.length ? (
+            <ol className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1" data-admin-thread>
+              {messages.map((item) => {
+                const mine = item.sender === "admin";
+                return (
+                  <li key={item.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                        mine
+                          ? "rounded-br-md bg-brand-600 text-white"
+                          : "rounded-bl-md bg-[var(--admin-inset)] text-paper"
+                      }`}
+                      data-message={item.sender}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{item.body}</p>
+                      <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-paper/75"}`}>
+                        {mine ? "Dig" : staff.name.split(/\s+/)[0]}, {when(item.at)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="mt-2 text-sm text-paper/75">Ingen beskeder endnu.</p>
+          )}
+          <form method="post" action="/api/admin/medarbejdere/message" className="mt-4 grid gap-2">
+            <input type="hidden" name="id" value={id} />
+            <label htmlFor="reply-body" className={EYEBROW}>
+              Skriv til {staff.name.split(/\s+/)[0]}
+            </label>
+            <textarea
+              id="reply-body"
+              name="body"
+              required
+              maxLength={2000}
+              rows={3}
+              className={`${INPUT} min-h-[88px]`}
+            />
+            <div>
+              <button className={PRIMARY_BUTTON}>Send</button>
+            </div>
+          </form>
+        </section>
+
+        <div className="min-w-0 space-y-6">
+          <section id="anmodninger" aria-labelledby="requests-title" className={`${CARD} min-w-0 p-5`}>
+            <h2 id="requests-title" className="font-semibold">
+              Rettelser
+            </h2>
+            {requests.length ? (
+              <ul className="mt-3 space-y-2.5">
+                {requests.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    data-request-row={item.status}
+                  >
+                    <p className="font-semibold">
+                      {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
+                      {WEEKDAYS[weekday(item.date)]} {shortDate(item.date, "da")}
+                    </p>
+                    <p className="text-paper/75">{item.reason}</p>
+                    {item.status === "requested" ? (
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/request"
+                        className="mt-2 flex flex-wrap items-center gap-2"
+                      >
+                        <input type="hidden" name="request" value={item.id} />
+                        <input type="hidden" name="from" value="staff" />
+                        <label className="sr-only" htmlFor={`req-${item.id}`}>
+                          Bemærkning til medarbejderen
+                        </label>
+                        <input
+                          id={`req-${item.id}`}
+                          name="note"
+                          maxLength={300}
+                          placeholder="Bemærkning (valgfri)"
+                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                        />
+                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                          Godkend
+                        </button>
+                        <button name="op" value="reject" className={BUTTON}>
+                          Afvis
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="mt-1 text-paper/75">
+                        {item.status === "approved" ? "Godkendt" : "Afvist"}
+                        {item.decision_note ? `: ${item.decision_note}` : ""}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-paper/75">Ingen rettelser fra medarbejderen.</p>
+            )}
+          </section>
+
+          <section id="vagter" aria-labelledby="shifts-title" className={`${CARD} min-w-0 p-5`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="shifts-title" className="font-semibold">
+                Vagter de næste 14 dage
+              </h2>
+              <Link
+                href={`/admin/medarbejdere?vis=vagtplan&uge=${weekStart(today)}#vagtplan`}
+                className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-300 hover:text-paper"
+              >
+                Ret i vagtplanen
+              </Link>
+            </div>
+            <ul className="mt-2 divide-y divide-white/10 text-sm">
+              {Array.from({ length: 14 }, (_, index) => addDays(today, index)).map((date) => {
+                const dayPlan = planFor(date, staff);
+                const norm = expectedMinutes(date, staff);
+                return (
+                  <li key={date} className="flex justify-between gap-3 py-1.5">
+                    <span>
+                      <span className="capitalize">{WEEKDAYS[weekday(date)]}</span> {shortDate(date, "da")}
+                    </span>
+                    <span className="tabular-nums text-paper/85">
+                      {dayPlan
+                        ? `${dayPlan.start}–${dayPlan.end}${staff.planned[date] ? "" : " (fast)"}`
+                        : norm > 0
+                          ? `Normtid ${formatMinutes(norm)}`
+                          : "Fri"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      </div>
 
       <section
         id="tidsregistrering"

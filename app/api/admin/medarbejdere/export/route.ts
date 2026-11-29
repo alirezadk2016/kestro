@@ -26,6 +26,7 @@ const FLAG_LABEL: Record<string, string> = {
   short_rest: "Hviletid under 11 timer",
   long_shift: "Vagt over 13 timer",
   late: "Mødt for sent",
+  no_day_off: "7. dag i træk uden fridag",
 };
 
 /*

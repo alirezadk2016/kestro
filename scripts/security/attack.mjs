@@ -149,6 +149,9 @@ async function main() {
     ["staff overview", "/admin/medarbejdere"],
     ["new employee", "/admin/medarbejdere/ny"],
     ["departments", "/admin/medarbejdere?vis=afdelinger"],
+    ["shift plan", "/admin/medarbejdere?vis=vagtplan"],
+    ["staff requests", "/admin/medarbejdere?vis=fravaer"],
+    ["staff messages", "/admin/medarbejdere?vis=beskeder"],
     ["employee record", "/admin/medarbejdere/00000000-0000-4000-8000-000000000001"],
   ]) {
     await shutOut("L1", `${name}, plain GET`, path, {}, [404]);
@@ -213,6 +216,10 @@ async function main() {
     "medarbejdere/absence",
     "medarbejdere/terminal",
     "medarbejdere/department",
+    "medarbejdere/shift",
+    "medarbejdere/request",
+    "medarbejdere/message",
+    "medarbejdere/lock",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -1143,6 +1150,11 @@ async function main() {
       ["stamp", { kind: "in" }],
       ["absence", { kind: "ferie", from: "2026-12-01", to: "2026-12-02" }],
       ["pin", { current: "135790", next: "246801" }],
+      ["absence", { sickToday: true }],
+      ["request", { date: "2026-11-27", kind: "out", time: "16:00", reason: "glemt" }],
+      ["request", { cancel: "00000000-0000-4000-8000-000000000001" }],
+      ["message", { body: "hej" }],
+      ["message", { read: true }],
     ]) {
       for (const cookie of [
         undefined,
@@ -1189,6 +1201,30 @@ async function main() {
       [403, 415].includes(plain.status),
       String(plain.status),
     );
+    /* Another site may not make an employee send a message or a request. */
+    for (const name of ["message", "request"]) {
+      const response = await ask(`/api/medarbejder/${name}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+        body: JSON.stringify({ body: "x", date: "2026-11-27", kind: "out", time: "16:00", reason: "x" }),
+      });
+      record(
+        "staff",
+        `${name} refuses another site's form`,
+        response.status === 403,
+        String(response.status),
+      );
+    }
+    /* The data download is the employee's own record: nobody else's cookie opens it. */
+    for (const cookie of [undefined, `${STAFF_COOKIE}=${forgedStaff}`, `${STAFF_COOKIE}=${VALID}`]) {
+      const response = await ask("/api/medarbejder/data", { cookie });
+      record(
+        "staff",
+        `my-data download, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+        response.status === 401 && !response.text.includes("clock_events"),
+        String(response.status),
+      );
+    }
     const stampCross = await ask("/api/medarbejder/stamp", {
       method: "POST",
       headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },

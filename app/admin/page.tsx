@@ -12,6 +12,8 @@ import {
   searchFollowUps,
 } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { adminStaffBoard, adminWaiting } from "@/lib/staff-db";
+import { absenceOn, localDate } from "@/lib/staff-time";
 import { decimal } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -46,13 +48,28 @@ const dayLabel = (date: string, today: string) =>
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [queue, followUps, traffic, database, search] = await Promise.all([
+  const [queue, followUps, traffic, database, search, staffBoard, staffWaiting] = await Promise.all([
     searchEnquiries({ status: "active", pageSize: 6 }),
     searchFollowUps({ scope: "due", pageSize: 5 }),
     getAcquisitionStats({ days: 7 }),
     adminDatabaseHealth(),
     getSearchConsoleReport(),
+    /* The staff at a glance (29 November 2026). The time clock is a second
+       product on the same panel; if its tables cannot be read the rest of
+       the overview still loads. */
+    adminStaffBoard(new Date(Date.now() - 40 * 3_600_000).toISOString()).catch(() => null),
+    adminWaiting().catch(() => null),
   ]);
+  const staffToday = localDate(new Date());
+  const staffActive = staffBoard?.filter((person) => person.active) ?? [];
+  const staffIn = staffActive.filter((person) => person.state.state !== "out").length;
+  const staffOff = staffActive.filter((person) => absenceOn(staffToday, person.absences)).length;
+  const staffWaitingTotal = staffWaiting
+    ? Object.values(staffWaiting).reduce(
+        (sum, item) => sum + item.requests + item.absences + item.unread,
+        0,
+      )
+    : 0;
   const mailReady = Boolean(process.env.RESEND_API_KEY);
   const active = queue.counts.new + queue.counts.read + queue.counts.replied;
   const overdue = followUps.available ? followUps.counts.overdue : 0;
@@ -269,6 +286,34 @@ export default async function AdminHome() {
         </div>
 
         <div className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-1">
+          {staffBoard && staffActive.length > 0 && (
+            <section aria-labelledby="staff-title" className={PANEL} data-home-staff>
+              <div className={PANEL_HEAD}>
+                <h2 id="staff-title" className={PANEL_TITLE}>
+                  Medarbejdere i dag
+                </h2>
+                <Link href="/admin/medarbejdere" className={PANEL_LINK}>
+                  Medarbejdere
+                </Link>
+              </div>
+              <dl className="grid grid-cols-3 gap-3 px-5 py-4">
+                <div>
+                  <dt className="text-xs text-paper/75">På arbejde</dt>
+                  <dd className={`${FIGURE} text-2xl`}>{staffIn}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-paper/75">Fravær</dt>
+                  <dd className={`${FIGURE} text-2xl`}>{staffOff}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-paper/75">Venter på dig</dt>
+                  <dd className={`${FIGURE} text-2xl ${staffWaitingTotal ? "text-brand-200" : ""}`}>
+                    {staffWaitingTotal}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
           <section aria-labelledby="visits-title" className={PANEL}>
             <div className={PANEL_HEAD}>
               <h2 id="visits-title" className={PANEL_TITLE}>

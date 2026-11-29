@@ -315,7 +315,7 @@ await step("leave is asked for, sickness is reported, overlaps are refused", asy
   });
   assert.equal(sick.status, 200);
   await anna.page.reload();
-  await openTab(anna.page, "fravaer");
+  await openTab(anna.page, "anmod");
   const absence = await anna.page.locator("#absence-title").locator("xpath=..").innerText();
   assert.match(absence, /Afventer/);
   assert.match(absence, /Godkendt/, "sickness is recorded as approved");
@@ -329,7 +329,7 @@ await step("one employee cannot see or change another's record", async () => {
     "0:00",
     "a new employee starts at zero",
   );
-  await openTab(bo.page, "mig");
+  await openTab(bo.page, "vagter");
   assert.match(
     await bo.page.locator("#hours-title").locator("xpath=..").innerText(),
     /Mandag\s+08:00–16:00/,
@@ -413,7 +413,7 @@ await step("the manager approves, corrects and voids, and the employee sees why"
     /Annulleret: Stemplet ind 08:00 \(Forkert tidspunkt\)/,
     "a voided entry shows why",
   );
-  await openTab(anna.page, "fravaer");
+  await openTab(anna.page, "anmod");
   assert.match(
     await anna.page.locator("#absence-title").locator("xpath=..").innerText(),
     /Ferie.*\n?.*Godkendt/s,
@@ -596,10 +596,28 @@ await step("signing out everywhere ends every session", async () => {
   assert.match(await manager.page.locator("#adgang").innerText(), /Sidste login/);
 });
 
+/* Copenhagen dates, as the clock reads them. */
+const cphDate = (offsetDays = 0) =>
+  new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Copenhagen",
+  });
+const mondayOf = (date) => {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const monday = new Date(`${date}T12:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((day + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+};
+const plusDays = (date, days) => {
+  const next = new Date(`${date}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+};
+let carl;
+
 await step("a forgotten clock-out is said on the clock, and the next clock-in works", async () => {
   /* A new employee whose only event is yesterday's clock-in: the state a
      forgotten clock-out leaves behind. */
-  const carl = await createEmployee("Carl Berg", "37");
+  carl = await createEmployee("Carl Berg", "37");
   const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("sv-SE", {
     timeZone: "Europe/Copenhagen",
   });
@@ -624,10 +642,208 @@ await step("a forgotten clock-out is said on the clock, and the next clock-in wo
     () => document.querySelector("[data-staff-state]")?.getAttribute("data-staff-state") === "in",
   );
   assert.match(await phone.page.locator("[data-stamp-message]").innerText(), /Stemplet ind kl\./);
-  for (const id of ["timer", "fravaer", "mig", "stempl"]) {
+  for (const id of ["vagter", "timer", "anmod", "beskeder", "stempl"]) {
     await openTab(phone.page, id);
     await noOverflow(phone.page, `the ${id} tab at 390px`);
   }
+  await phone.page.click("[data-open-me]");
+  await phone.page.waitForSelector("#panel-mig:not([hidden])");
+  await noOverflow(phone.page, "the Mig page at 390px");
+  await phone.ctx.close();
+});
+
+await step("the manager plans shifts and the employee sees the days and hours", async () => {
+  const nextMonday = plusDays(mondayOf(cphDate()), 7);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${nextMonday}`);
+  const cell = manager.page.locator(
+    `[data-plan-person='Carl Berg'] [data-plan-cell='${nextMonday}']`,
+  );
+  await cell.locator("summary").click();
+  await cell.locator("input[name=start]").fill("07:00");
+  await cell.locator("input[name=end]").fill("15:00");
+  await cell.locator("input[name=break]").fill("30");
+  await cell.locator("input[name=note]").fill("Lageret");
+  await cell.locator("button[value=set]").click();
+  await manager.page.waitForURL(/gemt=vagt/);
+  assert.match(
+    await manager.page
+      .locator(`[data-plan-person='Carl Berg'] [data-plan-cell='${nextMonday}']`)
+      .innerText(),
+    /07:00–15:00/,
+  );
+  /* The week after: a copy of this one. */
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${plusDays(nextMonday, 7)}`);
+  await manager.page.click("button:has-text('Kopiér forrige uge')");
+  await manager.page.waitForURL(/gemt=uge_fyldt/);
+  assert.match(
+    await manager.page
+      .locator(`[data-plan-person='Carl Berg'] [data-plan-cell='${plusDays(nextMonday, 7)}']`)
+      .innerText(),
+    /07:00–15:00/,
+    "copying the week before",
+  );
+
+  const phone = await context();
+  await signIn(phone.page, carl);
+  await openTab(phone.page, "vagter");
+  const day = await phone.page.locator(`[data-plan-day='${nextMonday}']`).innerText();
+  assert.match(day, /07:00–15:00/);
+  assert.match(day, /Lageret/);
+  assert.match(
+    await phone.page.locator(`[data-plan-day='${plusDays(nextMonday, 1)}']`).innerText(),
+    /Fri/,
+    "a planned week's other days are off",
+  );
+  assert.match(await phone.page.locator("[data-next-shift]").innerText(), /07:00–15:00/);
+  await noOverflow(phone.page, "the shift plan at 390px");
+  await phone.ctx.close();
+});
+
+await step("a correction is asked for, approved, and written into the timesheet", async () => {
+  const phone = await context();
+  await signIn(phone.page, carl);
+  await openTab(phone.page, "anmod");
+  await phone.page.fill("#correction-date", cphDate(-1));
+  await phone.page.selectOption("#correction-kind", "out");
+  await phone.page.fill("#correction-time", "16:30");
+  await phone.page.fill("#correction-reason", "Glemte at stemple ud");
+  await phone.page.click("button:has-text('Send anmodning')");
+  await phone.page.waitForFunction(() =>
+    document.querySelector("[data-correction-message]")?.textContent?.includes("sendt"),
+  );
+  await phone.page.waitForSelector("[data-request='requested']");
+
+  await manager.page.goto(`${base}/admin/medarbejdere`);
+  assert.match(
+    await manager.page.locator("[data-staff-row='Carl Berg']").innerText(),
+    /1 anmodning/,
+    "the directory says what is waiting",
+  );
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=fravaer`);
+  await manager.page
+    .locator("[data-correction-request='Carl Berg'] button[value=approve]")
+    .click();
+  await manager.page.waitForURL(/gemt=rettelse_godkendt/);
+  await manager.page.goto(carl.url);
+  assert.match(
+    await manager.page.locator("#tidsregistrering").innerText(),
+    /Anmodet af medarbejder: Glemte at stemple ud/,
+  );
+
+  await phone.page.reload();
+  await openTab(phone.page, "anmod");
+  await phone.page.waitForSelector("[data-request='approved']");
+  await openTab(phone.page, "stempl");
+  assert.equal(
+    await phone.page.locator("[data-missing-end]").count(),
+    0,
+    "the forgotten clock-out is no longer missing",
+  );
+  await phone.ctx.close();
+});
+
+await step("an employee writes to the manager, and the answer comes back", async () => {
+  const phone = await context();
+  await signIn(phone.page, carl);
+  await openTab(phone.page, "beskeder");
+  await phone.page.fill("#message-body", "Kan jeg få fri fredag?");
+  await phone.page.click("#panel-beskeder button[type=submit]");
+  await phone.page.waitForSelector("[data-message='staff']");
+
+  await manager.page.goto(`${base}/admin/medarbejdere`);
+  assert.match(await manager.page.locator("[data-staff-row='Carl Berg']").innerText(), /1 ny besked/);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=beskeder`);
+  assert.match(await manager.page.locator("[data-thread-row='Carl Berg']").innerText(), /1 ny/);
+  await manager.page.goto(carl.url);
+  assert.match(await manager.page.locator("#beskeder").innerText(), /Kan jeg få fri fredag\?/);
+  await manager.page.fill("#reply-body", "Ja, det er fint.");
+  await manager.page.click("#beskeder button:has-text('Send')");
+  await manager.page.waitForURL(/gemt=besked/);
+
+  await phone.page.reload();
+  assert.equal(
+    await phone.page.getAttribute("[data-unread]", "data-unread"),
+    "1",
+    "the tab says there is an answer",
+  );
+  await openTab(phone.page, "beskeder");
+  assert.match(await phone.page.locator("[data-thread]").innerText(), /Ja, det er fint\./);
+  await phone.page.waitForTimeout(500);
+  await phone.page.reload();
+  assert.equal(await phone.page.locator("[data-unread]").count(), 0, "read once opened");
+  await noOverflow(phone.page, "messages at 390px");
+  await phone.ctx.close();
+});
+
+await step("sick today is one tap and a confirmation", async () => {
+  const dora = await createEmployee("Dora Lund", "37");
+  const phone = await context();
+  await signIn(phone.page, dora);
+  await phone.page.click("[data-sick-today]");
+  await phone.page.click("[data-sick-confirm]");
+  await phone.page.waitForSelector("[data-sick-registered]");
+  assert.match(await phone.page.locator("[data-stamp-message]").innerText(), /meldt syg/);
+  await manager.page.goto(`${base}/admin/medarbejdere`);
+  assert.ok(
+    Number(await manager.page.getAttribute("[data-today-off]", "data-today-off")) >= 1,
+    "the manager's today shows the absence",
+  );
+  await phone.ctx.close();
+});
+
+await step("the holiday balance shows, and the manager can carry days over", async () => {
+  await manager.page.goto(carl.url);
+  await manager.page.fill("#holiday-days", "2,5");
+  await manager.page.click("#ferie button:has-text('Gem')");
+  await manager.page.waitForURL(/gemt=ferie/);
+  assert.equal(await manager.page.getAttribute("[data-holiday-left]", "data-holiday-left"), "2.5");
+  const phone = await context();
+  await signIn(phone.page, carl);
+  await openTab(phone.page, "timer");
+  assert.match(await phone.page.locator("#ferie-title").locator("xpath=..").innerText(), /2,5\s+dage tilbage/);
+  await phone.ctx.close();
+});
+
+await step("an approved month is locked until it is opened with a reason", async () => {
+  const previousMonth = plusDays(`${cphDate().slice(0, 7)}-01`, -1).slice(0, 7);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
+  await manager.page.click(`[data-lock-month='${previousMonth}'] button[value=lock]`);
+  await manager.page.waitForURL(/gemt=laast/);
+  const refused = await manager.page.request.post(`${base}/api/admin/medarbejdere/entry`, {
+    form: {
+      op: "add",
+      id: carl.url.split("/").pop(),
+      kind: "in",
+      date: `${previousMonth}-15`,
+      time: "08:00",
+      reason: "Efter godkendelse",
+    },
+    maxRedirects: 0,
+  });
+  assert.match(refused.headers().location ?? "", /fejl=locked/, "a locked month refuses a correction");
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
+  const row = manager.page.locator(`[data-lock-month='${previousMonth}']`);
+  await row.locator("summary").click();
+  await row.locator("input[name=reason]").fill("Rettelse efter aftale");
+  await row.locator("button[value=unlock]").click();
+  await manager.page.waitForURL(/gemt=aabnet/);
+  assert.equal(
+    await manager.page.getAttribute(`[data-lock-month='${previousMonth}']`, "data-locked"),
+    "no",
+  );
+});
+
+await step("an employee downloads everything the clock holds about them", async () => {
+  const phone = await context();
+  await signIn(phone.page, carl);
+  const response = await phone.page.request.get(`${base}/api/medarbejder/data`);
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()["content-disposition"] ?? "", /attachment/);
+  const text = await response.text();
+  const data = JSON.parse(text);
+  assert.equal(data.profile.name, "Carl Berg");
+  assert.ok(!text.includes("pin_hash") && !text.includes("scrypt$"), "no PIN, not even hashed");
+  assert.ok(data.messages.length >= 2 && data.shifts.length >= 2);
   await phone.ctx.close();
 });
 
@@ -637,6 +853,10 @@ await step("the panel's pages hold together at 390px", async () => {
     "/admin/medarbejdere",
     "/admin/medarbejdere/ny",
     "/admin/medarbejdere?vis=afdelinger",
+    "/admin/medarbejdere?vis=vagtplan",
+    "/admin/medarbejdere?vis=fravaer",
+    "/admin/medarbejdere?vis=beskeder",
+    "/admin/medarbejdere?vis=eksport",
     people.anna.url.replace(base, ""),
   ]) {
     await phone.page.goto(base + path);

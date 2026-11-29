@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 import { adminAuthed } from "@/lib/admin-auth";
 import { staffDatabase as sql } from "@/lib/db";
+import { notifyEmployee, notifyManager } from "@/lib/staff-notify";
 import {
   STAFF_COOKIE,
   TERMINAL_COOKIE,
@@ -25,6 +26,9 @@ import {
   parseSchedule,
   scheduleWeeklyMinutes,
   localDate,
+  holidayName,
+  weekStart,
+  type DayPlan,
   type Absence,
   type AbsenceKind,
   type ClockEvent,
@@ -98,6 +102,8 @@ export type StaffMember = {
   last_login_at: string | null;
   /** Wrong PINs since the last right one; the panel shows it. */
   failed_pins: number;
+  /** Holiday days the manager carried over or corrected, added to the balance. */
+  holiday_adjustment: number;
 };
 
 export type Department = { id: string; name: string; members: number; former: number };
@@ -132,7 +138,8 @@ const STAFF_COLUMNS = sql
   ? sql`id, number, name, email, title, country, weekly_minutes,
         started_on::text AS started_on, ended_on::text AS ended_on, active,
         locked_until, created_at, pin_hash, pin_version, failed_pins,
-        username, department_id, schedule, employment, phone, pin_changed_at, last_login_at`
+        username, department_id, schedule, employment, phone, pin_changed_at, last_login_at,
+        holiday_adjustment::float8 AS holiday_adjustment`
   : null;
 
 function staffRow(row: Record<string, unknown>): StaffRow {
@@ -160,6 +167,7 @@ function staffRow(row: Record<string, unknown>): StaffRow {
     phone: (row.phone as string | null) ?? null,
     pin_changed_at: isoOrNull(row.pin_changed_at),
     last_login_at: isoOrNull(row.last_login_at),
+    holiday_adjustment: Number(row.holiday_adjustment ?? 0),
   };
 }
 
@@ -186,6 +194,7 @@ function publicStaff(row: StaffRow): StaffMember {
     pin_changed_at: row.pin_changed_at,
     last_login_at: row.last_login_at,
     failed_pins: row.failed_pins,
+    holiday_adjustment: row.holiday_adjustment,
   };
 }
 
@@ -314,6 +323,50 @@ async function createSchema(): Promise<void> {
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS pin_changed_at TIMESTAMPTZ`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS staff_username ON staff (lower(username)) WHERE username IS NOT NULL`;
+  /* 29 November 2026: the shift plan, requests, messages, locked months and
+     the holiday balance's adjustment. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_shifts (
+      staff_id      TEXT NOT NULL REFERENCES staff (id),
+      date          DATE NOT NULL,
+      start_time    TEXT NOT NULL,
+      end_time      TEXT NOT NULL,
+      break_minutes INTEGER NOT NULL DEFAULT 0,
+      note          TEXT,
+      updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (staff_id, date)
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_shifts_date ON staff_shifts (date)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_requests (
+      id            TEXT PRIMARY KEY,
+      staff_id      TEXT NOT NULL REFERENCES staff (id),
+      date          DATE NOT NULL,
+      event_kind    TEXT NOT NULL CHECK (event_kind IN ('in', 'out', 'break_start', 'break_end')),
+      time          TEXT NOT NULL,
+      reason        TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested', 'approved', 'rejected')),
+      decision_note TEXT,
+      requested_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      decided_at    TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_requests_staff ON staff_requests (staff_id, requested_at DESC)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_messages (
+      id       BIGSERIAL PRIMARY KEY,
+      staff_id TEXT NOT NULL REFERENCES staff (id),
+      sender   TEXT NOT NULL CHECK (sender IN ('staff', 'admin')),
+      body     TEXT NOT NULL,
+      at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+      read_at  TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_messages_staff ON staff_messages (staff_id, at)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_month_locks (
+      month     TEXT PRIMARY KEY,
+      locked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS holiday_adjustment NUMERIC(6, 2) NOT NULL DEFAULT 0`;
 }
 
 function ensureSchema(): Promise<void> {
@@ -576,6 +629,11 @@ export type MyRecord = {
   events: ClockEvent[];
   absences: AbsenceRecord[];
   state: ClockState;
+  /** Every shift the plan holds for the employee, by date. */
+  shifts: PlannedShift[];
+  requests: CorrectionRequest[];
+  /** The thread with the manager, oldest first, the last hundred. */
+  messages: StaffMessage[];
 };
 
 /** The signed-in employee and their own record, or null for the login screen. */
@@ -584,13 +642,29 @@ export async function myRecord(): Promise<MyRecord | null> {
     if (isStaffDenied(error)) return null;
     throw error;
   });
-  if (!me) return null;
+  if (!me || !sql) return null;
   const events = await eventsFor(me.id);
+  const shifts = (await sql`
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    FROM staff_shifts WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
+  const requests = (await sql`
+    SELECT id, staff_id, date::text AS date, event_kind, time, reason, status, decision_note,
+           requested_at, decided_at
+    FROM staff_requests WHERE staff_id = ${me.id}
+    ORDER BY requested_at DESC LIMIT 30`) as Record<string, unknown>[];
+  const messages = (await sql`
+    SELECT * FROM (
+      SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
+      WHERE staff_id = ${me.id} ORDER BY at DESC, id DESC LIMIT 100
+    ) AS recent ORDER BY at, id`) as Record<string, unknown>[];
   return {
     me: publicStaff(me),
     events,
     absences: await absencesFor(me.id),
     state: clockState(events),
+    shifts: shifts.map(shiftRow),
+    requests: requests.map(requestRow),
+    messages: messages.map(messageRow),
   };
 }
 
@@ -636,6 +710,7 @@ export async function myAbsenceRequest(input: AbsenceInput): Promise<string | nu
   const problem = validAbsence(input, 90);
   if (problem) return problem;
   if (!sql) return "unavailable";
+  if (await touchesLocked(input.from, input.to)) return "locked";
   if (await overlaps(me.id, input.from, input.to)) return "overlap";
   const reported = input.kind === "syg" || input.kind === "barn_syg";
   const id = randomUUID();
@@ -649,6 +724,7 @@ export async function myAbsenceRequest(input: AbsenceInput): Promise<string | nu
     from: input.from,
     to: input.to,
   });
+  await notifyManager(reported ? "En sygemelding" : "En anmodning om fravær", me.name, me.id);
   return null;
 }
 
@@ -754,12 +830,17 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_absence WHERE to_date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_audit WHERE at < now() - interval '5 years 1 month'`;
   await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
+  await sql`DELETE FROM staff_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_requests WHERE date < (now() - interval '5 years 1 month')::date`;
+  await sql`DELETE FROM staff_messages WHERE at < now() - interval '5 years 1 month'`;
 }
 
 export type BoardRow = StaffMember & {
   state: ClockState;
   events: ClockEvent[];
   absences: AbsenceRecord[];
+  /** The shift plan from the first day read to four weeks ahead, by date. */
+  planned: Record<string, DayPlan>;
 };
 
 /** Everyone, with enough of the record to show who is in and the week so far. */
@@ -783,6 +864,8 @@ export async function adminStaffBoard(since: string): Promise<BoardRow[]> {
     ORDER BY from_date`) as Record<string, unknown>[];
   const events = eventRows.map(eventRow);
   const absences = absenceRows.map(absenceRow);
+  const fromDay = localDate(since);
+  const shifts = await shiftsBetween(addDays(fromDay, -7), addDays(localDate(new Date()), 28));
   return staffRows.map((row) => {
     const staff = publicStaff(staffRow(row));
     const own = events.filter((event) => event.staff_id === staff.id);
@@ -791,6 +874,7 @@ export async function adminStaffBoard(since: string): Promise<BoardRow[]> {
       events: own,
       state: clockState(own),
       absences: absences.filter((item) => item.staff_id === staff.id),
+      planned: plannedOf(shifts, staff.id),
     };
   });
 }
@@ -800,6 +884,7 @@ export type StaffDetail = {
   events: ClockEvent[];
   absences: AbsenceRecord[];
   audit: AuditLine[];
+  shifts: PlannedShift[];
 };
 
 export async function adminStaffDetail(id: string): Promise<StaffDetail | null> {
@@ -814,10 +899,14 @@ export async function adminStaffDetail(id: string): Promise<StaffDetail | null> 
   const auditRows = (await sql`
     SELECT at, actor, action, detail FROM staff_audit
     WHERE staff_id = ${id} ORDER BY at DESC LIMIT 60`) as Record<string, unknown>[];
+  const shiftRows = (await sql`
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    FROM staff_shifts WHERE staff_id = ${id} ORDER BY date`) as Record<string, unknown>[];
   return {
     staff: publicStaff(staffRow(rows[0])),
     events: await eventsFor(id),
     absences: await absencesFor(id),
+    shifts: shiftRows.map(shiftRow),
     audit: auditRows.map((row) => ({
       at: iso(row.at),
       actor: String(row.actor),
@@ -987,6 +1076,7 @@ export async function adminAddEvent(
   if (!at) return "time";
   if (at.getTime() > Date.now() + 60_000) return "future";
   if (!reason.trim() || reason.length > 300) return "reason";
+  if (await touchesLocked(date, date)) return "locked";
   const rows = (await sql`
     INSERT INTO staff_events (staff_id, kind, at, source, note)
     SELECT ${id}, ${kind}, ${at.toISOString()}, 'admin', ${reason.trim()}
@@ -1006,6 +1096,12 @@ export async function adminVoidEvent(
   await adminOnly("correcting a timesheet");
   if (!sql) return "unavailable";
   if (!reason.trim() || reason.length > 300) return "reason";
+  const target = (await sql`
+    SELECT at FROM staff_events WHERE id = ${eventId} AND staff_id = ${staffId}`) as { at: unknown }[];
+  if (target[0]) {
+    const day = localDate(iso(target[0].at));
+    if (await touchesLocked(day, day)) return "locked";
+  }
   const rows = (await sql`
     UPDATE staff_events SET voided_at = now(), voided_reason = ${reason.trim()}
     WHERE id = ${eventId} AND staff_id = ${staffId} AND voided_at IS NULL
@@ -1025,6 +1121,7 @@ export async function adminAddAbsence(id: string, input: AbsenceInput): Promise<
   const problem = validAbsence(input, 366);
   if (problem) return problem;
   if (!sql) return "unavailable";
+  if (await touchesLocked(input.from, input.to)) return "locked";
   if (await overlaps(id, input.from, input.to)) return "overlap";
   const absenceId = randomUUID();
   const rows = (await sql`
@@ -1045,6 +1142,10 @@ export async function adminDecideAbsence(
 ): Promise<string | null> {
   await adminOnly("deciding on leave");
   if (!sql) return null;
+  const range = (await sql`
+    SELECT from_date::text AS from_date, to_date::text AS to_date FROM staff_absence
+    WHERE id = ${absenceId}`) as { from_date: string; to_date: string }[];
+  if (range[0] && (await touchesLocked(range[0].from_date, range[0].to_date))) return null;
   const rows = (await sql`
     UPDATE staff_absence SET status = ${approve ? "approved" : "rejected"}, decided_at = now(),
       decision_note = ${note.trim() || null}
@@ -1054,6 +1155,13 @@ export async function adminDecideAbsence(
   await audit(rows[0].staff_id, "admin", approve ? "absence:approve" : "absence:reject", {
     id: absenceId,
   });
+  const email = (await sql`SELECT email FROM staff WHERE id = ${rows[0].staff_id}`) as {
+    email: string | null;
+  }[];
+  await notifyEmployee(
+    email[0]?.email ?? null,
+    approve ? "Dit fravær er godkendt" : "Dit fravær er afvist",
+  );
   return rows[0].staff_id;
 }
 
@@ -1061,6 +1169,10 @@ export async function adminDecideAbsence(
 export async function adminCancelAbsence(staffId: string, absenceId: string): Promise<boolean> {
   await adminOnly("withdrawing leave");
   if (!sql) return false;
+  const range = (await sql`
+    SELECT from_date::text AS from_date, to_date::text AS to_date FROM staff_absence
+    WHERE id = ${absenceId} AND staff_id = ${staffId}`) as { from_date: string; to_date: string }[];
+  if (range[0] && (await touchesLocked(range[0].from_date, range[0].to_date))) return false;
   const rows = (await sql`
     UPDATE staff_absence SET status = 'rejected', decided_at = now(),
       decision_note = COALESCE(decision_note, 'Annulleret af leder')
@@ -1071,7 +1183,7 @@ export async function adminCancelAbsence(staffId: string, absenceId: string): Pr
 }
 
 export type ExportData = {
-  staff: StaffMember[];
+  staff: (StaffMember & { planned: Record<string, DayPlan> })[];
   events: (ClockEvent & { staff_id: string })[];
   absences: AbsenceRecord[];
 };
@@ -1100,8 +1212,17 @@ export async function adminExportMonth(fromIso: string, toIso: string): Promise<
     unknown
   >[];
   await audit(null, "admin", "export", { from: fromIso, to: toIso });
+  /* The plan for the month and a week either side: a week that begins in
+     one month and ends in the next is planned as one week. */
+  const shifts = await shiftsBetween(
+    addDays(localDate(fromIso), -7),
+    addDays(localDate(toIso), 7),
+  );
   return {
-    staff: staffRows.map((row) => publicStaff(staffRow(row))),
+    staff: staffRows.map((row) => {
+      const staff = publicStaff(staffRow(row));
+      return { ...staff, planned: plannedOf(shifts, staff.id) };
+    }),
     events: eventRows.map(eventRow),
     absences: absenceRows.map(absenceRow),
   };
@@ -1275,4 +1396,561 @@ export async function adminDeleteDepartment(id: string): Promise<string | null> 
   }
   await audit(null, "admin", "department:delete", { name: rows[0].name });
   return null;
+}
+
+/* ---- The shift plan, requests, messages, locked months (29 November 2026) --- */
+
+export type PlannedShift = DayPlan & { staff_id: string; date: string; note: string | null };
+
+export type CorrectionRequest = {
+  id: string;
+  staff_id: string;
+  date: string;
+  event_kind: EventKind;
+  time: string;
+  reason: string;
+  status: "requested" | "approved" | "rejected";
+  decision_note: string | null;
+  requested_at: string;
+  decided_at: string | null;
+};
+
+export type StaffMessage = {
+  id: number;
+  staff_id: string;
+  sender: "staff" | "admin";
+  body: string;
+  at: string;
+  read_at: string | null;
+};
+
+function shiftRow(row: Record<string, unknown>): PlannedShift {
+  return {
+    staff_id: String(row.staff_id),
+    date: String(row.date),
+    start: String(row.start_time),
+    end: String(row.end_time),
+    break: Number(row.break_minutes ?? 0),
+    note: (row.note as string | null) ?? null,
+  };
+}
+
+function requestRow(row: Record<string, unknown>): CorrectionRequest {
+  return {
+    id: String(row.id),
+    staff_id: String(row.staff_id),
+    date: String(row.date),
+    event_kind: row.event_kind as EventKind,
+    time: String(row.time),
+    reason: String(row.reason),
+    status: row.status as CorrectionRequest["status"],
+    decision_note: (row.decision_note as string | null) ?? null,
+    requested_at: iso(row.requested_at),
+    decided_at: isoOrNull(row.decided_at),
+  };
+}
+
+function messageRow(row: Record<string, unknown>): StaffMessage {
+  return {
+    id: Number(row.id),
+    staff_id: String(row.staff_id),
+    sender: row.sender === "admin" ? "admin" : "staff",
+    body: String(row.body),
+    at: iso(row.at),
+    read_at: isoOrNull(row.read_at),
+  };
+}
+
+async function shiftsBetween(from: string, to: string, staffId?: string): Promise<PlannedShift[]> {
+  if (!sql) return [];
+  const rows = (
+    staffId
+      ? await sql`
+          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+          FROM staff_shifts WHERE staff_id = ${staffId} AND date BETWEEN ${from}::date AND ${to}::date
+          ORDER BY date`
+      : await sql`
+          SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+          FROM staff_shifts WHERE date BETWEEN ${from}::date AND ${to}::date
+          ORDER BY date`
+  ) as Record<string, unknown>[];
+  return rows.map(shiftRow);
+}
+
+/** One employee's planned shifts as the rules read them: by date. */
+function plannedOf(shifts: PlannedShift[], staffId: string): Record<string, DayPlan> {
+  const planned: Record<string, DayPlan> = {};
+  for (const shift of shifts) {
+    if (shift.staff_id === staffId) {
+      planned[shift.date] = { start: shift.start, end: shift.end, break: shift.break };
+    }
+  }
+  return planned;
+}
+
+/*
+ * A locked month is one the manager has approved for payroll. Nothing in it
+ * changes after that: no correction, no leave, no request, until the month
+ * is opened again, which takes a reason and is logged. Only a month that is
+ * over can be locked, so clocking in and out is never refused by a lock.
+ */
+async function lockedMonths(): Promise<Set<string>> {
+  if (!sql) return new Set();
+  const rows = (await sql`SELECT month FROM staff_month_locks`) as { month: string }[];
+  return new Set(rows.map((row) => row.month));
+}
+
+async function touchesLocked(from: string, to: string): Promise<boolean> {
+  const locked = await lockedMonths();
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); ) {
+    if (locked.has(month)) return true;
+    const [y, m] = month.split("-").map(Number);
+    month = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  }
+  return false;
+}
+
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+const toMinutesOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** A planned shift as typed: same day, end after start, a break shorter than the shift. */
+function validShift(plan: DayPlan): boolean {
+  if (!TIME_OF_DAY.test(plan.start) || !TIME_OF_DAY.test(plan.end)) return false;
+  const length = toMinutesOfDay(plan.end) - toMinutesOfDay(plan.start);
+  return length > 0 && Number.isInteger(plan.break) && plan.break >= 0 && plan.break < length;
+}
+
+/* ---- The employee's side ---- */
+
+
+const MAX_REQUEST_DAYS_BACK = 62;
+
+/*
+ * "I forgot to clock out, I left at 16:00": the employee asks, the manager
+ * approves, and the approval writes the manager's entry with the employee's
+ * reason. The employee never writes a time into the record themselves.
+ */
+export async function myCorrectionRequest(input: {
+  date: string;
+  kind: string;
+  time: string;
+  reason: string;
+}): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  if (!["in", "out", "break_start", "break_end"].includes(input.kind)) return "kind";
+  const at = copenhagenInstant(input.date, input.time);
+  if (!at) return "time";
+  if (at.getTime() > Date.now() + 60_000) return "future";
+  const today = localDate(new Date());
+  if (input.date < addDays(today, -MAX_REQUEST_DAYS_BACK)) return "too_old";
+  const reason = input.reason.trim();
+  if (!reason || reason.length > 300) return "reason";
+  if (await touchesLocked(input.date, input.date)) return "locked";
+  const open = (await sql`
+    SELECT count(*)::int AS n FROM staff_requests WHERE staff_id = ${me.id} AND status = 'requested'`) as {
+    n: number;
+  }[];
+  if ((open[0]?.n ?? 0) >= 20) return "too_many";
+  await sql`
+    INSERT INTO staff_requests (id, staff_id, date, event_kind, time, reason)
+    VALUES (${randomUUID()}, ${me.id}, ${input.date}::date, ${input.kind}, ${input.time}, ${reason})`;
+  await audit(me.id, "staff", "request:create", { date: input.date, kind: input.kind, time: input.time });
+  await notifyManager("En rettelse", me.name, me.id);
+  return null;
+}
+
+export async function myRequestCancel(requestId: string): Promise<boolean> {
+  const me = await staffOnly();
+  if (!sql) return false;
+  const rows = (await sql`
+    DELETE FROM staff_requests
+    WHERE id = ${requestId} AND staff_id = ${me.id} AND status = 'requested'
+    RETURNING id`) as unknown[];
+  if (rows.length) await audit(me.id, "staff", "request:cancel", { id: requestId });
+  return rows.length > 0;
+}
+
+
+const MESSAGE_MAX = 2000;
+
+
+/*
+ * A message to the manager. Thirty an hour at most, which no conversation
+ * reaches and a stuck button would. The manager is told by email that there
+ * is one, at most once while earlier ones are still unread.
+ */
+export async function mySendMessage(body: string): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  const text = body.trim();
+  if (!text || text.length > MESSAGE_MAX) return "length";
+  const recent = (await sql`
+    SELECT count(*)::int AS n,
+           count(*) FILTER (WHERE read_at IS NULL)::int AS unread
+    FROM staff_messages
+    WHERE staff_id = ${me.id} AND sender = 'staff' AND at > now() - interval '1 hour'`) as {
+    n: number;
+    unread: number;
+  }[];
+  if ((recent[0]?.n ?? 0) >= 30) return "too_many";
+  await sql`INSERT INTO staff_messages (staff_id, sender, body) VALUES (${me.id}, 'staff', ${text})`;
+  await audit(me.id, "staff", "message:send");
+  if (!(recent[0]?.unread ?? 0)) await notifyManager("En besked", me.name, me.id);
+  return null;
+}
+
+/** The manager's messages, marked as read when the employee opens the thread. */
+export async function myMarkRead(): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  await sql`
+    UPDATE staff_messages SET read_at = now()
+    WHERE staff_id = ${me.id} AND sender = 'admin' AND read_at IS NULL`;
+}
+
+/** Everything the clock holds about the employee, for them to keep. */
+export async function myData(): Promise<Record<string, unknown>> {
+  const me = await staffOnly();
+  if (!sql) return {};
+  const { pin_hash: _pin, pin_version: _version, ...profile } = me;
+  void _pin;
+  void _version;
+  const shifts = (await sql`
+    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note
+    FROM staff_shifts WHERE staff_id = ${me.id} ORDER BY date`) as Record<string, unknown>[];
+  const requests = (await sql`
+    SELECT id, staff_id, date::text AS date, event_kind, time, reason, status, decision_note,
+           requested_at, decided_at
+    FROM staff_requests WHERE staff_id = ${me.id} ORDER BY requested_at`) as Record<string, unknown>[];
+  const messages = (await sql`
+    SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
+    WHERE staff_id = ${me.id} ORDER BY at, id`) as Record<string, unknown>[];
+  await audit(me.id, "staff", "data:download");
+  return {
+    exported_at: new Date().toISOString(),
+    profile,
+    clock_events: await eventsFor(me.id),
+    absence: await absencesFor(me.id),
+    shifts: shifts.map(shiftRow),
+    correction_requests: requests.map(requestRow),
+    messages: messages.map(messageRow),
+  };
+}
+
+/* ---- The manager's side ---- */
+
+export type WeekPlan = {
+  staff: StaffMember[];
+  shifts: PlannedShift[];
+  locked: boolean;
+};
+
+/** The week from a Monday: who is employed, and what is planned. */
+export async function adminWeekPlan(monday: string): Promise<WeekPlan> {
+  await adminOnly("the shift plan");
+  if (!sql) return { staff: [], shifts: [], locked: false };
+  await ensureSchema();
+  const sunday = addDays(monday, 6);
+  const staffRows = (await sql`
+    SELECT ${STAFF_COLUMNS} FROM staff
+    WHERE active AND started_on <= ${sunday}::date AND (ended_on IS NULL OR ended_on >= ${monday}::date)
+    ORDER BY name`) as Record<string, unknown>[];
+  return {
+    staff: staffRows.map((row) => publicStaff(staffRow(row))),
+    shifts: await shiftsBetween(monday, sunday),
+    locked: await touchesLocked(monday, sunday),
+  };
+}
+
+/** One shift set, changed or (with null) removed. */
+export async function adminSetShift(
+  staffId: string,
+  date: string,
+  plan: DayPlan | null,
+  note: string | null,
+): Promise<string | null> {
+  await adminOnly("planning a shift");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  if (!isIsoDate(date)) return "date";
+  if (await touchesLocked(date, date)) return "locked";
+  if (!plan) {
+    const rows = (await sql`
+      DELETE FROM staff_shifts WHERE staff_id = ${staffId} AND date = ${date}::date RETURNING date`) as unknown[];
+    if (rows.length) await audit(staffId, "admin", "shift:remove", { date });
+    return null;
+  }
+  if (!validShift(plan)) return "shift";
+  if (note && note.length > 120) return "note";
+  const rows = (await sql`
+    INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note)
+    SELECT ${staffId}, ${date}::date, ${plan.start}, ${plan.end}, ${plan.break}, ${note}
+    WHERE EXISTS (SELECT 1 FROM staff WHERE id = ${staffId} AND active)
+    ON CONFLICT (staff_id, date) DO UPDATE SET
+      start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+      break_minutes = EXCLUDED.break_minutes, note = EXCLUDED.note, updated_at = now()
+    RETURNING date`) as unknown[];
+  if (!rows.length) return "staff";
+  await audit(staffId, "admin", "shift:set", { date, start: plan.start, end: plan.end });
+  return null;
+}
+
+/*
+ * A week filled in one go: from each employee's fixed week (holidays left
+ * out), or as a copy of the week before. Days already planned are kept.
+ */
+export async function adminFillWeek(
+  monday: string,
+  from: "schedule" | "previous",
+): Promise<{ added: number } | { error: string }> {
+  await adminOnly("filling the shift plan");
+  if (!sql) return { error: "unavailable" };
+  await ensureSchema();
+  if (!isIsoDate(monday) || weekStart(monday) !== monday) return { error: "date" };
+  const sunday = addDays(monday, 6);
+  if (await touchesLocked(monday, sunday)) return { error: "locked" };
+  const plan = await adminWeekPlan(monday);
+  const existing = new Set(plan.shifts.map((shift) => `${shift.staff_id}:${shift.date}`));
+  const wanted: PlannedShift[] = [];
+  if (from === "previous") {
+    for (const shift of await shiftsBetween(addDays(monday, -7), addDays(monday, -1))) {
+      if (!plan.staff.some((person) => person.id === shift.staff_id)) continue;
+      wanted.push({ ...shift, date: addDays(shift.date, 7) });
+    }
+  } else {
+    for (const person of plan.staff) {
+      if (!person.schedule) continue;
+      for (let index = 0; index < 7; index += 1) {
+        const date = addDays(monday, index);
+        const day = person.schedule[String(index + 1) as keyof Schedule];
+        if (!day || holidayName(date, person.country)) continue;
+        if (date < person.started_on || (person.ended_on && date > person.ended_on)) continue;
+        wanted.push({ ...day, staff_id: person.id, date, note: null });
+      }
+    }
+  }
+  let added = 0;
+  for (const shift of wanted) {
+    if (existing.has(`${shift.staff_id}:${shift.date}`)) continue;
+    await sql`
+      INSERT INTO staff_shifts (staff_id, date, start_time, end_time, break_minutes, note)
+      VALUES (${shift.staff_id}, ${shift.date}::date, ${shift.start}, ${shift.end}, ${shift.break}, ${shift.note})
+      ON CONFLICT (staff_id, date) DO NOTHING`;
+    added += 1;
+  }
+  await audit(null, "admin", "shift:fill", { week: monday, from, added });
+  return { added };
+}
+
+export async function adminClearWeek(monday: string): Promise<string | null> {
+  await adminOnly("clearing the shift plan");
+  if (!sql) return "unavailable";
+  if (!isIsoDate(monday) || weekStart(monday) !== monday) return "date";
+  const sunday = addDays(monday, 6);
+  if (await touchesLocked(monday, sunday)) return "locked";
+  await sql`DELETE FROM staff_shifts WHERE date BETWEEN ${monday}::date AND ${sunday}::date`;
+  await audit(null, "admin", "shift:clear", { week: monday });
+  return null;
+}
+
+export type RequestWithName = CorrectionRequest & { name: string };
+
+/** Correction requests: the open ones first, then the last thirty decided. */
+export async function adminRequests(staffId?: string): Promise<RequestWithName[]> {
+  await adminOnly("the correction requests");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (
+    staffId
+      ? await sql`
+          SELECT r.id, r.staff_id, r.date::text AS date, r.event_kind, r.time, r.reason, r.status,
+                 r.decision_note, r.requested_at, r.decided_at, s.name
+          FROM staff_requests r JOIN staff s ON s.id = r.staff_id
+          WHERE r.staff_id = ${staffId}
+          ORDER BY (r.status = 'requested') DESC, r.requested_at DESC LIMIT 40`
+      : await sql`
+          SELECT r.id, r.staff_id, r.date::text AS date, r.event_kind, r.time, r.reason, r.status,
+                 r.decision_note, r.requested_at, r.decided_at, s.name
+          FROM staff_requests r JOIN staff s ON s.id = r.staff_id
+          ORDER BY (r.status = 'requested') DESC, r.requested_at DESC LIMIT 60`
+  ) as Record<string, unknown>[];
+  return rows.map((row) => ({ ...requestRow(row), name: String(row.name) }));
+}
+
+/*
+ * Approving writes the manager's entry at the time asked for, with the
+ * employee's reason, exactly as a correction typed in the panel does.
+ */
+export async function adminDecideRequest(
+  requestId: string,
+  approve: boolean,
+  note: string,
+): Promise<{ staffId: string } | { error: string }> {
+  await adminOnly("deciding on a correction");
+  if (!sql) return { error: "unavailable" };
+  const found = (await sql`
+    SELECT r.id, r.staff_id, r.date::text AS date, r.event_kind, r.time, r.reason, r.status,
+           r.decision_note, r.requested_at, r.decided_at, s.email
+    FROM staff_requests r JOIN staff s ON s.id = r.staff_id
+    WHERE r.id = ${requestId} AND r.status = 'requested'`) as Record<string, unknown>[];
+  if (!found[0]) return { error: "request" };
+  const request = requestRow(found[0]);
+  if (await touchesLocked(request.date, request.date)) return { error: "locked" };
+  if (approve) {
+    const at = copenhagenInstant(request.date, request.time);
+    if (!at) return { error: "time" };
+    await sql.transaction([
+      sql`
+        INSERT INTO staff_events (staff_id, kind, at, source, note)
+        VALUES (${request.staff_id}, ${request.event_kind}, ${at.toISOString()}, 'admin',
+                ${`Anmodet af medarbejder: ${request.reason}`})`,
+      sql`
+        UPDATE staff_requests SET status = 'approved', decided_at = now(),
+          decision_note = ${note.trim() || null}
+        WHERE id = ${requestId}`,
+    ]);
+  } else {
+    await sql`
+      UPDATE staff_requests SET status = 'rejected', decided_at = now(),
+        decision_note = ${note.trim() || null}
+      WHERE id = ${requestId}`;
+  }
+  await audit(request.staff_id, "admin", approve ? "request:approve" : "request:reject", {
+    id: requestId,
+    date: request.date,
+    kind: request.event_kind,
+    time: request.time,
+  });
+  await notifyEmployee(
+    (found[0].email as string | null) ?? null,
+    approve ? "Din rettelse er godkendt" : "Din rettelse er afvist",
+  );
+  return { staffId: request.staff_id };
+}
+
+export type Thread = {
+  staff_id: string;
+  name: string;
+  last_at: string;
+  last_sender: "staff" | "admin";
+  unread: number;
+};
+
+/** One line per employee who has written or been written to: newest first. */
+export async function adminThreads(): Promise<Thread[]> {
+  await adminOnly("the staff messages");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT m.staff_id, s.name, max(m.at) AS last_at,
+           (array_agg(m.sender ORDER BY m.at DESC, m.id DESC))[1] AS last_sender,
+           count(*) FILTER (WHERE m.sender = 'staff' AND m.read_at IS NULL)::int AS unread
+    FROM staff_messages m JOIN staff s ON s.id = m.staff_id
+    GROUP BY m.staff_id, s.name
+    ORDER BY count(*) FILTER (WHERE m.sender = 'staff' AND m.read_at IS NULL) > 0 DESC,
+             max(m.at) DESC`) as Record<string, unknown>[];
+  return rows.map((row) => ({
+    staff_id: String(row.staff_id),
+    name: String(row.name),
+    last_at: iso(row.last_at),
+    last_sender: row.last_sender === "admin" ? "admin" : "staff",
+    unread: Number(row.unread),
+  }));
+}
+
+/** An employee's thread for the manager, marking the employee's messages read. */
+export async function adminMessages(staffId: string): Promise<StaffMessage[]> {
+  await adminOnly("an employee's messages");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT * FROM (
+      SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
+      WHERE staff_id = ${staffId} ORDER BY at DESC, id DESC LIMIT 100
+    ) AS recent ORDER BY at, id`) as Record<string, unknown>[];
+  await sql`
+    UPDATE staff_messages SET read_at = now()
+    WHERE staff_id = ${staffId} AND sender = 'staff' AND read_at IS NULL`;
+  return rows.map(messageRow);
+}
+
+export async function adminSendMessage(staffId: string, body: string): Promise<string | null> {
+  await adminOnly("writing to an employee");
+  if (!sql) return "unavailable";
+  const text = body.trim();
+  if (!text || text.length > MESSAGE_MAX) return "length";
+  const rows = (await sql`
+    INSERT INTO staff_messages (staff_id, sender, body)
+    SELECT ${staffId}, 'admin', ${text} WHERE EXISTS (SELECT 1 FROM staff WHERE id = ${staffId})
+    RETURNING (SELECT email FROM staff WHERE id = ${staffId}) AS email`) as { email: string | null }[];
+  if (!rows.length) return "staff";
+  await audit(staffId, "admin", "message:send");
+  await notifyEmployee(rows[0].email ?? null, "Du har en ny besked fra din leder");
+  return null;
+}
+
+export async function adminLockedMonths(): Promise<{ month: string; locked_at: string }[]> {
+  await adminOnly("the locked months");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT month, locked_at FROM staff_month_locks ORDER BY month DESC`) as Record<string, unknown>[];
+  return rows.map((row) => ({ month: String(row.month), locked_at: iso(row.locked_at) }));
+}
+
+/** Approves a month that is over for payroll, and locks it. */
+export async function adminLockMonth(month: string): Promise<string | null> {
+  await adminOnly("locking a month");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return "month";
+  if (month >= localDate(new Date()).slice(0, 7)) return "not_over";
+  await sql`INSERT INTO staff_month_locks (month) VALUES (${month}) ON CONFLICT (month) DO NOTHING`;
+  await audit(null, "admin", "month:lock", { month });
+  return null;
+}
+
+export async function adminUnlockMonth(month: string, reason: string): Promise<string | null> {
+  await adminOnly("opening a month");
+  if (!sql) return "unavailable";
+  if (!reason.trim() || reason.length > 300) return "reason";
+  const rows = (await sql`
+    DELETE FROM staff_month_locks WHERE month = ${month} RETURNING month`) as unknown[];
+  if (!rows.length) return "month";
+  await audit(null, "admin", "month:unlock", { month, reason: reason.trim() });
+  return null;
+}
+
+/** Holiday days carried over or corrected, added to the computed balance. */
+export async function adminSetHolidayAdjustment(staffId: string, days: number): Promise<boolean> {
+  await adminOnly("correcting a holiday balance");
+  if (!sql) return false;
+  if (!Number.isFinite(days) || days < -60 || days > 60) return false;
+  const value = Math.round(days * 100) / 100;
+  const rows = (await sql`
+    UPDATE staff SET holiday_adjustment = ${value} WHERE id = ${staffId} RETURNING id`) as unknown[];
+  if (rows.length) await audit(staffId, "admin", "holiday:adjust", { days: value });
+  return rows.length > 0;
+}
+
+/** Open requests and unread messages per employee, for the directory. */
+export async function adminWaiting(): Promise<
+  Record<string, { requests: number; absences: number; unread: number }>
+> {
+  await adminOnly("what is waiting");
+  if (!sql) return {};
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT s.id,
+      (SELECT count(*) FROM staff_requests r WHERE r.staff_id = s.id AND r.status = 'requested')::int AS requests,
+      (SELECT count(*) FROM staff_absence a WHERE a.staff_id = s.id AND a.status = 'requested')::int AS absences,
+      (SELECT count(*) FROM staff_messages m WHERE m.staff_id = s.id AND m.sender = 'staff' AND m.read_at IS NULL)::int AS unread
+    FROM staff s`) as { id: string; requests: number; absences: number; unread: number }[];
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.id,
+      { requests: Number(row.requests), absences: Number(row.absences), unread: Number(row.unread) },
+    ]),
+  );
 }

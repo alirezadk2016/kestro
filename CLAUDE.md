@@ -211,12 +211,40 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   last live event is still the one read before the state. It compared the
   event's kind once, and an employee who forgot to clock out could not clock
   in the next morning; `staff.mjs` keeps that case.
-- **The employee's screen is four tabs** (Stempl, Timer, Fravær, Mig), in a
-  bar at the bottom of a phone: the clock and today first, nothing else on
-  that tab. Once clocked in, the big button clocks out and the break is the
-  second (a break started by habit at the end of the day runs all night).
-  A forgotten clock-out in the last two weeks is said on the clock itself.
-  The tablet orders its buttons the same way (`allowedActions`).
+- **The employee's screen is five tabs** (Stempl, Vagter, Timer,
+  Anmodninger, Beskeder) in a bar at the bottom of a phone, and "Mig" behind
+  the person button in the header: the clock and today first, nothing else
+  on that tab. Once clocked in, the big button clocks out and the break is
+  the second (a break started by habit at the end of the day runs all
+  night). A forgotten clock-out in the last two weeks is said on the clock
+  itself, with the way to ask for the correction. "Syg i dag" asks once more
+  before it records. The tablet orders its buttons the same way
+  (`allowedActions`).
+- **The shift plan** (29 November 2026, `staff_shifts`, one shift per
+  employee per day, same-day only): the manager plans in the directory's
+  Vagtplan tab, fills a week from the fixed week or copies the last one;
+  the employee sees four weeks and the next shift. A planned shift is the
+  day's norm before the fixed week, and a week with any planned shift
+  follows the plan alone (`planFor`, `expectedMinutes`).
+- **The employee asks, the manager writes.** A correction request
+  (`staff_requests`) never writes a time itself: approving writes the
+  manager's entry with the employee's reason. Messages (`staff_messages`)
+  are one thread per employee, read only by that employee and the panel.
+  Email notices (`lib/staff-notify.ts`, Resend, `STAFF_NOTIFY_TO`) say that
+  something is waiting and link to it; they never carry a message's words, a
+  reason or a sick day. Without `RESEND_API_KEY` nothing is sent.
+- **A month approved for payroll is locked** (`staff_month_locks`): no
+  correction, leave or request touches it until it is opened again with a
+  reason, which is logged. Only a month that is over can be locked, so
+  clocking in is never refused by a lock.
+- **Danish holiday** is 2.08 days a month in the holiday year from
+  1 September, used where the employee would work, plus the manager's
+  carried-over days (`holidayBalance`). Norway's rules are not counted.
+  The panel also shows the 48-hour average over 17 weeks and flags a
+  seventh day in a row without a day off.
+- **An employee can download everything held about them**
+  (`/api/medarbejder/data`): the profile without the PIN hash, every event,
+  absence, shift, request and message.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

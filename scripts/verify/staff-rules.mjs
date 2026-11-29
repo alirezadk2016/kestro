@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
  * lib/staff-time.ts decides every hour on a payslip, so its rules are checked
  * here on dates whose answers are known, without a browser or a database:
  * the holidays, the paired shifts, the breaks, the forgotten clock-out, the
- * eleven-hour rest (between days, not within one), leave, time off in lieu, a fixed week, hourly pay, the
+ * eleven-hour rest (between days, not within one), the shift plan, the
+ * seventh day without a day off, the 48-hour average, Danish holiday, leave, time off in lieu, a fixed week, hourly pay, the
  * late start, the day counting begins, and how today counts. Called by
  * scripts/verify/staff.mjs before the browser part.
  */
@@ -231,6 +232,86 @@ export async function verifyStaffRules() {
     late,
   );
   assert.equal(s.balanceMinutes, 600 - 444, "past the norm, the overtime counts during the day");
+
+  /* The shift plan: a planned day is the norm, a planned week's other days are off. */
+  const planned = {
+    ...fixed,
+    planned: {
+      "2026-11-30": { start: "10:00", end: "14:00", break: 0 },
+      "2026-12-02": { start: "06:00", end: "14:30", break: 30 },
+    },
+  };
+  assert.equal(t.expectedMinutes("2026-11-30", planned), 240, "the planned Monday");
+  assert.equal(t.expectedMinutes("2026-12-01", planned), 0, "a planned week's unplanned day is off");
+  assert.equal(t.expectedMinutes("2026-12-02", planned), 480);
+  assert.equal(
+    t.expectedMinutes("2026-12-07", planned),
+    450,
+    "a week with no planned shift keeps the fixed week",
+  );
+  assert.equal(t.planFor("2026-12-02", planned).start, "06:00");
+  assert.equal(t.planFor("2026-12-01", planned), null);
+  assert.equal(
+    t.expectedMinutes("2026-12-25", { ...fixed, planned: { "2026-12-25": { start: "08:00", end: "12:00", break: 0 } } }),
+    240,
+    "a shift planned on a holiday is worked",
+  );
+  s = t.summarize(
+    "2026-11-30",
+    "2026-11-30",
+    [ev(40, "in", "2026-11-30T09:20:00Z"), ev(41, "out", "2026-11-30T13:00:00Z")],
+    [],
+    planned,
+    new Date("2026-12-01T12:00:00Z"),
+  );
+  assert.ok(s.days[0].flags.includes("late"), "late against the planned start, 10:20 for 10:00");
+
+  /* A seventh day worked in a row, with no day off. */
+  const week7 = Array.from({ length: 7 }, (_, i) => [
+    ev(50 + i * 2, "in", `2026-11-${String(16 + i).padStart(2, "0")}T07:00:00Z`),
+    ev(51 + i * 2, "out", `2026-11-${String(16 + i).padStart(2, "0")}T11:00:00Z`),
+  ]).flat();
+  s = t.summarize("2026-11-16", "2026-11-22", week7, [], contract, now);
+  assert.deepEqual(
+    s.days.map((day) => day.flags.includes("no_day_off")),
+    [false, false, false, false, false, false, true],
+    "only the seventh day is flagged",
+  );
+
+  /* The 48-hour average over the 17 weeks before this one. */
+  const long = [];
+  for (let week = 1; week <= 17; week += 1) {
+    const monday = t.addDays("2026-11-23", -7 * week);
+    for (let d = 0; d < 5; d += 1) {
+      const date = t.addDays(monday, d);
+      long.push(ev(1000 + week * 10 + d * 2, "in", `${date}T06:00:00Z`));
+      long.push(ev(1001 + week * 10 + d * 2, "out", `${date}T16:00:00Z`));
+    }
+  }
+  assert.equal(t.averageWeeklyMinutes(long, now), 50 * 60, "ten hours a day, five days, is 50");
+
+  /* Danish holiday: 2.08 a month, from 1 September, used where the employee would work. */
+  assert.deepEqual(t.holidayYear("2026-11-29"), { start: "2026-09-01", end: "2027-08-31" });
+  assert.deepEqual(t.holidayYear("2027-03-01"), { start: "2026-09-01", end: "2027-08-31" });
+  const employed = { ...contract, started_on: "2025-01-01" };
+  const vacation = [
+    {
+      id: "v",
+      kind: "ferie",
+      from_date: "2026-11-23",
+      to_date: "2026-11-29",
+      half_day: false,
+      status: "approved",
+      note: null,
+    },
+  ];
+  let balance = t.holidayBalance(employed, vacation, "2026-11-29", 1.5);
+  assert.equal(balance.earned, 4.16, "September and October");
+  assert.equal(balance.used, 5, "Monday to Friday; the weekend is not a holiday day");
+  assert.equal(balance.left, 0.66, "4,16 earned, 1,5 carried over, 5 taken");
+  balance = t.holidayBalance({ ...contract, started_on: "2026-10-16" }, [], "2026-11-29");
+  assert.equal(balance.earned, 1.07, "half of October: 16 of 31 days");
+  assert.equal(t.holidayBalance({ ...employed, country: "NO" }, [], "2026-11-29"), null);
 
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");
