@@ -1200,38 +1200,50 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
     "who else is on shift that day",
   );
 
-  /* A time Dora cannot work, seen by the manager while planning. */
-  while ((await doraPhone.page.locator(`[data-plan-day='${freeDay}']`).count()) === 0) {
-    await doraPhone.page.click("[data-plan-step=next]");
+  /* A time Dora cannot work, seen by the manager while planning: the first
+     free working day from Friday on (a public holiday shows no marks; when
+     the run falls in Christmas week, Friday is one). */
+  let markDay = null;
+  for (const candidate of [0, 1, 2, 3, 4].map((step) => plusDays(freeDay, step))) {
+    while ((await doraPhone.page.locator(`[data-plan-day='${candidate}']`).count()) === 0) {
+      await doraPhone.page.click("[data-plan-step=next]");
+    }
+    if (
+      await doraPhone.page.locator(`[data-plan-day='${candidate}'] [data-unavailable=no]`).count()
+    ) {
+      markDay = candidate;
+      break;
+    }
   }
-  await doraPhone.page.click(`[data-plan-day='${freeDay}'] [data-unavailable=no]`);
-  const picker = doraPhone.page.locator(`[data-plan-day='${freeDay}'] [data-unavailable-picker]`);
+  assert.ok(markDay, "a free day to mark");
+  await doraPhone.page.click(`[data-plan-day='${markDay}'] [data-unavailable=no]`);
+  const picker = doraPhone.page.locator(`[data-plan-day='${markDay}'] [data-unavailable-picker]`);
   await picker.locator("[data-unavailable-start]").fill("15:00");
   await picker.locator("[data-unavailable-end]").fill("20:00");
   await picker.locator("[data-unavailable-part]").click();
-  await doraPhone.page.waitForSelector(`[data-plan-day='${freeDay}'] [data-unavailable=yes]`);
+  await doraPhone.page.waitForSelector(`[data-plan-day='${markDay}'] [data-unavailable=yes]`);
   assert.match(
     await doraPhone.page
-      .locator(`[data-plan-day='${freeDay}'] [data-unavailable-time]`)
+      .locator(`[data-plan-day='${markDay}'] [data-unavailable-time]`)
       .innerText(),
     /15:00–20:00/,
   );
   assert.match(await doraPhone.page.locator("[data-unavailable-days]").innerText(), /15:00–20:00/);
   const doraFile = await (await doraPhone.page.request.get(`${base}/api/medarbejder/data`)).json();
   assert.ok(
-    doraFile.days_cannot_work.some((day) => day.date === freeDay && day.from === "15:00") &&
+    doraFile.days_cannot_work.some((day) => day.date === markDay && day.from === "15:00") &&
       doraFile.shift_swaps.some((swap) => swap.status === "approved"),
     "the data download holds the days with their times, and the swaps",
   );
-  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(freeDay)}`);
-  const cell = manager.page.locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}']`);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(markDay)}`);
+  const cell = manager.page.locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${markDay}']`);
   assert.match(await cell.innerText(), /Kan ikke 15:00–20:00/);
   await cell.locator("[data-plan-open]").click();
   await manager.page.locator("[data-shift-dialog] button[data-shift-type='Dag']").click();
   await manager.page.waitForURL(/gemt=vagt/);
   assert.match(
     await manager.page
-      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${freeDay}'] [data-plan-warning]`)
+      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${markDay}'] [data-plan-warning]`)
       .innerText(),
     /tid, der ikke passer/,
     "a shift running into a time that does not suit is flagged",
@@ -1243,7 +1255,7 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
   /* A fixed time in the weeks of one parity: on the next such day, not the week after.
      The day is a free working day ahead (a public holiday shows no marks). */
   let ruleDay = null;
-  for (const candidate of [plusDays(freeDay, 7), plusDays(freeDay, 14), plusDays(freeDay, 21)]) {
+  for (const candidate of [plusDays(markDay, 7), plusDays(markDay, 14), plusDays(markDay, 21)]) {
     while ((await doraPhone.page.locator(`[data-plan-day='${candidate}']`).count()) === 0) {
       await doraPhone.page.click("[data-plan-step=next]");
     }
@@ -1292,12 +1304,15 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
       .innerText(),
     /Kan ikke \(fast\)/,
   );
-  await manager.page.goto(
-    `${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(plusDays(ruleDay, 7))}`,
-  );
+  /* The next week of the other parity: usually the week after, but week 53
+     is followed by week 1, two odd weeks in a row, as Danish calendars count. */
+  const otherDay = [7, 14]
+    .map((days) => plusDays(ruleDay, days))
+    .find((date) => isoWeekOf(date) % 2 !== isoWeekOf(ruleDay) % 2);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(otherDay)}`);
   assert.doesNotMatch(
     await manager.page
-      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${plusDays(ruleDay, 7)}']`)
+      .locator(`[data-plan-person='Dora Lund'] [data-plan-cell='${otherDay}']`)
       .innerText(),
     /fast/,
     "the other parity's week is free",
