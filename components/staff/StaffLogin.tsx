@@ -53,7 +53,9 @@ export default function StaffLogin({
                 : status === 503
                   ? t.unavailable
                   : status === 401
-                    ? t.loginWrong
+                    ? data.reason === "identifier"
+                      ? t.loginIdentifier
+                      : t.loginWrong
                     : t.error,
             );
           }}

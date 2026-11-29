@@ -1081,11 +1081,14 @@ export type StaffInput = {
 };
 
 /**
- * Lower case letters, digits, dot, dash, underscore; 3 to 32, a letter or
+ * Lower case letters, digits, dot, dash, underscore; 2 to 32, a letter or
  * digit first, and at least one letter: a login of digits only is read as an
- * employee number, so an all-digit username could never sign in.
+ * employee number, so an all-digit username could never sign in. Two, not
+ * three, since 29 November 2026: the owner made an employee "mk", typed "mk"
+ * at the login, and was refused, because the name had been too short to be
+ * a username and had become "medarbejder.mk".
  */
-export const USERNAME = /^(?=[^a-z]*[a-z])[a-z0-9][a-z0-9._-]{2,31}$/;
+export const USERNAME = /^(?=[^a-z]*[a-z])[a-z0-9][a-z0-9._-]{1,31}$/;
 
 /** "Anna Sørensen" to "anna.soerensen", as Danish addresses spell it. */
 export function usernameFrom(name: string): string {
@@ -1100,7 +1103,7 @@ export function usernameFrom(name: string): string {
     .replace(/^\.+|\.+$/g, "")
     .slice(0, 24)
     .replace(/\.+$/g, "");
-  return base.length >= 3 && /[a-z]/.test(base) ? base : `medarbejder${base ? `.${base}` : ""}`;
+  return base.length >= 2 && /[a-z]/.test(base) ? base : `medarbejder${base ? `.${base}` : ""}`;
 }
 
 export function staffInputProblem(input: StaffInput): string | null {

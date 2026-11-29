@@ -561,6 +561,31 @@ await step("five wrong PINs lock the employee, even against the right one", asyn
   await stranger.ctx.close();
 });
 
+await step(
+  "a two-letter name is its own username, and a name typed at the login is explained",
+  async () => {
+    const mk = await createEmployee("mk", "37");
+    assert.equal(
+      (await manager.page.locator("[data-login-username]").textContent()).trim(),
+      "mk",
+      "the login box shows the username beside the number",
+    );
+    const phone = await context();
+    await phone.page.goto(base + "/medarbejder");
+    await phone.page.fill("#staff-number", "Mehdi Karimi");
+    await phone.page.fill("#staff-pin", mk.pin);
+    await phone.page.click("main button[type=submit]");
+    assert.match(
+      await phone.page.locator("main [role=alert]").innerText(),
+      /Dit navn virker ikke her/,
+    );
+    await phone.page.fill("#staff-number", "mk");
+    await phone.page.click("main button[type=submit]");
+    await phone.page.waitForSelector("[data-staff-state]");
+    await phone.ctx.close();
+  },
+);
+
 await step("a username is never digits only, and a new one signs in", async () => {
   await manager.page.goto(people.anna.url);
   /* The field's pattern stops this in the browser; the server must too. The

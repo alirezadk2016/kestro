@@ -301,6 +301,8 @@ export const STAFF_COPY = {
     pin: "PIN-kode",
     login: "Log ind",
     loginWrong: "Nummer, brugernavn eller PIN-kode passer ikke.",
+    loginIdentifier:
+      "Skriv dit medarbejdernummer, fx 101, eller dit brugernavn. Dit navn virker ikke her.",
     loginLocked:
       "For mange forkerte forsøg. Prøv igen om 15 minutter, eller bed din leder om en ny PIN-kode.",
     unavailable: "Stempeluret er ikke sat op endnu. Kontakt din leder.",
@@ -559,6 +561,8 @@ export const STAFF_COPY = {
     pin: "PIN",
     login: "Sign in",
     loginWrong: "The number, username or PIN is not right.",
+    loginIdentifier:
+      "Type your employee number, for example 101, or your username. Your name does not work here.",
     loginLocked:
       "Too many wrong attempts. Try again in 15 minutes, or ask your manager for a new PIN.",
     unavailable: "The time clock is not set up yet. Contact your manager.",

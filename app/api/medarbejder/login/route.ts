@@ -25,7 +25,10 @@ export async function POST(request: Request) {
   if (!staffConfigured) return reply({ ok: false, reason: "unavailable" }, 503);
   /* The number or the username, whichever was typed. */
   const identifier = loginIdentifier(String(body.number ?? body.identifier ?? ""));
-  if (!identifier || !pinShaped(body.pin)) return reply({ ok: false, reason: "wrong" }, 401);
+  /* Neither a number nor a username (a full name, one letter): said as such,
+     since it is the employee's typing, not a guess at an account. */
+  if (!identifier) return reply({ ok: false, reason: "identifier" }, 401);
+  if (!pinShaped(body.pin)) return reply({ ok: false, reason: "wrong" }, 401);
   const result = await staffLogin(identifier, body.pin, clientIp(request.headers));
   if (!result.ok) {
     const status =

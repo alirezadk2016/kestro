@@ -226,6 +226,24 @@ export default async function StaffDetailPage({
             med nummer <span className="font-semibold text-paper">{staff.number}</span> og koden, og
             kan selv skifte den bagefter.
           </p>
+          {/* What to type at the login, side by side: the owner typed the
+              name once, which is neither. */}
+          <dl className="mt-3 grid max-w-md grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-paper/75">Medarbejdernummer</dt>
+            <dd className="font-semibold tabular-nums" data-login-number>
+              {staff.number}
+            </dd>
+            {staff.username && (
+              <>
+                <dt className="text-paper/75">Eller brugernavn</dt>
+                <dd className="font-semibold" data-login-username>
+                  {staff.username}
+                </dd>
+              </>
+            )}
+            <dt className="text-paper/75">PIN-kode</dt>
+            <dd className="font-semibold tabular-nums">{newPin}</dd>
+          </dl>
         </section>
       )}
 
@@ -948,7 +966,7 @@ export default async function StaffDetailPage({
                 name="username"
                 required
                 maxLength={32}
-                pattern="(?=[^a-zA-Z]*[a-zA-Z])[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}"
+                pattern="(?=[^a-zA-Z]*[a-zA-Z])[a-zA-Z0-9][a-zA-Z0-9._\-]{1,31}"
                 aria-describedby="access-username-rule"
                 defaultValue={staff.username ?? ""}
                 autoComplete="off"
@@ -959,7 +977,7 @@ export default async function StaffDetailPage({
             </div>
             <button className={BUTTON}>Gem brugernavn</button>
             <p id="access-username-rule" className="basis-full text-xs text-paper/75">
-              3 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små
+              2 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små
               bogstaver.
             </p>
           </form>

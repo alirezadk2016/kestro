@@ -59,7 +59,7 @@ export const PROBLEM: Record<string, string> = {
   department: "Afdelingen findes ikke.",
   employment: "Vælg en ansættelsesform.",
   username:
-    "Brugernavnet skal være 3 til 32 tegn: små bogstaver, tal, punktum, bindestreg eller understreg.",
+    "Brugernavnet skal være 2 til 32 tegn: små bogstaver, tal, punktum, bindestreg eller understreg.",
   username_taken: "Brugernavnet er allerede i brug.",
   schedule: "Tjek arbejdstiden: sluttid efter starttid, og pausen kortere end dagen.",
   department_name: "Skriv et navn på højst 60 tegn.",
