@@ -140,6 +140,7 @@ export default async function StaffPage({
   const extras = await myPlanExtras();
   const opens = await myOpenShifts();
   const typeName = new Map(extras.types.map((type) => [type.id, type.name]));
+  const typeColor = new Map(extras.types.map((type) => [type.id, type.color]));
   const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   const when = (iso: string) => `${shortDate(localDate(iso), lang)} ${localTime(iso)}`;
   const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
@@ -156,9 +157,13 @@ export default async function StaffPage({
       absenceOn(date, absenceAhead) ??
       absenceAhead.find((item) => item.from_date <= date && item.to_date >= date) ??
       null;
+    const planned = shiftOn.get(date);
     return {
       date,
       label: `${weekdays[weekday(date)]} ${shortDate(date, lang)}`,
+      weekdayShort: upper(weekdays[weekday(date)]),
+      dayNumber: Number(date.slice(8)),
+      color: planned?.type_id ? (typeColor.get(planned.type_id) ?? null) : null,
       time: dayPlan ? `${dayPlan.start}–${dayPlan.end}` : null,
       breakMinutes: dayPlan?.break ?? 0,
       minutes: dayPlan ? planMinutes(dayPlan) : expectedMinutes(date, contract),
@@ -203,6 +208,14 @@ export default async function StaffPage({
   };
   const shiftWeeks = Array.from({ length: 9 }, (_, index) => index).map((index) => ({
     number: isoWeek(planDays[index * 7]),
+    range: new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).formatRange(
+      new Date(`${planDays[index * 7]}T12:00:00Z`),
+      new Date(`${planDays[index * 7 + 6]}T12:00:00Z`),
+    ),
     days: planDays.slice(index * 7, index * 7 + 7).map(shiftDay),
   }));
   const next = planDays
@@ -268,6 +281,10 @@ export default async function StaffPage({
       })),
       rules: extras.availabilityRules.map((rule) => ({
         id: rule.id,
+        weekday: rule.weekday,
+        weeks: rule.weeks,
+        start: rule.start,
+        end: rule.end,
         text: [
           rule.weeks === "all"
             ? t.availEvery.replace("{day}", t.weekdayNames[rule.weekday - 1])
@@ -346,6 +363,11 @@ export default async function StaffPage({
     available: opens.available.map((item) => ({
       id: item.id,
       label: shiftLabel(item.date),
+      weekdayShort: upper(weekdays[weekday(item.date)]),
+      dayNumber: Number(item.date.slice(8)),
+      week: isoWeek(item.date),
+      color: item.type_id ? (typeColor.get(item.type_id) ?? null) : null,
+      hours: formatMinutes(planMinutes(item)),
       time: `${item.start}–${item.end}`,
       typeName: item.type_id ? (typeName.get(item.type_id) ?? null) : null,
       note: item.note,
@@ -494,6 +516,22 @@ export default async function StaffPage({
       })),
     },
     balance,
+    /* The timesheets, newest first, as a staff app lists its pay slips:
+       this month back to the month the employee started, twelve at most. */
+    statements: Array.from({ length: 12 }, (_, index) => {
+      const [y, m] = today.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1 - index, 1)).toISOString().slice(0, 7);
+    })
+      .filter((key) => key >= firstMonth)
+      .map((key) => {
+        const first = record.me.started_on > `${key}-01` ? record.me.started_on : `${key}-01`;
+        const last = monthDays(key).at(-1) as string;
+        return {
+          month: key,
+          label: upper(monthName(key, lang)),
+          range: `${shortDate(first, lang)} – ${shortDate(last < today ? last : today, lang)}`,
+        };
+      }),
     leaveCalendar: Array.from({ length: 7 }, (_, index) => {
       const [y, m] = today.split("-").map(Number);
       const key = new Date(Date.UTC(y, m - 1 + index, 1)).toISOString().slice(0, 7);
@@ -575,6 +613,8 @@ export default async function StaffPage({
           return {
             date: day.date,
             label: `${weekdays[weekday(day.date)]} ${shortDate(day.date, lang)}`,
+            weekdayShort: upper(weekdays[weekday(day.date)]),
+            dayNumber: Number(day.date.slice(8)),
             holiday: day.holiday,
             absence: day.absence ? ABSENCE_LABEL[lang][day.absence.kind] : null,
             in: day.shifts[0] ? localTime(day.shifts[0].start) : null,

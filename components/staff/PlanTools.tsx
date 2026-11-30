@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 
+import { DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import type { PlanTools } from "./StaffClock";
 import { field, fieldLabel, post, primaryButton, quietButton, smallButton } from "./ui";
 
@@ -504,20 +505,30 @@ export function DayActions({
           <div className="mt-5 grid gap-2">
             <button
               type="button"
-              className={`${smallButton} min-h-[52px] justify-start`}
+              className={`${smallButton} min-h-[52px] justify-start gap-3 rounded-xl`}
               onClick={() => setMode("send")}
               data-swap-open={date}
             >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-500/25 text-brand-100">
+                <Icon name="swap" className="h-[18px] w-[18px]" />
+              </span>
               {t.sheetSend}
             </button>
             <button
               type="button"
-              className={`${smallButton} min-h-[52px] justify-start`}
+              className={`${smallButton} min-h-[52px] justify-start gap-3 rounded-xl`}
               onClick={() => setMode("release")}
               data-release-open={date}
             >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-amber-300/15 text-amber-100">
+                <Icon name="release" className="h-[18px] w-[18px]" />
+              </span>
               {t.sheetRelease}
             </button>
+            <p className="mt-1 flex gap-2.5 text-xs leading-[1.55] text-paper/75">
+              <Icon name="info" className="mt-px h-4 w-4 text-paper/75" />
+              {t.releaseInfo}
+            </p>
           </div>
         )}
 
@@ -543,7 +554,10 @@ export function DayActions({
                 className={`${field} mt-1`}
               />
             </div>
-            <p className="text-xs text-paper/75">{t.releaseInfo}</p>
+            <p className="flex gap-2.5 text-xs leading-[1.55] text-paper/75">
+              <Icon name="info" className="mt-px h-4 w-4 text-paper/75" />
+              {t.releaseInfo}
+            </p>
             {problem && (
               <p role="alert" className="text-sm text-amber-200">
                 {problem}
@@ -674,6 +688,11 @@ export type OpenView = {
   available: {
     id: string;
     label: string;
+    weekdayShort: string;
+    dayNumber: number;
+    week: number;
+    color: string | null;
+    hours: string;
     time: string;
     typeName: string | null;
     note: string | null;
@@ -701,56 +720,70 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
         </h2>
         <p className="mt-1 text-sm text-paper/75">{t.openLead}</p>
         {open.available.length ? (
-          <ul className="mt-4 space-y-2">
-            {open.available.map((item) => (
-              <li
-                key={item.id}
-                className="rounded-lg bg-white/[0.04] p-3 text-sm"
-                data-open-shift={item.id}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-paper">{item.label}</span>
-                    <span className="block text-xs text-paper/75">
-                      {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
-                      {item.typeName ? `, ${item.typeName}` : ""}
-                    </span>
-                    {item.note && <span className="block text-xs text-paper/75">{item.note}</span>}
-                  </span>
-                  <span className="flex-none font-semibold tabular-nums text-paper">
-                    {item.time}
-                  </span>
-                </div>
-                {item.asked ? (
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-paper/85" data-open-asked>
-                      {t.openAsked}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className={quietButton}
-                      onClick={() => run({ op: "withdraw", id: item.id })}
-                    >
-                      {t.openWithdraw}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={`${smallButton} mt-2 w-full`}
-                    onClick={() => run({ op: "take", id: item.id })}
-                    data-open-take
-                  >
-                    {t.openTake}
-                  </button>
-                )}
-              </li>
+          /* By week, a date column and a card per shift, as a staff app lists them. */
+          <div className="mt-4 space-y-5">
+            {[...new Set(open.available.map((item) => item.week))].map((week) => (
+              <div key={week}>
+                <WeekHeading title={`${t.weekWord} ${week}`} />
+                <ul className="mt-2.5 space-y-2.5">
+                  {open.available
+                    .filter((item) => item.week === week)
+                    .map((item) => (
+                      <li key={item.id} className="flex gap-3" data-open-shift={item.id}>
+                        <DateBadge weekday={item.weekdayShort} day={item.dayNumber} />
+                        <StripeCard color={item.color} className="flex-1 text-sm">
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="min-w-0">
+                              <span className="sr-only">{item.label}. </span>
+                              <span className="block text-base font-semibold tabular-nums text-paper">
+                                {item.time}
+                              </span>
+                              <span className="block text-xs text-paper/75">
+                                {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
+                                {item.typeName ? `, ${item.typeName}` : ""}
+                              </span>
+                              {item.note && (
+                                <span className="block text-xs text-paper/75">{item.note}</span>
+                              )}
+                            </span>
+                            <span className="flex-none text-sm font-semibold tabular-nums text-paper">
+                              {item.hours} {t.hoursAbbr}
+                            </span>
+                          </div>
+                          {item.asked ? (
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs text-paper/85" data-open-asked>
+                                {t.openAsked}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                className={quietButton}
+                                onClick={() => run({ op: "withdraw", id: item.id })}
+                              >
+                                {t.openWithdraw}
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className={`${smallButton} mt-2.5 w-full rounded-xl`}
+                              onClick={() => run({ op: "take", id: item.id })}
+                              data-open-take
+                            >
+                              {t.openTake}
+                            </button>
+                          )}
+                        </StripeCard>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
-          <p className="mt-4 text-sm text-paper/75">{t.openEmpty}</p>
+          <EmptyState icon="calendar" text={t.openEmpty} />
         )}
         {problem && (
           <p role="alert" className="mt-3 text-sm text-amber-200">
@@ -822,7 +855,8 @@ export function TeamPlanView({
           disabled={index === 0}
           onClick={() => setIndex((value) => Math.max(0, value - 1))}
         >
-          {t.previousWeek}
+          <span aria-hidden="true">{t.previousWeek}</span>
+          <span className="sr-only">{t.previousWeekLabel}</span>
         </button>
         <p className="font-semibold text-paper">
           {t.weekWord} {week.number}
@@ -834,7 +868,8 @@ export function TeamPlanView({
           onClick={() => setIndex((value) => Math.min(weeks.length - 1, value + 1))}
           data-team-next
         >
-          {t.nextWeek}
+          <span aria-hidden="true">{t.nextWeek}</span>
+          <span className="sr-only">{t.nextWeekLabel}</span>
         </button>
       </div>
       {/* A roster reads across: a column per day on a wide screen, a list on a phone. */}
@@ -851,14 +886,22 @@ export function TeamPlanView({
                 {day.people.map((person) => (
                   <li
                     key={person.name}
-                    className="flex justify-between gap-3 lg:block lg:pt-1 lg:first:pt-0"
+                    className="flex items-center justify-between gap-3 py-0.5 lg:items-start lg:justify-start lg:gap-2"
                   >
-                    <span
-                      className={`lg:block ${person.me ? "font-semibold text-brand-200" : "text-paper/85"}`}
-                    >
-                      {person.me ? t.teamYou : person.name}
+                    <span className="flex min-w-0 items-center gap-2 lg:items-start">
+                      <Initials name={person.name} size="sm" me={person.me} />
+                      <span className="min-w-0 lg:block">
+                        <span
+                          className={`block truncate ${person.me ? "font-semibold text-brand-200" : "text-paper/85"}`}
+                        >
+                          {person.me ? t.teamYou : person.name}
+                        </span>
+                        <span className="hidden tabular-nums text-xs text-paper/75 lg:block">
+                          {person.time}
+                        </span>
+                      </span>
                     </span>
-                    <span className="tabular-nums text-paper/85 lg:block">{person.time}</span>
+                    <span className="tabular-nums text-paper/85 lg:hidden">{person.time}</span>
                   </li>
                 ))}
               </ul>
@@ -904,7 +947,7 @@ export function NewsView({
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-paper/75">{t.newsEmpty}</p>
+        <EmptyState icon="news" text={t.newsEmpty} />
       )}
     </section>
   );
@@ -950,6 +993,75 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
 
       {a.rules.length === 0 && a.days.length === 0 && (
         <p className="mt-4 text-sm text-paper/75">{t.availNone}</p>
+      )}
+      {a.rules.length > 0 && (
+        /* The week on a line from 00 to 24, as an availability screen draws
+           it: a fixed time is a bar on its weekday, an even or odd week's a
+           lighter one with the weeks written beside it. The list under it
+           says the same in words, so the drawing is hidden from a reader. */
+        <div className="mt-5" aria-hidden="true" data-availability-grid>
+          <p className="text-sm font-semibold text-paper">{t.availGridTitle}</p>
+          <div className="mt-2 grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 text-xs text-paper/75">
+            <span />
+            <span className="flex justify-between tabular-nums">
+              <span>00</span>
+              <span>06</span>
+              <span>12</span>
+              <span>18</span>
+              <span>24</span>
+            </span>
+          </div>
+          <div className="mt-1 space-y-1">
+            {t.weekdayNames.map((name, index) => {
+              const own = a.rules.filter((rule) => rule.weekday === index + 1);
+              return (
+                <div
+                  key={name}
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-2"
+                >
+                  <span className="text-xs text-paper/75">{upperFirst(name).slice(0, 3)}</span>
+                  <span className="relative h-7 overflow-hidden rounded-md bg-white/[0.04] ring-1 ring-white/[0.06]">
+                    {[25, 50, 75].map((at) => (
+                      <span
+                        key={at}
+                        className="absolute inset-y-0 w-px bg-white/[0.08]"
+                        style={{ left: `${at}%` }}
+                      />
+                    ))}
+                    {own.map((rule) => {
+                      const from = rule.start ? minutesOf(rule.start) : 0;
+                      const to = rule.end ? minutesOf(rule.end) : 24 * 60;
+                      return (
+                        <span
+                          key={rule.id}
+                          className={`absolute inset-y-1 rounded ${
+                            rule.weeks === "all"
+                              ? "bg-rose-400/70"
+                              : "bg-rose-400/25 ring-1 ring-inset ring-rose-300/70"
+                          }`}
+                          style={{
+                            left: `${(from / 1440) * 100}%`,
+                            width: `${((to - from) / 1440) * 100}%`,
+                          }}
+                        ></span>
+                      );
+                    })}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-paper/85">
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-5 rounded-sm bg-rose-400/70" />
+              {t.availWeeksOptions.all}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-5 rounded-sm bg-rose-400/25 ring-1 ring-inset ring-rose-300/70" />
+              {t.availGridSome}
+            </span>
+          </p>
+        </div>
       )}
       {a.rules.length > 0 && (
         <>
@@ -1161,3 +1273,6 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
     </section>
   );
 }
+
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -210,6 +210,16 @@ export const STAFF_COPY = {
     noNextShiftNorm:
       "Ingen vagter med tidspunkt. Du arbejder efter din normtid på hverdage, se planen herunder.",
     todayWord: "I dag",
+    hoursAbbr: "t.",
+    plannedCol: "Planlagt",
+    clockedCol: "Stemplet",
+    clockedNone: "Ingen",
+    statementsTitle: "Timesedler",
+    statementsLead:
+      "Din måned som regneark: hver dag med planlagt tid, ind og ud, pauser, timer og fravær.",
+    statementDownloadLabel: "Hent timesedlen for {month}",
+    availGridTitle: "Din uge",
+    availGridSome: "Lige eller ulige uger",
     tomorrowWord: "I morgen",
     shiftsTitle: "Din vagtplan",
     shiftsLead:
@@ -220,8 +230,10 @@ export const STAFF_COPY = {
     breakShort: "pause",
     minutesShort: "min.",
     weekWord: "Uge",
-    previousWeek: "Forrige uge",
-    nextWeek: "Næste uge",
+    previousWeek: "Forrige",
+    nextWeek: "Næste",
+    previousWeekLabel: "Forrige uge",
+    nextWeekLabel: "Næste uge",
     hoursShort: "timer",
     sickToday: "Syg i dag",
     sickConfirm: "Meld dig syg i dag?",
@@ -552,8 +564,6 @@ export const STAFF_COPY = {
     stampedShort: "Stemplet",
     fixDay: "Ret",
     fixMissing: { in: "Ret: mangler stempel ind", out: "Ret: mangler stempel ud" },
-    statementDownload: "Hent timesedlen for {month}",
-    statementLead: "Et regneark med hver dag: planlagt tid, ind og ud, pauser, timer og fravær.",
   },
   en: {
     title: "Time clock",
@@ -572,6 +582,16 @@ export const STAFF_COPY = {
     noNextShiftNorm:
       "No shifts with set times. You work your contracted hours on weekdays; see the plan below.",
     todayWord: "Today",
+    hoursAbbr: "h",
+    plannedCol: "Planned",
+    clockedCol: "Clocked",
+    clockedNone: "None",
+    statementsTitle: "Timesheets",
+    statementsLead:
+      "Your month as a spreadsheet: every day with planned time, in and out, breaks, hours and absence.",
+    statementDownloadLabel: "Download the timesheet for {month}",
+    availGridTitle: "Your week",
+    availGridSome: "Even or odd weeks",
     tomorrowWord: "Tomorrow",
     shiftsTitle: "Your shift plan",
     shiftsLead:
@@ -582,8 +602,10 @@ export const STAFF_COPY = {
     breakShort: "break",
     minutesShort: "min",
     weekWord: "Week",
-    previousWeek: "Previous week",
-    nextWeek: "Next week",
+    previousWeek: "Previous",
+    nextWeek: "Next",
+    previousWeekLabel: "Previous week",
+    nextWeekLabel: "Next week",
     hoursShort: "hours",
     sickToday: "Sick today",
     sickConfirm: "Report sick today?",
@@ -923,9 +945,6 @@ export const STAFF_COPY = {
     stampedShort: "Clocked",
     fixDay: "Correct",
     fixMissing: { in: "Correct: no clock-in", out: "Correct: no clock-out" },
-    statementDownload: "Download the timesheet for {month}",
-    statementLead:
-      "A spreadsheet with every day: planned time, in and out, breaks, hours and absence.",
   },
 } as const;
 

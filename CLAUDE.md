@@ -276,6 +276,15 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   Vagter tab has three segments: Mine vagter, Ledige and Afdelingen (who
   works when in the employee's department, one week at a time, a column
   per day on a wide screen). A segment shows only itself.
+- **The employee's screens are built like a staff app** (30 November 2026,
+  the owner: "as professional as those pictures"; `components/staff/look.tsx`):
+  a list of shifts is a date column beside a card with the shift type's
+  colour down its edge, grouped by week (Mine vagter, Ledige, and Timer,
+  where a day shows planned beside clocked); a person is their initials in
+  a circle; the sheet's two actions carry their icons; nothing to show is
+  an icon and one line; the timesheets are a list of months to download;
+  fixed times are also drawn on a week line from 00 to 24. Kestro's colours,
+  none of the other apps' branding.
 - **Firmanyt** (`staff_news`) is the manager's notice to everyone or one
   department, beside the thread with the leader under Beskeder, marked
   until it is read (`staff.news_seen_at`). It is not a chat: employees read
