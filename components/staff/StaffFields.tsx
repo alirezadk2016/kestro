@@ -89,11 +89,12 @@ export default function StaffFields({
       )}
       {field(
         "staff-email",
-        "E-mail (valgfri)",
+        "E-mail (koden til en glemt PIN-kode går kun hertil)",
         <input
           id="staff-email"
           name="email"
           type="email"
+          required
           maxLength={200}
           defaultValue={values?.email ?? ""}
           className={`${INPUT} block w-full`}

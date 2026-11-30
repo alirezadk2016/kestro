@@ -982,6 +982,12 @@ export default async function StaffDetailPage({
                   ? `${staff.failed_pins} siden sidste rigtige`
                   : "Ingen"}
             </dd>
+            <dt className="text-paper/75">Glemt PIN-kode</dt>
+            <dd className={staff.email ? "break-all" : "text-amber-300"} data-access-email>
+              {staff.email
+                ? `Koden sendes kun til ${staff.email}`
+                : "Ingen e-mail: medarbejderen kan ikke selv få en ny PIN-kode. Tilføj den under profilen."}
+            </dd>
             <dt className="text-paper/75">Logger ind på</dt>
             <dd className="break-all">{SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder</dd>
           </dl>

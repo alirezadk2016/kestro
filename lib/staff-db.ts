@@ -1378,7 +1378,10 @@ export function usernameFrom(name: string): string {
 
 export function staffInputProblem(input: StaffInput): string | null {
   if (!input.name || input.name.length > 120) return "name";
-  if (input.email && (input.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)))
+  /* Required since 30 November 2026 (the owner): the address the manager
+     types here is the only place a forgotten-PIN code is ever sent, and the
+     employee cannot change it. */
+  if (!input.email || input.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email))
     return "email";
   if (input.title && input.title.length > 120) return "title";
   if (input.phone && !/^[+0-9 ()-]{6,20}$/.test(input.phone)) return "phone";

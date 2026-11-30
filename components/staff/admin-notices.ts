@@ -41,7 +41,8 @@ export const SAVED: Record<string, string> = {
 
 export const PROBLEM: Record<string, string> = {
   name: "Skriv medarbejderens navn.",
-  email: "Tjek e-mailadressen.",
+  email:
+    "Skriv medarbejderens e-mail. Den skal med: det er den eneste vej, en glemt PIN-kode kan sendes til.",
   title: "Stillingsbetegnelsen er for lang.",
   country: "Vælg Danmark eller Norge.",
   hours: "Skriv de ugentlige timer, fx 37 eller 37,5.",

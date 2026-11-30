@@ -147,6 +147,11 @@ async function createEmployee(name, hours) {
   await manager.page.fill("#staff-name", name);
   await manager.page.fill("#staff-hours", hours);
   await manager.page.fill("#staff-started", "2026-11-02");
+  /* Required since 30 November 2026: the only address a forgotten-PIN code goes to. */
+  await manager.page.fill(
+    "#staff-email",
+    `${name.toLowerCase().replace(/\s+/g, ".")}@example.invalid`,
+  );
   await manager.page.click("button:has-text('Opret medarbejder')");
   await manager.page.waitForURL(/\/admin\/medarbejdere\/[0-9a-f-]{36}\?ny=1/);
   const pin = (await manager.page.locator("[data-pin-value]").textContent()).trim();
@@ -1901,6 +1906,7 @@ await step(
     await manager.page.click("button:has-text('Opret medarbejder')");
     await manager.page.waitForURL(/\/admin\/medarbejdere\/[0-9a-f-]{36}\?ny=1/);
     const gry = {
+      url: manager.page.url().split("?")[0],
       pin: (await manager.page.locator("[data-pin-value]").textContent()).trim(),
       number: (await manager.page.locator("header p").first().textContent()).match(/Nr\. (\d+)/)[1],
     };
@@ -1923,16 +1929,28 @@ await step(
     assert.ok(code, "the email carries a six-digit code");
     assert.ok(!mail.subject.includes(code), "the code is not in the subject");
 
-    /* Nobody by that number, or nobody with an address: the same answer, and no email. */
+    /* Nobody by that number, or somebody no longer employed: the same answer, and no email. */
     const ask = (identifier) =>
       postJson(phone.page, "/api/medarbejder/glemt-pin", { op: "request", identifier });
     before = mails.length;
     const nobody = await ask("9999");
-    const noAddress = await ask(carl.number);
+    const former = await ask(people.bo.number);
     assert.deepEqual(nobody, { status: 200, body: { ok: true } });
-    assert.deepEqual(noAddress, nobody, "an employee without an address looks like nobody");
+    assert.deepEqual(former, nobody, "a deactivated employee looks like nobody");
     await new Promise((resolve) => setTimeout(resolve, 500));
     assert.equal(mails.length, before, "no email for either");
+
+    /* The panel refuses an employee without an address, and says where the code goes. */
+    const bare = await manager.page.request.post(`${base}/api/admin/medarbejdere/staff`, {
+      form: { op: "create", name: "Uden Adresse", hours: "37", started: "2026-11-02" },
+      maxRedirects: 0,
+    });
+    assert.match(bare.headers().location ?? "", /fejl=email/, "no employee without an email");
+    await manager.page.goto(gry.url);
+    assert.match(
+      await manager.page.innerText("[data-access-email]"),
+      /Koden sendes kun til gry@example\.invalid/,
+    );
 
     /* A wrong code is refused; a weak PIN is refused before the code is spent. */
     const fill = async (value, pin) => {

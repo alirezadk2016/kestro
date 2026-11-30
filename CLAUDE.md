@@ -219,7 +219,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   works, three an hour per employee, ten requests per address in 15
   minutes, a wrong code counts as a wrong PIN for the address, and rows go
   after a day. Asking answers the same whether the employee exists or has
-  an address. No address: the manager gives a new PIN, as before.
+  an address. The email is required on every profile (the owner: it is
+  typed when the employee is created) and only the manager sets it: the
+  form asks for no address, so a code goes to that one and nowhere else,
+  and nobody can aim it at an inbox of their choosing. An older profile
+  without one says so in the panel's Adgang section; until it is added,
+  the manager gives a new PIN, as before.
 - **A clock-in is one transaction** under a per-employee advisory lock, at
   read committed (said, not assumed: under a snapshot taken at the first
   statement six simultaneous taps recorded six), and it writes only if the
