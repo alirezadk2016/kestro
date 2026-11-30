@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   BUTTON,
@@ -396,13 +397,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className={PAGE_TITLE}>Medarbejdere</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-paper/75">
-            Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på{" "}
-            <span className="font-semibold text-paper">
-              {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
-            </span>{" "}
-            med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.
-          </p>
+          {/* Said once, on the first view: the others go straight to their work. */}
+          {view === "personale" && (
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-paper/75">
+              Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på{" "}
+              <span className="font-semibold text-paper">
+                {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
+              </span>{" "}
+              med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.
+            </p>
+          )}
         </div>
         <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
           Ny medarbejder
@@ -417,84 +421,6 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           {problem ?? saved}
         </p>
       )}
-
-      <section aria-labelledby="today-title" data-today-overview>
-        <h2 id="today-title" className="sr-only">
-          I dag
-        </h2>
-        <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {(["in", "break", "out"] as const).map((key) => (
-            <div key={key} className={`${CARD} min-w-0 p-4`}>
-              <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
-                {STATE[key].label} nu
-              </dt>
-              <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
-                {counts[key]}
-              </dd>
-              {key !== "out" && (
-                <dd className="mt-1 truncate text-xs text-paper/75">
-                  {names(active.filter((person) => person.state.state === key))}
-                </dd>
-              )}
-            </div>
-          ))}
-          <div className={`${CARD} min-w-0 p-4`}>
-            <dt className={EYEBROW}>Ikke mødt efter planen</dt>
-            <dd
-              className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
-              data-today-missing={missingToday.length}
-            >
-              {missingToday.length}
-            </dd>
-            <dd className="mt-1 truncate text-xs text-paper/75">
-              {missingToday.length
-                ? names(missingToday)
-                : lateToday.length
-                  ? `Sent: ${names(lateToday)}`
-                  : "Alle efter planen"}
-            </dd>
-          </div>
-          <div className={`${CARD} min-w-0 p-4`}>
-            <dt className={EYEBROW}>Fravær i dag</dt>
-            <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
-              {offToday.length}
-            </dd>
-            <dd className="mt-1 truncate text-xs text-paper/75">{names(offToday)}</dd>
-          </div>
-          <div className={`${CARD} min-w-0 p-4`}>
-            <dt className={EYEBROW}>Venter på dig</dt>
-            <dd
-              className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
-              data-today-waiting={waitingTotal}
-            >
-              {waitingTotal}
-            </dd>
-            <dd className="mt-1 truncate text-xs text-paper/75">
-              {forgot.length ? `Glemt udstempling: ${names(forgot, 2)}` : "Anmodninger og beskeder"}
-            </dd>
-          </div>
-        </dl>
-        {reasonsToday.length > 0 && (
-          <div className={`${CARD} mt-3 p-4`} data-today-reasons>
-            <h3 className="text-sm font-semibold">Afvigelser i dag</h3>
-            <ul className="mt-1 grid text-sm">
-              {reasonsToday.map(({ person, event }) => (
-                <li key={event.id} className="min-w-0" data-today-reason={event.deviation}>
-                  <Link
-                    href={`/admin/medarbejdere/${person.id}`}
-                    className="inline-flex min-h-[44px] items-center font-semibold text-paper hover:text-brand-200"
-                  >
-                    {person.name}
-                  </Link>{" "}
-                  <span className="tabular-nums text-paper/75">{localTime(event.at)}</span>{" "}
-                  <span className="text-amber-200">{reasonLine(event, "da")}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
 
       <nav aria-label="Visninger" className={TAB_BAR}>
         {VIEWS.map(([key, label]) => (
@@ -513,16 +439,97 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       </nav>
 
       {view === "personale" && (
-        <Directory
-          waiting={waiting}
-          board={board}
-          departments={departments}
-          departmentName={departmentName}
-          params={params}
-          today={today}
-          monday={monday}
-          now={now}
-        />
+        <>
+          <section aria-labelledby="today-title" data-today-overview>
+            <h2 id="today-title" className="sr-only">
+              I dag
+            </h2>
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
+              {(["in", "break", "out"] as const).map((key) => (
+                <div key={key} className={`${CARD} min-w-0 p-3 sm:p-4`}>
+                  <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
+                    {STATE[key].label} nu
+                  </dt>
+                  <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
+                    {counts[key]}
+                  </dd>
+                  {key !== "out" && (
+                    <dd className="mt-1 truncate text-xs text-paper/75">
+                      {names(active.filter((person) => person.state.state === key))}
+                    </dd>
+                  )}
+                </div>
+              ))}
+              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+                <dt className={EYEBROW}>Ikke mødt efter planen</dt>
+                <dd
+                  className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
+                  data-today-missing={missingToday.length}
+                >
+                  {missingToday.length}
+                </dd>
+                <dd className="mt-1 truncate text-xs text-paper/75">
+                  {missingToday.length
+                    ? names(missingToday)
+                    : lateToday.length
+                      ? `Sent: ${names(lateToday)}`
+                      : "Alle efter planen"}
+                </dd>
+              </div>
+              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+                <dt className={EYEBROW}>Fravær i dag</dt>
+                <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
+                  {offToday.length}
+                </dd>
+                <dd className="mt-1 truncate text-xs text-paper/75">{names(offToday)}</dd>
+              </div>
+              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+                <dt className={EYEBROW}>Venter på dig</dt>
+                <dd
+                  className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
+                  data-today-waiting={waitingTotal}
+                >
+                  {waitingTotal}
+                </dd>
+                <dd className="mt-1 truncate text-xs text-paper/75">
+                  {forgot.length
+                    ? `Glemt udstempling: ${names(forgot, 2)}`
+                    : "Anmodninger og beskeder"}
+                </dd>
+              </div>
+            </dl>
+            {reasonsToday.length > 0 && (
+              <div className={`${CARD} mt-3 p-4`} data-today-reasons>
+                <h3 className="text-sm font-semibold">Afvigelser i dag</h3>
+                <ul className="mt-1 grid text-sm">
+                  {reasonsToday.map(({ person, event }) => (
+                    <li key={event.id} className="min-w-0" data-today-reason={event.deviation}>
+                      <Link
+                        href={`/admin/medarbejdere/${person.id}`}
+                        className="inline-flex min-h-[44px] items-center font-semibold text-paper hover:text-brand-200"
+                      >
+                        {person.name}
+                      </Link>{" "}
+                      <span className="tabular-nums text-paper/75">{localTime(event.at)}</span>{" "}
+                      <span className="text-amber-200">{reasonLine(event, "da")}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+          <Directory
+            waiting={waiting}
+            board={board}
+            departments={departments}
+            departmentName={departmentName}
+            params={params}
+            today={today}
+            monday={monday}
+            now={now}
+          />
+        </>
       )}
 
       {view === "vagtplan" && (
@@ -872,8 +879,82 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </section>
       )}
 
+      {/* The conversations first: what an employee wrote is what waits on the
+          manager; the news they write themselves comes after. */}
       {view === "beskeder" && (
-        <section id="nyt" aria-labelledby="news-title" className={`${CARD} mb-6 p-5`}>
+        <section id="beskeder" aria-labelledby="threads-title" className={`${CARD} mb-6 p-5`}>
+          <h2 id="threads-title" className="font-semibold">
+            Beskeder fra medarbejdere
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-paper/75">
+            Hver medarbejder har én samtale med lederen. Svar på medarbejderens side; kun
+            medarbejderen og panelet kan læse den.
+          </p>
+          {threads.length ? (
+            <ul className="mt-4 divide-y divide-white/10">
+              {threads.map((thread) => (
+                <li key={thread.staff_id} data-thread-row={thread.name}>
+                  <Link
+                    href={`/admin/medarbejdere/${thread.staff_id}#beskeder`}
+                    className="flex min-h-[56px] items-center justify-between gap-3 py-2.5 hover:text-brand-200"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{thread.name}</span>
+                      <span className="block text-xs text-paper/75">
+                        {thread.last_sender === "staff" ? "Medarbejderen skrev" : "Du skrev"}{" "}
+                        {localDate(thread.last_at) === today
+                          ? `i dag kl. ${localTime(thread.last_at)}`
+                          : `${shortDate(localDate(thread.last_at), "da")} kl. ${localTime(thread.last_at)}`}
+                      </span>
+                    </span>
+                    {thread.unread > 0 && (
+                      <span className="flex-none rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white">
+                        {thread.unread} {thread.unread === 1 ? "ny" : "nye"}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-paper/75">Ingen beskeder endnu.</p>
+          )}
+          {active.length > 0 && (
+            <form
+              method="post"
+              action="/api/admin/medarbejdere/message"
+              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-xl"
+            >
+              <label htmlFor="new-message-to" className={EYEBROW}>
+                Skriv til
+              </label>
+              <select id="new-message-to" name="id" required className={INPUT}>
+                {active.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="new-message-body" className={EYEBROW}>
+                Besked
+              </label>
+              <textarea
+                id="new-message-body"
+                name="body"
+                required
+                maxLength={2000}
+                rows={3}
+                className={`${INPUT} min-h-[88px]`}
+              />
+              <div>
+                <button className={PRIMARY_BUTTON}>Send besked</button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+      {view === "beskeder" && (
+        <section id="nyt" aria-labelledby="news-title" className={`${CARD} p-5`}>
           <h2 id="news-title" className="font-semibold">
             Firmanyt
           </h2>
@@ -960,359 +1041,338 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           )}
         </section>
       )}
-      {view === "beskeder" && (
-        <section id="beskeder" aria-labelledby="threads-title" className={`${CARD} p-5`}>
-          <h2 id="threads-title" className="font-semibold">
-            Beskeder fra medarbejdere
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Hver medarbejder har én samtale med lederen. Svar på medarbejderens side; kun
-            medarbejderen og panelet kan læse den.
-          </p>
-          {threads.length ? (
-            <ul className="mt-4 divide-y divide-white/10">
-              {threads.map((thread) => (
-                <li key={thread.staff_id} data-thread-row={thread.name}>
-                  <Link
-                    href={`/admin/medarbejdere/${thread.staff_id}#beskeder`}
-                    className="flex min-h-[56px] items-center justify-between gap-3 py-2.5 hover:text-brand-200"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">{thread.name}</span>
-                      <span className="block text-xs text-paper/75">
-                        {thread.last_sender === "staff" ? "Medarbejderen skrev" : "Du skrev"}{" "}
-                        {localDate(thread.last_at) === today
-                          ? `i dag kl. ${localTime(thread.last_at)}`
-                          : `${shortDate(localDate(thread.last_at), "da")} kl. ${localTime(thread.last_at)}`}
-                      </span>
-                    </span>
-                    {thread.unread > 0 && (
-                      <span className="flex-none rounded-full bg-brand-500 px-2.5 py-1 text-xs font-bold text-white">
-                        {thread.unread} {thread.unread === 1 ? "ny" : "nye"}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm text-paper/75">Ingen beskeder endnu.</p>
-          )}
-          {active.length > 0 && (
-            <form
-              method="post"
-              action="/api/admin/medarbejdere/message"
-              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-xl"
-            >
-              <label htmlFor="new-message-to" className={EYEBROW}>
-                Skriv til
-              </label>
-              <select id="new-message-to" name="id" required className={INPUT}>
-                {active.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="new-message-body" className={EYEBROW}>
-                Besked
-              </label>
-              <textarea
-                id="new-message-body"
-                name="body"
-                required
-                maxLength={2000}
-                rows={3}
-                className={`${INPUT} min-h-[88px]`}
-              />
-              <div>
-                <button className={PRIMARY_BUTTON}>Send besked</button>
-              </div>
-            </form>
-          )}
-        </section>
-      )}
 
-      {view === "fravaer" && (
-        <div className="space-y-6">
-          <section id="ledige" aria-labelledby="open-title" className={`${CARD} p-5`}>
-            <h2 id="open-title" className="font-semibold">
-              Ledige vagter
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-paper/75">
-              En medarbejder har bedt om en ledig vagt. Godkender du, kommer den i medarbejderens
-              vagtplan med det samme; er den frigivet af en kollega, går den fra kollegaen.
-            </p>
-            {openAsked.length ? (
-              <ul className="mt-3 space-y-3">
-                {openAsked.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
-                    data-open-request={item.requester_name ?? ""}
-                  >
-                    <Initials name={item.requester_name ?? ""} tone="dark" />
-                    <div className="min-w-0 flex-1">
-                      <p>
-                        <span className="font-semibold">{item.requester_name}</span> beder om vagten{" "}
-                        <span className="tabular-nums">
-                          {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")} {item.start}–
-                          {item.end}
-                        </span>
-                        {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
-                      </p>
-                      {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
-                      <form
-                        method="post"
-                        action="/api/admin/medarbejdere/open"
-                        className="mt-2 flex flex-wrap gap-2"
+      {view === "fravaer" &&
+        (() => {
+          /* What waits for an answer first, in the order it most often
+             comes; a kind with nothing waiting is its heading and one line,
+             after them. The approved absence ahead is last: it waits for
+             nobody. */
+          const kinds: [number, ReactNode][] = [
+            [
+              pending.length,
+              <section
+                key="fravaer"
+                id="fravaer"
+                aria-labelledby="pending-title"
+                className={`${CARD} p-5`}
+              >
+                <h2 id="pending-title" className="font-semibold">
+                  Fravær, der venter på svar
+                </h2>
+                {pending.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {pending.map(({ person, item }) => (
+                      <li
+                        key={item.id}
+                        className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                       >
-                        <input type="hidden" name="id" value={item.id} />
-                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                          Godkend
-                        </button>
-                        <button name="op" value="reject" className={BUTTON}>
-                          Afvis
-                        </button>
-                      </form>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-paper/75">
-                Ingen beder om en ledig vagt lige nu. Læg en op i vagtplanens øverste række.
-              </p>
-            )}
-          </section>
-
-          <section id="bytte" aria-labelledby="swaps-title" className={`${CARD} p-5`}>
-            <h2 id="swaps-title" className="font-semibold">
-              Vagtbytte
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-paper/75">
-              Et bytte kommer her, når kollegaen har sagt ja. Godkender du, flyttes vagterne med det
-              samme, og begge får besked.
-            </p>
-            {swapsWaiting.length ? (
-              <ul className="mt-3 space-y-3">
-                {swapsWaiting.map((swap) => (
-                  <li
-                    key={swap.id}
-                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
-                    data-swap-request={swap.from_name}
-                  >
-                    <Initials name={swap.from_name} tone="dark" />
-                    <div className="min-w-0 flex-1">
-                      <p>
-                        <span className="font-semibold">{swap.from_name}</span>{" "}
-                        {swap.to_date ? "bytter" : "giver"} sin vagt{" "}
-                        <span className="tabular-nums">
-                          {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}{" "}
-                          {swap.from_start}–{swap.from_end}
-                        </span>{" "}
-                        {swap.to_date ? "med" : "til"}{" "}
-                        <span className="font-semibold">{swap.to_name}</span>
-                        {swap.to_date && (
-                          <>
-                            {" for vagten "}
-                            <span className="tabular-nums">
-                              {DAY_SHORT[weekday(swap.to_date)]} {shortDate(swap.to_date, "da")}{" "}
-                              {swap.to_start}–{swap.to_end}
-                            </span>
-                          </>
-                        )}
-                        . Begge har sagt ja.
-                      </p>
-                      {swap.note && <p className="mt-1 text-paper/75">“{swap.note}”</p>}
-                      <form
-                        method="post"
-                        action="/api/admin/medarbejdere/swap"
-                        className="mt-2 flex flex-wrap gap-2"
-                      >
-                        <input type="hidden" name="id" value={swap.id} />
-                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                          Godkend
-                        </button>
-                        <button name="op" value="reject" className={BUTTON}>
-                          Afvis
-                        </button>
-                      </form>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-paper/75">Ingen vagtbytter venter på dig.</p>
-            )}
-            {swaps.some((swap) => swap.status !== "accepted") && (
-              <details className="mt-3">
-                <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm text-brand-200 hover:text-paper">
-                  Seneste vagtbytter
-                </summary>
-                <ul className="mt-1 divide-y divide-white/10 text-sm">
-                  {swaps
-                    .filter((swap) => swap.status !== "accepted")
-                    .map((swap) => (
-                      <li key={swap.id} className="flex flex-wrap justify-between gap-2 py-2">
-                        <span>
-                          {swap.from_name} til {swap.to_name}, {DAY_SHORT[weekday(swap.from_date)]}{" "}
-                          {shortDate(swap.from_date, "da")}
-                        </span>
-                        <span className="text-paper/75">{SWAP_STATUS[swap.status]}</span>
+                        <Initials name={person.name} tone="dark" />
+                        <div className="min-w-0 flex-1">
+                          <p>
+                            <Link
+                              href={`/admin/medarbejdere/${person.id}#fravaer`}
+                              className="font-semibold hover:text-brand-200"
+                            >
+                              {person.name}
+                            </Link>
+                            : {ABSENCE_LABEL.da[item.kind]},{" "}
+                            {item.from_date === item.to_date
+                              ? shortDate(item.from_date, "da")
+                              : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                            {item.half_day ? " (halv dag)" : ""}
+                          </p>
+                          {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
+                          <form
+                            method="post"
+                            action="/api/admin/medarbejdere/absence"
+                            className="mt-2 flex flex-wrap items-center gap-2"
+                          >
+                            <input type="hidden" name="absence" value={item.id} />
+                            <label className="sr-only" htmlFor={`note-${item.id}`}>
+                              Bemærkning til medarbejderen
+                            </label>
+                            <input
+                              id={`note-${item.id}`}
+                              name="note"
+                              maxLength={300}
+                              placeholder="Bemærkning (valgfri)"
+                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
+                            />
+                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                              Godkend
+                            </button>
+                            <button name="op" value="reject" className={BUTTON}>
+                              Afvis
+                            </button>
+                          </form>
+                        </div>
                       </li>
                     ))}
-                </ul>
-              </details>
-            )}
-          </section>
-          <section id="anmodninger" aria-labelledby="corrections-title" className={`${CARD} p-5`}>
-            <h2 id="corrections-title" className="font-semibold">
-              Rettelser fra medarbejdere
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-paper/75">
-              En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens
-              begrundelse.
-            </p>
-            {openRequests.length ? (
-              <ul className="mt-3 space-y-3">
-                {openRequests.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
-                    data-correction-request={item.name}
-                  >
-                    <Initials name={item.name} tone="dark" />
-                    <div className="min-w-0 flex-1">
-                      <p>
-                        <Link
-                          href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
-                          className="font-semibold hover:text-brand-200"
-                        >
-                          {item.name}
-                        </Link>
-                        : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
-                        {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
-                      </p>
-                      <p className="mt-1 text-paper/75">{item.reason}</p>
-                      <form
-                        method="post"
-                        action="/api/admin/medarbejdere/request"
-                        className="mt-2 flex flex-wrap items-center gap-2"
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-paper/75">Ingen anmodninger venter.</p>
+                )}
+              </section>,
+            ],
+            [
+              openRequests.length,
+              <section
+                key="anmodninger"
+                id="anmodninger"
+                aria-labelledby="corrections-title"
+                className={`${CARD} p-5`}
+              >
+                <h2 id="corrections-title" className="font-semibold">
+                  Rettelser fra medarbejdere
+                </h2>
+                {openRequests.length > 0 && (
+                  <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                    En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens
+                    begrundelse.
+                  </p>
+                )}
+                {openRequests.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {openRequests.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                        data-correction-request={item.name}
                       >
-                        <input type="hidden" name="request" value={item.id} />
-                        <label className="sr-only" htmlFor={`rnote-${item.id}`}>
-                          Bemærkning til medarbejderen
-                        </label>
-                        <input
-                          id={`rnote-${item.id}`}
-                          name="note"
-                          maxLength={300}
-                          placeholder="Bemærkning (valgfri)"
-                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
-                        />
-                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                          Godkend
-                        </button>
-                        <button name="op" value="reject" className={BUTTON}>
-                          Afvis
-                        </button>
-                      </form>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-paper/75">Ingen rettelser venter.</p>
-            )}
-          </section>
-          <section id="fravaer" aria-labelledby="pending-title" className={`${CARD} p-5`}>
-            <h2 id="pending-title" className="font-semibold">
-              Venter på svar
-            </h2>
-            {pending.length ? (
-              <ul className="mt-3 space-y-3">
-                {pending.map(({ person, item }) => (
-                  <li
-                    key={item.id}
-                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
-                  >
-                    <Initials name={person.name} tone="dark" />
-                    <div className="min-w-0 flex-1">
-                      <p>
+                        <Initials name={item.name} tone="dark" />
+                        <div className="min-w-0 flex-1">
+                          <p>
+                            <Link
+                              href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
+                              className="font-semibold hover:text-brand-200"
+                            >
+                              {item.name}
+                            </Link>
+                            : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
+                            {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
+                          </p>
+                          <p className="mt-1 text-paper/75">{item.reason}</p>
+                          <form
+                            method="post"
+                            action="/api/admin/medarbejdere/request"
+                            className="mt-2 flex flex-wrap items-center gap-2"
+                          >
+                            <input type="hidden" name="request" value={item.id} />
+                            <label className="sr-only" htmlFor={`rnote-${item.id}`}>
+                              Bemærkning til medarbejderen
+                            </label>
+                            <input
+                              id={`rnote-${item.id}`}
+                              name="note"
+                              maxLength={300}
+                              placeholder="Bemærkning (valgfri)"
+                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
+                            />
+                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                              Godkend
+                            </button>
+                            <button name="op" value="reject" className={BUTTON}>
+                              Afvis
+                            </button>
+                          </form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-paper/75">Ingen rettelser venter.</p>
+                )}
+              </section>,
+            ],
+            [
+              swapsWaiting.length,
+              <section
+                key="bytte"
+                id="bytte"
+                aria-labelledby="swaps-title"
+                className={`${CARD} p-5`}
+              >
+                <h2 id="swaps-title" className="font-semibold">
+                  Vagtbytte
+                </h2>
+                {swapsWaiting.length > 0 && (
+                  <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                    Et bytte kommer her, når kollegaen har sagt ja. Godkender du, flyttes vagterne
+                    med det samme, og begge får besked.
+                  </p>
+                )}
+                {swapsWaiting.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {swapsWaiting.map((swap) => (
+                      <li
+                        key={swap.id}
+                        className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                        data-swap-request={swap.from_name}
+                      >
+                        <Initials name={swap.from_name} tone="dark" />
+                        <div className="min-w-0 flex-1">
+                          <p>
+                            <span className="font-semibold">{swap.from_name}</span>{" "}
+                            {swap.to_date ? "bytter" : "giver"} sin vagt{" "}
+                            <span className="tabular-nums">
+                              {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}{" "}
+                              {swap.from_start}–{swap.from_end}
+                            </span>{" "}
+                            {swap.to_date ? "med" : "til"}{" "}
+                            <span className="font-semibold">{swap.to_name}</span>
+                            {swap.to_date && (
+                              <>
+                                {" for vagten "}
+                                <span className="tabular-nums">
+                                  {DAY_SHORT[weekday(swap.to_date)]} {shortDate(swap.to_date, "da")}{" "}
+                                  {swap.to_start}–{swap.to_end}
+                                </span>
+                              </>
+                            )}
+                            . Begge har sagt ja.
+                          </p>
+                          {swap.note && <p className="mt-1 text-paper/75">“{swap.note}”</p>}
+                          <form
+                            method="post"
+                            action="/api/admin/medarbejdere/swap"
+                            className="mt-2 flex flex-wrap gap-2"
+                          >
+                            <input type="hidden" name="id" value={swap.id} />
+                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                              Godkend
+                            </button>
+                            <button name="op" value="reject" className={BUTTON}>
+                              Afvis
+                            </button>
+                          </form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-paper/75">Ingen vagtbytter venter på dig.</p>
+                )}
+                {swaps.some((swap) => swap.status !== "accepted") && (
+                  <details className="mt-3">
+                    <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm text-brand-200 hover:text-paper">
+                      Seneste vagtbytter
+                    </summary>
+                    <ul className="mt-1 divide-y divide-white/10 text-sm">
+                      {swaps
+                        .filter((swap) => swap.status !== "accepted")
+                        .map((swap) => (
+                          <li key={swap.id} className="flex flex-wrap justify-between gap-2 py-2">
+                            <span>
+                              {swap.from_name} til {swap.to_name},{" "}
+                              {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}
+                            </span>
+                            <span className="text-paper/75">{SWAP_STATUS[swap.status]}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                )}
+              </section>,
+            ],
+            [
+              openAsked.length,
+              <section
+                key="ledige"
+                id="ledige"
+                aria-labelledby="open-title"
+                className={`${CARD} p-5`}
+              >
+                <h2 id="open-title" className="font-semibold">
+                  Ledige vagter
+                </h2>
+                {openAsked.length > 0 && (
+                  <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                    En medarbejder har bedt om en ledig vagt. Godkender du, kommer den i
+                    medarbejderens vagtplan med det samme; er den frigivet af en kollega, går den
+                    fra kollegaen.
+                  </p>
+                )}
+                {openAsked.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {openAsked.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                        data-open-request={item.requester_name ?? ""}
+                      >
+                        <Initials name={item.requester_name ?? ""} tone="dark" />
+                        <div className="min-w-0 flex-1">
+                          <p>
+                            <span className="font-semibold">{item.requester_name}</span> beder om
+                            vagten{" "}
+                            <span className="tabular-nums">
+                              {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}{" "}
+                              {item.start}–{item.end}
+                            </span>
+                            {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
+                          </p>
+                          {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
+                          <form
+                            method="post"
+                            action="/api/admin/medarbejdere/open"
+                            className="mt-2 flex flex-wrap gap-2"
+                          >
+                            <input type="hidden" name="id" value={item.id} />
+                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                              Godkend
+                            </button>
+                            <button name="op" value="reject" className={BUTTON}>
+                              Afvis
+                            </button>
+                          </form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-paper/75">
+                    Ingen beder om en ledig vagt lige nu. Læg en op i vagtplanens øverste række.
+                  </p>
+                )}
+              </section>,
+            ],
+          ];
+          return (
+            <div className="space-y-6">
+              {[...kinds.filter(([count]) => count > 0), ...kinds.filter(([count]) => !count)].map(
+                ([, section]) => section,
+              )}
+              <section aria-labelledby="upcoming-title" className={`${CARD} p-5`}>
+                <h2 id="upcoming-title" className="font-semibold">
+                  Godkendt fravær de næste 30 dage
+                </h2>
+                {upcoming.length ? (
+                  <ul className="mt-3 divide-y divide-white/10 text-sm">
+                    {upcoming.map(({ person, item }) => (
+                      <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
                         <Link
                           href={`/admin/medarbejdere/${person.id}#fravaer`}
                           className="font-semibold hover:text-brand-200"
                         >
                           {person.name}
                         </Link>
-                        : {ABSENCE_LABEL.da[item.kind]},{" "}
-                        {item.from_date === item.to_date
-                          ? shortDate(item.from_date, "da")
-                          : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
-                        {item.half_day ? " (halv dag)" : ""}
-                      </p>
-                      {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
-                      <form
-                        method="post"
-                        action="/api/admin/medarbejdere/absence"
-                        className="mt-2 flex flex-wrap items-center gap-2"
-                      >
-                        <input type="hidden" name="absence" value={item.id} />
-                        <label className="sr-only" htmlFor={`note-${item.id}`}>
-                          Bemærkning til medarbejderen
-                        </label>
-                        <input
-                          id={`note-${item.id}`}
-                          name="note"
-                          maxLength={300}
-                          placeholder="Bemærkning (valgfri)"
-                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
-                        />
-                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                          Godkend
-                        </button>
-                        <button name="op" value="reject" className={BUTTON}>
-                          Afvis
-                        </button>
-                      </form>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-paper/75">Ingen anmodninger venter.</p>
-            )}
-          </section>
-          <section aria-labelledby="upcoming-title" className={`${CARD} p-5`}>
-            <h2 id="upcoming-title" className="font-semibold">
-              Godkendt fravær de næste 30 dage
-            </h2>
-            {upcoming.length ? (
-              <ul className="mt-3 divide-y divide-white/10 text-sm">
-                {upcoming.map(({ person, item }) => (
-                  <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
-                    <Link
-                      href={`/admin/medarbejdere/${person.id}#fravaer`}
-                      className="font-semibold hover:text-brand-200"
-                    >
-                      {person.name}
-                    </Link>
-                    <span className="text-paper/75">
-                      {ABSENCE_LABEL.da[item.kind]},{" "}
-                      {item.from_date === item.to_date
-                        ? shortDate(item.from_date, "da")
-                        : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-paper/75">Intet planlagt fravær.</p>
-            )}
-          </section>
-        </div>
-      )}
+                        <span className="text-paper/75">
+                          {ABSENCE_LABEL.da[item.kind]},{" "}
+                          {item.from_date === item.to_date
+                            ? shortDate(item.from_date, "da")
+                            : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-paper/75">Intet planlagt fravær.</p>
+                )}
+              </section>
+            </div>
+          );
+        })()}
 
       {view === "afdelinger" && (
         <section id="afdelinger" aria-labelledby="departments-title" className={`${CARD} p-5`}>
@@ -1346,7 +1406,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       required
                       maxLength={60}
                       defaultValue={department.name}
-                      className={`${INPUT} min-w-0 flex-1`}
+                      className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1`}
                     />
                     <span className="text-sm text-paper/75">
                       {department.members} {department.members === 1 ? "aktiv" : "aktive"}

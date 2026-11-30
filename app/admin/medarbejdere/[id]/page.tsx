@@ -17,6 +17,7 @@ import StaffFields from "@/components/staff/StaffFields";
 import { requireAdmin } from "@/lib/admin-auth";
 import { SITE_ORIGIN } from "@/lib/site";
 import { PIN_COOKIE } from "@/lib/staff-admin-form";
+import { auditLabel } from "@/lib/staff-audit-labels";
 import {
   ABSENCE_LABEL,
   EMPLOYMENT_LABEL,
@@ -59,30 +60,6 @@ type Query = Record<string, string | string[] | undefined>;
 const scalar = (value: Query[string]) => (typeof value === "string" ? value : "");
 const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 
-const ACTION_TEXT: Record<string, string> = {
-  login: "Loggede ind",
-  "pin:wrong": "Forkert PIN-kode",
-  "pin:change": "Skiftede PIN-kode",
-  "pin:reset": "Ny PIN-kode fra leder",
-  "staff:create": "Oprettet",
-  "staff:update": "Profil ændret",
-  "stamp:in": "Stemplede ind",
-  "stamp:out": "Stemplede ud",
-  "stamp:break_start": "Startede pause",
-  "stamp:break_end": "Afsluttede pause",
-  "event:add": "Registrering tilføjet af leder",
-  "event:void": "Registrering annulleret af leder",
-  "absence:request": "Bad om fravær",
-  "absence:report": "Meldte sygdom",
-  "absence:cancel": "Fravær trukket tilbage",
-  "absence:add": "Fravær registreret af leder",
-  "absence:approve": "Fravær godkendt",
-  "absence:reject": "Fravær afvist",
-  "username:set": "Brugernavn ændret",
-  "pin:unlock": "Lås ophævet af leder",
-  "session:revoke": "Logget ud på alle enheder af leder",
-  "schedule:set": "Arbejdstid ændret",
-};
 /* Day, start, end, break, hours: one set of columns for the header and the rows. */
 const SCHEDULE_COLUMNS = "sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_3rem]";
 
@@ -174,6 +151,21 @@ export default async function StaffDetailPage({
   const flagCount = (flag: string) =>
     summary.days.filter((day) => day.flags.includes(flag as (typeof day.flags)[number])).length;
   const holiday = holidayBalance(staff, absences, today, staff.holiday_adjustment);
+  /* The page is long (on a phone nine screens), so its parts are one tap
+     away, in the order they come, and what waits for an answer says so. */
+  const jumps: [string, string, number][] = [
+    ["regler", "Regler", 0],
+    ["ferie", "Ferie", 0],
+    ["beskeder", "Beskeder", 0],
+    ["anmodninger", "Rettelser", requests.filter((item) => item.status === "requested").length],
+    ["vagter", "Vagter", 0],
+    ["tidsregistrering", "Tidsregistrering", 0],
+    ["fravaer", "Fravær", absences.filter((item) => item.status === "requested").length],
+    ["profil", "Profil", 0],
+    ["adgang", "Adgang", 0],
+    ["arbejdstid", "Arbejdstid", 0],
+    ["log", "Log", 0],
+  ];
 
   return (
     <div className="space-y-6">
@@ -204,6 +196,27 @@ export default async function StaffDetailPage({
             ? ", låst efter forkerte PIN-koder"
             : ""}
         </p>
+        <nav aria-label="Gå til" className="mt-4" data-profile-jumps>
+          <ul className="flex flex-wrap gap-2">
+            {jumps.map(([anchor, label, count]) => (
+              <li key={anchor}>
+                <a
+                  href={`#${anchor}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm text-paper/80 ring-1 ring-white/10 transition-colors hover:bg-white/[0.06] hover:text-paper"
+                  data-jump={anchor}
+                >
+                  {label}
+                  {count > 0 && (
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">
+                      {count}
+                      <span className="sr-only"> venter på dig</span>
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </header>
 
       {newPin && (
@@ -257,8 +270,8 @@ export default async function StaffDetailPage({
         </p>
       )}
 
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className={`${CARD} p-4`}>
+      <dl className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+        <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
           <dt className={EYEBROW}>Nu</dt>
           <dd className={`${FIGURE} mt-1 text-2xl`}>
             {state.state === "in" ? "Inde" : state.state === "break" ? "Pause" : "Ude"}
@@ -269,7 +282,7 @@ export default async function StaffDetailPage({
             )}
           </dd>
         </div>
-        <div className={`${CARD} p-4`}>
+        <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
           <dt className={EYEBROW}>Saldo til og med i dag</dt>
           <dd
             className={`${FIGURE} mt-1 text-2xl ${balance < 0 ? "text-amber-300" : balance > 0 ? "text-emerald-300" : ""}`}
@@ -277,7 +290,7 @@ export default async function StaffDetailPage({
             {formatMinutes(balance, true)}
           </dd>
         </div>
-        <div className={`${CARD} p-4`}>
+        <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
           <dt className={EYEBROW}>{monthName(month, "da")}</dt>
           <dd className={`${FIGURE} mt-1 text-2xl`}>
             {formatMinutes(summary.workedMinutes)}
@@ -292,12 +305,17 @@ export default async function StaffDetailPage({
             ) : null}
           </dd>
         </div>
-        <div className={`${CARD} p-4`}>
+        <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
           <dt className={EYEBROW}>Fravær i {today.slice(0, 4)}</dt>
           <dd className="mt-1 text-sm leading-6">
-            Ferie {String(year.absenceDays.ferie).replace(".", ",")} d., sygdom{" "}
-            {String(year.absenceDays.syg + year.absenceDays.barn_syg).replace(".", ",")} d.,
-            afspadsering {String(year.absenceDays.afspadsering).replace(".", ",")} d.
+            {/* A number and its unit never part over two lines. */}
+            {[
+              ["Ferie", year.absenceDays.ferie],
+              ["sygdom", year.absenceDays.syg + year.absenceDays.barn_syg],
+              ["afspadsering", year.absenceDays.afspadsering],
+            ]
+              .map(([label, days]) => `${label} ${String(days).replace(".", ",")}\u00a0d.`)
+              .join(", ")}
           </dd>
         </div>
       </dl>
@@ -467,7 +485,7 @@ export default async function StaffDetailPage({
                           name="note"
                           maxLength={300}
                           placeholder="Bemærkning (valgfri)"
-                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                          className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
                         />
                         <button name="op" value="approve" className={PRIMARY_BUTTON}>
                           Godkend
@@ -699,7 +717,7 @@ export default async function StaffDetailPage({
                                       required
                                       maxLength={300}
                                       placeholder="Begrundelse"
-                                      className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                                      className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
                                     />
                                     <button className={BUTTON}>Annullér</button>
                                   </form>
@@ -1173,7 +1191,7 @@ export default async function StaffDetailPage({
               <span className="tabular-nums text-paper/70">
                 {shortDate(localDate(line.at), "da")} {localTime(line.at)}
               </span>
-              <span>{ACTION_TEXT[line.action] ?? line.action}</span>
+              <span>{auditLabel(line.action)}</span>
               <span className="text-paper/70">af {ACTOR_TEXT(line.actor)}</span>
               {typeof line.detail.reason === "string" && (
                 <span className="w-full text-paper/75">{line.detail.reason}</span>

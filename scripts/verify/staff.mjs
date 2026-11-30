@@ -410,6 +410,27 @@ await step("one employee cannot see or change another's record", async () => {
 await step("the manager approves, corrects and voids, and the employee sees why", async () => {
   await manager.page.goto(base + "/admin/medarbejdere?vis=fravaer");
   assert.equal(await manager.page.locator("#pending-title").count(), 1);
+  /* What waits comes first; a kind with nothing waiting comes after it,
+     without its lead, and the day's overview stays on the first view. */
+  assert.equal(
+    await manager.page.locator("main section[aria-labelledby]").first().getAttribute("id"),
+    "fravaer",
+  );
+  assert.equal(
+    await manager.page.locator("#swaps-title ~ p").count(),
+    1,
+    "an empty kind is one line",
+  );
+  assert.equal(await manager.page.locator("[data-today-overview]").count(), 0);
+  /* The employee's page says how much of her leave waits, and where. */
+  const annaWaiting = await manager.page.locator("#fravaer li", { hasText: "Anna Jensen" }).count();
+  assert.ok(annaWaiting >= 1);
+  await manager.page.goto(people.anna.url);
+  assert.match(
+    await manager.page.innerText("[data-jump=fravaer]"),
+    new RegExp(`^Fravær\\s+${annaWaiting}\\s+venter på dig$`),
+  );
+  await manager.page.goto(base + "/admin/medarbejdere?vis=fravaer");
   await manager.page.click("#fravaer button[value=approve]");
   await manager.page.waitForURL(/gemt=approve/);
   await manager.page.goto(people.anna.url);
@@ -1036,6 +1057,12 @@ await step("late or early asks for a reason, and the manager reads it with the p
   );
 
   await manager.page.goto(emil.url);
+  /* Every line of the log in words, never the action's own name. */
+  assert.doesNotMatch(
+    await manager.page.locator("#log").innerText(),
+    /\b[a-z-]+:[a-z_]+\b/,
+    "the log shows no raw action",
+  );
   const reasons = await manager.page.locator("[data-event-reason]").allInnerTexts();
   assert.ok(reasons.includes("For sent: Aftalt med min leder"), reasons.join(" | "));
   assert.ok(reasons.includes("Gik før tid: Tandlæge"), reasons.join(" | "));

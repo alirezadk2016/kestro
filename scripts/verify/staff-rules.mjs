@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 /*
  * The time clock's rules, on known cases (28 November 2026).
@@ -605,4 +606,31 @@ export async function verifyStaffRules() {
 
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");
+
+  /* Every line of an employee's log is said in words (30 November 2026: the
+     panel printed "message:send" and "shift:set" raw, the label table having
+     been written for the first few kinds). The actions are read from the
+     audit() calls in lib/staff-db.ts: a string, a choice of two, or the two
+     made from a kind (the clock's events and the calendar link's three). */
+  const { AUDIT_LABEL } = await import(
+    new URL("../../lib/staff-audit-labels.ts", import.meta.url).href
+  );
+  const source = readFileSync(new URL("../../lib/staff-db.ts", import.meta.url), "utf8");
+  const actions = new Set();
+  for (const call of source.matchAll(/\bawait audit\(\s*[^,()]+,\s*[^,()]+,\s*([^,]+?)\s*[,)]/g)) {
+    const arg = call[1].trim();
+    if (arg === "`stamp:${kind}`") {
+      for (const kind of ["in", "out", "break_start", "break_end"]) actions.add(`stamp:${kind}`);
+    } else if (arg === "`calendar:${op}`") {
+      for (const op of ["on", "new", "off"]) actions.add(`calendar:${op}`);
+    } else {
+      const literals = [...arg.matchAll(/"([a-z_-]+(?::[a-z_-]+)?)"/g)].map((match) => match[1]);
+      assert.ok(literals.length, `an audit() action this check cannot read: ${arg}`);
+      for (const literal of literals) actions.add(literal);
+    }
+  }
+  assert.ok(actions.size > 50, `only ${actions.size} audit actions found`);
+  for (const action of actions) {
+    assert.ok(AUDIT_LABEL[action], `the log has no words for "${action}"`);
+  }
 }

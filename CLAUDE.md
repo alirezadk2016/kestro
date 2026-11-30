@@ -433,6 +433,19 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   added, and today owing nothing until it is over). Change them there and
   nowhere else; the screens, the export and the panel all call it.
   `scripts/verify/staff-rules.mjs` checks them on known dates.
+- **The manager's panel puts what waits first** (30 November 2026, after a
+  review of it on a phone): the tab strip comes right under the heading,
+  and the day's overview (in, on break, out, missing, off, waiting) and the
+  lead are on the first view only, two tiles to a row on a phone; the other
+  views go straight to their work. Anmodninger lists the kinds with
+  something waiting first, and an empty kind is its heading and one line.
+  Beskeder puts the employees' conversations before Firmanyt. An
+  employee's page, nine screens on a phone, opens with "Gå til" links to
+  its parts, a count on what waits. A note field beside "Godkend" takes its
+  own line on a phone. Every line of the log is said in words
+  (`lib/staff-audit-labels.ts`): `staff-rules.mjs` reads each `audit()`
+  call in `lib/staff-db.ts` and fails on an action with no label, because
+  the panel printed "message:send" and "shift:set" raw until it did.
 - **Departments** group the directory and the export. One is deleted only
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware
