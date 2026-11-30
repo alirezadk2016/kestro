@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import StaffClock, { type StaffView } from "@/components/staff/StaffClock";
 import StaffLogin from "@/components/staff/StaffLogin";
@@ -15,7 +15,8 @@ import {
   shortDate,
   staffLang,
 } from "@/lib/staff-copy";
-import { myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
+import { SITE_ORIGIN } from "@/lib/site";
+import { myCalendarFeed, myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
 import { pushPublicKey } from "@/lib/web-push";
 import {
   addDays,
@@ -420,9 +421,35 @@ export default async function StaffPage({
   };
   const news = await myNews();
 
+  /* The calendar link: the live site's own address on the live site, the
+     address the page was asked on anywhere else (a preview, the
+     verification run). */
+  const feed = await myCalendarFeed();
+  const asked = await headers();
+  const host = asked.get("host") ?? "";
+  const proto =
+    asked.get("x-forwarded-proto")?.split(",")[0].trim() ||
+    (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https");
+  const origin =
+    process.env.VERCEL_ENV === "production" || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)
+      ? SITE_ORIGIN
+      : `${proto === "http" ? "http" : "https"}://${host}`;
+  const feedUrl = feed.token ? `${origin}/api/medarbejder/kalender/${feed.token}.ics` : null;
+  const webcal = feedUrl ? feedUrl.replace(/^https?:/, "webcal:") : null;
+
   const view: StaffView = {
     lang,
     pushKey: pushPublicKey(),
+    calendarFeed: {
+      on: feed.on,
+      lapsed: feed.lapsed,
+      url: feedUrl,
+      apple: webcal,
+      google: webcal
+        ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`
+        : null,
+      read: feed.readAt ? when(feed.readAt) : null,
+    },
     department: extras.department,
     planTools,
     openShifts,

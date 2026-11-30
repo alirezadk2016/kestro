@@ -1314,6 +1314,73 @@ async function main() {
         String(response.status),
       );
     }
+    /* The calendar link is switched by the employee's own cookie only, and
+       from the clock's own screens only. */
+    for (const cookie of [
+      undefined,
+      `${STAFF_COOKIE}=${forgedStaff}`,
+      `${STAFF_COOKIE}=${VALID}`,
+    ]) {
+      const response = await ask("/api/medarbejder/kalenderlink", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ op: "on" }),
+        cookie,
+      });
+      record(
+        "staff",
+        `calendar link switch, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+        response.status === 401,
+        String(response.status),
+      );
+    }
+    const linkCross = await ask("/api/medarbejder/kalenderlink", {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      body: JSON.stringify({ op: "on" }),
+    });
+    record(
+      "staff",
+      "calendar link switch refuses another site's form",
+      linkCross.status === 403,
+      String(linkCross.status),
+    );
+    /* The calendar link itself is the key a calendar app fetches with: a
+       made-up one, one signed with a guessable key, one without its ending
+       and a path that tries to climb out all answer the same 404, keep no
+       copy and give no calendar. staff.mjs checks a real one, and that a
+       stopped, replaced or outlived one dies. */
+    const someone = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const guessed = crypto.createHmac("sha256", "").update(`c1.${someone}.1.1`).digest("base64url");
+    for (const [label, path] of [
+      ["too short", "/api/medarbejder/kalender/abc.ics"],
+      ["made up", `/api/medarbejder/kalender/${"0".repeat(32)}${"A".repeat(43)}.ics`],
+      ["guessable key", `/api/medarbejder/kalender/${someone.replace(/-/g, "")}${guessed}.ics`],
+      ["no ending", `/api/medarbejder/kalender/${someone.replace(/-/g, "")}${guessed}`],
+      ["climbing out", "/api/medarbejder/kalender/..%2F..%2Fdata.ics"],
+    ]) {
+      const response = await ask(path);
+      record(
+        "staff",
+        `calendar link, ${label}`,
+        response.status === 404 &&
+          !response.text.includes("BEGIN:VCALENDAR") &&
+          /no-store/.test(response.headers.get("cache-control") ?? "") &&
+          !response.headers.get("set-cookie"),
+        String(response.status),
+      );
+    }
+    const feedPost = await ask(`/api/medarbejder/kalender/${"0".repeat(32)}${"A".repeat(43)}.ics`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    record(
+      "staff",
+      "calendar link takes no post",
+      feedPost.status === 405,
+      String(feedPost.status),
+    );
     /* The timesheet is the employee's own month: nobody else's cookie opens it. */
     for (const cookie of [
       undefined,
@@ -1435,7 +1502,7 @@ async function main() {
       const gated =
         name === "staffLogin"
           ? (node.body?.getText(tree) ?? "").includes("checkPin(")
-          : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly)\(/.test(first);
+          : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly)\(/.test(first);
       record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");
     }
     for (const path of ["app/medarbejder/page.tsx", "app/medarbejder/terminal/page.tsx"]) {

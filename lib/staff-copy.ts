@@ -407,6 +407,7 @@ export const STAFF_COPY = {
       "Dine vagter, anmodninger og beskeder til din leder gemmes også. Kun du og lederen kan læse dem. Får lederen en e-mail om, at der venter noget, står der kun hvad og fra hvem, aldrig hvad du har skrevet.",
       "Dine kolleger kan se dine kommende vagter (dag og tid) i afdelingsplanen og når I bytter. Den kollega, du tilbyder en vagt, ser din besked, og frigiver du en vagt, ser dine kolleger din begrundelse. Dage, du melder, at du ikke kan, ser kun din leder.",
       "Slår du notifikationer til, gemmes den adresse, din telefons browser giver til beskeder. Den slettes, når du slår dem fra, logger ud på telefonen eller får en ny PIN-kode, og beskeden siger kun, hvad der venter.",
+      "Forbinder du kalenderen, henter din kalender-app (for eksempel Apples eller Googles) dine egne vagter med et link, der kun virker for dig, og gemmer en kopi. Stempeluret gemmer kun, hvornår linket sidst blev brugt.",
       "Registreringerne gemmes i fem år og slettes derefter. Under Mig kan du hente alt, hvad stempeluret har gemt om dig, som én fil.",
     ],
     holiday: "Helligdag",
@@ -483,8 +484,32 @@ export const STAFF_COPY = {
     unavailableLead: "Din leder ser dem, når vagtplanen lægges. Fortryd en dag under ugen.",
     coworkers: "Også på vagt:",
     planChangedLead: "Se dine vagter herunder.",
-    calendarLink: "Hent vagterne til din kalender",
-    calendarHint: "Telefonens kalender lægger dem ind. Hent filen igen, når planen ændres.",
+    calendarLink: "Hent vagterne som en fil i stedet",
+    calendarHint: "En fil er et øjebliksbillede: hent den igen, når planen ændres.",
+    calSyncTitle: "Vagterne i din kalender",
+    calSyncLead:
+      "Forbind telefonens kalender, så følger den planen af sig selv: en ny vagt kommer til, og en fjernet vagt forsvinder.",
+    calSyncConnect: "Forbind kalenderen",
+    calSyncApple: "Åbn i Apple Kalender",
+    calSyncGoogle: "Tilføj til Google Kalender",
+    calSyncCopy: "Kopiér linket",
+    calSyncCopied:
+      "Linket er kopieret. Sæt det ind, hvor din kalender tilføjer en kalender fra en adresse.",
+    calSyncCopyFailed: "Linket kunne ikke kopieres. Brug en af knapperne ovenfor.",
+    calSyncWaiting:
+      "Din kalender har ikke hentet vagterne endnu. Tryk på en af knapperne på den telefon, kalenderen skal være på.",
+    calSyncRead: "Din kalender hentede vagterne sidst {when}.",
+    calSyncTiming:
+      "En iPhone henter ændringer, når den henter nye data. Google Kalender gør det efter sin egen plan, og det kan tage nogle timer.",
+    calSyncNew: "Lav et nyt link",
+    calSyncOff: "Stop forbindelsen",
+    calSyncOffNote:
+      "Et nyt link, et nyt PIN eller at stoppe forbindelsen lukker det gamle link. Vagterne forsvinder fra telefonen, når du sletter kalenderen i kalender-appen.",
+    calSyncNewDone:
+      "Det gamle link virker ikke længere. Slet den gamle kalender i kalender-appen, og forbind igen med knapperne ovenfor.",
+    calSyncLapsed:
+      "Forbindelsen til din kalender stoppede, da du fik et nyt PIN eller blev logget ud alle steder. Forbind den igen, så følger den planen igen.",
+    calSyncProblem: "Det lykkedes ikke. Prøv igen om lidt.",
     swapOpen: "Byt eller giv væk",
     swapTitle: "Byt eller giv vagten væk",
     swapLead: "Din kollega skal sige ja, og din leder skal godkende. Indtil da er vagten din.",
@@ -802,6 +827,7 @@ export const STAFF_COPY = {
       "Your shifts, requests and messages to your manager are kept too. Only you and your manager can read them. When your manager is emailed that something is waiting, the email says only what and from whom, never what you wrote.",
       "Your colleagues can see your coming shifts (day and time) in the team plan and when you swap. The colleague you offer a shift sees your message, and if you release a shift, your colleagues see your reason. Days you say you cannot work are seen only by your manager.",
       "If you turn notifications on, the address your phone's browser gives for notices is kept. It is deleted when you turn them off, sign out on the phone or get a new PIN, and a notice only says what is waiting.",
+      "If you connect your calendar, your calendar app (Apple's or Google's, for example) fetches your own shifts with a link that works only for you, and keeps a copy. The time clock keeps only when the link was last used.",
       "Entries are kept for five years and then deleted. Under Me you can download everything the time clock holds about you, as one file.",
     ],
     holiday: "Public holiday",
@@ -879,8 +905,31 @@ export const STAFF_COPY = {
     unavailableLead: "Your manager sees them when the plan is made. Undo a day in its week.",
     coworkers: "Also on shift:",
     planChangedLead: "See your shifts below.",
-    calendarLink: "Add the shifts to your calendar",
-    calendarHint: "Your phone's calendar adds them. Download the file again when the plan changes.",
+    calendarLink: "Download the shifts as a file instead",
+    calendarHint: "A file is a snapshot: download it again when the plan changes.",
+    calSyncTitle: "Your shifts in your calendar",
+    calSyncLead:
+      "Connect your phone's calendar and it follows the plan by itself: a new shift appears, and a removed one disappears.",
+    calSyncConnect: "Connect your calendar",
+    calSyncApple: "Open in Apple Calendar",
+    calSyncGoogle: "Add to Google Calendar",
+    calSyncCopy: "Copy the link",
+    calSyncCopied: "Copied. Paste it where your calendar adds a calendar from an address.",
+    calSyncCopyFailed: "The link could not be copied. Use one of the buttons above.",
+    calSyncWaiting:
+      "Your calendar has not fetched your shifts yet. Tap one of the buttons on the phone the calendar should be on.",
+    calSyncRead: "Your calendar last fetched your shifts {when}.",
+    calSyncTiming:
+      "An iPhone fetches changes when it fetches new data. Google Calendar does it on its own schedule, which can take a few hours.",
+    calSyncNew: "Make a new link",
+    calSyncOff: "Disconnect",
+    calSyncOffNote:
+      "A new link, a new PIN or disconnecting closes the old link. The shifts leave your phone when you delete the calendar in the calendar app.",
+    calSyncNewDone:
+      "The old link no longer works. Delete the old calendar in the calendar app and connect again with the buttons above.",
+    calSyncLapsed:
+      "The connection to your calendar stopped when you got a new PIN or were signed out everywhere. Connect it again and it follows the plan again.",
+    calSyncProblem: "That did not work. Try again in a moment.",
     swapOpen: "Swap or give away",
     swapTitle: "Swap or give the shift away",
     swapLead:

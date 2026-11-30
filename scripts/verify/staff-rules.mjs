@@ -540,6 +540,35 @@ export async function verifyStaffRules() {
     "keys of the wrong length",
   );
 
+  /* The calendar text (lib/staff-calendar.ts): a subscription asks for an
+     hourly fetch, a file does not; a note's semicolon, comma and line break
+     are escaped (the semicolon was not until 30 November 2026); a shift type
+     is in the title; and the UID is the day and the employee's number. */
+  const calendar = await import(new URL("../../lib/staff-calendar.ts", import.meta.url).href);
+  const shift = {
+    date: "2026-12-03",
+    start: "08:00",
+    end: "16:00",
+    break: 30,
+    note: "Kasse; lager, og\nmøde",
+    type: "Dag",
+  };
+  const feed = calendar.shiftsCalendar([shift], 7, new Date("2026-11-30T10:00:00Z"), "Vagt", {
+    refresh: true,
+  });
+  assert.match(feed, /\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n/);
+  assert.match(feed, /\r\nX-PUBLISHED-TTL:PT1H\r\n/);
+  assert.match(feed, /\r\nUID:2026-12-03\.7@kestro\.dk\r\n/);
+  assert.match(feed, /\r\nSUMMARY:Vagt: Dag\r\n/);
+  assert.match(feed, /\r\nDTSTART;TZID=Europe\/Copenhagen:20261203T080000\r\n/);
+  assert.ok(
+    feed.includes("DESCRIPTION:Pause 30 min. Kasse\\; lager\\, og\\nmøde"),
+    "a note's semicolon, comma and line break are escaped",
+  );
+  const file = calendar.shiftsCalendar([{ ...shift, type: null }], 7, new Date(), "Vagt");
+  assert.doesNotMatch(file, /REFRESH-INTERVAL/, "a file asks for no fetch");
+  assert.match(file, /\r\nSUMMARY:Vagt\r\n/);
+
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");
 }

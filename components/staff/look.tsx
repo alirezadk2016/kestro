@@ -170,6 +170,12 @@ const ICONS = {
       <path d="M4 13h4.5l1 2h5l1-2H20" />
     </>
   ),
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

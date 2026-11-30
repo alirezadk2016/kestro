@@ -1,13 +1,20 @@
 /*
- * An employee's shifts as a calendar file (29 November 2026), the "add to my
- * calendar" the large planning apps give: the phone's own calendar opens it
- * and adds every shift. A file, not a subscription: a subscription address
- * would have to carry a secret in the URL that any calendar server could
- * keep, and the shifts would then be outside the clock's three gates. The
- * employee downloads it again after the plan changes; the clock says when.
+ * An employee's shifts in the calendar format (29 November 2026), two ways:
+ *
+ *   A file, downloaded once from the employee's own page, which the phone's
+ *   calendar opens and adds.
+ *
+ *   A subscription (30 November 2026, the owner's request): the calendar app
+ *   fetches the same text again by itself from the employee's calendar link
+ *   (lib/staff-auth.ts), so a shift added appears and one removed disappears
+ *   without the employee doing anything. REFRESH-INTERVAL and
+ *   X-PUBLISHED-TTL ask for an hourly fetch; Apple's and Microsoft's
+ *   calendars read them, Google's fetches on its own schedule.
  *
  * Times are Copenhagen wall-clock times with the zone named and described,
- * which every calendar app reads the same way.
+ * which every calendar app reads the same way. Each shift keeps the same UID
+ * (its day and the employee's number: one shift a day), so a moved shift
+ * replaces itself rather than appearing twice.
  */
 
 export type CalendarShift = {
@@ -16,6 +23,8 @@ export type CalendarShift = {
   end: string;
   break: number;
   note: string | null;
+  /** The shift type's name, when it has one: "Dag", "Tidlig". */
+  type?: string | null;
 };
 
 const TIMEZONE = [
@@ -40,7 +49,7 @@ const TIMEZONE = [
 
 /** Text as a calendar field: commas, semicolons, backslashes and newlines escaped. */
 const escape = (value: string) =>
-  value.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 const local = (date: string, time: string) =>
   `${date.replace(/-/g, "")}T${time.replace(":", "")}00`;
@@ -66,6 +75,7 @@ export function shiftsCalendar(
   owner: number,
   stamp: Date,
   title: string,
+  options: { refresh?: boolean } = {},
 ): string {
   const now = stamp
     .toISOString()
@@ -78,6 +88,7 @@ export function shiftsCalendar(
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escape(title)}`,
+    ...(options.refresh ? ["REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"] : []),
     ...TIMEZONE,
   ];
   for (const shift of shifts) {
@@ -90,8 +101,8 @@ export function shiftsCalendar(
       `DTSTAMP:${now}`,
       `DTSTART;TZID=Europe/Copenhagen:${local(shift.date, shift.start)}`,
       `DTEND;TZID=Europe/Copenhagen:${local(shift.date, shift.end)}`,
-      `SUMMARY:${escape(title)}`,
-      ...(detail.length ? [`DESCRIPTION:${escape(detail.join(". "))}`] : []),
+      `SUMMARY:${escape(shift.type ? `${title}: ${shift.type}` : title)}`,
+      ...(detail.length ? [`DESCRIPTION:${escape(detail.join(" "))}`] : []),
       "END:VEVENT",
     );
   }

@@ -100,6 +100,51 @@ export function readTerminal(cookie: string | undefined) {
   return { id: parts[1] };
 }
 
+/*
+ * The calendar link (30 November 2026, the owner's request: the phone's
+ * calendar keeps itself in step with the plan). A calendar app fetches it
+ * with no cookie, so the link itself is the key: the employee's id and a
+ * signature over the id, the PIN generation and the link's own generation,
+ * under a key of its own label. Nothing is stored that could be read back;
+ * a new PIN, "Log ud på alle enheder", a deactivation, "Lav et nyt link" or
+ * "Stop forbindelsen" changes what the signature must be, and the old link
+ * answers 404 from then on (lib/staff-db.ts, feedOnly).
+ */
+const FEED_KEY = staffConfigured
+  ? crypto.createHmac("sha256", BASE_SECRET).update("kestro staff calendar v1").digest()
+  : null;
+
+const feedSignature = (id: string, pinVersion: number, generation: number) =>
+  FEED_KEY
+    ? crypto
+        .createHmac("sha256", FEED_KEY)
+        .update(`c1.${id}.${pinVersion}.${generation}`)
+        .digest("base64url")
+    : "";
+
+export function calendarFeedToken(id: string, pinVersion: number, generation: number): string {
+  if (!FEED_KEY || !ID.test(id)) return "";
+  return `${id.replace(/-/g, "")}${feedSignature(id, pinVersion, generation)}`;
+}
+
+/** The employee a link names, or null; whether it is still good is checked against the row. */
+export function readCalendarFeedToken(token: string): { id: string; signature: string } | null {
+  const match = /^([0-9a-f]{32})([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!FEED_KEY || !match) return null;
+  const hex = match[1];
+  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return { id, signature: match[2] };
+}
+
+export function calendarFeedMatches(
+  signature: string,
+  id: string,
+  pinVersion: number,
+  generation: number,
+): boolean {
+  return !!FEED_KEY && same(signature, feedSignature(id, pinVersion, generation));
+}
+
 /* ---- PINs ----------------------------------------------------------------- */
 
 /** Six digits, and not one a neighbour would guess first. */

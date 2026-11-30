@@ -11,9 +11,8 @@ import { field, fieldLabel, post, primaryButton, quietButton, smallButton } from
 
 /*
  * The employee's side of the plan beyond reading it (29 November 2026): the
- * notice that it changed, the shifts as a calendar file, colleagues' offers
- * to answer, the employee's own swaps, a day they cannot work, and offering a
- * shift. The owner's rule: no swap happens without the manager, so every
+ * notice that it changed, colleagues' offers to answer, the employee's own
+ * swaps, a day they cannot work, and offering a shift. The owner's rule: no swap happens without the manager, so every
  * yes here is a step towards the manager's decision, and the screen says so.
  */
 
@@ -161,19 +160,6 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
         </section>
       )}
     </>
-  );
-}
-
-/** The calendar file: every shift from a week back, into the phone's calendar. */
-export function CalendarLink({ lang }: { lang: StaffLang }) {
-  const t = STAFF_COPY[lang];
-  return (
-    <div className="mt-4 border-t border-white/10 pt-3">
-      <a href="/api/medarbejder/kalender" download className={quietButton} data-calendar>
-        {t.calendarLink}
-      </a>
-      <p className="text-xs text-paper/75">{t.calendarHint}</p>
-    </div>
   );
 }
 

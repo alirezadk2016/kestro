@@ -14,10 +14,13 @@ import {
 import {
   STAFF_COOKIE,
   TERMINAL_COOKIE,
+  calendarFeedMatches,
+  calendarFeedToken,
   generatePin,
   hashPin,
   pinAcceptable,
   pinMatches,
+  readCalendarFeedToken,
   readStaffSession,
   readTerminal,
 } from "@/lib/staff-auth";
@@ -436,6 +439,13 @@ async function createSchema(): Promise<void> {
   await sql`ALTER TABLE staff_shifts ADD COLUMN IF NOT EXISTS type_id TEXT`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS plan_changed_at TIMESTAMPTZ`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS plan_seen_at TIMESTAMPTZ`;
+  /* The calendar link (30 November 2026): its generation only ever goes up,
+     so a link once stopped or replaced never works again. */
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS calendar_feed_gen INTEGER NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS calendar_feed_on BOOLEAN NOT NULL DEFAULT false`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS calendar_feed_since TIMESTAMPTZ`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS calendar_feed_read_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS calendar_feed_pin INTEGER`;
   await sql`
     CREATE TABLE IF NOT EXISTS staff_shift_drafts (
       staff_id      TEXT NOT NULL REFERENCES staff (id),
@@ -585,6 +595,42 @@ async function terminalOnly(): Promise<{ id: string; label: string }> {
   `) as { id: string; label: string }[];
   if (!rows[0]) throw new StaffDenied("terminal revoked");
   return rows[0];
+}
+
+/*
+ * The third kind of caller: a calendar app fetching an employee's shifts
+ * with the link the employee made (lib/staff-auth.ts). It may read that
+ * employee's sent shifts and nothing else, and only while the employee is
+ * active, the link is on, and neither the PIN generation nor the link's own
+ * has moved since it was made.
+ */
+async function feedOnly(token: string): Promise<{ id: string; number: number }> {
+  const link = readCalendarFeedToken(token);
+  if (!link || !sql) throw new StaffDenied("no calendar link");
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT id, number, active, pin_version, calendar_feed_gen, calendar_feed_on, calendar_feed_pin
+    FROM staff WHERE id = ${link.id}`) as Record<string, unknown>[];
+  const row = rows[0];
+  const on =
+    row &&
+    (row.calendar_feed_on === true || row.calendar_feed_on === "t") &&
+    Number(row.calendar_feed_pin) === Number(row.pin_version);
+  const active = row && (row.active === true || row.active === "t");
+  if (
+    !row ||
+    !on ||
+    !active ||
+    !calendarFeedMatches(
+      link.signature,
+      link.id,
+      Number(row.pin_version),
+      Number(row.calendar_feed_gen),
+    )
+  ) {
+    throw new StaffDenied("calendar link no longer valid");
+  }
+  return { id: String(row.id), number: Number(row.number) };
 }
 
 /* ---- Shared internals (not exported) -------------------------------------- */
@@ -1946,6 +1992,19 @@ export async function myData(): Promise<Record<string, unknown>> {
       answered_at: isoOrNull(row.answered_at),
       decided_at: isoOrNull(row.decided_at),
     })),
+    calendar_link: await (async () => {
+      const rows = (await sql`
+        SELECT calendar_feed_on, calendar_feed_pin, calendar_feed_since, calendar_feed_read_at
+        FROM staff WHERE id = ${me.id}`) as Record<string, unknown>[];
+      const row = rows[0] ?? {};
+      return {
+        on:
+          (row.calendar_feed_on === true || row.calendar_feed_on === "t") &&
+          Number(row.calendar_feed_pin) === me.pin_version,
+        made_at: isoOrNull(row.calendar_feed_since),
+        last_fetched_at: isoOrNull(row.calendar_feed_read_at),
+      };
+    })(),
     notice_devices: devices.map((row) => ({
       push_service: new URL(String(row.endpoint)).hostname,
       added_at: iso(row.created_at),
@@ -2096,6 +2155,112 @@ export async function myPushTest(): Promise<string | null> {
     url: "/medarbejder#mig",
   });
   return sent ? null : "none";
+}
+
+/* ---- The calendar link ------------------------------------------------------ */
+
+export type MyCalendarFeed = {
+  on: boolean;
+  /** It was on, and a new PIN or "Log ud på alle enheder" stopped it. */
+  lapsed: boolean;
+  /** The link's key, for the page to build the address from; null when off. */
+  token: string | null;
+  since: string | null;
+  /** When a calendar last fetched the shifts with it. */
+  readAt: string | null;
+};
+
+/** Whether the signed-in employee's calendar link is on, and its key. */
+export async function myCalendarFeed(): Promise<MyCalendarFeed> {
+  const me = await staffOnly();
+  if (!sql) return { on: false, lapsed: false, token: null, since: null, readAt: null };
+  const rows = (await sql`
+    SELECT calendar_feed_gen, calendar_feed_on, calendar_feed_pin, calendar_feed_since,
+           calendar_feed_read_at
+    FROM staff WHERE id = ${me.id}`) as Record<string, unknown>[];
+  const row = rows[0] ?? {};
+  const switched = row.calendar_feed_on === true || row.calendar_feed_on === "t";
+  const current = switched && Number(row.calendar_feed_pin) === me.pin_version;
+  const token = current
+    ? calendarFeedToken(me.id, me.pin_version, Number(row.calendar_feed_gen))
+    : "";
+  return {
+    on: current && !!token,
+    lapsed: switched && !current,
+    token: token || null,
+    since: isoOrNull(row.calendar_feed_since),
+    readAt: isoOrNull(row.calendar_feed_read_at),
+  };
+}
+
+/**
+ * "on" makes the link (or keeps the one there is), "new" replaces it, "off"
+ * stops it. A replaced or stopped link never works again: the generation
+ * only goes up.
+ */
+export async function mySetCalendarFeed(op: "on" | "new" | "off"): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  if (op === "off") {
+    await sql`
+      UPDATE staff SET calendar_feed_on = false, calendar_feed_gen = calendar_feed_gen + 1,
+        calendar_feed_since = NULL, calendar_feed_read_at = NULL
+      WHERE id = ${me.id}`;
+  } else if (op === "new") {
+    await sql`
+      UPDATE staff SET calendar_feed_on = true, calendar_feed_gen = calendar_feed_gen + 1,
+        calendar_feed_pin = pin_version, calendar_feed_since = now(), calendar_feed_read_at = NULL
+      WHERE id = ${me.id}`;
+  } else {
+    await sql`
+      UPDATE staff SET calendar_feed_on = true, calendar_feed_gen = calendar_feed_gen + 1,
+        calendar_feed_pin = pin_version, calendar_feed_since = now(), calendar_feed_read_at = NULL
+      WHERE id = ${me.id}
+        AND (NOT calendar_feed_on OR calendar_feed_pin IS DISTINCT FROM pin_version)`;
+  }
+  await audit(me.id, "staff", `calendar:${op}`);
+}
+
+export type FeedShift = {
+  date: string;
+  start: string;
+  end: string;
+  break: number;
+  note: string | null;
+  type: string | null;
+};
+
+/**
+ * What a calendar app gets with an employee's link: their own sent shifts
+ * from eight weeks back, and nothing else. A shift added appears, one
+ * removed disappears, on the calendar's next fetch.
+ */
+export async function feedShifts(token: string): Promise<{ number: number; shifts: FeedShift[] }> {
+  const owner = await feedOnly(token);
+  if (!sql) return { number: owner.number, shifts: [] };
+  const from = addDays(localDate(new Date()), -56);
+  const rows = (await sql`
+    SELECT s.date::text AS date, s.start_time, s.end_time, s.break_minutes, s.note, t.name AS type
+    FROM staff_shifts s LEFT JOIN staff_shift_types t ON t.id = s.type_id
+    WHERE s.staff_id = ${owner.id} AND s.date >= ${from}::date
+    ORDER BY s.date`) as Record<string, unknown>[];
+  /* That it is fetched is what shows the employee it works; the time is all
+     that is kept, at most every five minutes. */
+  await sql`
+    UPDATE staff SET calendar_feed_read_at = now()
+    WHERE id = ${owner.id}
+      AND (calendar_feed_read_at IS NULL OR calendar_feed_read_at < now() - interval '5 minutes')`;
+  return {
+    number: owner.number,
+    shifts: rows.map((row) => ({
+      date: String(row.date),
+      start: String(row.start_time),
+      end: String(row.end_time),
+      break: Number(row.break_minutes ?? 0),
+      note: (row.note as string | null) ?? null,
+      type: (row.type as string | null) ?? null,
+    })),
+  };
 }
 
 /* ---- The manager's side ---- */

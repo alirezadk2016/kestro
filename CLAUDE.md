@@ -191,7 +191,8 @@ tablet) and `/admin/medarbejdere` (the manager). It holds every employee's
 hours, leave and sickness, so it is the second thing here worth attacking.
 
 - **Every exported function in `lib/staff-db.ts` opens with its gate** —
-  `adminOnly()`, `staffOnly()` or `terminalOnly()` — and `attack.mjs` checks
+  `adminOnly()`, `staffOnly()`, `terminalOnly()` or, for a calendar app
+  fetching an employee's link, `feedOnly(token)` — and `attack.mjs` checks
   it from the source. `staffLogin()` is the one door, behind the lockout. The
   employee's functions take no id: they read the employee the cookie names.
   The pages read through those functions first; their layout gates nothing.
@@ -242,10 +243,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   day's norm before the fixed week, and a week with any planned shift
   follows the plan alone (`planFor`, `expectedMinutes`).
 - **The employee's plan**: one week at a time, the next shift, who else is
-  on shift that day, and a calendar file of their own shifts
-  (`/api/medarbejder/kalender`, a download, not a subscription: a
-  subscription URL would be a secret outside the gates). A free day ahead
-  can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), the
+  on shift that day, and their own shifts in the phone's calendar (below).
+  A free day ahead can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), the
   whole day or from one time to another, and a fixed time repeats
   (`staff_availability_rules`: a weekday, every week or only the even or
   odd ISO weeks, the whole day or a time, from a date and until one;
@@ -254,6 +253,24 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   flagged only where it touches that time (`overlapsUnavailable`); a shift
   sent into it anyway says so on the employee's shift. It is a notice,
   never a refusal.
+- **The phone's calendar follows the plan** (30 November 2026, the owner:
+  it must connect and add and remove by itself). "Forbind kalenderen" on the
+  Vagter tab makes a calendar link (`/api/medarbejder/kalender/<link>.ics`)
+  that Apple's calendar opens as webcal, Google's through its own "add by
+  URL", anything else as a copied address; the calendar app then fetches it
+  by itself (`REFRESH-INTERVAL` asks hourly; Google keeps its own pace), so
+  a sent shift appears and a removed one disappears. A draft never does.
+  The link is the key, because a calendar app sends no cookie: the
+  employee's id and an HMAC over the id, the PIN generation and the link's
+  own generation (`lib/staff-auth.ts`, its own key label), checked on every
+  fetch by `feedOnly()`; nothing readable is stored. "Lav et nyt link",
+  "Stop forbindelsen", a new PIN, "Log ud på alle enheder" and a
+  deactivation each kill it for good (the generation only goes up), and a
+  dead link answers the same 404 as one that never existed. It gives that
+  employee's sent shifts from eight weeks back and nothing else, and keeps
+  only when it was last fetched, which the screen shows as proof it works.
+  The one-time file (`/api/medarbejder/kalender`) stays as the quiet
+  alternative.
 - **A swap needs the colleague and the manager** (the owner's rule,
   `staff_swaps`): an employee offers a shift ahead to a colleague, given
   away or for one of the colleague's; the colleague says yes or no; the
@@ -355,8 +372,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **An employee can download everything held about them**
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
   absence, shift, request, message, day or fixed time marked "Kan ikke",
-  swap, open shift they released or asked for, and the push service of
-  each phone with notices on.
+  swap, open shift they released or asked for, the push service of each
+  phone with notices on, and whether the calendar link is on and when it
+  was last fetched.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

@@ -30,10 +30,10 @@ import {
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
 import LeaveCalendar, { type CalendarMonth } from "./LeaveCalendar";
+import CalendarSync, { type CalendarFeedView } from "./CalendarSync";
 import PushSwitch, { dropPush } from "./PushSwitch";
 import { DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import {
-  CalendarLink,
   DayActions,
   NewsView,
   OpenShiftsView,
@@ -142,6 +142,8 @@ export type PlanTools = {
 export type StaffView = {
   /** The key a phone subscribes to notices with; null when notices are not set up. */
   pushKey: string | null;
+  /** The calendar link that keeps the phone's calendar in step with the plan. */
+  calendarFeed: CalendarFeedView;
   /** The employee's department, for the profile; none if they have none. */
   department: string | null;
   lang: StaffLang;
@@ -1225,9 +1227,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     </>
                   );
                 })()}
-                {view.shiftWeeks.some((week) => week.days.some((day) => day.source === "plan")) && (
-                  <CalendarLink lang={view.lang} />
-                )}
+              </Section>
+              <Section id="calendar-sync" title={t.calSyncTitle} lead={t.calSyncLead}>
+                <CalendarSync lang={view.lang} feed={view.calendarFeed} />
               </Section>
               <AvailabilityView lang={view.lang} tools={view.planTools} />
               <Section id="hours" title={t.scheduleTitle}>

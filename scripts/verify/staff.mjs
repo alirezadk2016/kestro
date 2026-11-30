@@ -1374,6 +1374,125 @@ await step("a swap needs the colleague's yes and the manager's approval", async 
 });
 
 await step(
+  "the phone's calendar follows the plan by itself, and only while its link holds",
+  async () => {
+    const nextMonday = plusDays(mondayOf(cphDate()), 7);
+    const addDay = plusDays(nextMonday, 23);
+    const idOf = (person) => person.url.split("/").pop();
+    const planShift = (form) =>
+      manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, { form, maxRedirects: 0 });
+    const starts = (date) => `DTSTART;TZID=Europe/Copenhagen:${date.replace(/-/g, "")}T`;
+    /* A calendar app fetches with no cookie at all. */
+    const fetchFeed = async (path) => {
+      const response = await fetch(base + path);
+      return {
+        status: response.status,
+        type: response.headers.get("content-type") ?? "",
+        text: await response.text(),
+      };
+    };
+    const linkOf = async (page) =>
+      new URL(await page.getAttribute("[data-cal-sync-copy]", "data-cal-sync-url")).pathname;
+
+    const phone = await context();
+    await signIn(phone.page, carl);
+    await openTab(phone.page, "vagter");
+    assert.equal(await phone.page.getAttribute("[data-cal-sync]", "data-cal-sync"), "off");
+    await phone.page.click("[data-cal-sync-connect]");
+    await phone.page.waitForSelector("[data-cal-sync='on']");
+    assert.equal(
+      await phone.page.getAttribute("[data-cal-sync-status]", "data-cal-sync-status"),
+      "waiting",
+    );
+    await noOverflow(phone.page, "the calendar section at 390px");
+    const first = await linkOf(phone.page);
+    assert.match(first, /^\/api\/medarbejder\/kalender\/[0-9a-f]{32}[A-Za-z0-9_-]{43}\.ics$/);
+    assert.match(await phone.page.getAttribute("[data-cal-sync-apple]", "href"), /^webcal:\/\//);
+    assert.match(
+      await phone.page.getAttribute("[data-cal-sync-google]", "href"),
+      /^https:\/\/calendar\.google\.com\/calendar\/r\?cid=webcal%3A%2F%2F/,
+    );
+
+    /* The link gives Carl's own shifts and nobody else's, asking for an hourly fetch. */
+    let feed = await fetchFeed(first);
+    assert.equal(feed.status, 200);
+    assert.match(feed.type, /text\/calendar/);
+    assert.match(feed.text, /\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n/);
+    const uids = [...feed.text.matchAll(/^UID:(.+?)\r?$/gm)].map((match) => match[1]);
+    assert.ok(uids.length > 0, "Carl's shifts are in it");
+    assert.ok(
+      uids.every((uid) => uid.endsWith(`.${carl.number}@kestro.dk`)),
+      `only Carl's shifts: ${uids.join(", ")}`,
+    );
+    assert.ok(!feed.text.includes(starts(addDay)), "not the day before it is planned");
+
+    /* A shift added appears once it is sent, not while it is a draft; removed, it disappears. */
+    await planShift({
+      op: "set",
+      id: idOf(carl),
+      date: addDay,
+      start: "09:00",
+      end: "15:00",
+      break: "0",
+    });
+    feed = await fetchFeed(first);
+    assert.ok(!feed.text.includes(starts(addDay)), "a draft is not in the calendar");
+    await planShift({ op: "publish" });
+    feed = await fetchFeed(first);
+    assert.ok(feed.text.includes(`${starts(addDay)}090000`), "the sent shift is in the calendar");
+    await planShift({ op: "remove", id: idOf(carl), date: addDay });
+    await planShift({ op: "publish" });
+    feed = await fetchFeed(first);
+    assert.ok(!feed.text.includes(starts(addDay)), "the removed shift is gone from the calendar");
+
+    /* The screen says the calendar has fetched: that is how Carl sees it works. */
+    await phone.page.reload();
+    await openTab(phone.page, "vagter");
+    assert.equal(
+      await phone.page.getAttribute("[data-cal-sync-status]", "data-cal-sync-status"),
+      "read",
+    );
+
+    /* A new link kills the old one; stopping kills the new one. */
+    await phone.page.click("[data-cal-sync-new]");
+    await phone.page.waitForFunction(
+      (old) =>
+        new URL(
+          document.querySelector("[data-cal-sync-copy]")?.getAttribute("data-cal-sync-url") ??
+            "http://x/",
+        ).pathname !== old,
+      first,
+    );
+    const second = await linkOf(phone.page);
+    assert.equal((await fetchFeed(first)).status, 404, "the replaced link is dead");
+    assert.equal((await fetchFeed(second)).status, 200, "the new link works");
+    await phone.page.click("[data-cal-sync-off]");
+    await phone.page.waitForSelector("[data-cal-sync='off']");
+    const stopped = await fetchFeed(second);
+    assert.equal(stopped.status, 404, "the stopped link is dead");
+    assert.ok(!stopped.text.includes("BEGIN:VCALENDAR"));
+
+    /* "Log ud på alle enheder" closes the link too, and the screen says why. */
+    await phone.page.click("[data-cal-sync-connect]");
+    await phone.page.waitForSelector("[data-cal-sync='on']");
+    const third = await linkOf(phone.page);
+    assert.equal((await fetchFeed(third)).status, 200);
+    const revoke = await manager.page.request.post(`${base}/api/admin/medarbejdere/staff`, {
+      form: { op: "signout", id: idOf(carl) },
+      maxRedirects: 0,
+    });
+    assert.ok(revoke.status() < 400, `sign out everywhere: ${revoke.status()}`);
+    assert.equal((await fetchFeed(third)).status, 404, "signed out everywhere, the link is dead");
+    await signIn(phone.page, carl);
+    await openTab(phone.page, "vagter");
+    assert.equal(await phone.page.getAttribute("[data-cal-sync]", "data-cal-sync"), "lapsed");
+    const mine = await (await phone.page.request.get(`${base}/api/medarbejder/data`)).json();
+    assert.equal(mine.calendar_link.on, false, "the data download says the link is off");
+    await phone.ctx.close();
+  },
+);
+
+await step(
   "open shifts are posted, taken, released, and the team and the news are seen",
   async () => {
     const nextMonday = plusDays(mondayOf(cphDate()), 7);
