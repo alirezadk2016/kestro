@@ -682,6 +682,12 @@ await step("a forgotten clock-out is said on the clock, and the next clock-in wo
     "the employee sees it on the clock, not a month down the history",
   );
   assert.equal(await state(phone.page), "out", "an open shift goes stale overnight");
+  /* The notice's button opens the correction with that day filled in. */
+  await phone.page.click("[data-missing-fix]");
+  await phone.page.waitForSelector("#panel-anmod:not([hidden])");
+  assert.equal(await phone.page.inputValue("#correction-date"), yesterday);
+  assert.equal(await phone.page.inputValue("#correction-kind"), "out");
+  await openTab(phone.page, "stempl");
   /* Yesterday's open clock-in is the last event; it once blocked today's. */
   await phone.page.click("[data-stamp=in]");
   await phone.page.waitForFunction(

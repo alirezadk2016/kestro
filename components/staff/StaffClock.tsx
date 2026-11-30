@@ -197,6 +197,8 @@ export type StaffView = {
   username: string | null;
   /** Days in the last two weeks with no clock-out, as the employee reads them. */
   missingEnd: string[];
+  /** The same days as dates: the newest is the one "Ret" fills in. */
+  missingEndDates: string[];
   serverNow: string;
   todayLabel: string;
   state: "out" | "in" | "break";
@@ -678,10 +680,19 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   {t.missingEnd(daysInWords(view.missingEnd, t.on, t.and))}{" "}
                   <button
                     type="button"
-                    onClick={() => choose("anmod")}
+                    onClick={() => {
+                      const date = view.missingEndDates.at(-1);
+                      if (date) setCorrection({ date, kind: "out" });
+                      choose("anmod");
+                      window.setTimeout(
+                        () => document.getElementById("correction-time")?.focus(),
+                        50,
+                      );
+                    }}
                     className="inline-flex min-h-[44px] items-center font-semibold text-amber-50 underline underline-offset-4"
+                    data-missing-fix
                   >
-                    {t.correctionTitle}
+                    {t.fixMissing.out}
                   </button>
                 </p>
               )}
@@ -885,23 +896,49 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
               </dl>
               {view.todayEvents.length ? (
-                <ol className="mt-4 space-y-2">
+                /* The day's stamps on a spine, a dot per stamp in its kind's
+                   colour, as a staff app shows a day. */
+                <ol className="relative mt-5 space-y-3.5 pl-7" data-today-timeline>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-2 left-[7px] top-2 w-px bg-white/15"
+                  />
                   {view.todayEvents.map((event) => (
-                    <li key={event.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                    <li key={event.id} className="relative text-sm">
                       <span
-                        className={`font-semibold tabular-nums ${event.voided ? "text-paper/65 line-through" : "text-paper"}`}
-                      >
-                        {event.time}
+                        aria-hidden="true"
+                        className={`absolute -left-7 top-[3px] h-[15px] w-[15px] rounded-full border-[3px] border-brand-950 ${
+                          event.voided
+                            ? "bg-white/30"
+                            : event.kind === "in"
+                              ? "bg-emerald-400"
+                              : event.kind === "out"
+                                ? "bg-rose-300"
+                                : "bg-amber-300"
+                        }`}
+                      />
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span
+                          className={
+                            event.voided ? "text-paper/65 line-through" : "font-semibold text-paper"
+                          }
+                        >
+                          {KIND_LABEL[view.lang][event.kind]}
+                        </span>
+                        <span
+                          className={`font-semibold tabular-nums ${event.voided ? "text-paper/65 line-through" : "text-paper"}`}
+                        >
+                          {event.time}
+                        </span>
                       </span>
-                      <span
-                        className={event.voided ? "text-paper/65 line-through" : "text-paper/85"}
-                      >
-                        {KIND_LABEL[view.lang][event.kind]}
+                      <span className="block text-xs text-paper/75">
+                        {SOURCE_LABEL[view.lang][event.source]}
                       </span>
-                      <span className="text-paper/65">{SOURCE_LABEL[view.lang][event.source]}</span>
-                      {event.note && <span className="w-full text-paper/75">{event.note}</span>}
+                      {event.note && (
+                        <span className="block text-xs text-paper/75">{event.note}</span>
+                      )}
                       {event.voided && (
-                        <span className="w-full text-paper/75">
+                        <span className="block text-xs text-paper/75">
                           {t.voided}: {event.voidedReason}
                         </span>
                       )}
@@ -1868,45 +1905,53 @@ function CorrectionSection({
         {view.requests.length ? (
           <ul className="space-y-2">
             {view.requests.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-sm"
-                data-request={item.status}
-              >
-                <span className="min-w-0">
-                  <span className="font-semibold text-paper">
-                    {item.what} {item.when}
+              <li key={item.id} data-request={item.status}>
+                <StripeCard
+                  color={
+                    item.status === "approved"
+                      ? "green"
+                      : item.status === "requested"
+                        ? "amber"
+                        : null
+                  }
+                  muted={item.status === "rejected"}
+                  className="flex flex-wrap items-start justify-between gap-2 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="font-semibold text-paper">
+                      {item.what} {item.when}
+                    </span>
+                    <span className="block text-paper/75">{item.reason}</span>
+                    {item.decisionNote && (
+                      <span className="block text-paper/75">{item.decisionNote}</span>
+                    )}
                   </span>
-                  <span className="block text-paper/75">{item.reason}</span>
-                  {item.decisionNote && (
-                    <span className="block text-paper/75">{item.decisionNote}</span>
-                  )}
-                </span>
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      item.status === "approved"
-                        ? "bg-emerald-400/15 text-emerald-200"
-                        : item.status === "rejected"
-                          ? "bg-white/10 text-paper/75"
-                          : "bg-amber-400/15 text-amber-200"
-                    }`}
-                  >
-                    {STATUS_LABEL[view.lang][item.status]}
-                  </span>
-                  {item.status === "requested" && (
-                    <button
-                      type="button"
-                      className={quietButton}
-                      onClick={async () => {
-                        await post("/api/medarbejder/request", { cancel: item.id });
-                        router.refresh();
-                      }}
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        item.status === "approved"
+                          ? "bg-emerald-400/15 text-emerald-200"
+                          : item.status === "rejected"
+                            ? "bg-white/10 text-paper/75"
+                            : "bg-amber-400/15 text-amber-200"
+                      }`}
                     >
-                      {t.cancel}
-                    </button>
-                  )}
-                </span>
+                      {STATUS_LABEL[view.lang][item.status]}
+                    </span>
+                    {item.status === "requested" && (
+                      <button
+                        type="button"
+                        className={quietButton}
+                        onClick={async () => {
+                          await post("/api/medarbejder/request", { cancel: item.id });
+                          router.refresh();
+                        }}
+                      >
+                        {t.cancel}
+                      </button>
+                    )}
+                  </span>
+                </StripeCard>
               </li>
             ))}
           </ul>
@@ -2129,42 +2174,56 @@ function AbsenceSection({ view }: { view: StaffView }) {
       {view.absences.length ? (
         <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
           {view.absences.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>
-                <span className="font-semibold text-paper">{item.label}</span>{" "}
-                <span className="text-paper/75">
-                  {item.range}
-                  {item.halfDay ? ` (${t.halfDay.toLowerCase()})` : ""}
+            <li key={item.id}>
+              <StripeCard
+                color={
+                  item.status === "approved"
+                    ? item.kind === "syg" || item.kind === "barn_syg"
+                      ? "rose"
+                      : "green"
+                    : item.status === "requested"
+                      ? "amber"
+                      : null
+                }
+                muted={item.status === "rejected"}
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+              >
+                <span>
+                  <span className="font-semibold text-paper">{item.label}</span>{" "}
+                  <span className="text-paper/75">
+                    {item.range}
+                    {item.halfDay ? ` (${t.halfDay.toLowerCase()})` : ""}
+                  </span>
+                  {item.decisionNote && (
+                    <span className="block text-paper/75">{item.decisionNote}</span>
+                  )}
                 </span>
-                {item.decisionNote && (
-                  <span className="block text-paper/75">{item.decisionNote}</span>
-                )}
-              </span>
-              <span className="flex items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    item.status === "approved"
-                      ? "bg-emerald-400/15 text-emerald-200"
-                      : item.status === "rejected"
-                        ? "bg-white/10 text-paper/75"
-                        : "bg-amber-400/15 text-amber-200"
-                  }`}
-                >
-                  {STATUS_LABEL[view.lang][item.status]}
-                </span>
-                {item.status === "requested" && (
-                  <button
-                    type="button"
-                    className={quietButton}
-                    onClick={async () => {
-                      await post("/api/medarbejder/absence", { cancel: item.id });
-                      router.refresh();
-                    }}
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      item.status === "approved"
+                        ? "bg-emerald-400/15 text-emerald-200"
+                        : item.status === "rejected"
+                          ? "bg-white/10 text-paper/75"
+                          : "bg-amber-400/15 text-amber-200"
+                    }`}
                   >
-                    {t.cancel}
-                  </button>
-                )}
-              </span>
+                    {STATUS_LABEL[view.lang][item.status]}
+                  </span>
+                  {item.status === "requested" && (
+                    <button
+                      type="button"
+                      className={quietButton}
+                      onClick={async () => {
+                        await post("/api/medarbejder/absence", { cancel: item.id });
+                        router.refresh();
+                      }}
+                    >
+                      {t.cancel}
+                    </button>
+                  )}
+                </span>
+              </StripeCard>
             </li>
           ))}
         </ul>

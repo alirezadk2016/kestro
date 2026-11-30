@@ -113,7 +113,7 @@ export default async function StaffPage({
   /* A clock-out forgotten in the last two weeks, said on the clock itself:
      in the history it was a flag a month down the page, and the employee
      whose pay it changes never saw it. */
-  const missingEnd = summarize(
+  const missingEndDates = summarize(
     addDays(today, -14),
     addDays(today, -1),
     record.events,
@@ -122,7 +122,8 @@ export default async function StaffPage({
     now,
   )
     .days.filter((day) => day.flags.includes("missing_end"))
-    .map((day) => shortDate(day.date, lang));
+    .map((day) => day.date);
+  const missingEnd = missingEndDates.map((date) => shortDate(date, lang));
   const dayNames =
     lang === "da"
       ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
@@ -481,6 +482,7 @@ export default async function StaffPage({
     number: record.me.number,
     username: record.me.username,
     missingEnd,
+    missingEndDates,
     serverNow: now.toISOString(),
     todayLabel: longDate(today, lang),
     state: record.state.state,
