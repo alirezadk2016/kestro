@@ -205,6 +205,9 @@ export const STAFF_COPY = {
       mig: "Mig",
     },
     meOpen: "Dig og dine indstillinger",
+    menuOpen: "Åbn menuen",
+    menuClose: "Luk menuen",
+    menuTitle: "Menu",
     nextShift: "Næste vagt",
     noNextShift: "Ingen vagt planlagt de næste seks uger.",
     noNextShiftNorm:
@@ -236,6 +239,9 @@ export const STAFF_COPY = {
     lockedDay: "Låst",
     clockedCol: "Stemplet",
     clockedNone: "Ingen",
+    statementsHeadMonth: "Måned",
+    statementsHeadPeriod: "Periode",
+    statementsHeadDownload: "Hent",
     statementsTitle: "Timesedler",
     statementsLead:
       "Din måned som regneark: hver dag med planlagt tid, ind og ud, pauser, timer og fravær.",
@@ -643,6 +649,9 @@ export const STAFF_COPY = {
       mig: "Me",
     },
     meOpen: "You and your settings",
+    menuOpen: "Open the menu",
+    menuClose: "Close the menu",
+    menuTitle: "Menu",
     nextShift: "Next shift",
     noNextShift: "No shift planned in the next six weeks.",
     noNextShiftNorm:
@@ -675,6 +684,9 @@ export const STAFF_COPY = {
     lockedDay: "Locked",
     clockedCol: "Clocked",
     clockedNone: "None",
+    statementsHeadMonth: "Month",
+    statementsHeadPeriod: "Period",
+    statementsHeadDownload: "Get",
     statementsTitle: "Timesheets",
     statementsLead:
       "Your month as a spreadsheet: every day with planned time, in and out, breaks, hours and absence.",

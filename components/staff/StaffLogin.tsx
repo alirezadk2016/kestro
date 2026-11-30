@@ -6,6 +6,7 @@ import { useState } from "react";
 import Logo from "@/components/Logo";
 import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 import LanguageSwitch from "./LanguageSwitch";
+import { CARD } from "./look";
 import { field, fieldLabel, post, primaryButton, quietButton } from "./ui";
 
 /*
@@ -69,11 +70,11 @@ export default function StaffLogin({
         <LanguageSwitch lang={lang} label={t.language} />
       </div>
       {mode === "login" && (
-        <div className="plate mt-8 p-5 sm:p-7">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-paper">
+        <div className={`${CARD} mt-8 p-5 sm:p-7`}>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
             {t.loginTitle}
           </h1>
-          <p className="mt-2 text-sm leading-[1.6] text-paper/75">{t.loginLead}</p>
+          <p className="mt-2 text-sm leading-[1.6] text-ink-600">{t.loginLead}</p>
           <form
             className="mt-6 space-y-4"
             onSubmit={async (event) => {
@@ -138,7 +139,7 @@ export default function StaffLogin({
               />
             </div>
             {message && (
-              <p role="alert" className="rounded-lg bg-white/[0.06] px-3 py-2.5 text-sm text-paper">
+              <p role="alert" className="rounded-lg bg-ink-50 px-3 py-2.5 text-sm text-ink-900">
                 {message}
               </p>
             )}
@@ -160,11 +161,11 @@ export default function StaffLogin({
       )}
 
       {mode === "ask" && (
-        <div className="plate mt-8 p-5 sm:p-7" data-pin-forgot-step="ask">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-paper">
+        <div className={`${CARD} mt-8 p-5 sm:p-7`} data-pin-forgot-step="ask">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
             {t.forgotTitle}
           </h1>
-          <p className="mt-2 text-sm leading-[1.6] text-paper/75">{t.forgotLead}</p>
+          <p className="mt-2 text-sm leading-[1.6] text-ink-600">{t.forgotLead}</p>
           <form
             className="mt-6 space-y-4"
             onSubmit={(event) => {
@@ -191,7 +192,7 @@ export default function StaffLogin({
               />
             </div>
             {message && (
-              <p role="alert" className="rounded-lg bg-white/[0.06] px-3 py-2.5 text-sm text-paper">
+              <p role="alert" className="rounded-lg bg-ink-50 px-3 py-2.5 text-sm text-ink-900">
                 {message}
               </p>
             )}
@@ -211,11 +212,11 @@ export default function StaffLogin({
       )}
 
       {mode === "code" && (
-        <div className="plate mt-8 p-5 sm:p-7" data-pin-forgot-step="code">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-paper">
+        <div className={`${CARD} mt-8 p-5 sm:p-7`} data-pin-forgot-step="code">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
             {t.forgotTitle}
           </h1>
-          <p aria-live="polite" className="mt-2 text-sm leading-[1.6] text-paper/85">
+          <p aria-live="polite" className="mt-2 text-sm leading-[1.6] text-ink-700">
             {note}
           </p>
           <form
@@ -302,7 +303,7 @@ export default function StaffLogin({
               />
             </div>
             {message && (
-              <p role="alert" className="rounded-lg bg-white/[0.06] px-3 py-2.5 text-sm text-paper">
+              <p role="alert" className="rounded-lg bg-ink-50 px-3 py-2.5 text-sm text-ink-900">
                 {message}
               </p>
             )}

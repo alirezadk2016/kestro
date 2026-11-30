@@ -32,7 +32,7 @@ import LanguageSwitch from "./LanguageSwitch";
 import LeaveCalendar, { type CalendarMonth } from "./LeaveCalendar";
 import CalendarSync, { type CalendarFeedView } from "./CalendarSync";
 import PushSwitch, { dropPush } from "./PushSwitch";
-import { DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
+import { CARD, DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import {
   DayActions,
   NewsView,
@@ -301,9 +301,11 @@ const clockFormat = new Intl.DateTimeFormat("en-GB", {
  * nothing else is on it but today; the rest is one tap away, in a bar where
  * the thumb is.
  */
-const TABS = ["stempl", "vagter", "timer", "anmod", "beskeder"] as const;
-/* "Mig" is opened from the header, not the bar: five is what fits a thumb. */
-type Tab = (typeof TABS)[number] | "mig";
+type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig";
+/* The bar holds four, with the round menu button in the middle (null); Timer
+   and Mig are in the menu, and Mig behind the person in the header too. */
+const BAR = ["stempl", "vagter", null, "anmod", "beskeder"] as const;
+type BarTab = Exclude<(typeof BAR)[number], null>;
 
 /* Addresses from before the tabs still land on the right one. */
 const HASH_TAB: Record<string, Tab> = {
@@ -378,28 +380,196 @@ function TabIcon({ tab }: { tab: Tab }) {
   );
 }
 
+/*
+ * A panel: a white card with its title underlined in Kestro blue, as the
+ * staff apps the owner showed title theirs. A list of days is "flat": no
+ * card around the cards, the title centred between two hairlines on the
+ * grey page, so each day stands on its own.
+ */
 function Section({
   id,
   title,
   children,
   lead,
+  flat = false,
 }: {
   id: string;
   title: string;
   lead?: string;
   children: React.ReactNode;
+  flat?: boolean;
 }) {
   return (
-    <section aria-labelledby={`${id}-title`} className="plate min-w-0 p-5 sm:p-6">
-      <h2
-        id={`${id}-title`}
-        className="font-display text-lg font-extrabold tracking-tight text-paper"
-      >
-        {title}
-      </h2>
-      {lead && <p className="mt-1.5 text-sm leading-[1.6] text-paper/75">{lead}</p>}
+    <section
+      aria-labelledby={`${id}-title`}
+      className={flat ? "min-w-0" : `${CARD} min-w-0 p-5 sm:p-6`}
+    >
+      {flat ? (
+        <h2
+          id={`${id}-title`}
+          className="flex items-center gap-3 text-center font-display text-lg font-extrabold tracking-tight text-ink-900 before:h-px before:flex-1 before:bg-ink-300 after:h-px after:flex-1 after:bg-ink-300"
+        >
+          {title}
+        </h2>
+      ) : (
+        <h2
+          id={`${id}-title`}
+          className="inline-block border-b-[3px] border-brand-600 pb-1 font-display text-lg font-extrabold tracking-tight text-ink-900"
+        >
+          {title}
+        </h2>
+      )}
+      {lead && (
+        <p className={`mt-2 text-sm leading-[1.6] text-ink-600 ${flat ? "text-center" : ""}`}>
+          {lead}
+        </p>
+      )}
       <div className="mt-4">{children}</div>
     </section>
+  );
+}
+
+/*
+ * Everything one tap from the round button (30 November 2026, after the
+ * staff apps the owner showed): the tabs, the parts of Vagter and Beskeder,
+ * Timer and Mig, the language and signing out. A sheet from the bottom; the
+ * round button becomes its close button, where the thumb already is.
+ */
+function StaffMenu({
+  view,
+  tab,
+  shiftsView,
+  messagesView,
+  planBadge,
+  messageBadge,
+  onClose,
+  onGo,
+  onLogout,
+}: {
+  view: StaffView;
+  tab: Tab;
+  shiftsView: "mine" | "open" | "team";
+  messagesView: "leader" | "news";
+  planBadge: number;
+  messageBadge: number;
+  onClose: () => void;
+  onGo: (tab: Tab, part?: string) => void;
+  onLogout: () => void;
+}) {
+  const t = STAFF_COPY[view.lang];
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+
+  const badge = (count: number) =>
+    count > 0 ? (
+      <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">
+        {count}
+      </span>
+    ) : null;
+  const main = (id: Tab, icon: React.ReactNode, count = 0) => (
+    <li>
+      <button
+        ref={id === "stempl" ? first : undefined}
+        type="button"
+        onClick={() => onGo(id)}
+        aria-current={tab === id ? "page" : undefined}
+        className={`flex min-h-[54px] w-full items-center gap-4 rounded-xl px-3 text-left text-[17px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+          tab === id ? "bg-brand-50 text-brand-700" : "text-ink-700 hover:bg-ink-50"
+        }`}
+        data-menu-item={id}
+      >
+        <span className="text-brand-600">{icon}</span>
+        {t.tabs[id]}
+        {badge(count)}
+      </button>
+    </li>
+  );
+  const part = (id: Tab, value: string, label: string, current: boolean) => (
+    <li>
+      <button
+        type="button"
+        onClick={() => onGo(id, value)}
+        aria-current={current ? "page" : undefined}
+        className={`flex min-h-[44px] w-full items-center rounded-xl pl-[3.75rem] pr-3 text-left text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+          current ? "text-brand-700" : "text-ink-600 hover:bg-ink-50 hover:text-ink-900"
+        }`}
+        data-menu-part={value}
+      >
+        {label}
+      </button>
+    </li>
+  );
+
+  return (
+    <div className="fixed inset-0 z-40">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="staff-menu-title"
+        id="staff-menu"
+        className="absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-xl overflow-y-auto rounded-t-[28px] bg-white pb-[calc(env(safe-area-inset-bottom)+6.5rem)] shadow-[0_-20px_50px_-20px_rgba(11,20,38,0.45)]"
+        data-staff-menu
+      >
+        <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-ink-200" />
+        <p
+          id="staff-menu-title"
+          className="mx-6 mt-4 inline-block border-b-[3px] border-brand-600 pb-1 font-display text-xl font-extrabold tracking-tight text-ink-900"
+        >
+          {t.menuTitle}
+        </p>
+        <ul className="mt-3 space-y-0.5 px-3">
+          {main("stempl", <TabIcon tab="stempl" />)}
+          {main("vagter", <TabIcon tab="vagter" />, planBadge)}
+          {part("vagter", "mine", t.segMine, tab === "vagter" && shiftsView === "mine")}
+          {part("vagter", "open", t.segOpen, tab === "vagter" && shiftsView === "open")}
+          {part("vagter", "team", t.segTeam, tab === "vagter" && shiftsView === "team")}
+          {main("timer", <TabIcon tab="timer" />)}
+          {main("anmod", <TabIcon tab="anmod" />)}
+          {main("beskeder", <TabIcon tab="beskeder" />, messageBadge)}
+          {part("beskeder", "leader", t.segLeader, tab === "beskeder" && messagesView === "leader")}
+          {part("beskeder", "news", t.segNews, tab === "beskeder" && messagesView === "news")}
+          {main("mig", <TabIcon tab="mig" />)}
+        </ul>
+        <div className="mx-6 mt-3 flex items-center justify-between gap-3 border-t border-ink-200 pt-3">
+          <LanguageSwitch lang={view.lang} label={t.language} />
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold text-ink-700 hover:text-ink-900"
+            data-menu-logout
+          >
+            <Icon name="logout" className="h-5 w-5 text-brand-600" />
+            {t.logout}
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t.menuClose}
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.75rem)] left-1/2 grid h-[68px] w-[68px] -translate-x-1/2 place-items-center rounded-full bg-white text-brand-600 shadow-[0_10px_24px_-10px_rgba(11,20,38,0.55)] ring-1 ring-ink-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300"
+        data-menu-close
+      >
+        <Icon name="close" className="h-8 w-8" />
+      </button>
+    </div>
   );
 }
 
@@ -408,7 +578,7 @@ function Section({
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const signedClass = (minutes: number) =>
-  minutes > 0 ? "text-emerald-300" : minutes < 0 ? "text-amber-300" : "text-paper";
+  minutes > 0 ? "text-emerald-700" : minutes < 0 ? "text-amber-800" : "text-ink-900";
 
 /** "den 26. nov. og den 27. nov.": a list as a sentence. */
 function daysInWords(days: string[], on: string, and: string): string {
@@ -439,6 +609,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const newsSent = useRef(false);
   const [newsSeen, setNewsSeen] = useState(false);
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [menuOpen, setMenuOpen] = useState(false);
+  /* This phone stops getting the employee's notices when they sign out on it. */
+  async function logout() {
+    await dropPush();
+    await post("/api/medarbejder/logout", {});
+    router.refresh();
+  }
 
   useEffect(() => {
     const tick = () => setNow(Date.now() + offset);
@@ -478,6 +655,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const messageBadge = view.unread + (newsSeen ? 0 : view.newsUnread);
   /* Offers waiting for an answer, and a changed plan until it has been looked at. */
   const planBadge = view.planTools.offers.length + (view.planTools.changed && !planSeen ? 1 : 0);
+  /* The header says where you are, the part of Vagter included. */
+  const screenTitle =
+    tab === "vagter"
+      ? shiftsView === "open"
+        ? t.segOpen
+        : shiftsView === "team"
+          ? t.segTeam
+          : t.segMine
+      : t.tabs[tab];
 
   function choose(next: Tab, focus = false) {
     setTab(next);
@@ -568,103 +754,142 @@ export default function StaffClock({ view }: { view: StaffView }) {
   }, [tab, view.unread, router]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-32 pt-5 sm:px-6 lg:pb-16">
-      <header className="flex items-center justify-between gap-x-3">
-        <span className="inline-flex min-w-0 items-center gap-3">
-          <Logo className="h-8 w-auto flex-none" idPrefix="staff" />
-          <span className="min-w-0 leading-tight">
-            <span className="block font-display text-lg font-extrabold tracking-tight">Kestro</span>
-            <span className="block text-sm text-paper/75">{t.title}</span>
+    <div className="mx-auto w-full max-w-4xl px-4 pb-36 sm:px-6">
+      {/* The screen's name in the middle, as a staff app says where you are;
+          the mark on the left, the person on the right opens Mig. */}
+      <header className="sticky top-0 z-30 -mx-4 bg-white/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-[0_1px_0_rgba(11,20,38,0.07),0_8px_20px_-18px_rgba(11,20,38,0.5)] backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div className="mx-auto grid max-w-4xl grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-600 shadow-[0_6px_14px_-8px_rgba(30,64,255,0.9)]">
+            <Logo tone="light" className="h-6 w-auto" idPrefix="staff" />
+            <span className="sr-only">Kestro {t.title}</span>
           </span>
-        </span>
-        <span className="flex flex-none items-center gap-1">
-          <LanguageSwitch lang={view.lang} label={t.language} />
+          <p
+            className="truncate text-center font-display text-[22px] font-extrabold tracking-tight text-brand-600"
+            data-screen-title
+          >
+            {screenTitle}
+          </p>
           <button
             type="button"
             onClick={() => choose("mig")}
             aria-label={t.meOpen}
             aria-current={tab === "mig" ? "page" : undefined}
             data-open-me
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
-              tab === "mig" ? "ring-2 ring-brand-300" : "hover:ring-2 hover:ring-white/20"
+            className={`inline-flex h-12 w-12 items-center justify-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              tab === "mig"
+                ? "ring-2 ring-brand-500 ring-offset-2"
+                : "hover:ring-2 hover:ring-brand-200"
             }`}
           >
             <Initials name={view.name} me />
           </button>
-        </span>
+        </div>
       </header>
 
-      {/* At the bottom on a phone, where the thumb is; under the header from lg. */}
-      <nav
-        aria-label={t.tabsLabel}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-brand-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:mt-6 lg:rounded-xl lg:border lg:bg-white/[0.03] lg:pb-0 lg:backdrop-blur-none"
-      >
-        <div
-          role="tablist"
-          aria-label={t.tabsLabel}
-          className="mx-auto grid max-w-lg grid-cols-5 lg:max-w-none"
-        >
-          {TABS.map((id, index) => {
-            const selected = tab === id;
-            return (
-              <button
-                key={id}
-                ref={(element) => {
-                  tabButtons.current[id] = element;
-                }}
-                type="button"
-                role="tab"
-                id={`tab-${id}`}
-                aria-selected={selected}
-                aria-controls={`panel-${id}`}
-                tabIndex={selected || (tab === "mig" && index === 0) ? 0 : -1}
-                onClick={() => choose(id)}
-                onKeyDown={(event) => {
-                  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                  if (!step) return;
-                  event.preventDefault();
-                  choose(TABS[(index + step + TABS.length) % TABS.length], true);
-                }}
-                className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300 min-[400px]:text-xs lg:min-h-[52px] lg:flex-row lg:gap-2 lg:text-sm ${
-                  selected ? "text-paper" : "text-paper/75 hover:text-paper"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-4 top-0 h-0.5 rounded-full lg:bottom-0 lg:top-auto ${
-                    selected ? "bg-brand-400" : "bg-transparent"
+      {/* The bar where the thumb is: four tabs in Kestro blue and, in the
+          middle, the round button that opens everything else. */}
+      <nav aria-label={t.tabsLabel} className="fixed inset-x-0 bottom-0 z-30">
+        <div className="relative mx-auto max-w-xl">
+          <div
+            role="tablist"
+            aria-label={t.tabsLabel}
+            className="grid grid-cols-5 bg-brand-600 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-18px_rgba(11,20,38,0.6)] sm:rounded-t-3xl"
+          >
+            {BAR.map((id, index) => {
+              if (id === null) return <span key="menu" aria-hidden="true" />;
+              const selected = tab === id;
+              const tabs = BAR.filter((item): item is BarTab => item !== null);
+              const at = tabs.indexOf(id);
+              return (
+                <button
+                  key={id}
+                  ref={(element) => {
+                    tabButtons.current[id] = element;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`tab-${id}`}
+                  aria-selected={selected}
+                  aria-controls={`panel-${id}`}
+                  tabIndex={selected || (!BAR.includes(tab as BarTab) && index === 0) ? 0 : -1}
+                  onClick={() => choose(id)}
+                  onKeyDown={(event) => {
+                    const step =
+                      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                    if (!step) return;
+                    event.preventDefault();
+                    choose(tabs[(at + step + tabs.length) % tabs.length], true);
+                  }}
+                  className={`relative flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-semibold tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+                    selected ? "text-white" : "text-white/80 hover:text-white"
                   }`}
-                />
-                <span className={`relative ${selected ? "text-brand-300" : ""}`}>
-                  <TabIcon tab={id} />
-                  {id === "vagter" && planBadge > 0 && (
-                    <span
-                      className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
-                      data-plan-badge={planBadge}
-                    >
-                      {planBadge}
-                      <span className="sr-only"> {t.badgeWaiting}</span>
-                    </span>
-                  )}
-                  {id === "beskeder" && messageBadge > 0 && (
-                    <span
-                      className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold leading-none text-white"
-                      data-unread={messageBadge}
-                    >
-                      {messageBadge}
-                      <span className="sr-only"> {t.badgeUnread}</span>
-                      <span className="sr-only"> {view.lang === "da" ? "nye" : "new"}</span>
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-full truncate">{t.tabs[id]}</span>
-              </button>
-            );
-          })}
+                >
+                  <span
+                    className={`relative grid h-8 w-12 place-items-center rounded-full transition-colors ${
+                      selected ? "bg-white/20" : ""
+                    }`}
+                  >
+                    <TabIcon tab={id} />
+                    {id === "vagter" && planBadge > 0 && (
+                      <span
+                        className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-brand-600"
+                        data-plan-badge={planBadge}
+                      >
+                        {planBadge}
+                        <span className="sr-only"> {t.badgeWaiting}</span>
+                      </span>
+                    )}
+                    {id === "beskeder" && messageBadge > 0 && (
+                      <span
+                        className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-brand-600"
+                        data-unread={messageBadge}
+                      >
+                        {messageBadge}
+                        <span className="sr-only"> {t.badgeUnread}</span>
+                        <span className="sr-only"> {view.lang === "da" ? "nye" : "new"}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-full truncate">{t.tabs[id]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t.menuOpen}
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-controls="staff-menu"
+            data-menu-open
+            className="absolute -top-7 left-1/2 grid h-[68px] w-[68px] -translate-x-1/2 place-items-center rounded-full bg-white text-brand-600 shadow-[0_10px_24px_-10px_rgba(11,20,38,0.55)] ring-1 ring-ink-200 transition motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300"
+          >
+            <Icon name="menu" className="h-8 w-8" />
+          </button>
         </div>
       </nav>
 
-      <main id="indhold" className="mt-6">
+      {menuOpen && (
+        <StaffMenu
+          view={view}
+          tab={tab}
+          shiftsView={shiftsView}
+          messagesView={messagesView}
+          planBadge={planBadge}
+          messageBadge={messageBadge}
+          onClose={() => setMenuOpen(false)}
+          onGo={(next, part) => {
+            setMenuOpen(false);
+            if (next === "vagter" && part) setShiftsView(part as "mine" | "open" | "team");
+            if (next === "beskeder" && part) setMessagesView(part as "leader" | "news");
+            choose(next);
+          }}
+          onLogout={logout}
+        />
+      )}
+
+      <main id="indhold" className="mt-5">
         {/* ---- Stempl ---- */}
         <div
           role="tabpanel"
@@ -674,16 +899,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
         >
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             {/* The clock: what the employee came for, first and largest. */}
-            <section aria-labelledby="clock-title" className="plate min-w-0 p-5 sm:p-7">
-              <h1 id="clock-title" className="text-sm font-semibold text-paper/85">
+            <section aria-labelledby="clock-title" className={`${CARD} min-w-0 p-5 sm:p-7`}>
+              <h1 id="clock-title" className="text-sm font-semibold text-ink-700">
                 {view.name}
-                <span className="font-normal text-paper/75">
+                <span className="font-normal text-ink-600">
                   , {view.lang === "da" ? "nr." : "no."} {view.number}
                 </span>
               </h1>
               {view.missingEnd.length > 0 && (
                 <p
-                  className="mt-4 rounded-lg border border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-sm leading-[1.6] text-amber-100"
+                  className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-[1.6] text-amber-800"
                   data-missing-end
                 >
                   {t.missingEnd(daysInWords(view.missingEnd, t.on, t.and))}{" "}
@@ -705,10 +930,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   </button>
                 </p>
               )}
-              <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-paper sm:text-6xl">
+              <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-ink-900 sm:text-6xl">
                 {clockFormat.format(new Date(now))}
               </p>
-              <p className="mt-1 text-sm text-paper/75">
+              <p className="mt-1 text-sm text-ink-600">
                 <span>{upperFirst(view.todayLabel)}</span>
                 {view.plannedToday && (
                   <span data-planned-today>
@@ -718,7 +943,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
               </p>
               <p
-                className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-paper"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-ink-50 px-3 py-1.5 text-sm font-semibold text-ink-900"
                 data-staff-state={view.state}
               >
                 <span
@@ -728,7 +953,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       ? "bg-emerald-400"
                       : view.state === "break"
                         ? "bg-amber-400"
-                        : "bg-white/40"
+                        : "bg-ink-300"
                   }`}
                 />
                 {status}
@@ -737,7 +962,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
               {view.state === "out" &&
                 view.nextShift &&
                 !(view.plannedToday && view.nextShift.when === t.todayWord) && (
-                  <p className="mt-3 text-sm text-paper/85" data-next-shift-line>
+                  <p className="mt-3 text-sm text-ink-700" data-next-shift-line>
                     {t.nextShift}:{" "}
                     {view.nextShift.when.toLowerCase() === view.nextShift.date.toLowerCase()
                       ? upperFirst(view.nextShift.date)
@@ -752,9 +977,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 {message && (
                   <p
                     className={`mt-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-base font-semibold ${
-                      message.ok
-                        ? "bg-emerald-400/10 text-emerald-200"
-                        : "bg-amber-400/10 text-amber-100"
+                      message.ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
                     }`}
                     data-stamp-message
                   >
@@ -813,7 +1036,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
                 {noteOpen ? (
                   <div className="w-full">
-                    <label htmlFor="stamp-note" className="text-sm text-paper/75">
+                    <label htmlFor="stamp-note" className="text-sm text-ink-600">
                       {t.note}
                     </label>
                     <input
@@ -846,7 +1069,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 )}
                 {view.sickToday && (
                   <p
-                    className="inline-flex min-h-[44px] items-center text-sm text-paper/85"
+                    className="inline-flex min-h-[44px] items-center text-sm text-ink-700"
                     data-sick-registered
                   >
                     {t.sickAlready}
@@ -855,11 +1078,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
               </div>
               {sickAsk && (
                 <div
-                  className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] p-3"
+                  className="mt-3 rounded-lg border border-ink-200 bg-ink-50 p-3"
                   role="group"
                   aria-label={t.sickConfirm}
                 >
-                  <p className="text-sm font-semibold text-paper">{t.sickConfirm}</p>
+                  <p className="text-sm font-semibold text-ink-900">{t.sickConfirm}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -880,21 +1103,21 @@ export default function StaffClock({ view }: { view: StaffView }) {
 
             <Section id="today" title={t.today}>
               <dl className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-white/[0.04] p-3">
-                  <dt className="text-sm text-paper/75">{t.worked}</dt>
+                <div className="rounded-lg bg-ink-50 p-3">
+                  <dt className="text-sm text-ink-600">{t.worked}</dt>
                   <dd className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">
                     {formatMinutes(workedToday)}
                   </dd>
                 </div>
-                <div className="rounded-lg bg-white/[0.04] p-3">
-                  <dt className="text-sm text-paper/75">{t.breaks}</dt>
+                <div className="rounded-lg bg-ink-50 p-3">
+                  <dt className="text-sm text-ink-600">{t.breaks}</dt>
                   <dd className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">
                     {formatMinutes(view.todayBreak)}
                   </dd>
                 </div>
                 {view.pay && (
-                  <div className="col-span-2 rounded-lg bg-white/[0.04] p-3">
-                    <dt className="text-sm text-paper/75">{t.payToday}</dt>
+                  <div className="col-span-2 rounded-lg bg-ink-50 p-3">
+                    <dt className="text-sm text-ink-600">{t.payToday}</dt>
                     <dd
                       className="mt-0.5 font-display text-2xl font-extrabold tabular-nums"
                       data-pay-today
@@ -910,15 +1133,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <ol className="relative mt-5 space-y-3.5 pl-7" data-today-timeline>
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-2 left-[7px] top-2 w-px bg-white/15"
+                    className="absolute bottom-2 left-[7px] top-2 w-px bg-ink-200"
                   />
                   {view.todayEvents.map((event) => (
                     <li key={event.id} className="relative text-sm">
                       <span
                         aria-hidden="true"
-                        className={`absolute -left-7 top-[3px] h-[15px] w-[15px] rounded-full border-[3px] border-brand-950 ${
+                        className={`absolute -left-7 top-[3px] h-[15px] w-[15px] rounded-full border-[3px] border-white ${
                           event.voided
-                            ? "bg-white/30"
+                            ? "bg-ink-300"
                             : event.kind === "in"
                               ? "bg-emerald-400"
                               : event.kind === "out"
@@ -929,25 +1152,27 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       <span className="flex items-baseline justify-between gap-3">
                         <span
                           className={
-                            event.voided ? "text-paper/65 line-through" : "font-semibold text-paper"
+                            event.voided
+                              ? "text-ink-600 line-through"
+                              : "font-semibold text-ink-900"
                           }
                         >
                           {KIND_LABEL[view.lang][event.kind]}
                         </span>
                         <span
-                          className={`font-semibold tabular-nums ${event.voided ? "text-paper/65 line-through" : "text-paper"}`}
+                          className={`font-semibold tabular-nums ${event.voided ? "text-ink-600 line-through" : "text-ink-900"}`}
                         >
                           {event.time}
                         </span>
                       </span>
-                      <span className="block text-xs text-paper/75">
+                      <span className="block text-xs text-ink-600">
                         {SOURCE_LABEL[view.lang][event.source]}
                       </span>
                       {event.note && (
-                        <span className="block text-xs text-paper/75">{event.note}</span>
+                        <span className="block text-xs text-ink-600">{event.note}</span>
                       )}
                       {event.voided && (
-                        <span className="block text-xs text-paper/75">
+                        <span className="block text-xs text-ink-600">
                           {t.voided}: {event.voidedReason}
                         </span>
                       )}
@@ -955,7 +1180,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   ))}
                 </ol>
               ) : (
-                <p className="mt-4 text-sm text-paper/75">{t.noEvents}</p>
+                <p className="mt-4 text-sm text-ink-600">{t.noEvents}</p>
               )}
             </Section>
           </div>
@@ -994,16 +1219,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
             <div className="min-w-0 space-y-5">
               <section
                 aria-labelledby="next-title"
-                className="plate min-w-0 p-5 sm:p-6"
+                className={`${CARD} min-w-0 p-5 sm:p-6`}
                 data-next-shift
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 id="next-title" className="text-sm font-semibold text-paper/85">
+                    <h2 id="next-title" className="text-sm font-semibold text-ink-700">
                       {t.nextShift}
                     </h2>
                     {view.nextShift && (
-                      <p className="mt-1 font-display text-2xl font-extrabold tracking-tight text-paper">
+                      <p className="mt-1 font-display text-2xl font-extrabold tracking-tight text-ink-900">
                         {upperFirst(view.nextShift.when)}
                       </p>
                     )}
@@ -1013,33 +1238,33 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 {view.nextShift ? (
                   <>
                     {view.nextShift.when !== view.nextShift.date && (
-                      <p className="text-sm text-paper/75">{upperFirst(view.nextShift.date)}</p>
+                      <p className="text-sm text-ink-600">{upperFirst(view.nextShift.date)}</p>
                     )}
                     {/* Start and end apart and large, as a shift app shows them. */}
                     <div className="mt-4 flex items-end justify-between gap-4">
                       <p>
-                        <span className="block text-xs text-paper/75">{t.startLabel}</span>
-                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
+                        <span className="block text-xs text-ink-600">{t.startLabel}</span>
+                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink-900">
                           {view.nextShift.time.split("–")[0]}
                         </span>
                       </p>
                       <p className="text-right">
-                        <span className="block text-xs text-paper/75">{t.endLabel}</span>
-                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-paper">
+                        <span className="block text-xs text-ink-600">{t.endLabel}</span>
+                        <span className="block font-display text-4xl font-extrabold tabular-nums tracking-tight text-ink-900">
                           {view.nextShift.time.split("–")[1]}
                         </span>
                       </p>
                     </div>
                     <span className="sr-only">{view.nextShift.time}</span>
                     {(view.nextShift.typeName || view.nextShift.department) && (
-                      <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-paper">
+                      <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink-900">
                         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-300" />
                         {[view.nextShift.typeName, view.nextShift.department]
                           .filter(Boolean)
                           .join(", ")}
                       </p>
                     )}
-                    <p className="mt-1 text-sm text-paper/75">
+                    <p className="mt-1 text-sm text-ink-600">
                       {view.nextShift.breakMinutes
                         ? `${upperFirst(t.breakShort)} ${view.nextShift.breakMinutes} ${t.minutesShort}`
                         : ""}
@@ -1049,7 +1274,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     </p>
                   </>
                 ) : (
-                  <p className="mt-2 text-sm text-paper/75">
+                  <p className="mt-2 text-sm text-ink-600">
                     {view.shiftWeeks.some((week) => week.days.some((day) => day.source === "norm"))
                       ? t.noNextShiftNorm
                       : t.noNextShift}
@@ -1061,7 +1286,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
             </div>
 
             <div className="min-w-0 space-y-5">
-              <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead}>
+              <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead} flat>
                 {/* One week at a time, as a staff app shows it: the week, its
                   hours, and a step either way. Four weeks in one list was a
                   scroll past days nobody was asking about. */}
@@ -1085,13 +1310,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
                           <span className="sr-only">{t.previousWeekLabel}</span>
                         </button>
                         <p className="min-w-0 text-center" data-plan-week={shown.number}>
-                          <span className="block font-semibold text-paper">
+                          <span className="block font-semibold text-ink-900">
                             {t.weekWord} {shown.number}
                           </span>
-                          <span className="block text-xs tabular-nums text-paper/75">
+                          <span className="block text-xs tabular-nums text-ink-600">
                             {shown.range}
                           </span>
-                          <span className="block text-xs tabular-nums text-paper/75">
+                          <span className="block text-xs tabular-nums text-ink-600">
                             {formatMinutes(planned)} {t.hoursShort}
                           </span>
                         </p>
@@ -1125,18 +1350,18 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                 <>
                                   <span className="sr-only">{upperFirst(day.label)}. </span>
                                   {day.time ? (
-                                    <span className="block text-base font-semibold tabular-nums text-paper">
+                                    <span className="block text-base font-semibold tabular-nums text-ink-900">
                                       {day.time}
                                     </span>
                                   ) : (
-                                    <span className="block text-paper/85">
+                                    <span className="block text-ink-700">
                                       {day.source === "norm"
                                         ? `${t.shiftsNorm}, ${formatMinutes(day.minutes)}`
                                         : (day.absence ?? day.holiday ?? t.dayOff)}
                                     </span>
                                   )}
                                   {day.detail && (day.detail.typeName || day.detail.department) && (
-                                    <span className="block text-xs text-paper/75">
+                                    <span className="block text-xs text-ink-600">
                                       {[day.detail.typeName, day.detail.department]
                                         .filter(Boolean)
                                         .join(", ")}
@@ -1145,13 +1370,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                   {(day.today || day.changed) && (
                                     <span className="mt-1 flex flex-wrap gap-1.5">
                                       {day.today && (
-                                        <span className="rounded-full bg-brand-500/25 px-2 py-0.5 text-xs font-semibold text-brand-100">
+                                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
                                           {t.todayWord}
                                         </span>
                                       )}
                                       {day.changed && (
                                         <span
-                                          className="rounded-full bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200"
+                                          className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800"
                                           data-plan-new
                                         >
                                           {t.planNew}
@@ -1160,17 +1385,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                     </span>
                                   )}
                                   {day.time && (day.holiday || day.absence || day.note) && (
-                                    <span className="block text-xs text-paper/75">
+                                    <span className="block text-xs text-ink-600">
                                       {[day.absence, day.holiday, day.note]
                                         .filter(Boolean)
                                         .join(". ")}
                                     </span>
                                   )}
                                   {!day.time && day.note && (
-                                    <span className="block text-xs text-paper/75">{day.note}</span>
+                                    <span className="block text-xs text-ink-600">{day.note}</span>
                                   )}
                                   {day.coworkers && (
-                                    <span className="block text-xs text-paper/75" data-coworkers>
+                                    <span className="block text-xs text-ink-600" data-coworkers>
                                       {t.coworkers} {day.coworkers}
                                     </span>
                                   )}
@@ -1179,11 +1404,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
                               right={
                                 day.time ? (
                                   <>
-                                    <span className="block text-sm font-semibold text-paper">
+                                    <span className="block text-sm font-semibold text-ink-900">
                                       {formatMinutes(Math.max(0, day.minutes))} {t.hoursAbbr}
                                     </span>
                                     {day.breakMinutes > 0 && (
-                                      <span className="block text-xs text-paper/75">
+                                      <span className="block text-xs text-ink-600">
                                         {t.breakShort} {day.breakMinutes} {t.minutesShort}
                                       </span>
                                     )}
@@ -1210,10 +1435,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                   </StripeCard>
                                 ) : (
                                   <div
-                                    className={`min-w-0 rounded-xl px-3 py-2.5 text-sm ${
+                                    className={`min-w-0 rounded-2xl px-4 py-2.5 text-sm ${
                                       day.source === "norm"
-                                        ? "border border-dashed border-white/15"
-                                        : ""
+                                        ? "border border-dashed border-ink-300 bg-white/70"
+                                        : "bg-white/60 ring-1 ring-ink-200/70"
                                     }`}
                                   >
                                     {actions}
@@ -1234,18 +1459,18 @@ export default function StaffClock({ view }: { view: StaffView }) {
               <AvailabilityView lang={view.lang} tools={view.planTools} />
               <Section id="hours" title={t.scheduleTitle}>
                 {view.workingHours.kind === "hourly" ? (
-                  <p className="text-sm leading-[1.6] text-paper/75">{t.scheduleHourly}</p>
+                  <p className="text-sm leading-[1.6] text-ink-600">{t.scheduleHourly}</p>
                 ) : view.workingHours.kind === "spread" ? (
-                  <p className="text-sm leading-[1.6] text-paper/75">
+                  <p className="text-sm leading-[1.6] text-ink-600">
                     {t.scheduleNone} {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}.
                   </p>
                 ) : (
                   <>
-                    <ul className="divide-y divide-white/10 text-sm">
+                    <ul className="divide-y divide-ink-200 text-sm">
                       {view.workingHours.days.map((day) => (
                         <li key={day.name} className="flex justify-between gap-3 py-1.5">
-                          <span className="text-paper">{day.name}</span>
-                          <span className="tabular-nums text-paper/85">
+                          <span className="text-ink-900">{day.name}</span>
+                          <span className="tabular-nums text-ink-700">
                             {day.time
                               ? `${day.time} (${formatMinutes(day.minutes)})`
                               : t.scheduleOff}
@@ -1253,7 +1478,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-3 text-sm text-paper/75">
+                    <p className="mt-3 text-sm text-ink-600">
                       {formatMinutes(view.workingHours.weeklyMinutes)} {t.perWeek}
                     </p>
                   </>
@@ -1264,13 +1489,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
         </div>
 
         {/* ---- Timer ---- */}
-        <div role="tabpanel" id="panel-timer" aria-labelledby="tab-timer" hidden={tab !== "timer"}>
+        <div role="region" id="panel-timer" aria-label={t.tabs.timer} hidden={tab !== "timer"}>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               {view.workingHours.kind === "hourly" ? (
                 <Section id="balance" title={`${t.worked}, ${view.month.label}`}>
                   <p
-                    className="font-display text-4xl font-extrabold tabular-nums text-paper"
+                    className="font-display text-4xl font-extrabold tabular-nums text-ink-900"
                     data-staff-balance
                   >
                     {formatMinutes(view.month.worked)}
@@ -1285,10 +1510,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     {formatMinutes(view.balance, true)}
                   </p>
                   <details className="mt-3 text-sm">
-                    <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-brand-300 hover:text-paper">
+                    <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-brand-700 hover:text-ink-900">
                       {t.balanceHow}
                     </summary>
-                    <p className="mt-1 leading-[1.6] text-paper/75">{t.balanceLead}</p>
+                    <p className="mt-1 leading-[1.6] text-ink-600">{t.balanceLead}</p>
                   </details>
                 </Section>
               )}
@@ -1297,17 +1522,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 {view.pay ? (
                   <>
                     <p
-                      className="font-display text-4xl font-extrabold tabular-nums text-paper"
+                      className="font-display text-4xl font-extrabold tabular-nums text-ink-900"
                       data-pay-month
                     >
                       {kroner(view.pay.monthOre, view.lang)}
                     </p>
                     <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
-                      <dt className="text-paper/75">{t.payRate}</dt>
+                      <dt className="text-ink-600">{t.payRate}</dt>
                       <dd className="text-right tabular-nums" data-pay-rate>
                         {kroner(view.pay.rateOre, view.lang)}
                       </dd>
-                      <dt className="text-paper/75">
+                      <dt className="text-ink-600">
                         {t.payHours}, {view.pay.monthLabel}
                       </dt>
                       <dd className="text-right tabular-nums">
@@ -1316,38 +1541,38 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     </dl>
                   </>
                 ) : (
-                  <p className="text-sm text-paper/75">{t.payNone}</p>
+                  <p className="text-sm text-ink-600">{t.payNone}</p>
                 )}
               </Section>
 
               {view.holiday && (
                 <Section id="ferie" title={t.holidayTitle} lead={t.holidayLead}>
                   <p
-                    className="font-display text-4xl font-extrabold tabular-nums text-paper"
+                    className="font-display text-4xl font-extrabold tabular-nums text-ink-900"
                     data-holiday-left
                   >
                     {decimal(view.holiday.left, view.lang)}{" "}
-                    <span className="text-base font-semibold text-paper/85">{t.holidayLeft}</span>
+                    <span className="text-base font-semibold text-ink-700">{t.holidayLeft}</span>
                   </p>
                   <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
-                    <dt className="text-paper/75">{t.holidayEarned}</dt>
+                    <dt className="text-ink-600">{t.holidayEarned}</dt>
                     <dd className="text-right tabular-nums">
                       {decimal(view.holiday.earned, view.lang)}
                     </dd>
-                    <dt className="text-paper/75">{t.holidayUsed}</dt>
+                    <dt className="text-ink-600">{t.holidayUsed}</dt>
                     <dd className="text-right tabular-nums">
                       {decimal(view.holiday.used, view.lang)}
                     </dd>
                     {view.holiday.adjustment !== 0 && (
                       <>
-                        <dt className="text-paper/75">{t.holidayAdjusted}</dt>
+                        <dt className="text-ink-600">{t.holidayAdjusted}</dt>
                         <dd className="text-right tabular-nums">
                           {view.holiday.adjustment > 0 ? "+" : ""}
                           {decimal(view.holiday.adjustment, view.lang)}
                         </dd>
                       </>
                     )}
-                    <dt className="text-paper/75">{t.holidayPeriod}</dt>
+                    <dt className="text-ink-600">{t.holidayPeriod}</dt>
                     <dd className="text-right">
                       {view.holiday.from} – {view.holiday.to}
                     </dd>
@@ -1356,8 +1581,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
               )}
 
               <Section id="statements" title={t.statementsTitle} lead={t.statementsLead}>
-                {/* The months to download, as a staff app lists its pay slips. */}
-                <ul className="space-y-2">
+                {/* The months to download, as a staff app lists its pay slips:
+                    a blue head row, then a white row a month. */}
+                <div
+                  aria-hidden="true"
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_3rem] items-center rounded-full bg-brand-600 px-4 py-2.5 text-sm font-bold text-white"
+                >
+                  <span>{t.statementsHeadMonth}</span>
+                  <span>{t.statementsHeadPeriod}</span>
+                  <span className="text-right">{t.statementsHeadDownload}</span>
+                </div>
+                <ul className="mt-2 space-y-2">
                   {view.statements.map((item) => (
                     <li key={item.month}>
                       <a
@@ -1367,16 +1601,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                           "{month}",
                           item.label.toLowerCase(),
                         )}
-                        className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-white/[0.05] px-4 py-2 ring-1 ring-white/10 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                        className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_3rem] items-center rounded-2xl bg-white px-4 py-2 shadow-[0_1px_2px_rgba(11,20,38,0.05),0_8px_20px_-14px_rgba(11,20,38,0.3)] ring-1 ring-ink-200/70 transition hover:ring-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                         data-statement={item.month}
                       >
-                        <span className="min-w-0">
-                          <span className="block font-semibold text-paper">{item.label}</span>
-                          <span className="block text-xs tabular-nums text-paper/75">
-                            {item.range}
-                          </span>
+                        <span className="min-w-0 font-semibold text-ink-900">{item.label}</span>
+                        <span className="min-w-0 text-sm tabular-nums text-ink-700">
+                          {item.range}
                         </span>
-                        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-500/20 text-brand-100">
+                        <span className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-brand-50 text-brand-600">
                           <Icon name="download" />
                         </span>
                       </a>
@@ -1395,29 +1627,29 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     return (
                       <li
                         key={day.date}
-                        className={`rounded-lg px-3 py-2 ${day.today ? "bg-white/[0.06]" : ""}`}
+                        className={`rounded-lg px-3 py-2 ${day.today ? "bg-ink-50" : ""}`}
                       >
                         <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-semibold text-paper">
+                          <span className="font-semibold text-ink-900">
                             {upperFirst(day.weekday)}{" "}
-                            <span className="font-normal text-paper/75">{day.dateLabel}</span>
+                            <span className="font-normal text-ink-600">{day.dateLabel}</span>
                           </span>
-                          <span className="tabular-nums text-paper/85">
+                          <span className="tabular-nums text-ink-700">
                             {formatMinutes(day.worked)}
                             {day.owed > 0 && (
-                              <span className="text-paper/65"> / {formatMinutes(day.owed)}</span>
+                              <span className="text-ink-600"> / {formatMinutes(day.owed)}</span>
                             )}
                           </span>
                         </div>
                         {(day.absence || day.holiday) && (
-                          <p className="mt-0.5 text-sm text-paper/75">
+                          <p className="mt-0.5 text-sm text-ink-600">
                             {day.absence ?? day.holiday}
                           </p>
                         )}
                         {day.owed > 0 || day.worked > 0 ? (
                           <div
                             aria-hidden="true"
-                            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"
+                            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-100"
                           >
                             <div
                               className="h-full rounded-full bg-brand-500"
@@ -1429,19 +1661,19 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     );
                   })}
                 </ul>
-                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-white/10 pt-4 text-sm">
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-ink-200 pt-4 text-sm">
                   <div>
-                    <dt className="text-paper/75">{t.worked}</dt>
+                    <dt className="text-ink-600">{t.worked}</dt>
                     <dd className="font-semibold tabular-nums">
                       {formatMinutes(view.week.worked)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-paper/75">{t.expected}</dt>
+                    <dt className="text-ink-600">{t.expected}</dt>
                     <dd className="font-semibold tabular-nums">{formatMinutes(view.week.owed)}</dd>
                   </div>
                   <div>
-                    <dt className="text-paper/75">{t.balance}</dt>
+                    <dt className="text-ink-600">{t.balance}</dt>
                     <dd className={`font-semibold tabular-nums ${signedClass(view.week.balance)}`}>
                       {formatMinutes(view.week.balance, true)}
                     </dd>
@@ -1452,7 +1684,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
 
             {/* A day is a card, not a table row: the table was 40em wide and
                 a phone showed half of it. */}
-            <Section id="history" title={`${t.history}: ${view.month.label}`}>
+            <Section id="history" title={`${t.history}: ${view.month.label}`} flat>
               <nav className="flex flex-wrap gap-2" aria-label={t.history}>
                 {view.month.previous && (
                   <Link
@@ -1471,17 +1703,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   </Link>
                 )}
               </nav>
-              <dl className="mt-4 grid grid-cols-3 gap-3 rounded-lg bg-white/[0.04] p-3 text-sm">
+              <dl className={`${CARD} mt-4 grid grid-cols-3 gap-3 p-4 text-sm`}>
                 <div>
-                  <dt className="text-paper/75">{t.worked}</dt>
+                  <dt className="text-ink-600">{t.worked}</dt>
                   <dd className="font-semibold tabular-nums">{formatMinutes(view.month.worked)}</dd>
                 </div>
                 <div>
-                  <dt className="text-paper/75">{t.expected}</dt>
+                  <dt className="text-ink-600">{t.expected}</dt>
                   <dd className="font-semibold tabular-nums">{formatMinutes(view.month.owed)}</dd>
                 </div>
                 <div>
-                  <dt className="text-paper/75">{t.balance}</dt>
+                  <dt className="text-ink-600">{t.balance}</dt>
                   <dd className={`font-semibold tabular-nums ${signedClass(view.month.balance)}`}>
                     {formatMinutes(view.month.balance, true)}
                   </dd>
@@ -1489,10 +1721,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
               </dl>
               {view.month.locked && (
                 <p
-                  className="mt-4 flex gap-2.5 rounded-lg bg-white/[0.05] px-3 py-2.5 text-sm text-paper/85 ring-1 ring-white/10"
+                  className="mt-4 flex gap-2.5 rounded-lg bg-ink-50 px-3 py-2.5 text-sm text-ink-700 ring-1 ring-ink-200"
                   data-month-locked
                 >
-                  <Icon name="lock" className="mt-0.5 h-4 w-4 text-paper/85" />
+                  <Icon name="lock" className="mt-0.5 h-4 w-4 text-ink-700" />
                   {t.monthLocked}
                 </p>
               )}
@@ -1520,30 +1752,30 @@ export default function StaffClock({ view }: { view: StaffView }) {
                               >
                                 <span className="sr-only">{upperFirst(row.label)}. </span>
                                 {view.month.locked && (
-                                  <span className="absolute right-3 top-2.5 text-paper/75">
+                                  <span className="absolute right-3 top-2.5 text-ink-600">
                                     <Icon name="lock" className="h-4 w-4" />
                                     <span className="sr-only">{t.lockedDay}</span>
                                   </span>
                                 )}
                                 <div className="grid grid-cols-2 gap-3 pr-6">
                                   <p data-day-planned>
-                                    <span className="block text-xs text-paper/75">
+                                    <span className="block text-xs text-ink-600">
                                       {t.plannedCol}
                                     </span>
-                                    <span className="block font-semibold tabular-nums text-paper">
+                                    <span className="block font-semibold tabular-nums text-ink-900">
                                       {row.planned ?? "–"}
                                     </span>
                                   </p>
                                   <p>
-                                    <span className="block text-xs text-paper/75">
+                                    <span className="block text-xs text-ink-600">
                                       {t.clockedCol}
                                     </span>
-                                    <span className="block font-semibold tabular-nums text-paper">
+                                    <span className="block font-semibold tabular-nums text-ink-900">
                                       {row.in ? `${row.in}–${row.out ?? "?"}` : t.clockedNone}
                                     </span>
                                   </p>
                                 </div>
-                                <p className="mt-1.5 text-xs tabular-nums text-paper/75">
+                                <p className="mt-1.5 text-xs tabular-nums text-ink-600">
                                   {t.worked} {formatMinutes(row.worked)}
                                   {row.breakMinutes
                                     ? `, ${t.breaks.toLowerCase()} ${formatMinutes(row.breakMinutes)}`
@@ -1561,20 +1793,20 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                   ) : null}
                                 </p>
                                 {(row.absence || row.holiday) && (
-                                  <p className="mt-0.5 text-xs text-paper/85">
+                                  <p className="mt-0.5 text-xs text-ink-700">
                                     {row.absence ?? row.holiday}
                                   </p>
                                 )}
                                 {row.flags.map((flag) => (
                                   <p
                                     key={flag}
-                                    className="mt-0.5 text-xs font-semibold text-amber-300"
+                                    className="mt-0.5 text-xs font-semibold text-amber-800"
                                   >
                                     {flag}
                                   </p>
                                 ))}
                                 {row.corrections.map((item, index) => (
-                                  <p key={index} className="mt-0.5 text-xs text-paper/75">
+                                  <p key={index} className="mt-0.5 text-xs text-ink-600">
                                     {item.voided ? t.voided : t.corrected}:{" "}
                                     {KIND_LABEL[view.lang][item.kind]} {item.time}
                                     {item.reason ? ` (${item.reason})` : ""}
@@ -1663,20 +1895,20 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <div className="mb-4 flex items-center gap-4">
                   <Initials name={view.name} size="lg" me />
                   <span className="min-w-0">
-                    <span className="block font-display text-lg font-extrabold text-paper">
+                    <span className="block font-display text-lg font-extrabold text-ink-900">
                       {view.name}
                     </span>
                     {view.department && (
-                      <span className="block text-sm text-paper/75">{view.department}</span>
+                      <span className="block text-sm text-ink-600">{view.department}</span>
                     )}
                   </span>
                 </div>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                  <dt className="text-paper/75">{t.numberLabel}</dt>
+                  <dt className="text-ink-600">{t.numberLabel}</dt>
                   <dd className="font-semibold tabular-nums">{view.number}</dd>
                   {view.username && (
                     <>
-                      <dt className="text-paper/75">{t.username}</dt>
+                      <dt className="text-ink-600">{t.username}</dt>
                       <dd className="break-all font-semibold">{view.username}</dd>
                     </>
                   )}
@@ -1684,12 +1916,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <button
                   type="button"
                   className={`${smallButton} mt-4`}
-                  onClick={async () => {
-                    /* This phone stops getting the employee's notices when they sign out on it. */
-                    await dropPush();
-                    await post("/api/medarbejder/logout", {});
-                    router.refresh();
-                  }}
+                  onClick={logout}
                   data-logout
                 >
                   {t.logout}
@@ -1705,6 +1932,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
               <InstallApp
                 lang={view.lang}
                 name="Stempelur"
+                tone="light"
                 frame={(control) => (
                   <Section id="install" title={t.installTitle} lead={t.installLead}>
                     {control}
@@ -1716,11 +1944,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <a
                   href="/api/medarbejder/data"
                   download
-                  className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-white/[0.05] px-4 py-2 ring-1 ring-white/10 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                  className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-2 ring-1 ring-ink-200 transition-colors hover:bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   data-my-data
                 >
-                  <span className="font-semibold text-paper">{t.dataButton}</span>
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-500/20 text-brand-100">
+                  <span className="font-semibold text-ink-900">{t.dataButton}</span>
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-50 text-brand-700">
                     <Icon name="download" />
                   </span>
                 </a>
@@ -1729,7 +1957,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
             <div className="min-w-0 space-y-5">
               <PinSection lang={view.lang} />
               <Section id="privacy" title={t.privacyTitle}>
-                <div className="space-y-2.5 text-sm leading-[1.6] text-paper/75">
+                <div className="space-y-2.5 text-sm leading-[1.6] text-ink-600">
                   {t.privacy.map((line) => (
                     <p key={line}>{line}</p>
                   ))}
@@ -1776,16 +2004,16 @@ export function ReasonSheet({
     <div
       role="group"
       aria-labelledby="reason-title"
-      className="mt-5 rounded-xl border border-amber-300/30 bg-amber-400/[0.07] p-4"
+      className="mt-5 rounded-xl border border-amber-200 bg-amber-400/[0.07] p-4"
       data-reason-sheet={ask.deviation}
     >
       <p
         id="reason-title"
-        className="font-display text-lg font-extrabold tracking-tight text-paper"
+        className="font-display text-lg font-extrabold tracking-tight text-ink-900"
       >
         {copy.title.replace("{m}", minutesInWords(ask.minutes, lang))}
       </p>
-      <p className="mt-1 text-sm text-paper/85">{copy.lead}</p>
+      <p className="mt-1 text-sm text-ink-700">{copy.lead}</p>
       <div className="mt-3 grid gap-2">
         <button
           type="button"
@@ -1806,7 +2034,7 @@ export function ReasonSheet({
           {copy.agreed}
         </button>
         {otherOpen ? (
-          <div className="grid gap-2 rounded-lg bg-white/[0.04] p-3">
+          <div className="grid gap-2 rounded-lg bg-ink-50 p-3">
             <label htmlFor="reason-other" className={fieldLabel}>
               {other.field}
             </label>
@@ -1947,7 +2175,7 @@ function CorrectionSection({
             <button type="submit" disabled={busy} className={smallButton}>
               {t.correctionSend}
             </button>
-            <p aria-live="polite" className="text-sm text-paper" data-correction-message>
+            <p aria-live="polite" className="text-sm text-ink-900" data-correction-message>
               {message}
             </p>
           </div>
@@ -1971,22 +2199,22 @@ function CorrectionSection({
                   className="flex flex-wrap items-start justify-between gap-2 text-sm"
                 >
                   <span className="min-w-0">
-                    <span className="font-semibold text-paper">
+                    <span className="font-semibold text-ink-900">
                       {item.what} {item.when}
                     </span>
-                    <span className="block text-paper/75">{item.reason}</span>
+                    <span className="block text-ink-600">{item.reason}</span>
                     {item.decisionNote && (
-                      <span className="block text-paper/75">{item.decisionNote}</span>
+                      <span className="block text-ink-600">{item.decisionNote}</span>
                     )}
                   </span>
                   <span className="flex items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         item.status === "approved"
-                          ? "bg-emerald-400/15 text-emerald-200"
+                          ? "bg-emerald-50 text-emerald-700"
                           : item.status === "rejected"
-                            ? "bg-white/10 text-paper/75"
-                            : "bg-amber-400/15 text-amber-200"
+                            ? "bg-ink-100 text-ink-600"
+                            : "bg-amber-50 text-amber-800"
                       }`}
                     >
                       {STATUS_LABEL[view.lang][item.status]}
@@ -2038,12 +2266,12 @@ function MessagesSection({ view }: { view: StaffView }) {
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-[1.55] ${
                     mine
                       ? "rounded-br-md bg-brand-600 text-white"
-                      : "rounded-bl-md border border-white/10 bg-white/[0.06] text-paper"
+                      : "rounded-bl-md border border-ink-200 bg-ink-50 text-ink-900"
                   }`}
                   data-message={item.sender}
                 >
                   <p className="whitespace-pre-wrap break-words">{item.body}</p>
-                  <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-paper/75"}`}>
+                  <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-ink-600"}`}>
                     {mine ? t.messageYou : t.messageManager}, {item.when}
                   </p>
                 </div>
@@ -2052,7 +2280,7 @@ function MessagesSection({ view }: { view: StaffView }) {
           })}
         </ol>
       ) : (
-        <p className="text-sm text-paper/75">{t.messagesNone}</p>
+        <p className="text-sm text-ink-600">{t.messagesNone}</p>
       )}
       <div ref={end} />
       <form
@@ -2088,7 +2316,7 @@ function MessagesSection({ view }: { view: StaffView }) {
           <button type="submit" disabled={busy || !text.trim()} className={primaryButton}>
             {t.messageSend}
           </button>
-          <p aria-live="polite" className="text-sm text-amber-100">
+          <p aria-live="polite" className="text-sm text-amber-800">
             {problem}
           </p>
         </div>
@@ -2117,7 +2345,7 @@ function AbsenceSection({ view }: { view: StaffView }) {
 
   return (
     <Section id="absence" title={t.absence} lead={t.absenceLead}>
-      <p className="mb-3 text-sm text-paper/85">{t.calLead}</p>
+      <p className="mb-3 text-sm text-ink-700">{t.calLead}</p>
       <LeaveCalendar
         lang={view.lang}
         months={view.leaveCalendar}
@@ -2127,7 +2355,7 @@ function AbsenceSection({ view }: { view: StaffView }) {
         onPick={pick}
       />
       {from && (
-        <p aria-live="polite" className="mt-2 text-sm text-paper/85" data-calendar-picked>
+        <p aria-live="polite" className="mt-2 text-sm text-ink-700" data-calendar-picked>
           {t.calPicked.replace(
             "{range}",
             to && to !== from
@@ -2204,8 +2432,12 @@ function AbsenceSection({ view }: { view: StaffView }) {
             className={`${field} mt-1.5`}
           />
         </div>
-        <label className="flex min-h-[44px] items-center gap-3 text-sm text-paper sm:col-span-2">
-          <input type="checkbox" name="half" className="h-5 w-5 accent-brand-500" />
+        <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink-900 sm:col-span-2">
+          <input
+            type="checkbox"
+            name="half"
+            className="relative h-7 w-12 flex-none cursor-pointer appearance-none rounded-full bg-ink-300 transition-colors before:absolute before:left-0.5 before:top-0.5 before:h-6 before:w-6 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-emerald-500 checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+          />
           {t.halfDay}
         </label>
         <div className="sm:col-span-2">
@@ -2218,14 +2450,14 @@ function AbsenceSection({ view }: { view: StaffView }) {
           <button type="submit" disabled={busy} className={smallButton}>
             {t.send}
           </button>
-          <p aria-live="polite" className="text-sm text-paper">
+          <p aria-live="polite" className="text-sm text-ink-900">
             {message}
           </p>
         </div>
       </form>
 
       {view.absences.length ? (
-        <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
+        <ul className="mt-5 space-y-2 border-t border-ink-200 pt-4">
           {view.absences.map((item) => (
             <li key={item.id}>
               <StripeCard
@@ -2242,23 +2474,23 @@ function AbsenceSection({ view }: { view: StaffView }) {
                 className="flex flex-wrap items-center justify-between gap-2 text-sm"
               >
                 <span>
-                  <span className="font-semibold text-paper">{item.label}</span>{" "}
-                  <span className="text-paper/75">
+                  <span className="font-semibold text-ink-900">{item.label}</span>{" "}
+                  <span className="text-ink-600">
                     {item.range}
                     {item.halfDay ? ` (${t.halfDay.toLowerCase()})` : ""}
                   </span>
                   {item.decisionNote && (
-                    <span className="block text-paper/75">{item.decisionNote}</span>
+                    <span className="block text-ink-600">{item.decisionNote}</span>
                   )}
                 </span>
                 <span className="flex items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                       item.status === "approved"
-                        ? "bg-emerald-400/15 text-emerald-200"
+                        ? "bg-emerald-50 text-emerald-700"
                         : item.status === "rejected"
-                          ? "bg-white/10 text-paper/75"
-                          : "bg-amber-400/15 text-amber-200"
+                          ? "bg-ink-100 text-ink-600"
+                          : "bg-amber-50 text-amber-800"
                     }`}
                   >
                     {STATUS_LABEL[view.lang][item.status]}
@@ -2281,7 +2513,7 @@ function AbsenceSection({ view }: { view: StaffView }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-5 border-t border-white/10 pt-4 text-sm text-paper/75">{t.noAbsence}</p>
+        <p className="mt-5 border-t border-ink-200 pt-4 text-sm text-ink-600">{t.noAbsence}</p>
       )}
     </Section>
   );
@@ -2352,7 +2584,7 @@ function PinSection({ lang }: { lang: StaffLang }) {
           <button type="submit" className={smallButton}>
             {t.pinTitle}
           </button>
-          <p aria-live="polite" className="text-sm text-paper">
+          <p aria-live="polite" className="text-sm text-ink-900">
             {message}
           </p>
         </div>
@@ -2377,7 +2609,7 @@ function Segments<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="mb-5 grid gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1"
+      className="mb-5 grid gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(11,20,38,0.05),0_6px_16px_-12px_rgba(11,20,38,0.3)] ring-1 ring-ink-200/70"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => (
@@ -2386,16 +2618,20 @@ function Segments<T extends string>({
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
+          className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
             value === option.value
-              ? "bg-brand-600 text-white"
-              : "text-paper/85 hover:bg-white/[0.06] hover:text-paper"
+              ? "bg-brand-600 text-white shadow-[0_4px_12px_-6px_rgba(30,64,255,0.8)]"
+              : "text-ink-700 hover:bg-ink-50 hover:text-ink-900"
           }`}
           data-segment={option.value}
         >
           <span className="truncate">{option.label}</span>
           {option.count ? (
-            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white/15 px-1.5 text-xs tabular-nums">
+            <span
+              className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums ${
+                value === option.value ? "bg-white/25 text-white" : "bg-rose-500 text-white"
+              }`}
+            >
               {option.count}
             </span>
           ) : null}

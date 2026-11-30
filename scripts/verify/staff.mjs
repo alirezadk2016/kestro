@@ -129,9 +129,15 @@ const postJson = (page, path, body) =>
   );
 
 const state = (page) => page.getAttribute("[data-staff-state]", "data-staff-state");
-/* The employee's screen is four tabs; a section is read on its own tab. */
+/* The employee's screen: four tabs in the bar and, since 30 November 2026,
+   the rest (Timer among them) behind the round menu button in its middle. */
 const openTab = async (page, id) => {
-  await page.click(`#tab-${id}`);
+  if (id === "timer") {
+    await page.click("[data-menu-open]");
+    await page.click("[data-menu-item=timer]");
+  } else {
+    await page.click(`#tab-${id}`);
+  }
   await page.waitForSelector(`#panel-${id}:not([hidden])`);
 };
 const noOverflow = async (page, label) => {
@@ -2041,6 +2047,33 @@ await step(
     await fresh.ctx.close();
   },
 );
+
+await step("the round menu reaches every part of the clock and closes again", async () => {
+  const ida = await createEmployee("Ida Krog", "37");
+  const phone = await context();
+  await signIn(phone.page, ida);
+  /* Four tabs in the bar, the menu button in the middle. */
+  assert.equal(await phone.page.locator("[role=tablist] [role=tab]").count(), 4);
+  await phone.page.click("[data-menu-open]");
+  await phone.page.waitForSelector("[data-staff-menu]");
+  await noOverflow(phone.page, "the menu at 390px");
+  await phone.page.keyboard.press("Escape");
+  await phone.page.waitForSelector("[data-staff-menu]", { state: "detached" });
+  /* A part of Vagter: the tab, the segment and the title in the header follow. */
+  await phone.page.click("[data-menu-open]");
+  await phone.page.click("[data-menu-part=open]");
+  await phone.page.waitForSelector("#panel-vagter:not([hidden])");
+  assert.equal(await phone.page.getAttribute("[data-segment=open]", "aria-pressed"), "true");
+  assert.equal((await phone.page.innerText("[data-screen-title]")).trim(), "Ledige");
+  /* Mig, and signing out from the menu. */
+  await phone.page.click("[data-menu-open]");
+  await phone.page.click("[data-menu-item=mig]");
+  await phone.page.waitForSelector("#panel-mig:not([hidden])");
+  await phone.page.click("[data-menu-open]");
+  await phone.page.click("[data-menu-logout]");
+  await phone.page.waitForSelector("#staff-pin");
+  await phone.ctx.close();
+});
 
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;

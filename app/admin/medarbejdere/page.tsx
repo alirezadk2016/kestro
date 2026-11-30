@@ -1051,7 +1051,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-open-request={item.requester_name ?? ""}
                   >
-                    <Initials name={item.requester_name ?? ""} />
+                    <Initials name={item.requester_name ?? ""} tone="dark" />
                     <div className="min-w-0 flex-1">
                       <p>
                         <span className="font-semibold">{item.requester_name}</span> beder om vagten{" "}
@@ -1102,7 +1102,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-swap-request={swap.from_name}
                   >
-                    <Initials name={swap.from_name} />
+                    <Initials name={swap.from_name} tone="dark" />
                     <div className="min-w-0 flex-1">
                       <p>
                         <span className="font-semibold">{swap.from_name}</span>{" "}
@@ -1182,7 +1182,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-correction-request={item.name}
                   >
-                    <Initials name={item.name} />
+                    <Initials name={item.name} tone="dark" />
                     <div className="min-w-0 flex-1">
                       <p>
                         <Link
@@ -1237,7 +1237,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     key={item.id}
                     className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                   >
-                    <Initials name={person.name} />
+                    <Initials name={person.name} tone="dark" />
                     <div className="min-w-0 flex-1">
                       <p>
                         <Link

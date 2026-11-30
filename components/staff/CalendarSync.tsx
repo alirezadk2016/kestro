@@ -20,11 +20,11 @@ export type CalendarFeedView = {
 };
 
 const row =
-  "flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl bg-white/[0.05] px-4 py-2 text-left ring-1 ring-white/10 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300";
+  "flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-2 text-left ring-1 ring-ink-200 transition-colors hover:bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
 
 function RowMark({ icon }: { icon: IconName }) {
   return (
-    <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-500/20 text-brand-100">
+    <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-50 text-brand-700">
       <Icon name={icon} />
     </span>
   );
@@ -73,7 +73,7 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
     return (
       <div data-cal-sync={feed.lapsed ? "lapsed" : "off"}>
         {feed.lapsed && (
-          <p className="mb-3 rounded-lg bg-amber-400/10 px-3 py-2 text-sm text-amber-100 ring-1 ring-amber-300/30">
+          <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200">
             {t.calSyncLapsed}
           </p>
         )}
@@ -86,14 +86,14 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
         >
           {t.calSyncConnect}
         </button>
-        <p aria-live="polite" className="mt-2 text-sm text-paper/85">
+        <p aria-live="polite" className="mt-2 text-sm text-ink-700">
           {note}
         </p>
         <div className="mt-2">
           <a href="/api/medarbejder/kalender" download className={quietButton} data-calendar>
             {t.calendarLink}
           </a>
-          <p className="text-xs text-paper/75">{t.calendarHint}</p>
+          <p className="text-xs text-ink-600">{t.calendarHint}</p>
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
       className={row}
       data-cal-sync-google
     >
-      <span className="font-semibold text-paper">
+      <span className="font-semibold text-ink-900">
         {t.calSyncGoogle} <span aria-hidden="true">↗</span>
       </span>
       <RowMark icon="calendar" />
@@ -119,7 +119,7 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
       <div className="space-y-2">
         {!android && (
           <a href={feed.apple ?? "#"} className={row} data-cal-sync-apple>
-            <span className="font-semibold text-paper">{t.calSyncApple}</span>
+            <span className="font-semibold text-ink-900">{t.calSyncApple}</span>
             <RowMark icon="calendar" />
           </a>
         )}
@@ -131,13 +131,13 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
           data-cal-sync-copy
           data-cal-sync-url={feed.url}
         >
-          <span className="font-semibold text-paper">{t.calSyncCopy}</span>
+          <span className="font-semibold text-ink-900">{t.calSyncCopy}</span>
           <RowMark icon="copy" />
         </button>
       </div>
 
       <p
-        className="mt-4 flex items-start gap-2 text-sm text-paper/85"
+        className="mt-4 flex items-start gap-2 text-sm text-ink-700"
         data-cal-sync-status={feed.read ? "read" : "waiting"}
       >
         <span
@@ -146,12 +146,12 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
         />
         <span>{feed.read ? t.calSyncRead.replace("{when}", feed.read) : t.calSyncWaiting}</span>
       </p>
-      <p className="mt-1 text-xs text-paper/75">{t.calSyncTiming}</p>
-      <p aria-live="polite" className="mt-2 text-sm text-paper/85">
+      <p className="mt-1 text-xs text-ink-600">{t.calSyncTiming}</p>
+      <p aria-live="polite" className="mt-2 text-sm text-ink-700">
         {note}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t border-white/10 pt-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t border-ink-200 pt-2">
         <button
           type="button"
           disabled={busy}
@@ -171,7 +171,7 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
           {t.calSyncOff}
         </button>
       </div>
-      <p className="text-xs text-paper/75">{t.calSyncOffNote}</p>
+      <p className="text-xs text-ink-600">{t.calSyncOffNote}</p>
     </div>
   );
 }

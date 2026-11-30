@@ -231,10 +231,13 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   last live event is still the one read before the state. It compared the
   event's kind once, and an employee who forgot to clock out could not clock
   in the next morning; `staff.mjs` keeps that case.
-- **The employee's screen is five tabs** (Stempl, Vagter, Timer,
-  Anmodninger, Beskeder) in a bar at the bottom of a phone, and "Mig" behind
-  the person button in the header: the clock and today first, nothing else
-  on that tab. Once clocked in, the big button clocks out and the break is
+- **The employee's screen is four tabs and a round menu button** (30
+  November 2026, after the reference apps): Stempl, Vagter, Anmodninger and
+  Beskeder in a blue bar at the bottom, the round white button in its
+  middle opening a sheet with everything (the parts of Vagter and Beskeder,
+  Timer, Mig, the language, signing out), and "Mig" also behind the person
+  in the header, whose middle names the screen: the clock and today first,
+  nothing else on that tab. Once clocked in, the big button clocks out and the break is
   the second (a break started by habit at the end of the day runs all
   night). A forgotten clock-out in the last two weeks is said on the clock
   itself, with the way to ask for the correction. "Syg i dag" asks once more
@@ -313,7 +316,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   works when in the employee's department, one week at a time, a column
   per day on a wide screen). A segment shows only itself.
 - **The employee's screens are built like a staff app** (30 November 2026,
-  the owner: "as professional as those pictures"; `components/staff/look.tsx`):
+  the owner: "as professional as those pictures", and the same day, of the
+  first dark attempt, "very amateur"; `components/staff/look.tsx`): light,
+  as the reference apps are, a grey page with white cards on a soft shadow
+  (`CARD`), titles underlined in Kestro blue, pill buttons, a blue title bar
+  on a sheet, the month calendar under a blue bar, the tablet in the same
+  light; the manager's panel keeps the site's dark look.
   a list of shifts is a date column beside a card with the shift type's
   colour down its edge, grouped by week (Mine vagter, Ledige, and Timer,
   where a day shows planned beside clocked); a person is their initials in

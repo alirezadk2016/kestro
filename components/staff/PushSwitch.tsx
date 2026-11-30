@@ -149,9 +149,9 @@ export default function PushSwitch({ lang, publicKey }: { lang: StaffLang; publi
 
   return (
     <div data-push-state={state}>
-      {state === "install" && <p className="text-sm text-paper/85">{t.pushInstall}</p>}
-      {state === "unsupported" && <p className="text-sm text-paper/85">{t.pushUnsupported}</p>}
-      {state === "denied" && <p className="text-sm text-paper/85">{t.pushDenied}</p>}
+      {state === "install" && <p className="text-sm text-ink-700">{t.pushInstall}</p>}
+      {state === "unsupported" && <p className="text-sm text-ink-700">{t.pushUnsupported}</p>}
+      {state === "denied" && <p className="text-sm text-ink-700">{t.pushDenied}</p>}
       {state === "off" && (
         <button
           type="button"
@@ -165,7 +165,7 @@ export default function PushSwitch({ lang, publicKey }: { lang: StaffLang; publi
       )}
       {state === "on" && (
         <>
-          <p className="flex items-center gap-2 text-sm font-semibold text-paper">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
             <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
             {t.pushIsOn}
           </p>
@@ -191,7 +191,7 @@ export default function PushSwitch({ lang, publicKey }: { lang: StaffLang; publi
           </div>
         </>
       )}
-      <p aria-live="polite" className="mt-2 text-sm text-paper/85">
+      <p aria-live="polite" className="mt-2 text-sm text-ink-700">
         {note}
       </p>
     </div>

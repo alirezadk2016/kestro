@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 
-import { DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
+import { CARD, DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import type { PlanTools } from "./StaffClock";
 import { field, fieldLabel, post, primaryButton, quietButton, smallButton } from "./ui";
 
@@ -55,35 +55,31 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
       {tools.changed && (
         <section
           aria-labelledby="plan-changed-title"
-          className="rounded-xl border border-brand-400/40 bg-brand-500/15 p-4"
+          className="rounded-xl border border-brand-400/40 bg-brand-50 p-4"
           data-plan-changed
         >
-          <h2 id="plan-changed-title" className="font-semibold text-paper">
+          <h2 id="plan-changed-title" className="font-semibold text-ink-900">
             {t.planChanged}
           </h2>
-          <p className="mt-1 text-sm text-paper/85">
+          <p className="mt-1 text-sm text-ink-700">
             {tools.changed}. {t.planChangedLead}
           </p>
         </section>
       )}
 
       {tools.offers.length > 0 && (
-        <section aria-labelledby="offers-title" className="plate min-w-0 p-5" data-swap-offers>
-          <h2 id="offers-title" className="font-semibold text-paper">
+        <section aria-labelledby="offers-title" className={`${CARD} min-w-0 p-5`} data-swap-offers>
+          <h2 id="offers-title" className="font-semibold text-ink-900">
             {t.offersTitle}
           </h2>
           <ul className="mt-3 space-y-3">
             {tools.offers.map((offer) => (
-              <li
-                key={offer.id}
-                className="rounded-lg bg-white/[0.04] p-3"
-                data-swap-offer={offer.id}
-              >
-                <p className="text-sm text-paper">
+              <li key={offer.id} className="rounded-lg bg-ink-50 p-3" data-swap-offer={offer.id}>
+                <p className="text-sm text-ink-900">
                   {fill(t.offerText, { name: offer.name, shift: offer.shift })}
                   {offer.back ? ` ${fill(t.offerBack, { shift: offer.back })}` : ""}.
                 </p>
-                {offer.note && <p className="mt-1 text-sm text-paper/75">“{offer.note}”</p>}
+                {offer.note && <p className="mt-1 text-sm text-ink-600">“{offer.note}”</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -108,7 +104,7 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
             ))}
           </ul>
           {problem && (
-            <p role="alert" className="mt-3 text-sm text-amber-200">
+            <p role="alert" className="mt-3 text-sm text-amber-800">
               {problem}
             </p>
           )}
@@ -116,14 +112,14 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
       )}
 
       {tools.mine.length > 0 && (
-        <section aria-labelledby="my-swaps-title" className="plate min-w-0 p-5" data-my-swaps>
-          <h2 id="my-swaps-title" className="font-semibold text-paper">
+        <section aria-labelledby="my-swaps-title" className={`${CARD} min-w-0 p-5`} data-my-swaps>
+          <h2 id="my-swaps-title" className="font-semibold text-ink-900">
             {t.mySwapsTitle}
           </h2>
-          <ul className="mt-2 divide-y divide-white/10">
+          <ul className="mt-2 divide-y divide-ink-200">
             {tools.mine.map((swap) => (
               <li key={swap.id} className="py-2.5 text-sm" data-my-swap={swap.status}>
-                <p className="text-paper">
+                <p className="text-ink-900">
                   {swap.offeredByMe
                     ? swap.back
                       ? fill(t.swapFor, { shift: swap.shift, name: swap.name, back: swap.back })
@@ -135,10 +131,10 @@ export function PlanNotices({ lang, tools }: { lang: StaffLang; tools: PlanTools
                 <p
                   className={`mt-0.5 ${
                     swap.status === "approved"
-                      ? "text-emerald-300"
+                      ? "text-emerald-700"
                       : swap.status === "rejected" || swap.status === "declined"
-                        ? "text-amber-200"
-                        : "text-paper/75"
+                        ? "text-amber-800"
+                        : "text-ink-600"
                   }`}
                 >
                   {fill(t.swapStatus[swap.status], { name: swap.name })}
@@ -248,14 +244,14 @@ export function DayActions({
         {fixed.map((item) => (
           <span
             key={`${item.start}`}
-            className="block text-xs text-rose-200"
+            className="block text-xs text-rose-700"
             data-unavailable-fixed
           >
             {fill(t.unavailableFixed, { time: timeText(item) })}
           </span>
         ))}
         {marked && (
-          <span className="block text-xs text-rose-200" data-unavailable-time>
+          <span className="block text-xs text-rose-700" data-unavailable-time>
             {fill(t.unavailableAt, { time: timeText(marked) })}
           </span>
         )}
@@ -285,7 +281,7 @@ export function DayActions({
       </>,
       <>
         {picking && !marked && (
-          <div className="mt-2 grid gap-3 rounded-lg bg-white/[0.04] p-3" data-unavailable-picker>
+          <div className="mt-2 grid gap-3 rounded-lg bg-ink-50 p-3" data-unavailable-picker>
             <button
               type="button"
               disabled={busy}
@@ -302,7 +298,7 @@ export function DayActions({
                 mark({ start: from, end: to });
               }}
             >
-              <p className="col-span-2 text-sm font-semibold text-paper">{t.unavailablePart}</p>
+              <p className="col-span-2 text-sm font-semibold text-ink-900">{t.unavailablePart}</p>
               <label className={fieldLabel}>
                 {t.unavailableFrom}
                 <input
@@ -340,7 +336,7 @@ export function DayActions({
           </div>
         )}
         {problem && (
-          <p role="alert" className="text-xs text-amber-200">
+          <p role="alert" className="text-xs text-amber-800">
             {problem}
           </p>
         )}
@@ -386,14 +382,14 @@ export function DayActions({
         onClick={() => sheet.current?.showModal()}
         aria-haspopup="dialog"
         aria-label={`${t.sheetOpen}: ${detail.longLabel}, ${detail.time}`}
-        className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+        className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         data-shift-open={date}
       >
         <span className="min-w-0">
           {left}
           {status && (
             <span
-              className="block text-xs text-paper/75"
+              className="block text-xs text-ink-600"
               data-swap-pending={offered ? "" : undefined}
               data-released={release ? release.status : undefined}
             >
@@ -401,7 +397,7 @@ export function DayActions({
             </span>
           )}
           {clashes.map((text) => (
-            <span key={text} className="block text-xs text-rose-200" data-shift-clash>
+            <span key={text} className="block text-xs text-rose-700" data-shift-clash>
               {text}
             </span>
           ))}
@@ -413,22 +409,31 @@ export function DayActions({
         ref={sheet}
         onClose={() => setMode("view")}
         aria-labelledby={`sheet-${date}`}
-        className="bottom-0 top-auto m-0 max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-white/10 bg-brand-950 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-paper backdrop:bg-black/60 sm:bottom-auto sm:top-[12vh] sm:mx-auto sm:max-w-md sm:rounded-2xl"
+        className="bottom-0 top-auto m-0 max-h-[92vh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-5 pt-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink-900 shadow-[0_-20px_50px_-20px_rgba(11,20,38,0.45)] backdrop:bg-ink-900/50 sm:bottom-auto sm:top-[12vh] sm:mx-auto sm:max-w-md sm:rounded-3xl"
         data-shift-sheet
       >
-        <div className="flex items-center justify-between gap-3">
+        {/* A blue title bar and a cross, as a staff app's details open. */}
+        <div className="sticky top-0 -mx-5 flex items-center justify-between gap-3 bg-brand-600 py-2 pl-5 pr-2 text-white">
           <h2 id={`sheet-${date}`} className="font-display text-lg font-extrabold">
             {t.sheetTitle}
           </h2>
-          <button type="button" onClick={close} className={smallButton}>
-            {t.sheetClose}
+          <button
+            type="button"
+            onClick={close}
+            className="grid h-11 w-11 place-items-center rounded-full text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <Icon name="close" className="h-7 w-7" />
+            <span className="sr-only">{t.sheetClose}</span>
           </button>
         </div>
-        <p className="mt-3 font-semibold text-paper">{detail.longLabel}</p>
+        <p className="mt-4 flex items-baseline justify-between gap-3 font-semibold text-ink-900">
+          <span>{detail.longLabel}</span>
+          <span className="flex-none text-sm tabular-nums text-ink-700">{detail.hours}</span>
+        </p>
         <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-paper/75">{t.sheetPlanned}</dt>
+          <dt className="text-ink-600">{t.sheetPlanned}</dt>
           <dd className="font-semibold tabular-nums">{detail.time}</dd>
-          <dt className="text-paper/75">{t.sheetHours}</dt>
+          <dt className="text-ink-600">{t.sheetHours}</dt>
           <dd className="tabular-nums">
             {detail.hours}
             {detail.breakMinutes > 0
@@ -437,39 +442,39 @@ export function DayActions({
           </dd>
           {detail.typeName && (
             <>
-              <dt className="text-paper/75">{t.sheetType}</dt>
+              <dt className="text-ink-600">{t.sheetType}</dt>
               <dd>{detail.typeName}</dd>
             </>
           )}
           {detail.department && (
             <>
-              <dt className="text-paper/75">{t.sheetDepartment}</dt>
+              <dt className="text-ink-600">{t.sheetDepartment}</dt>
               <dd>{detail.department}</dd>
             </>
           )}
           {detail.note && (
             <>
-              <dt className="text-paper/75">{t.sheetNote}</dt>
+              <dt className="text-ink-600">{t.sheetNote}</dt>
               <dd>{detail.note}</dd>
             </>
           )}
           {detail.coworkers && (
             <>
-              <dt className="text-paper/75">{t.coworkers.replace(/:$/, "")}</dt>
+              <dt className="text-ink-600">{t.coworkers.replace(/:$/, "")}</dt>
               <dd>{detail.coworkers}</dd>
             </>
           )}
           {detail.sentAt && (
             <>
-              <dt className="text-paper/75">{t.sheetChanged}</dt>
+              <dt className="text-ink-600">{t.sheetChanged}</dt>
               <dd className="tabular-nums">{detail.sentAt}</dd>
             </>
           )}
         </dl>
 
-        {status && <p className="mt-4 text-sm text-paper/85">{status}</p>}
+        {status && <p className="mt-4 text-sm text-ink-700">{status}</p>}
         {clashes.map((text) => (
-          <p key={text} className="mt-3 text-sm text-rose-200">
+          <p key={text} className="mt-3 text-sm text-rose-700">
             {text}. {t.clashHelp}
           </p>
         ))}
@@ -491,28 +496,24 @@ export function DayActions({
           <div className="mt-5 grid gap-2">
             <button
               type="button"
-              className={`${smallButton} min-h-[52px] justify-start gap-3 rounded-xl`}
+              className="inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full bg-brand-100 px-5 font-semibold text-brand-800 transition hover:bg-brand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:active:scale-[0.98]"
               onClick={() => setMode("send")}
               data-swap-open={date}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-500/25 text-brand-100">
-                <Icon name="swap" className="h-[18px] w-[18px]" />
-              </span>
+              <Icon name="swap" className="h-5 w-5" />
               {t.sheetSend}
             </button>
             <button
               type="button"
-              className={`${smallButton} min-h-[52px] justify-start gap-3 rounded-xl`}
+              className="inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full bg-brand-950 px-5 font-semibold text-white transition hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:active:scale-[0.98]"
               onClick={() => setMode("release")}
               data-release-open={date}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-amber-300/15 text-amber-100">
-                <Icon name="release" className="h-[18px] w-[18px]" />
-              </span>
+              <Icon name="release" className="h-5 w-5" />
               {t.sheetRelease}
             </button>
-            <p className="mt-1 flex gap-2.5 text-xs leading-[1.55] text-paper/75">
-              <Icon name="info" className="mt-px h-4 w-4 text-paper/75" />
+            <p className="mt-1 flex gap-2.5 text-xs leading-[1.55] text-ink-600">
+              <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
               {t.releaseInfo}
             </p>
           </div>
@@ -520,14 +521,14 @@ export function DayActions({
 
         {mode === "release" && (
           <form
-            className="mt-4 grid gap-3 rounded-lg bg-white/[0.04] p-3"
+            className="mt-4 grid gap-3 rounded-lg bg-ink-50 p-3"
             onSubmit={async (event) => {
               event.preventDefault();
               if (await run({ op: "release", date, note })) close();
             }}
             data-release-form
           >
-            <p className="text-sm font-semibold text-paper">{t.sheetRelease}</p>
+            <p className="text-sm font-semibold text-ink-900">{t.sheetRelease}</p>
             <div>
               <label htmlFor={`release-note-${date}`} className={fieldLabel}>
                 {t.releaseNote}
@@ -540,12 +541,12 @@ export function DayActions({
                 className={`${field} mt-1`}
               />
             </div>
-            <p className="flex gap-2.5 text-xs leading-[1.55] text-paper/75">
-              <Icon name="info" className="mt-px h-4 w-4 text-paper/75" />
+            <p className="flex gap-2.5 text-xs leading-[1.55] text-ink-600">
+              <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
               {t.releaseInfo}
             </p>
             {problem && (
-              <p role="alert" className="text-sm text-amber-200">
+              <p role="alert" className="text-sm text-amber-800">
                 {problem}
               </p>
             )}
@@ -567,7 +568,7 @@ export function DayActions({
 
         {mode === "send" && (
           <form
-            className="mt-4 grid gap-3 rounded-lg bg-white/[0.04] p-3"
+            className="mt-4 grid gap-3 rounded-lg bg-ink-50 p-3"
             onSubmit={async (event) => {
               event.preventDefault();
               if (!colleague) return;
@@ -585,8 +586,8 @@ export function DayActions({
             }}
             data-swap-form
           >
-            <p className="text-sm font-semibold text-paper">{t.swapTitle}</p>
-            <p className="text-xs text-paper/75">{t.swapLead}</p>
+            <p className="text-sm font-semibold text-ink-900">{t.swapTitle}</p>
+            <p className="text-xs text-ink-600">{t.swapLead}</p>
             <div>
               <label htmlFor={`swap-to-${date}`} className={fieldLabel}>
                 {t.swapColleague}
@@ -647,7 +648,7 @@ export function DayActions({
               />
             </div>
             {problem && (
-              <p role="alert" className="text-sm text-amber-200">
+              <p role="alert" className="text-sm text-amber-800">
                 {problem}
               </p>
             )}
@@ -700,11 +701,11 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
   const { busy, problem, run } = useAction(lang);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
-      <section aria-labelledby="open-title" className="plate min-w-0 p-5 sm:p-6" data-open-list>
-        <h2 id="open-title" className="font-display text-lg font-extrabold text-paper">
+      <section aria-labelledby="open-title" className={`${CARD} min-w-0 p-5 sm:p-6`} data-open-list>
+        <h2 id="open-title" className="font-display text-lg font-extrabold text-ink-900">
           {t.openTitle}
         </h2>
-        <p className="mt-1 text-sm text-paper/75">{t.openLead}</p>
+        <p className="mt-1 text-sm text-ink-600">{t.openLead}</p>
         {open.available.length ? (
           /* By week, a date column and a card per shift, as a staff app lists them. */
           <div className="mt-4 space-y-5">
@@ -721,24 +722,24 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
                           <div className="flex items-start justify-between gap-3">
                             <span className="min-w-0">
                               <span className="sr-only">{item.label}. </span>
-                              <span className="block text-base font-semibold tabular-nums text-paper">
+                              <span className="block text-base font-semibold tabular-nums text-ink-900">
                                 {item.time}
                               </span>
-                              <span className="block text-xs text-paper/75">
+                              <span className="block text-xs text-ink-600">
                                 {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
                                 {item.typeName ? `, ${item.typeName}` : ""}
                               </span>
                               {item.note && (
-                                <span className="block text-xs text-paper/75">{item.note}</span>
+                                <span className="block text-xs text-ink-600">{item.note}</span>
                               )}
                             </span>
-                            <span className="flex-none text-sm font-semibold tabular-nums text-paper">
+                            <span className="flex-none text-sm font-semibold tabular-nums text-ink-900">
                               {item.hours} {t.hoursAbbr}
                             </span>
                           </div>
                           {item.asked ? (
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs text-paper/85" data-open-asked>
+                              <span className="text-xs text-ink-700" data-open-asked>
                                 {t.openAsked}
                               </span>
                               <button
@@ -772,26 +773,26 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
           <EmptyState icon="calendar" text={t.openEmpty} />
         )}
         {problem && (
-          <p role="alert" className="mt-3 text-sm text-amber-200">
+          <p role="alert" className="mt-3 text-sm text-amber-800">
             {problem}
           </p>
         )}
       </section>
 
       {open.released.length > 0 && (
-        <section aria-labelledby="released-title" className="plate min-w-0 p-5 sm:p-6">
-          <h2 id="released-title" className="font-semibold text-paper">
+        <section aria-labelledby="released-title" className={`${CARD} min-w-0 p-5 sm:p-6`}>
+          <h2 id="released-title" className="font-semibold text-ink-900">
             {t.myReleasedTitle}
           </h2>
-          <ul className="mt-2 divide-y divide-white/10">
+          <ul className="mt-2 divide-y divide-ink-200">
             {open.released.map((item) => (
               <li key={item.id} className="py-2.5 text-sm" data-released-item={item.status}>
                 <span className="flex justify-between gap-3">
-                  <span className="text-paper">{item.label}</span>
-                  <span className="tabular-nums text-paper">{item.time}</span>
+                  <span className="text-ink-900">{item.label}</span>
+                  <span className="tabular-nums text-ink-900">{item.time}</span>
                 </span>
                 <span
-                  className={`block text-xs ${item.status === "filled" ? "text-emerald-300" : "text-paper/75"}`}
+                  className={`block text-xs ${item.status === "filled" ? "text-emerald-700" : "text-ink-600"}`}
                 >
                   {t.releasedStatus[item.status].replace("{name}", item.requester ?? "")}
                 </span>
@@ -829,11 +830,11 @@ export function TeamPlanView({
   const week = weeks[index] ?? weeks[0];
   if (!week) return null;
   return (
-    <section aria-labelledby="team-title" className="plate min-w-0 p-5 sm:p-6" data-team-plan>
-      <h2 id="team-title" className="font-display text-lg font-extrabold text-paper">
+    <section aria-labelledby="team-title" className={`${CARD} min-w-0 p-5 sm:p-6`} data-team-plan>
+      <h2 id="team-title" className="font-display text-lg font-extrabold text-ink-900">
         {t.teamTitle}
       </h2>
-      <p className="mt-1 text-sm text-paper/75">{title ?? t.teamAll}</p>
+      <p className="mt-1 text-sm text-ink-600">{title ?? t.teamAll}</p>
       <div className="mt-4 flex items-center justify-between gap-2">
         <button
           type="button"
@@ -844,7 +845,7 @@ export function TeamPlanView({
           <span aria-hidden="true">{t.previousWeek}</span>
           <span className="sr-only">{t.previousWeekLabel}</span>
         </button>
-        <p className="font-semibold text-paper">
+        <p className="font-semibold text-ink-900">
           {t.weekWord} {week.number}
         </p>
         <button
@@ -863,10 +864,10 @@ export function TeamPlanView({
         {week.days.map((day) => (
           <li
             key={day.date}
-            className={`rounded-lg px-3 py-2.5 text-sm ${day.today ? "bg-brand-500/15 ring-1 ring-brand-400/40" : "bg-white/[0.04]"}`}
+            className={`rounded-lg px-3 py-2.5 text-sm ${day.today ? "bg-brand-50 ring-1 ring-brand-400/40" : "bg-ink-50"}`}
             data-team-day={day.date}
           >
-            <p className="font-semibold text-paper">{day.label}</p>
+            <p className="font-semibold text-ink-900">{day.label}</p>
             {day.people.length ? (
               <ul className="mt-1 space-y-0.5">
                 {day.people.map((person) => (
@@ -878,21 +879,21 @@ export function TeamPlanView({
                       <Initials name={person.name} size="sm" me={person.me} />
                       <span className="min-w-0 lg:block">
                         <span
-                          className={`block truncate ${person.me ? "font-semibold text-brand-200" : "text-paper/85"}`}
+                          className={`block truncate ${person.me ? "font-semibold text-brand-700" : "text-ink-700"}`}
                         >
                           {person.me ? t.teamYou : person.name}
                         </span>
-                        <span className="hidden tabular-nums text-xs text-paper/75 lg:block">
+                        <span className="hidden tabular-nums text-xs text-ink-600 lg:block">
                           {person.time}
                         </span>
                       </span>
                     </span>
-                    <span className="tabular-nums text-paper/85 lg:hidden">{person.time}</span>
+                    <span className="tabular-nums text-ink-700 lg:hidden">{person.time}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-0.5 text-paper/75">{t.teamNobody}</p>
+              <p className="mt-0.5 text-ink-600">{t.teamNobody}</p>
             )}
           </li>
         ))}
@@ -911,24 +912,24 @@ export function NewsView({
 }) {
   const t = STAFF_COPY[lang];
   return (
-    <section aria-labelledby="news-title" className="plate min-w-0 p-5 sm:p-6" data-news>
-      <h2 id="news-title" className="font-display text-lg font-extrabold text-paper">
+    <section aria-labelledby="news-title" className={`${CARD} min-w-0 p-5 sm:p-6`} data-news>
+      <h2 id="news-title" className="font-display text-lg font-extrabold text-ink-900">
         {t.segNews}
       </h2>
       {news.length ? (
         <ul className="mt-4 space-y-3">
           {news.map((item) => (
-            <li key={item.id} className="rounded-lg bg-white/[0.04] p-4" data-news-item>
+            <li key={item.id} className="rounded-lg bg-ink-50 p-4" data-news-item>
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-paper">{item.title}</span>
+                <span className="font-semibold text-ink-900">{item.title}</span>
                 {item.fresh && (
-                  <span className="rounded-full bg-amber-300/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
                     {t.planNew}
                   </span>
                 )}
               </p>
-              <p className="text-xs text-paper/75">{item.when}</p>
-              <p className="mt-2 whitespace-pre-line text-sm text-paper/85">{item.body}</p>
+              <p className="text-xs text-ink-600">{item.when}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{item.body}</p>
             </li>
           ))}
         </ul>
@@ -957,20 +958,20 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
     Object.entries(values).reduce((out, [key, value]) => out.replace(`{${key}}`, value), text);
   const choice = (selected: boolean) =>
     `flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm ${
-      selected ? "bg-brand-500/20 ring-1 ring-brand-400/50" : "bg-white/[0.04]"
+      selected ? "bg-brand-50 ring-1 ring-brand-400/50" : "bg-ink-50"
     }`;
 
   return (
     <section
       aria-labelledby="availability-title"
-      className="plate min-w-0 p-5 sm:p-6"
+      className={`${CARD} min-w-0 p-5 sm:p-6`}
       data-availability
     >
-      <h2 id="availability-title" className="font-display text-lg font-extrabold text-paper">
+      <h2 id="availability-title" className="font-display text-lg font-extrabold text-ink-900">
         {t.availTitle}
       </h2>
-      <p className="mt-1 text-sm text-paper/85">{t.availLead}</p>
-      <p className="mt-1 text-xs text-paper/75" data-week-parity>
+      <p className="mt-1 text-sm text-ink-700">{t.availLead}</p>
+      <p className="mt-1 text-xs text-ink-600" data-week-parity>
         {fill(t.availWeekNow, {
           week: String(a.weekNumber),
           parity: a.even ? t.parityEven : t.parityOdd,
@@ -978,7 +979,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
       </p>
 
       {a.rules.length === 0 && a.days.length === 0 && (
-        <p className="mt-4 text-sm text-paper/75">{t.availNone}</p>
+        <p className="mt-4 text-sm text-ink-600">{t.availNone}</p>
       )}
       {a.rules.length > 0 && (
         /* The week on a line from 00 to 24, as an availability screen draws
@@ -986,8 +987,8 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
            lighter one with the weeks written beside it. The list under it
            says the same in words, so the drawing is hidden from a reader. */
         <div className="mt-5" aria-hidden="true" data-availability-grid>
-          <p className="text-sm font-semibold text-paper">{t.availGridTitle}</p>
-          <div className="mt-2 grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 text-xs text-paper/75">
+          <p className="text-sm font-semibold text-ink-900">{t.availGridTitle}</p>
+          <div className="mt-2 grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 text-xs text-ink-600">
             <span />
             <span className="flex justify-between tabular-nums">
               <span>00</span>
@@ -1005,12 +1006,12 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
                   key={name}
                   className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-2"
                 >
-                  <span className="text-xs text-paper/75">{upperFirst(name).slice(0, 3)}</span>
-                  <span className="relative h-7 overflow-hidden rounded-md bg-white/[0.04] ring-1 ring-white/[0.06]">
+                  <span className="text-xs text-ink-600">{upperFirst(name).slice(0, 3)}</span>
+                  <span className="relative h-7 overflow-hidden rounded-md bg-ink-50 ring-1 ring-ink-200">
                     {[25, 50, 75].map((at) => (
                       <span
                         key={at}
-                        className="absolute inset-y-0 w-px bg-white/[0.08]"
+                        className="absolute inset-y-0 w-px bg-ink-100"
                         style={{ left: `${at}%` }}
                       />
                     ))}
@@ -1037,7 +1038,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
               );
             })}
           </div>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-paper/85">
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-700">
             <span className="flex items-center gap-1.5">
               <span className="h-3 w-5 rounded-sm bg-rose-400/70" />
               {t.availWeeksOptions.all}
@@ -1051,17 +1052,17 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
       )}
       {a.rules.length > 0 && (
         <>
-          <h3 className="mt-5 text-sm font-semibold text-paper">{t.availRules}</h3>
+          <h3 className="mt-5 text-sm font-semibold text-ink-900">{t.availRules}</h3>
           <ul className="mt-2 space-y-2">
             {a.rules.map((rule) => (
               <li
                 key={rule.id}
-                className="flex items-start justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2 text-sm"
+                className="flex items-start justify-between gap-3 rounded-lg bg-ink-50 px-3 py-2 text-sm"
                 data-availability-rule
               >
                 <span className="min-w-0 py-1.5">
-                  <span className="block text-paper">{rule.text}</span>
-                  {rule.note && <span className="block text-xs text-paper/75">{rule.note}</span>}
+                  <span className="block text-ink-900">{rule.text}</span>
+                  {rule.note && <span className="block text-xs text-ink-600">{rule.note}</span>}
                 </span>
                 <button
                   type="button"
@@ -1079,8 +1080,8 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
       )}
       {a.days.length > 0 && (
         <>
-          <h3 className="mt-5 text-sm font-semibold text-paper">{t.availDays}</h3>
-          <ul className="mt-2 space-y-1 text-sm text-paper/85" data-unavailable-days>
+          <h3 className="mt-5 text-sm font-semibold text-ink-900">{t.availDays}</h3>
+          <ul className="mt-2 space-y-1 text-sm text-ink-700" data-unavailable-days>
             {a.days.map((item) => (
               <li key={item.date}>{item.text}</li>
             ))}
@@ -1099,7 +1100,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
         </button>
       ) : (
         <form
-          className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-white/[0.04] p-3"
+          className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-ink-50 p-3"
           onSubmit={async (event) => {
             event.preventDefault();
             const saved = await run({
@@ -1120,7 +1121,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
           }}
           data-availability-form
         >
-          <p className="col-span-2 text-sm font-semibold text-paper">{t.availAdd}</p>
+          <p className="col-span-2 text-sm font-semibold text-ink-900">{t.availAdd}</p>
           <label className={fieldLabel}>
             {t.availWeekday}
             <select
@@ -1234,7 +1235,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
             />
           </label>
           {problem && (
-            <p role="alert" className="col-span-2 text-sm text-amber-200">
+            <p role="alert" className="col-span-2 text-sm text-amber-800">
               {problem}
             </p>
           )}
@@ -1252,7 +1253,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
         </form>
       )}
       {!adding && problem && (
-        <p role="alert" className="mt-3 text-sm text-amber-200">
+        <p role="alert" className="mt-3 text-sm text-amber-800">
           {problem}
         </p>
       )}

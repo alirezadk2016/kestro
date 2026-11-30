@@ -25,11 +25,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
   /* Its own manifest, so installing from here installs the clock. */
   manifest: "/medarbejder/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Stempelur", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "Stempelur", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#080D1B",
+  /* The clock is light since 30 November 2026: a white header under a white bar. */
+  themeColor: "#FFFFFF",
 };
 
 const jakarta = Plus_Jakarta_Sans({
@@ -46,7 +47,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <html lang={lang}>
       <body
-        className={`${jakarta.variable} min-h-dvh bg-brand-950 font-sans text-paper antialiased`}
+        className={`${jakarta.variable} min-h-dvh bg-paper-dim font-sans text-ink-900 antialiased`}
       >
         {/* The browser's install offer can come before React; caught here
             for the "Mig" tab's install button, as the site layout does. */}

@@ -3,11 +3,17 @@ import type { ReactNode } from "react";
 /*
  * The pieces a staff app's screens are built from (30 November 2026, after
  * the owner asked for the clock to look like the two planning apps they
- * showed): a date column beside each card, a stripe in the shift type's
- * colour, initials for a person, small line icons and an empty state. In
- * Kestro's own colours; nothing of the other apps' look but the patterns.
+ * showed, and then, the same day, called the first dark attempt amateur
+ * next to them): a light grey page, white cards lifted by a soft shadow, a
+ * date column beside each card, a thick stripe in the shift type's colour,
+ * centred week headings, initials for a person, small line icons and an
+ * empty state. Kestro's own blue; nothing of the other apps' branding.
  * Icons follow the site's mark language: 1.5 stroke, round caps.
  */
+
+/** The surface every panel and card sits on: white, rounded, a soft shadow. */
+export const CARD =
+  "rounded-2xl bg-white shadow-[0_1px_2px_rgba(11,20,38,0.05),0_10px_28px_-16px_rgba(11,20,38,0.28)] ring-1 ring-ink-200/70";
 
 /** The shift type's colour as the stripe down a card's left edge. */
 export const STRIPE: Record<string, string> = {
@@ -32,13 +38,13 @@ export function DateBadge({
   today?: boolean;
 }) {
   return (
-    <span aria-hidden="true" className="flex w-11 flex-none flex-col items-center pt-1">
-      <span className={`text-xs ${today ? "font-semibold text-brand-200" : "text-paper/75"}`}>
+    <span aria-hidden="true" className="flex w-12 flex-none flex-col items-center pt-2">
+      <span className={`text-[13px] font-semibold ${today ? "text-brand-700" : "text-ink-900"}`}>
         {weekday}
       </span>
       <span
-        className={`mt-0.5 grid h-9 w-9 place-items-center rounded-full font-display text-lg font-extrabold tabular-nums ${
-          today ? "bg-brand-600 text-white" : "text-paper"
+        className={`mt-0.5 grid h-9 w-9 place-items-center rounded-full font-display text-xl font-extrabold tabular-nums ${
+          today ? "bg-brand-600 text-white" : "text-ink-900"
         }`}
       >
         {day}
@@ -60,12 +66,10 @@ export function StripeCard({
   className?: string;
 }) {
   return (
-    <div
-      className={`relative min-w-0 overflow-hidden rounded-xl bg-white/[0.05] py-2.5 pl-4 pr-3 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_6px_16px_-10px_rgba(0,0,0,0.6)] ring-1 ring-white/10 ${className}`}
-    >
+    <div className={`relative min-w-0 overflow-hidden ${CARD} py-3 pl-6 pr-4 ${className}`}>
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1.5 ${muted ? "bg-white/20" : stripeClass(color)}`}
+        className={`absolute inset-y-0 left-0 w-2.5 ${muted ? "bg-ink-300" : stripeClass(color)}`}
       />
       {children}
     </div>
@@ -77,10 +81,13 @@ export function Initials({
   name,
   size = "md",
   me = false,
+  tone = "light",
 }: {
   name: string;
   size?: "sm" | "md" | "lg";
   me?: boolean;
+  /** "dark" in the manager's panel, which keeps the site's dark look. */
+  tone?: "light" | "dark";
 }) {
   const letters = name
     .replace(/\./g, "")
@@ -99,19 +106,27 @@ export function Initials({
           : size === "lg"
             ? "h-14 w-14 text-lg"
             : "h-10 w-10 text-sm"
-      } ${me ? "bg-brand-600 text-white" : "bg-white/[0.1] text-paper"}`}
+      } ${
+        me
+          ? "bg-brand-600 text-white"
+          : tone === "dark"
+            ? "bg-white/[0.1] text-paper"
+            : "bg-brand-50 text-brand-800"
+      }`}
     >
       {letters}
     </span>
   );
 }
 
-/** "Uge 49" and what the week spans: the header over a week's cards. */
+/** "Uge 49" and what the week spans, centred over the week's cards. */
 export function WeekHeading({ title, sub }: { title: string; sub?: string }) {
   return (
-    <p className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-1.5">
-      <span className="font-semibold text-paper">{title}</span>
-      {sub && <span className="text-xs tabular-nums text-paper/75">{sub}</span>}
+    <p className="pb-1 pt-2 text-center">
+      <span className="font-display text-[17px] font-extrabold tracking-tight text-ink-900">
+        {title}
+      </span>
+      {sub && <span className="ml-2 text-sm font-medium tabular-nums text-ink-600">{sub}</span>}
     </p>
   );
 }
@@ -176,6 +191,15 @@ const ICONS = {
       <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
     </>
   ),
+  menu: <path d="M4.5 7h15M4.5 12h15M4.5 17h15" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  logout: (
+    <>
+      <path d="M12 3.5v8" />
+      <path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0" />
+    </>
+  ),
+  chevron: <path d="m9 6 6 6-6 6" />,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -200,11 +224,11 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
 /** Nothing to show: an icon in a circle and one line, as a staff app says it. */
 export function EmptyState({ icon, text }: { icon: IconName; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center" data-empty>
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-white/[0.06] text-brand-200">
-        <Icon name={icon} className="h-7 w-7" />
+    <div className="flex flex-col items-center gap-4 px-4 py-10 text-center" data-empty>
+      <span className="grid h-24 w-24 place-items-center rounded-full bg-brand-50 text-brand-600 ring-8 ring-brand-50/50">
+        <Icon name={icon} className="h-11 w-11" />
       </span>
-      <p className="max-w-[28ch] text-sm text-paper/85">{text}</p>
+      <p className="max-w-[30ch] text-[15px] font-semibold text-ink-600">{text}</p>
     </div>
   );
 }

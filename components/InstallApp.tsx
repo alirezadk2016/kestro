@@ -49,7 +49,7 @@ const APP_WINDOW =
   "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)";
 
 /** The rounded tile of an app icon with a plus: "add an app", not "download". */
-function AppGlyph() {
+function AppGlyph({ className = "text-brand-300" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -60,7 +60,7 @@ function AppGlyph() {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className="h-[18px] w-[18px] flex-none text-brand-300"
+      className={`h-[18px] w-[18px] flex-none ${className}`}
     >
       <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
       <path d="M12 8.5v7M8.5 12h7" />
@@ -153,10 +153,13 @@ export default function InstallApp({
   lang,
   name = "Kestro",
   frame,
+  tone = "dark",
 }: {
   lang: Lang;
   name?: string;
   frame?: (control: React.ReactNode) => React.ReactNode;
+  /** "light" inside the time clock, which is light since 30 November 2026. */
+  tone?: "dark" | "light";
 }) {
   const [mode, setMode] = useState<"none" | "prompt" | "ios">("none");
   const [open, setOpen] = useState(false);
@@ -217,6 +220,34 @@ export default function InstallApp({
 
   const label = lang === "da" ? "Installér appen" : "Install the app";
   const t = SHEET[lang];
+  const c =
+    tone === "light"
+      ? {
+          button:
+            "inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-8px_rgba(30,64,255,0.7)] transition hover:bg-brand-700",
+          glyph: "text-white",
+          sheet: "border-ink-200 bg-white text-ink-900 backdrop:bg-ink-900/50",
+          title: "text-ink-900",
+          close: "text-ink-600 hover:text-ink-900",
+          lead: "text-ink-600",
+          spine: "bg-ink-200",
+          step: "bg-brand-50 text-brand-600",
+          stepTitle: "text-ink-900",
+          stepText: "text-ink-600",
+        }
+      : {
+          button:
+            "plate-sm inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-paper/85 transition hover:text-paper",
+          glyph: "text-brand-300",
+          sheet: "border-white/15 bg-brand-950 text-paper backdrop:bg-black/70",
+          title: "text-paper",
+          close: "text-paper/75 hover:text-paper",
+          lead: "text-paper/75",
+          spine: "bg-white/15",
+          step: "plate-sm text-brand-300",
+          stepTitle: "text-paper",
+          stepText: "text-paper/75",
+        };
 
   const control = (
     <div className={frame ? undefined : "mt-2"}>
@@ -226,9 +257,9 @@ export default function InstallApp({
         aria-haspopup={mode === "ios" ? "dialog" : undefined}
         aria-expanded={mode === "ios" ? open : undefined}
         data-install-app={mode}
-        className="plate-sm inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold text-paper/85 transition hover:text-paper"
+        className={c.button}
       >
-        <AppGlyph />
+        <AppGlyph className={c.glyph} />
         {label}
       </button>
       {mode === "ios" && (
@@ -242,13 +273,13 @@ export default function InstallApp({
           onClick={(event) => {
             if (event.target === event.currentTarget) closeSheet();
           }}
-          className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-white/15 bg-brand-950 p-0 text-paper backdrop:bg-black/70 sm:m-auto sm:w-[min(92vw,26rem)] sm:rounded-2xl sm:border"
+          className={`m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t p-0 sm:m-auto sm:w-[min(92vw,26rem)] sm:rounded-2xl sm:border ${c.sheet}`}
         >
           <div className="px-5 pb-8 pt-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <h2
                 id={titleId}
-                className="pt-2 font-display text-xl font-extrabold tracking-tight text-paper"
+                className={`pt-2 font-display text-xl font-extrabold tracking-tight ${c.title}`}
               >
                 {t.title.replace("{name}", name)}
               </h2>
@@ -256,7 +287,7 @@ export default function InstallApp({
                 type="button"
                 onClick={closeSheet}
                 aria-label={t.close}
-                className="-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-paper/75 transition hover:text-paper"
+                className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg transition ${c.close}`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -271,7 +302,7 @@ export default function InstallApp({
                 </svg>
               </button>
             </div>
-            <p className="mt-2 text-sm leading-[1.6] text-paper/75">{t.lead}</p>
+            <p className={`mt-2 text-sm leading-[1.6] ${c.lead}`}>{t.lead}</p>
             {/* Steps on a spine, as everywhere on the site. */}
             <ol className="mt-6 space-y-5">
               {t.steps.map((step, index) => (
@@ -279,22 +310,22 @@ export default function InstallApp({
                   {index < t.steps.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-5 left-[21.5px] top-11 w-px bg-white/15"
+                      className={`absolute -bottom-5 left-[21.5px] top-11 w-px ${c.spine}`}
                     />
                   )}
                   <span
                     aria-hidden="true"
                     className={`flex h-11 w-11 flex-none items-center justify-center rounded-[10px] ${
-                      index === 2 ? "bg-brand-600" : "plate-sm text-brand-300"
+                      index === 2 ? "bg-brand-600 text-white" : c.step
                     }`}
                   >
                     {STEP_ICONS[index]}
                   </span>
                   <div className="min-w-0 pt-0.5">
-                    <p className="text-[0.9375rem] font-semibold leading-snug text-paper">
+                    <p className={`text-[0.9375rem] font-semibold leading-snug ${c.stepTitle}`}>
                       {step.title}
                     </p>
-                    <p className="mt-1 text-sm leading-[1.55] text-paper/75">
+                    <p className={`mt-1 text-sm leading-[1.55] ${c.stepText}`}>
                       {step.text.replace("{name}", name)}
                     </p>
                   </div>

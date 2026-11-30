@@ -206,7 +206,7 @@ export default function TerminalClock({
             {message && (
               <p
                 role="alert"
-                className="mx-auto mt-4 max-w-md rounded-lg bg-white/[0.06] px-4 py-3 text-center text-paper"
+                className="mx-auto mt-4 max-w-md rounded-lg bg-ink-50 px-4 py-3 text-center text-ink-900"
               >
                 {message}
               </p>
@@ -223,7 +223,7 @@ export default function TerminalClock({
                         setPin("");
                         setStep({ kind: "pin", person });
                       }}
-                      className="plate-sm flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl px-3 py-3 text-center text-lg font-semibold text-paper transition hover:text-white"
+                      className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(11,20,38,0.05),0_10px_28px_-16px_rgba(11,20,38,0.28)] ring-1 ring-ink-200/70 flex min-h-[112px] w-full flex-col items-center justify-center gap-2 px-3 py-3 text-center text-lg font-semibold text-ink-900 transition hover:ring-2 hover:ring-brand-500 motion-safe:active:scale-[0.98]"
                     >
                       <Initials name={person.label} size="lg" />
                       <span className="min-w-0 break-words" data-terminal-name>
@@ -234,7 +234,7 @@ export default function TerminalClock({
                 ))}
               </ul>
             ) : (
-              <p className="mt-6 text-center text-paper/75">{t.terminalEmpty}</p>
+              <p className="mt-6 text-center text-ink-600">{t.terminalEmpty}</p>
             )}
           </section>
         )}
@@ -247,7 +247,7 @@ export default function TerminalClock({
             <h1 id="pin-title" className="mt-3 font-display text-2xl font-extrabold tracking-tight">
               {step.person.label}
             </h1>
-            <p className="mt-1 text-paper/75">{t.terminalPin}</p>
+            <p className="mt-1 text-ink-600">{t.terminalPin}</p>
             <p
               aria-live="polite"
               className="mt-5 flex justify-center gap-3"
@@ -257,13 +257,13 @@ export default function TerminalClock({
                 <span
                   key={index}
                   aria-hidden="true"
-                  className={`h-4 w-4 rounded-full ${index < pin.length ? "bg-paper" : "bg-white/20"}`}
+                  className={`h-4 w-4 rounded-full ${index < pin.length ? "bg-paper" : "bg-ink-200"}`}
                 />
               ))}
               <span className="sr-only">{pin.length} / 6</span>
             </p>
             {message && (
-              <p role="alert" className="mt-4 rounded-lg bg-white/[0.06] px-4 py-3 text-paper">
+              <p role="alert" className="mt-4 rounded-lg bg-ink-50 px-4 py-3 text-ink-900">
                 {message}
               </p>
             )}
@@ -275,7 +275,7 @@ export default function TerminalClock({
                   data-pin-digit={digit}
                   disabled={busy}
                   onClick={() => press(digit)}
-                  className="plate-sm min-h-[72px] rounded-xl text-2xl font-bold tabular-nums text-paper"
+                  className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(11,20,38,0.05),0_10px_28px_-16px_rgba(11,20,38,0.28)] ring-1 ring-ink-200/70 min-h-[72px] text-2xl font-bold tabular-nums text-ink-900 transition hover:bg-brand-50 motion-safe:active:scale-[0.97]"
                 >
                   {digit}
                 </button>
@@ -283,7 +283,7 @@ export default function TerminalClock({
               <button
                 type="button"
                 onClick={reset}
-                className="min-h-[72px] rounded-xl text-base font-semibold text-paper/85 hover:text-paper"
+                className="min-h-[72px] rounded-xl text-base font-semibold text-ink-700 hover:text-ink-900"
               >
                 {t.terminalBack}
               </button>
@@ -292,14 +292,14 @@ export default function TerminalClock({
                 data-pin-digit="0"
                 disabled={busy}
                 onClick={() => press("0")}
-                className="plate-sm min-h-[72px] rounded-xl text-2xl font-bold tabular-nums text-paper"
+                className="rounded-2xl bg-white shadow-[0_1px_2px_rgba(11,20,38,0.05),0_10px_28px_-16px_rgba(11,20,38,0.28)] ring-1 ring-ink-200/70 min-h-[72px] text-2xl font-bold tabular-nums text-ink-900 transition hover:bg-brand-50 motion-safe:active:scale-[0.97]"
               >
                 0
               </button>
               <button
                 type="button"
                 onClick={() => setPin((value) => value.slice(0, -1))}
-                className="min-h-[72px] rounded-xl text-base font-semibold text-paper/85 hover:text-paper"
+                className="min-h-[72px] rounded-xl text-base font-semibold text-ink-700 hover:text-ink-900"
               >
                 {t.terminalClear}
               </button>
@@ -315,7 +315,7 @@ export default function TerminalClock({
             <h1 id="act-title" className="mt-3 font-display text-3xl font-extrabold tracking-tight">
               {t.terminalHello}, {step.name.split(/\s+/)[0]}
             </h1>
-            <p className="mt-2 text-paper/75">
+            <p className="mt-2 text-ink-600">
               {step.state === "out" ? t.statusOut : step.state === "in" ? t.stateIn : t.stateBreak}
               {". "}
               {t.terminalTodaySoFar}: {formatMinutes(step.todayMinutes)}
@@ -354,7 +354,7 @@ export default function TerminalClock({
                 <button
                   type="button"
                   onClick={reset}
-                  className="min-h-[52px] text-base font-semibold text-paper/85 hover:text-paper"
+                  className="min-h-[52px] text-base font-semibold text-ink-700 hover:text-ink-900"
                 >
                   {t.terminalBack}
                 </button>
@@ -367,7 +367,7 @@ export default function TerminalClock({
           <section aria-live="polite" className="mx-auto max-w-md text-center" data-terminal-done>
             <span
               aria-hidden="true"
-              className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"
+              className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-700"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -382,8 +382,8 @@ export default function TerminalClock({
               </svg>
             </span>
             <p className="mt-5 font-display text-3xl font-extrabold tracking-tight">{step.title}</p>
-            <p className="mt-2 text-lg text-paper/85">{step.thanks}</p>
-            <p className="mt-1 text-sm text-paper/75">{t.terminalReturn}</p>
+            <p className="mt-2 text-lg text-ink-700">{step.thanks}</p>
+            <p className="mt-1 text-sm text-ink-600">{t.terminalReturn}</p>
             <button type="button" onClick={reset} className={`${secondaryButton} mt-8`}>
               {t.terminalBack}
             </button>
