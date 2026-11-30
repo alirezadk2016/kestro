@@ -1,9 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { adminAuthed } from "@/lib/admin-auth";
 import { staffDatabase as sql } from "@/lib/db";
-import { notifyEmployee, notifyManager } from "@/lib/staff-notify";
+import {
+  notifyEmployee,
+  notifyManager,
+  sendPinCode,
+  staffEmailConfigured,
+} from "@/lib/staff-notify";
 import {
   pushPublicKey,
   sendPush,
@@ -333,6 +338,22 @@ async function createSchema(): Promise<void> {
       at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS staff_attempts_ip ON staff_attempts (ip, at)`;
+  /* "pin" is a wrong PIN or a wrong emailed code; "code" is a code asked for
+     (30 November 2026). The address is all that is kept, for a day. */
+  await sql`ALTER TABLE staff_attempts ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'pin'`;
+  /* A code by email for a new PIN (30 November 2026): kept as a scrypt hash,
+     for fifteen minutes, five tries, and deleted after a day. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_pin_codes (
+      id         TEXT PRIMARY KEY,
+      staff_id   TEXT NOT NULL REFERENCES staff (id),
+      code_hash  TEXT NOT NULL,
+      tries      INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at    TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_pin_codes_staff ON staff_pin_codes (staff_id, created_at)`;
   /* Added the same day, after the first version: a database created by it
      gets the columns here, one that is new gets them the same way. */
   await sql`
@@ -815,7 +836,7 @@ async function checkPin(
   await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
   const tries = (await sql`
     SELECT count(*)::int AS n FROM staff_attempts
-    WHERE ip = ${ip} AND at > now() - interval '15 minutes'
+    WHERE ip = ${ip} AND kind = 'pin' AND at > now() - interval '15 minutes'
   `) as { n: number }[];
   if ((tries[0]?.n ?? 0) >= IP_LIMIT) return { ok: false, reason: "ip" };
 
@@ -869,6 +890,121 @@ export async function staffLogin(
   await sql`UPDATE staff SET last_login_at = now() WHERE id = ${result.staff.id}`;
   await audit(result.staff.id, "staff", "login");
   return { ok: true, id: result.staff.id, version: result.staff.pin_version };
+}
+
+/* ---- A forgotten PIN -------------------------------------------------------- */
+
+/*
+ * The other door (30 November 2026, the owner's choice: the daily login
+ * stays the number and the PIN; email is for a forgotten PIN only). The
+ * employee asks with their number or username; if their profile has an
+ * email address, a six-digit code goes there, good for fifteen minutes and
+ * five tries, and only the newest works. The code and a new PIN sign them
+ * in and sign every other phone out, as a new PIN always does. A code, not
+ * a link: on an iPhone a link from Mail opens Safari, not the installed
+ * clock, and the employee would be signed in where they are not.
+ *
+ * Both functions start with the address lockout the login has: a wrong
+ * code costs the same as a wrong PIN (thirty an address in fifteen
+ * minutes), and an address may ask for ten codes in fifteen minutes. Asking
+ * answers the same whether the employee exists, has an address, or has had
+ * three codes this hour: nothing here tells a stranger who works here.
+ */
+const CODE_MINUTES = 15;
+const CODE_TRIES = 5;
+const CODES_PER_HOUR = 3;
+const CODE_REQUESTS_PER_ADDRESS = 10;
+
+async function addressBlocked(ip: string, kind: "pin" | "code"): Promise<boolean> {
+  /* No database: nothing to count, and the callers answer "unavailable". */
+  if (!sql) return false;
+  await ensureSchema();
+  await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
+  await sql`DELETE FROM staff_pin_codes WHERE created_at < now() - interval '1 day'`;
+  const tries = (await sql`
+    SELECT count(*)::int AS n FROM staff_attempts
+    WHERE ip = ${ip} AND kind = ${kind} AND at > now() - interval '15 minutes'
+  `) as { n: number }[];
+  return (tries[0]?.n ?? 0) >= (kind === "pin" ? IP_LIMIT : CODE_REQUESTS_PER_ADDRESS);
+}
+
+async function activeByIdentifier(
+  identifier: { number: number } | { username: string },
+): Promise<StaffRow | null> {
+  if (!sql) return null;
+  const rows = (
+    "number" in identifier
+      ? await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE number = ${identifier.number} AND active`
+      : await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE lower(username) = ${identifier.username} AND active`
+  ) as Record<string, unknown>[];
+  return rows[0] ? staffRow(rows[0]) : null;
+}
+
+/** A code to the employee's email, if there is one. The answer never says which. */
+export async function staffRequestPinCode(
+  identifier: { number: number } | { username: string },
+  ip: string,
+): Promise<"sent" | "ip" | "unavailable"> {
+  if (await addressBlocked(ip, "code")) return "ip";
+  if (!sql || !staffEmailConfigured()) return "unavailable";
+  await sql`INSERT INTO staff_attempts (ip, kind) VALUES (${ip}, 'code')`;
+  const staff = await activeByIdentifier(identifier);
+  if (!staff?.email) return "sent";
+  const recent = (await sql`
+    SELECT count(*)::int AS n FROM staff_pin_codes
+    WHERE staff_id = ${staff.id} AND created_at > now() - interval '1 hour'`) as { n: number }[];
+  if ((recent[0]?.n ?? 0) >= CODES_PER_HOUR) return "sent";
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await sql`UPDATE staff_pin_codes SET used_at = now() WHERE staff_id = ${staff.id} AND used_at IS NULL`;
+  await sql`
+    INSERT INTO staff_pin_codes (id, staff_id, code_hash, expires_at)
+    VALUES (${randomUUID()}, ${staff.id}, ${hashPin(code)},
+            now() + ${`${CODE_MINUTES} minutes`}::interval)`;
+  await audit(staff.id, "staff", "pin:code");
+  await sendPinCode(staff.email, code, CODE_MINUTES);
+  return "sent";
+}
+
+/** The emailed code and a new PIN: the new PIN is set and the employee signed in. */
+export async function staffResetPinWithCode(
+  identifier: { number: number } | { username: string },
+  code: string,
+  pin: string,
+  ip: string,
+): Promise<
+  | { ok: true; id: string; version: number }
+  | { ok: false; reason: "ip" | "code" | "weak" | "unavailable" }
+> {
+  if (await addressBlocked(ip, "pin")) return { ok: false, reason: "ip" };
+  if (!sql) return { ok: false, reason: "unavailable" };
+  if (!pinAcceptable(pin)) return { ok: false, reason: "weak" };
+  const staff = await activeByIdentifier(identifier);
+  const rows = staff
+    ? ((await sql`
+        SELECT id, code_hash FROM staff_pin_codes
+        WHERE staff_id = ${staff.id} AND used_at IS NULL AND expires_at > now()
+          AND tries < ${CODE_TRIES}
+        ORDER BY created_at DESC LIMIT 1`) as { id: string; code_hash: string }[])
+    : [];
+  const row = rows[0];
+  /* pinMatches compares against a stand-in hash when there is no code, so a
+     wrong number takes as long to refuse as a wrong code. */
+  if (!/^\d{6}$/.test(code) || !pinMatches(code, row?.code_hash) || !row || !staff) {
+    await sql`INSERT INTO staff_attempts (ip, kind) VALUES (${ip}, 'pin')`;
+    if (row) await sql`UPDATE staff_pin_codes SET tries = tries + 1 WHERE id = ${row.id}`;
+    return { ok: false, reason: "code" };
+  }
+  const used = (await sql`
+    UPDATE staff_pin_codes SET used_at = now() WHERE id = ${row.id} AND used_at IS NULL
+    RETURNING id`) as unknown[];
+  if (!used.length) return { ok: false, reason: "code" };
+  const updated = (await sql`
+    UPDATE staff SET pin_hash = ${hashPin(pin)}, pin_version = pin_version + 1,
+      pin_changed_at = now(), failed_pins = 0, locked_until = NULL, last_login_at = now()
+    WHERE id = ${staff.id} AND active RETURNING pin_version`) as { pin_version: number }[];
+  if (!updated[0]) return { ok: false, reason: "code" };
+  await audit(staff.id, "staff", "pin:reset");
+  return { ok: true, id: staff.id, version: Number(updated[0].pin_version) };
 }
 
 /* ---- The employee's own ----------------------------------------------------- */
@@ -2005,6 +2141,15 @@ export async function myData(): Promise<Record<string, unknown>> {
         last_fetched_at: isoOrNull(row.calendar_feed_read_at),
       };
     })(),
+    pin_codes_by_email: (
+      (await sql`
+        SELECT created_at, expires_at, used_at FROM staff_pin_codes
+        WHERE staff_id = ${me.id} ORDER BY created_at`) as Record<string, unknown>[]
+    ).map((row) => ({
+      asked_at: iso(row.created_at),
+      valid_until: iso(row.expires_at),
+      used_or_replaced_at: isoOrNull(row.used_at),
+    })),
     notice_devices: devices.map((row) => ({
       push_service: new URL(String(row.endpoint)).hostname,
       added_at: iso(row.created_at),

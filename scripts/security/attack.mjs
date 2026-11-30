@@ -1381,6 +1381,44 @@ async function main() {
       feedPost.status === 405,
       String(feedPost.status),
     );
+    /* A forgotten PIN: posted by the clock's own login screen only, and a
+       made-up code signs nobody in. staff.mjs runs the real thing, with an
+       email, the lockouts and the answer that tells a stranger nothing. */
+    const forgotCross = await ask("/api/medarbejder/glemt-pin", {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      body: JSON.stringify({ op: "request", identifier: "101" }),
+    });
+    record(
+      "staff",
+      "forgotten PIN refuses another site's form",
+      forgotCross.status === 403,
+      String(forgotCross.status),
+    );
+    const forgotPlain = await ask("/api/medarbejder/glemt-pin", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ op: "request", identifier: "101" }),
+    });
+    record(
+      "staff",
+      "forgotten PIN refuses a text/plain body",
+      [403, 415].includes(forgotPlain.status),
+      String(forgotPlain.status),
+    );
+    for (const code of ["000000", "123456", "999999"]) {
+      const response = await ask("/api/medarbejder/glemt-pin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ op: "reset", identifier: "101", code, pin: "482915" }),
+      });
+      record(
+        "staff",
+        `forgotten PIN, made-up code ${code}`,
+        response.status !== 200 && !response.headers.get("set-cookie"),
+        String(response.status),
+      );
+    }
     /* The timesheet is the employee's own month: nobody else's cookie opens it. */
     for (const cookie of [
       undefined,
@@ -1499,10 +1537,21 @@ async function main() {
     for (const node of exported) {
       const name = node.name?.text ?? "?";
       const first = node.body?.statements[0]?.getText(tree) ?? "";
+      /* The doors that take no session: the login goes through checkPin,
+         and the forgotten-PIN pair (30 November 2026) opens with the same
+         address lockout, the reset comparing the code as a PIN is compared. */
+      const body = node.body?.getText(tree) ?? "";
       const gated =
         name === "staffLogin"
-          ? (node.body?.getText(tree) ?? "").includes("checkPin(")
-          : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly)\(/.test(first);
+          ? body.includes("checkPin(")
+          : name === "staffRequestPinCode"
+            ? /^if \(await addressBlocked\(ip, "code"\)\)/.test(first)
+            : name === "staffResetPinWithCode"
+              ? /^if \(await addressBlocked\(ip, "pin"\)\)/.test(first) &&
+                body.includes("pinMatches(")
+              : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly)\(/.test(
+                  first,
+                );
       record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");
     }
     for (const path of ["app/medarbejder/page.tsx", "app/medarbejder/terminal/page.tsx"]) {

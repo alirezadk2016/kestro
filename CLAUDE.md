@@ -193,7 +193,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **Every exported function in `lib/staff-db.ts` opens with its gate** —
   `adminOnly()`, `staffOnly()`, `terminalOnly()` or, for a calendar app
   fetching an employee's link, `feedOnly(token)` — and `attack.mjs` checks
-  it from the source. `staffLogin()` is the one door, behind the lockout. The
+  it from the source. The doors without a session are `staffLogin()` and the
+  forgotten-PIN pair below, all behind the address lockout. The
   employee's functions take no id: they read the employee the cookie names.
   The pages read through those functions first; their layout gates nothing.
 - **Its own cookies**, signed with a key derived from the panel's secret under
@@ -206,6 +207,19 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   A new PIN is shown to the manager once, carried in a two-minute cookie,
   never in a URL. An employee signs in with the number or a username, which
   is never digits only (a login of digits is read as a number).
+- **A forgotten PIN comes back by email** (30 November 2026, the owner's
+  choice: the daily login stays the number and the PIN; email is only the
+  way back). "Glemt din PIN-kode?" on the login screen, shown only where
+  `RESEND_API_KEY` is set: the number or username, a six-digit code to the
+  email on the profile (`staffRequestPinCode`), then the code and a new PIN
+  (`staffResetPinWithCode`), which signs the employee in, every other phone
+  out, and lifts a PIN lock. A code to type, never a link: on an iPhone a
+  link from Mail opens Safari, not the installed clock. The code is kept as
+  a scrypt hash, good for 15 minutes and five tries, only the newest
+  works, three an hour per employee, ten requests per address in 15
+  minutes, a wrong code counts as a wrong PIN for the address, and rows go
+  after a day. Asking answers the same whether the employee exists or has
+  an address. No address: the manager gives a new PIN, as before.
 - **A clock-in is one transaction** under a per-employee advisory lock, at
   read committed (said, not assumed: under a snapshot taken at the first
   statement six simultaneous taps recorded six), and it writes only if the
@@ -337,7 +351,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   are one thread per employee, read only by that employee and the panel.
   Email notices (`lib/staff-notify.ts`, Resend, `STAFF_NOTIFY_TO`) say that
   something is waiting and link to it; they never carry a message's words, a
-  reason or a sick day. Without `RESEND_API_KEY` nothing is sent.
+  reason or a sick day. Without `RESEND_API_KEY` nothing is sent. The one
+  email that carries something to type is the forgotten-PIN code, which
+  the employee asked for themselves.
 - **Push notices go beside every email** (30 November 2026, the owner chose
   it as the most important next step): one internal `tellStaff()` in
   `lib/staff-db.ts` sends both, plus a push-only one for Firmanyt. Web Push
@@ -373,8 +389,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
   absence, shift, request, message, day or fixed time marked "Kan ikke",
   swap, open shift they released or asked for, the push service of each
-  phone with notices on, and whether the calendar link is on and when it
-  was last fetched.
+  phone with notices on, whether the calendar link is on and when it was
+  last fetched, and the forgotten-PIN codes asked for in the last day
+  (when, never the code).
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with

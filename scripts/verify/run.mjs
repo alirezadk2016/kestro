@@ -223,6 +223,9 @@ const staffPreload = fileURLToPath(new URL("./staff-fixture.cjs", import.meta.ur
 /* Push notices (lib/web-push.ts) get a key pair of their own for the run,
    made here and thrown away with it; staff.mjs checks the signature with the
    public half. */
+/* Email goes to a receiver staff.mjs runs on this port (30 November 2026:
+   the code for a forgotten PIN is read from it), never to a provider. */
+const mailPort = process.env.VERIFY_MAIL_PORT ?? String(Number(PORT) + 3);
 const pushKeys = createECDH("prime256v1");
 pushKeys.generateKeys();
 const pushPublic = pushKeys.getPublicKey().toString("base64url");
@@ -238,6 +241,10 @@ const staffServer = spawn(
       STAFF_SESSION_SECRET: "",
       STAFF_PUSH_PUBLIC_KEY: pushPublic,
       STAFF_PUSH_PRIVATE_KEY: pushKeys.getPrivateKey().toString("base64url"),
+      RESEND_API_KEY: "fixture-only-not-a-real-key",
+      RESEND_ENDPOINT: `http://127.0.0.1:${mailPort}/send`,
+      CONTACT_FROM: "Kestro fixture <sender@example.invalid>",
+      STAFF_NOTIFY_TO: "manager@example.invalid",
       DATABASE_URL:
         "postgresql://fixture:fixture@ep-test.kestro-staff.invalid/fixture?sslmode=require",
       VERIFY_STAFF_FIXTURE: "local-only",
@@ -273,6 +280,7 @@ try {
       VERIFY_ADMIN_SECRET: ADMIN_PASSWORD,
       VERIFY_STAFF_FIXTURE: "local-only",
       VERIFY_PUSH_PUBLIC_KEY: pushPublic,
+      VERIFY_MAIL_PORT: mailPort,
     },
   });
   [staffCode] = await once(staffChecks, "exit");

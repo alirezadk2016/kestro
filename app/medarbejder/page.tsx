@@ -16,6 +16,7 @@ import {
   staffLang,
 } from "@/lib/staff-copy";
 import { SITE_ORIGIN } from "@/lib/site";
+import { staffEmailConfigured } from "@/lib/staff-notify";
 import { myCalendarFeed, myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
 import { pushPublicKey } from "@/lib/web-push";
 import {
@@ -61,7 +62,7 @@ export default async function StaffPage({
 }) {
   const record = await myRecord();
   const lang = staffLang((await cookies()).get(STAFF_LANG_COOKIE)?.value);
-  if (!record) return <StaffLogin lang={lang} />;
+  if (!record) return <StaffLogin lang={lang} resetByEmail={staffEmailConfigured()} />;
 
   const { maaned } = await searchParams;
   const now = new Date();

@@ -49,6 +49,33 @@ const executablePath = [
 ].find((path) => path && existsSync(path));
 const browser = await playwright.chromium.launch(executablePath ? { executablePath } : {});
 
+/* The mailbox (30 November 2026): run.mjs points the server's email at this
+   port, so every email the clock sends lands here and nowhere else. */
+const mails = [];
+const mailPort = Number(process.env.VERIFY_MAIL_PORT || 0);
+const { createServer: createMailServer } = await import("node:http");
+const mailServer = createMailServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    try {
+      const mail = JSON.parse(body);
+      mails.push({ to: mail.to?.[0], subject: String(mail.subject), text: String(mail.text) });
+    } catch {}
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end('{"id":"fixture"}');
+  });
+});
+if (mailPort) await new Promise((resolve) => mailServer.listen(mailPort, "127.0.0.1", resolve));
+const mailTo = async (address, after) => {
+  for (let i = 0; i < 50; i++) {
+    const found = mails.slice(after).find((mail) => mail.to === address);
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`no email to ${address}`);
+};
+
 const failures = [];
 async function step(name, run) {
   try {
@@ -1862,7 +1889,151 @@ await step("the panel's pages hold together at 390px", async () => {
   await phone.ctx.close();
 });
 
+await step(
+  "a forgotten PIN comes back with a code by email, and tells a stranger nothing",
+  async () => {
+    if (!mailPort) return;
+    await manager.page.goto(base + "/admin/medarbejdere/ny");
+    await manager.page.fill("#staff-name", "Gry Holm");
+    await manager.page.fill("#staff-hours", "37");
+    await manager.page.fill("#staff-started", "2026-11-02");
+    await manager.page.fill("#staff-email", "gry@example.invalid");
+    await manager.page.click("button:has-text('Opret medarbejder')");
+    await manager.page.waitForURL(/\/admin\/medarbejdere\/[0-9a-f-]{36}\?ny=1/);
+    const gry = {
+      pin: (await manager.page.locator("[data-pin-value]").textContent()).trim(),
+      number: (await manager.page.locator("header p").first().textContent()).match(/Nr\. (\d+)/)[1],
+    };
+    const oldPhone = await context();
+    await signIn(oldPhone.page, gry);
+
+    /* The link, the number carried over, and the code in the email. */
+    const phone = await context();
+    await phone.page.goto(base + "/medarbejder");
+    await phone.page.fill("#staff-number", gry.number);
+    await phone.page.click("[data-pin-forgot]");
+    await phone.page.waitForSelector("[data-pin-forgot-step='ask']");
+    assert.equal(await phone.page.inputValue("#forgot-number"), gry.number);
+    await noOverflow(phone.page, "the forgotten-PIN form at 390px");
+    let before = mails.length;
+    await phone.page.click("[data-pin-forgot-send]");
+    await phone.page.waitForSelector("[data-pin-forgot-step='code']");
+    const mail = await mailTo("gry@example.invalid", before);
+    const code = mail.text.match(/Din kode er (\d{6})\./)?.[1];
+    assert.ok(code, "the email carries a six-digit code");
+    assert.ok(!mail.subject.includes(code), "the code is not in the subject");
+
+    /* Nobody by that number, or nobody with an address: the same answer, and no email. */
+    const ask = (identifier) =>
+      postJson(phone.page, "/api/medarbejder/glemt-pin", { op: "request", identifier });
+    before = mails.length;
+    const nobody = await ask("9999");
+    const noAddress = await ask(carl.number);
+    assert.deepEqual(nobody, { status: 200, body: { ok: true } });
+    assert.deepEqual(noAddress, nobody, "an employee without an address looks like nobody");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(mails.length, before, "no email for either");
+
+    /* A wrong code is refused; a weak PIN is refused before the code is spent. */
+    const fill = async (value, pin) => {
+      await phone.page.fill("#forgot-code", value);
+      await phone.page.fill("#forgot-pin", pin);
+      await phone.page.fill("#forgot-repeat", pin);
+      await phone.page.click("[data-pin-forgot-save]");
+    };
+    await fill(code === "000000" ? "111111" : "000000", "482915");
+    await phone.page.waitForSelector("[data-pin-forgot-step='code'] [role=alert]");
+    assert.match(
+      await phone.page.innerText("[data-pin-forgot-step='code'] [role=alert]"),
+      /Koden passer ikke/,
+    );
+    await fill(code, "123456");
+    await phone.page.waitForFunction(() =>
+      /sværere at gætte/.test(
+        document.querySelector("[data-pin-forgot-step='code'] [role=alert]")?.textContent ?? "",
+      ),
+    );
+
+    /* The right code and a good PIN sign Gry in, and only once. */
+    await fill(code, "482915");
+    await phone.page.waitForSelector("[data-staff-state]");
+    const spent = await postJson(phone.page, "/api/medarbejder/glemt-pin", {
+      op: "reset",
+      identifier: gry.number,
+      code,
+      pin: "593817",
+    });
+    assert.equal(spent.status, 401, "a used code is spent");
+
+    /* The phone signed in with the old PIN is out; the old PIN opens nothing. */
+    await oldPhone.page.reload();
+    await oldPhone.page.waitForSelector("#staff-pin");
+    const fresh = await context();
+    await fresh.page.goto(base + "/medarbejder");
+    const oldLogin = await postJson(fresh.page, "/api/medarbejder/login", {
+      identifier: gry.number,
+      pin: gry.pin,
+    });
+    assert.equal(oldLogin.status, 401, "the old PIN no longer signs in");
+    const newLogin = await postJson(fresh.page, "/api/medarbejder/login", {
+      identifier: gry.number,
+      pin: "482915",
+    });
+    assert.equal(newLogin.status, 200, "the new PIN does");
+
+    /* Five wrong tries spend a code, the right one included. */
+    before = mails.length;
+    await ask(gry.number);
+    const second = (await mailTo("gry@example.invalid", before)).text.match(
+      /Din kode er (\d{6})\./,
+    )[1];
+    const wrong = second === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) {
+      const response = await postJson(fresh.page, "/api/medarbejder/glemt-pin", {
+        op: "reset",
+        identifier: gry.number,
+        code: wrong,
+        pin: "593817",
+      });
+      assert.equal(response.status, 401);
+    }
+    const late = await postJson(fresh.page, "/api/medarbejder/glemt-pin", {
+      op: "reset",
+      identifier: gry.number,
+      code: second,
+      pin: "593817",
+    });
+    assert.equal(late.status, 401, "five wrong tries spend the code");
+
+    /* Three codes an hour: the fourth is answered the same and not sent. */
+    before = mails.length;
+    await ask(gry.number);
+    await mailTo("gry@example.invalid", before);
+    before = mails.length;
+    assert.deepEqual(await ask(gry.number), { status: 200, body: { ok: true } });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(mails.length, before, "no fourth code in an hour");
+
+    /* The data download lists the codes asked for, never a hash. */
+    const mine = await (await phone.page.request.get(`${base}/api/medarbejder/data`)).json();
+    assert.ok(mine.pin_codes_by_email.length >= 3);
+    assert.ok(!JSON.stringify(mine).includes("scrypt$"), "no hash in the download");
+    await oldPhone.ctx.close();
+    await phone.ctx.close();
+    await fresh.ctx.close();
+  },
+);
+
+await step("no email the clock sent carries a message's words", async () => {
+  if (!mailPort) return;
+  assert.ok(mails.length > 0, "the clock's emails reached the receiver");
+  for (const mail of mails) {
+    assert.ok(!/Hemmeligt|Endnu en besked/.test(mail.text + mail.subject), mail.subject);
+  }
+});
+
 await browser.close();
+if (mailPort) await new Promise((resolve) => mailServer.close(resolve));
 if (failures.length) {
   console.error(`verify: time clock: ${failures.length} failed`);
   process.exit(1);

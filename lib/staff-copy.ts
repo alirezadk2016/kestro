@@ -339,6 +339,23 @@ export const STAFF_COPY = {
       "Skriv dit medarbejdernummer, fx 101, eller dit brugernavn. Dit navn virker ikke her.",
     loginLocked:
       "For mange forkerte forsøg. Prøv igen om 15 minutter, eller bed din leder om en ny PIN-kode.",
+    forgotLink: "Glemt din PIN-kode?",
+    forgotTitle: "Ny PIN-kode med en kode på e-mail",
+    forgotLead:
+      "Skriv dit nummer eller brugernavn. Har du en e-mail på din profil, får du en kode, der gælder i 15 minutter.",
+    forgotSend: "Send koden",
+    forgotSent:
+      "Har du en e-mail på din profil, er koden sendt til den nu. Ingen e-mail? Så kan din leder give dig en ny PIN-kode.",
+    forgotCode: "Koden fra e-mailen",
+    forgotNewPin: "Ny PIN-kode, seks cifre",
+    forgotRepeat: "Ny PIN-kode igen",
+    forgotSave: "Gem og log ind",
+    forgotAgain: "Send en ny kode",
+    forgotBack: "Tilbage til log ind",
+    forgotWrongCode:
+      "Koden passer ikke, eller den er udløbet. Send en ny kode, hvis den er over 15 minutter gammel.",
+    forgotMismatch: "De to PIN-koder er ikke ens.",
+    forgotTooMany: "For mange forsøg fra denne forbindelse. Prøv igen om 15 minutter.",
     unavailable: "Stempeluret er ikke sat op endnu. Kontakt din leder.",
     logout: "Log ud",
     language: "English",
@@ -408,6 +425,7 @@ export const STAFF_COPY = {
       "Dine kolleger kan se dine kommende vagter (dag og tid) i afdelingsplanen og når I bytter. Den kollega, du tilbyder en vagt, ser din besked, og frigiver du en vagt, ser dine kolleger din begrundelse. Dage, du melder, at du ikke kan, ser kun din leder.",
       "Slår du notifikationer til, gemmes den adresse, din telefons browser giver til beskeder. Den slettes, når du slår dem fra, logger ud på telefonen eller får en ny PIN-kode, og beskeden siger kun, hvad der venter.",
       "Forbinder du kalenderen, henter din kalender-app (for eksempel Apples eller Googles) dine egne vagter med et link, der kun virker for dig, og gemmer en kopi. Stempeluret gemmer kun, hvornår linket sidst blev brugt.",
+      "Beder du om en kode til en ny PIN-kode, sendes den til e-mailen på din profil. Koden gemmes kun som et fingeraftryk og slettes efter et døgn.",
       "Registreringerne gemmes i fem år og slettes derefter. Under Mig kan du hente alt, hvad stempeluret har gemt om dig, som én fil.",
     ],
     holiday: "Helligdag",
@@ -760,6 +778,23 @@ export const STAFF_COPY = {
       "Type your employee number, for example 101, or your username. Your name does not work here.",
     loginLocked:
       "Too many wrong attempts. Try again in 15 minutes, or ask your manager for a new PIN.",
+    forgotLink: "Forgot your PIN?",
+    forgotTitle: "A new PIN with a code by email",
+    forgotLead:
+      "Type your number or username. If your profile has an email address, you get a code that is valid for 15 minutes.",
+    forgotSend: "Send the code",
+    forgotSent:
+      "If your profile has an email address, the code has been sent to it. No email? Your manager can give you a new PIN.",
+    forgotCode: "The code from the email",
+    forgotNewPin: "New PIN, six digits",
+    forgotRepeat: "New PIN again",
+    forgotSave: "Save and sign in",
+    forgotAgain: "Send a new code",
+    forgotBack: "Back to sign in",
+    forgotWrongCode:
+      "The code is not right, or it has expired. Send a new one if it is over 15 minutes old.",
+    forgotMismatch: "The two PINs are not the same.",
+    forgotTooMany: "Too many attempts from this connection. Try again in 15 minutes.",
     unavailable: "The time clock is not set up yet. Contact your manager.",
     logout: "Sign out",
     language: "Dansk",
@@ -828,6 +863,7 @@ export const STAFF_COPY = {
       "Your colleagues can see your coming shifts (day and time) in the team plan and when you swap. The colleague you offer a shift sees your message, and if you release a shift, your colleagues see your reason. Days you say you cannot work are seen only by your manager.",
       "If you turn notifications on, the address your phone's browser gives for notices is kept. It is deleted when you turn them off, sign out on the phone or get a new PIN, and a notice only says what is waiting.",
       "If you connect your calendar, your calendar app (Apple's or Google's, for example) fetches your own shifts with a link that works only for you, and keeps a copy. The time clock keeps only when the link was last used.",
+      "If you ask for a code for a new PIN, it is sent to the email on your profile. The code is kept only as a fingerprint and deleted after a day.",
       "Entries are kept for five years and then deleted. Under Me you can download everything the time clock holds about you, as one file.",
     ],
     holiday: "Public holiday",

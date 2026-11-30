@@ -59,3 +59,24 @@ export function notifyEmployee(email: string | null, what: string): Promise<bool
     `${SITE_ORIGIN}/medarbejder`,
   ]);
 }
+
+/** Whether email can be sent at all: the forgotten-PIN code needs it. */
+export const staffEmailConfigured = (): boolean => Boolean(process.env.RESEND_API_KEY);
+
+/*
+ * The one email that carries something to type (30 November 2026): the
+ * code for a new PIN, which the employee asked for on the login screen. It
+ * says what the code is for and that nothing changed if they did not ask.
+ * Danish first, the same in English under it, since the screen they asked
+ * on may be either.
+ */
+export function sendPinCode(email: string, code: string, minutes: number): Promise<boolean> {
+  return send(email, "Stempelur: din kode til en ny PIN-kode", [
+    `Din kode er ${code}.`,
+    `Den gælder i ${minutes} minutter. Skriv den i stempeluret sammen med din nye PIN-kode.`,
+    "Har du ikke bedt om en ny PIN-kode, kan du se bort fra denne e-mail. Din PIN-kode er ikke ændret.",
+    "",
+    `Your code is ${code}. It is valid for ${minutes} minutes: type it into the time clock with your new PIN.`,
+    "If you did not ask for a new PIN, ignore this email. Your PIN has not changed.",
+  ]);
+}
