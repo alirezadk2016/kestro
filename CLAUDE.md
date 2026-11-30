@@ -236,8 +236,11 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   Beskeder in a blue bar at the bottom, the round white button in its
   middle opening a sheet with everything (the parts of Vagter and Beskeder,
   Timer, Mig, the language, signing out), and "Mig" also behind the person
-  in the header, whose middle names the screen: the clock and today first,
-  nothing else on that tab. Once clocked in, the big button clocks out and the break is
+  in the header, whose middle names the screen (the page's one h1): the
+  clock and today first, nothing else on that tab. Anmodninger opens with
+  "Afventer svar", everything still waiting for an answer and whom it waits
+  for; the menu ends with Hjælp, the employee's questions as headings with
+  short answers that only describe what the clock does. Once clocked in, the big button clocks out and the break is
   the second (a break started by habit at the end of the day runs all
   night). A forgotten clock-out in the last two weeks is said on the clock
   itself, with the way to ask for the correction. "Syg i dag" asks once more
@@ -321,8 +324,7 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   as the reference apps are, a grey page with white cards on a soft shadow
   (`CARD`), titles underlined in Kestro blue, pill buttons, a blue title bar
   on a sheet, the month calendar under a blue bar, the tablet in the same
-  light; the manager's panel keeps the site's dark look.
-  a list of shifts is a date column beside a card with the shift type's
+  light; the manager's panel keeps the site's dark look. A list of shifts is a date column beside a card with the shift type's
   colour down its edge, grouped by week (Mine vagter, Ledige, and Timer,
   where a day shows planned beside clocked); a person is their initials in
   a circle; the sheet's two actions carry their icons; nothing to show is

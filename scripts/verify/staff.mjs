@@ -2065,6 +2065,31 @@ await step("the round menu reaches every part of the clock and closes again", as
   await phone.page.waitForSelector("#panel-vagter:not([hidden])");
   assert.equal(await phone.page.getAttribute("[data-segment=open]", "aria-pressed"), "true");
   assert.equal((await phone.page.innerText("[data-screen-title]")).trim(), "Ledige");
+  /* Help: the questions as headings, each opening its answer. */
+  await phone.page.click("[data-menu-open]");
+  await phone.page.click("[data-menu-item=hjaelp]");
+  await phone.page.waitForSelector("#panel-hjaelp:not([hidden])");
+  assert.ok((await phone.page.locator("[data-help] summary h3").count()) >= 8);
+  await phone.page.locator("[data-help] summary").first().click();
+  assert.match(
+    await phone.page.locator("[data-help] details[open] p").first().innerText(),
+    /Stempl/,
+  );
+  /* What waits for an answer, in one place: nothing, then the leave asked for. */
+  await openTab(phone.page, "anmod");
+  assert.equal(await phone.page.locator("#pending-title ~ div [data-empty]").count(), 1);
+  const leave = await postJson(phone.page, "/api/medarbejder/absence", {
+    kind: "ferie",
+    from: "2027-02-15",
+    to: "2027-02-16",
+  });
+  assert.equal(leave.status, 200);
+  await phone.page.reload();
+  await openTab(phone.page, "anmod");
+  assert.match(
+    await phone.page.locator("[data-pending-item=other]").first().innerText(),
+    /Venter på din leder/,
+  );
   /* Mig, and signing out from the menu. */
   await phone.page.click("[data-menu-open]");
   await phone.page.click("[data-menu-item=mig]");

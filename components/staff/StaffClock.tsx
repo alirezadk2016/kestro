@@ -301,7 +301,7 @@ const clockFormat = new Intl.DateTimeFormat("en-GB", {
  * nothing else is on it but today; the rest is one tap away, in a bar where
  * the thumb is.
  */
-type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig";
+type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig" | "hjaelp";
 /* The bar holds four, with the round menu button in the middle (null); Timer
    and Mig are in the menu, and Mig behind the person in the header too. */
 const BAR = ["stempl", "vagter", null, "anmod", "beskeder"] as const;
@@ -315,6 +315,7 @@ const HASH_TAB: Record<string, Tab> = {
   anmod: "anmod",
   beskeder: "beskeder",
   mig: "mig",
+  hjaelp: "hjaelp",
   fravaer: "anmod",
   history: "timer",
   "history-title": "timer",
@@ -546,6 +547,7 @@ function StaffMenu({
           {part("beskeder", "leader", t.segLeader, tab === "beskeder" && messagesView === "leader")}
           {part("beskeder", "news", t.segNews, tab === "beskeder" && messagesView === "news")}
           {main("mig", <TabIcon tab="mig" />)}
+          {main("hjaelp", <Icon name="info" className="h-6 w-6" />)}
         </ul>
         <div className="mx-6 mt-3 flex items-center justify-between gap-3 border-t border-ink-200 pt-3">
           <LanguageSwitch lang={view.lang} label={t.language} />
@@ -570,6 +572,98 @@ function StaffMenu({
         <Icon name="close" className="h-8 w-8" />
       </button>
     </div>
+  );
+}
+
+/*
+ * Everything waiting for an answer, in one place (30 November 2026, after
+ * the reference apps' "Tider til godkendelse"): offers a colleague made to
+ * this employee, which wait for them, and what they asked for, which waits
+ * for a colleague or the manager. Each says who it waits for and goes to
+ * where it is answered.
+ */
+function PendingOverview({ view, onGo }: { view: StaffView; onGo: (tab: Tab) => void }) {
+  const t = STAFF_COPY[view.lang];
+  const items: { key: string; title: string; status: string; you: boolean; go: Tab }[] = [
+    ...view.planTools.offers.map((offer) => ({
+      key: `offer-${offer.id}`,
+      title: `${t.pendingOfferFrom.replace("{name}", offer.name)}: ${offer.shift}`,
+      status: t.pendingYou,
+      you: true,
+      go: "vagter" as Tab,
+    })),
+    ...view.planTools.mine
+      .filter(
+        (swap) => swap.offeredByMe && (swap.status === "offered" || swap.status === "accepted"),
+      )
+      .map((swap) => ({
+        key: `swap-${swap.id}`,
+        title: `${t.pendingSwapWith.replace("{name}", swap.name)}: ${swap.shift}`,
+        status:
+          swap.status === "offered"
+            ? t.pendingWaitsFor.replace("{name}", swap.name)
+            : t.pendingManager,
+        you: false,
+        go: "vagter" as Tab,
+      })),
+    ...view.openShifts.available
+      .filter((item) => item.asked)
+      .map((item) => ({
+        key: `open-${item.id}`,
+        title: `${t.pendingOpenShift}: ${upperFirst(item.label)}, ${item.time}`,
+        status: t.pendingManager,
+        you: false,
+        go: "vagter" as Tab,
+      })),
+    ...view.absences
+      .filter((absence) => absence.status === "requested")
+      .map((absence) => ({
+        key: `absence-${absence.id}`,
+        title: `${absence.label}: ${absence.range}`,
+        status: t.pendingManager,
+        you: false,
+        go: "anmod" as Tab,
+      })),
+    ...view.requests
+      .filter((request) => request.status === "requested")
+      .map((request) => ({
+        key: `request-${request.id}`,
+        title: `${upperFirst(request.what)}: ${request.when}`,
+        status: t.pendingManager,
+        you: false,
+        go: "anmod" as Tab,
+      })),
+  ];
+  return (
+    <Section id="pending" title={t.pendingTitle}>
+      {items.length === 0 ? (
+        <EmptyState icon="inbox" text={t.pendingNone} />
+      ) : (
+        <ul className="space-y-2.5" data-pending>
+          {items.map((item) => (
+            <li key={item.key} data-pending-item={item.you ? "you" : "other"}>
+              <StripeCard color={item.you ? "rose" : "amber"}>
+                <button
+                  type="button"
+                  onClick={() => onGo(item.go)}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink-900">{item.title}</span>
+                    <span
+                      className={`block text-sm ${item.you ? "font-semibold text-rose-700" : "text-ink-600"}`}
+                    >
+                      {item.status}
+                    </span>
+                  </span>
+                  <Icon name="chevron" className="h-5 w-5 text-ink-500" />
+                </button>
+              </StripeCard>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -754,21 +848,21 @@ export default function StaffClock({ view }: { view: StaffView }) {
   }, [tab, view.unread, router]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-36 sm:px-6">
+    <div className="pb-36">
       {/* The screen's name in the middle, as a staff app says where you are;
           the mark on the left, the person on the right opens Mig. */}
-      <header className="sticky top-0 z-30 -mx-4 bg-white/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-[0_1px_0_rgba(11,20,38,0.07),0_8px_20px_-18px_rgba(11,20,38,0.5)] backdrop-blur-md sm:-mx-6 sm:px-6">
+      <header className="sticky top-0 z-30 bg-white/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-[0_1px_0_rgba(11,20,38,0.07),0_8px_20px_-18px_rgba(11,20,38,0.5)] backdrop-blur-md sm:px-6">
         <div className="mx-auto grid max-w-4xl grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-600 shadow-[0_6px_14px_-8px_rgba(30,64,255,0.9)]">
             <Logo tone="light" className="h-6 w-auto" idPrefix="staff" />
             <span className="sr-only">Kestro {t.title}</span>
           </span>
-          <p
+          <h1
             className="truncate text-center font-display text-[22px] font-extrabold tracking-tight text-brand-600"
             data-screen-title
           >
             {screenTitle}
-          </p>
+          </h1>
           <button
             type="button"
             onClick={() => choose("mig")}
@@ -889,7 +983,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
         />
       )}
 
-      <main id="indhold" className="mt-5">
+      <main id="indhold" className="mx-auto mt-5 w-full max-w-4xl px-4 sm:px-6">
         {/* ---- Stempl ---- */}
         <div
           role="tabpanel"
@@ -900,12 +994,12 @@ export default function StaffClock({ view }: { view: StaffView }) {
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             {/* The clock: what the employee came for, first and largest. */}
             <section aria-labelledby="clock-title" className={`${CARD} min-w-0 p-5 sm:p-7`}>
-              <h1 id="clock-title" className="text-sm font-semibold text-ink-700">
+              <h2 id="clock-title" className="text-sm font-semibold text-ink-700">
                 {view.name}
                 <span className="font-normal text-ink-600">
                   , {view.lang === "da" ? "nr." : "no."} {view.number}
                 </span>
-              </h1>
+              </h2>
               {view.missingEnd.length > 0 && (
                 <p
                   className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-[1.6] text-amber-800"
@@ -1818,7 +1912,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                   (row.fix || row.in || row.planned || row.owed > 0) && (
                                     <button
                                       type="button"
-                                      className={`${quietButton} -mb-1.5 -ml-0.5`}
+                                      className={`${quietButton} -mb-1.5 -ml-2 min-w-[44px] px-2`}
                                       onClick={() => {
                                         setCorrection({ date: row.date, kind: row.fix ?? "out" });
                                         choose("anmod");
@@ -1849,6 +1943,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
 
         {/* ---- Anmodninger ---- */}
         <div role="tabpanel" id="panel-anmod" aria-labelledby="tab-anmod" hidden={tab !== "anmod"}>
+          <div className="mb-5">
+            <PendingOverview view={view} onGo={(next) => choose(next)} />
+          </div>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               <AbsenceSection view={view} />
@@ -1884,6 +1981,27 @@ export default function StaffClock({ view }: { view: StaffView }) {
           ) : (
             <MessagesSection view={view} />
           )}
+        </div>
+
+        {/* ---- Hjælp ---- */}
+        <div role="region" id="panel-hjaelp" aria-label={t.tabs.hjaelp} hidden={tab !== "hjaelp"}>
+          <Section id="help" title={t.helpTitle}>
+            {/* A question a reader would type is a heading (CLAUDE.md). */}
+            <div className="divide-y divide-ink-200" data-help>
+              {t.help.map((item) => (
+                <details key={item.q} className="group py-1">
+                  <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                    <h3 className="text-[15px] font-semibold text-ink-900">{item.q}</h3>
+                    <Icon
+                      name="chevron"
+                      className="h-5 w-5 text-brand-600 transition-transform group-open:rotate-90"
+                    />
+                  </summary>
+                  <p className="pb-3 text-sm leading-[1.6] text-ink-700">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </Section>
         </div>
 
         {/* ---- Mig ---- */}
