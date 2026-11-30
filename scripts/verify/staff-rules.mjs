@@ -413,6 +413,40 @@ export async function verifyStaffRules() {
   assert.equal(balance.earned, 1.07, "half of October: 16 of 31 days");
   assert.equal(t.holidayBalance({ ...employed, country: "NO" }, [], "2026-11-29"), null);
 
+  /* The year's absence by kind, for the overview under Timer: approved only,
+     working days only, a half day as a half, cut at the edges asked for. */
+  const year = t.absenceDays(
+    employed,
+    [
+      ...vacation,
+      { ...vacation[0], id: "s", kind: "syg", from_date: "2026-12-01", to_date: "2026-12-01" },
+      {
+        ...vacation[0],
+        id: "h",
+        kind: "syg",
+        from_date: "2026-12-02",
+        to_date: "2026-12-02",
+        half_day: true,
+      },
+      {
+        ...vacation[0],
+        id: "p",
+        kind: "fri",
+        from_date: "2026-12-03",
+        to_date: "2026-12-04",
+        status: "requested",
+      },
+      { ...vacation[0], id: "x", kind: "ferie", from_date: "2026-12-28", to_date: "2027-01-05" },
+    ],
+    "2026-01-01",
+    "2026-12-31",
+  );
+  assert.deepEqual(
+    year,
+    { ferie: 9, syg: 1.5 },
+    "5 in November, 28–31 December (Monday to Thursday), 1,5 sick",
+  );
+
   /* Warnings while planning: leave, a day that does not suit, short rest, a seventh day. */
   const evenings = [
     "2026-11-17",

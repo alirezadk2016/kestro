@@ -239,8 +239,13 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   in the header, whose middle names the screen (the page's one h1): the
   clock and today first, nothing else on that tab. Anmodninger opens with
   "Afventer svar", everything still waiting for an answer and whom it waits
-  for; the menu ends with Hjælp, the employee's questions as headings with
-  short answers that only describe what the clock does. Once clocked in, the big button clocks out and the break is
+  for; the menu ends with Kolleger (every colleague, searchable, with their
+  department and whether they are on shift now, later today or when next:
+  names and shifts only, what the team plan and a swap already show, never
+  a phone or an email) and Hjælp, the employee's questions as headings with
+  short answers that only describe what the clock does. Timer counts the
+  year's approved absence by kind on days the employee would work
+  (`absenceDays`) and links what still waits. Once clocked in, the big button clocks out and the break is
   the second (a break started by habit at the end of the day runs all
   night). A forgotten clock-out in the last two weeks is said on the clock
   itself, with the way to ask for the correction. "Syg i dag" asks once more

@@ -28,6 +28,8 @@ import {
   localDate,
   localTime,
   WEEKDAY_KEYS,
+  ABSENCE_KINDS,
+  absenceDays,
   absenceOn,
   expectedMinutes,
   formatMinutes,
@@ -438,8 +440,51 @@ export default async function StaffPage({
   const feedUrl = feed.token ? `${origin}/api/medarbejder/kalender/${feed.token}.ics` : null;
   const webcal = feedUrl ? feedUrl.replace(/^https?:/, "webcal:") : null;
 
+  /* The colleagues screen: every colleague, their department, and whether
+     they are on shift now, later today or when next. Names and shifts only,
+     what the team plan and a swap already show; never a phone or an email. */
+  const nowAt = localTime(new Date());
+  const departmentName = new Map(extras.departments.map((item) => [item.id, item.name]));
+  const colleagues = extras.colleagues.map((person) => {
+    const todays = person.shifts.find((shift) => shift.date === today);
+    const next = person.shifts.find((shift) => shift.date > today);
+    const status =
+      todays && todays.start <= nowAt && nowAt < todays.end
+        ? { kind: "now" as const, text: `${t.colleagueNow} ${todays.start}–${todays.end}` }
+        : todays && nowAt < todays.start
+          ? { kind: "today" as const, text: `${t.colleagueToday} ${todays.start}–${todays.end}` }
+          : next
+            ? {
+                kind: "next" as const,
+                text: `${t.colleagueNext} ${shortDate(next.date, lang)}, ${next.start}–${next.end}`,
+              }
+            : { kind: "none" as const, text: t.colleagueNone };
+    return {
+      id: person.id,
+      name: person.label,
+      department: person.department_id ? (departmentName.get(person.department_id) ?? null) : null,
+      own: Boolean(record.me.department_id) && person.department_id === record.me.department_id,
+      status,
+    };
+  });
+
+  /* The year's absence by kind, approved, on days the employee would work. */
+  const year = today.slice(0, 4);
+  const yearDays = absenceDays(contract, record.absences, `${year}-01-01`, `${year}-12-31`);
+  const absenceYear = {
+    year,
+    rows: ABSENCE_KINDS.filter((kind) => yearDays[kind]).map((kind) => ({
+      kind,
+      label: ABSENCE_LABEL[lang][kind],
+      days: yearDays[kind] as number,
+    })),
+    waiting: record.absences.filter((item) => item.status === "requested").length,
+  };
+
   const view: StaffView = {
     lang,
+    colleagues,
+    absenceYear,
     pushKey: pushPublicKey(),
     calendarFeed: {
       on: feed.on,

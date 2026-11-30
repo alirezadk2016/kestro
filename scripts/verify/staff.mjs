@@ -2090,6 +2090,34 @@ await step("the round menu reaches every part of the clock and closes again", as
     await phone.page.locator("[data-pending-item=other]").first().innerText(),
     /Venter på din leder/,
   );
+  /* Timer counts the year's absence and says what still waits. */
+  await openTab(phone.page, "timer");
+  assert.equal(await phone.page.locator("[data-absence-year-none]").count(), 1);
+  assert.match(
+    await phone.page.locator("[data-absence-year-waiting]").innerText(),
+    /1 venter på svar/,
+  );
+  /* Colleagues: everyone else, searchable, with when they work, no contact. */
+  await phone.page.click("[data-menu-open]");
+  await phone.page.click("[data-menu-item=kolleger]");
+  await phone.page.waitForSelector("#panel-kolleger:not([hidden])");
+  assert.ok((await phone.page.locator("[data-colleague]").count()) > 1);
+  assert.equal(await phone.page.locator("[data-colleague='Ida K.']").count(), 0, "not oneself");
+  await phone.page.fill("[data-colleague-search]", "anna");
+  assert.deepEqual(
+    await phone.page
+      .locator("[data-colleague]")
+      .evaluateAll((items) => items.map((item) => item.getAttribute("data-colleague"))),
+    ["Anna J."],
+  );
+  assert.doesNotMatch(
+    await phone.page.locator("#panel-kolleger").innerText(),
+    /@|\+45/,
+    "no email or phone number",
+  );
+  await phone.page.fill("[data-colleague-search]", "zzzz");
+  await phone.page.waitForSelector("#panel-kolleger [data-empty]");
+  await noOverflow(phone.page, "colleagues at 390px");
   /* Mig, and signing out from the menu. */
   await phone.page.click("[data-menu-open]");
   await phone.page.click("[data-menu-item=mig]");

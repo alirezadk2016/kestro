@@ -718,6 +718,28 @@ export function holidayBalance(
   return { start, end, earned, used, adjustment, left: round2(earned + adjustment - used) };
 }
 
+/**
+ * Approved absence by kind between two days (30 November 2026, for the
+ * employee's overview under Timer): days the employee would have worked, a
+ * half day as a half, the way holidayBalance counts holiday.
+ */
+export function absenceDays(
+  contract: Contract,
+  absences: Absence[],
+  from: string,
+  to: string,
+): Partial<Record<AbsenceKind, number>> {
+  const counted: Partial<Record<AbsenceKind, number>> = {};
+  for (const item of absences) {
+    if (item.status !== "approved") continue;
+    for (let day = item.from_date; day <= item.to_date; day = addDays(day, 1)) {
+      if (day < from || day > to || !workingDay(day, contract)) continue;
+      counted[item.kind] = round2((counted[item.kind] ?? 0) + (item.half_day ? 0.5 : 1));
+    }
+  }
+  return counted;
+}
+
 /** 7:24, or −1:05 for a negative balance. */
 export function formatMinutes(minutes: number, signed = false): string {
   const sign = minutes < 0 ? "−" : signed && minutes > 0 ? "+" : "";

@@ -142,6 +142,20 @@ export type PlanTools = {
 export type StaffView = {
   /** The key a phone subscribes to notices with; null when notices are not set up. */
   pushKey: string | null;
+  /** Every colleague, their department and when they are on shift. */
+  colleagues: {
+    id: string;
+    name: string;
+    department: string | null;
+    own: boolean;
+    status: { kind: "now" | "today" | "next" | "none"; text: string };
+  }[];
+  /** The year's approved absence by kind, and what still waits. */
+  absenceYear: {
+    year: string;
+    rows: { kind: string; label: string; days: number }[];
+    waiting: number;
+  };
   /** The calendar link that keeps the phone's calendar in step with the plan. */
   calendarFeed: CalendarFeedView;
   /** The employee's department, for the profile; none if they have none. */
@@ -301,7 +315,7 @@ const clockFormat = new Intl.DateTimeFormat("en-GB", {
  * nothing else is on it but today; the rest is one tap away, in a bar where
  * the thumb is.
  */
-type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig" | "hjaelp";
+type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig" | "hjaelp" | "kolleger";
 /* The bar holds four, with the round menu button in the middle (null); Timer
    and Mig are in the menu, and Mig behind the person in the header too. */
 const BAR = ["stempl", "vagter", null, "anmod", "beskeder"] as const;
@@ -316,6 +330,7 @@ const HASH_TAB: Record<string, Tab> = {
   beskeder: "beskeder",
   mig: "mig",
   hjaelp: "hjaelp",
+  kolleger: "kolleger",
   fravaer: "anmod",
   history: "timer",
   "history-title": "timer",
@@ -546,6 +561,7 @@ function StaffMenu({
           {main("beskeder", <TabIcon tab="beskeder" />, messageBadge)}
           {part("beskeder", "leader", t.segLeader, tab === "beskeder" && messagesView === "leader")}
           {part("beskeder", "news", t.segNews, tab === "beskeder" && messagesView === "news")}
+          {main("kolleger", <Icon name="people" className="h-6 w-6" />)}
           {main("mig", <TabIcon tab="mig" />)}
           {main("hjaelp", <Icon name="info" className="h-6 w-6" />)}
         </ul>
@@ -662,6 +678,98 @@ function PendingOverview({ view, onGo }: { view: StaffView; onGo: (tab: Tab) => 
             </li>
           ))}
         </ul>
+      )}
+    </Section>
+  );
+}
+
+/*
+ * Colleagues (30 November 2026, after the reference apps' "Medarbejder-
+ * søgning"): who works here and when, searchable by name, the employee's
+ * own department first. Names, departments and shifts only, as the team
+ * plan and a swap already show them; never a phone number or an email.
+ */
+function ColleaguesView({ view }: { view: StaffView }) {
+  const t = STAFF_COPY[view.lang];
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = view.colleagues.filter((person) => person.name.toLowerCase().includes(needle));
+  const groups = new Map<string, typeof shown>();
+  for (const person of [...shown].sort((a, b) => Number(b.own) - Number(a.own))) {
+    const key = person.department ?? t.colleaguesNoDepartment;
+    groups.set(key, [...(groups.get(key) ?? []), person]);
+  }
+  const dot = {
+    now: "bg-emerald-500",
+    today: "bg-brand-500",
+    next: "bg-ink-300",
+    none: "bg-ink-200",
+  } as const;
+  return (
+    <Section id="colleagues" title={t.colleaguesTitle} lead={t.colleaguesLead}>
+      {view.colleagues.length === 0 ? (
+        <EmptyState icon="people" text={t.colleaguesNone} />
+      ) : (
+        <>
+          <label htmlFor="colleague-search" className="sr-only">
+            {t.colleaguesSearch}
+          </label>
+          <div className="relative">
+            <Icon
+              name="search"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-500"
+            />
+            <input
+              id="colleague-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t.colleaguesSearch}
+              autoComplete="off"
+              className={`${field} pl-11`}
+              data-colleague-search
+            />
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState icon="search" text={t.colleaguesNoMatch} />
+          ) : (
+            <div className="mt-4 space-y-5">
+              {[...groups.entries()].map(([name, people]) => (
+                <div key={name}>
+                  <h3 className="mb-2 text-sm font-bold text-ink-700">
+                    {name}
+                    {people[0]?.own && (
+                      <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                        {t.colleaguesYours}
+                      </span>
+                    )}
+                  </h3>
+                  <ul className="space-y-2">
+                    {people.map((person) => (
+                      <li
+                        key={person.id}
+                        className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-white px-3 py-2 ring-1 ring-ink-200/70"
+                        data-colleague={person.name}
+                      >
+                        <Initials name={person.name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-ink-900">{person.name}</span>
+                          <span className="flex items-center gap-1.5 text-sm text-ink-600">
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 flex-none rounded-full ${dot[person.status.kind]}`}
+                            />
+                            {person.status.text}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </Section>
   );
@@ -1674,6 +1782,39 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 </Section>
               )}
 
+              <Section
+                id="absence-year"
+                title={t.absenceYearTitle.replace("{year}", view.absenceYear.year)}
+                lead={t.absenceYearLead}
+              >
+                {view.absenceYear.rows.length === 0 ? (
+                  <p className="text-sm text-ink-700" data-absence-year-none>
+                    {t.absenceYearNone}
+                  </p>
+                ) : (
+                  <dl className="divide-y divide-ink-200 text-sm" data-absence-year>
+                    {view.absenceYear.rows.map((row) => (
+                      <div key={row.kind} className="flex justify-between gap-3 py-2">
+                        <dt className="text-ink-700">{row.label}</dt>
+                        <dd className="font-semibold tabular-nums text-ink-900">
+                          {String(row.days).replace(".", view.lang === "da" ? "," : ".")}{" "}
+                          {row.days === 1 ? t.dayOne : t.dayMany}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {view.absenceYear.waiting > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => choose("anmod")}
+                    className={`${quietButton} -ml-0.5 mt-2`}
+                    data-absence-year-waiting
+                  >
+                    {t.absenceYearWaiting.replace("{count}", String(view.absenceYear.waiting))}
+                  </button>
+                )}
+              </Section>
               <Section id="statements" title={t.statementsTitle} lead={t.statementsLead}>
                 {/* The months to download, as a staff app lists its pay slips:
                     a blue head row, then a white row a month. */}
@@ -1981,6 +2122,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
           ) : (
             <MessagesSection view={view} />
           )}
+        </div>
+
+        {/* ---- Kolleger ---- */}
+        <div
+          role="region"
+          id="panel-kolleger"
+          aria-label={t.tabs.kolleger}
+          hidden={tab !== "kolleger"}
+        >
+          <ColleaguesView view={view} />
         </div>
 
         {/* ---- Hjælp ---- */}

@@ -200,6 +200,20 @@ const ICONS = {
     </>
   ),
   chevron: <path d="m9 6 6 6-6 6" />,
+  people: (
+    <>
+      <circle cx="9" cy="8.5" r="3" />
+      <path d="M3.5 19c.8-3 2.8-4.5 5.5-4.5s4.7 1.5 5.5 4.5" />
+      <circle cx="16.5" cy="9.5" r="2.5" />
+      <path d="M15.5 14.6c2.3-.3 4.2 1.1 5 4.4" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

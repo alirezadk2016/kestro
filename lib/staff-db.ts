@@ -3459,6 +3459,8 @@ export type MyPlanExtras = {
   types: { id: string; name: string; color: string }[];
   /** The employee's own department's name, if they have one. */
   department: string | null;
+  /** Every department's name, for the colleagues screen. */
+  departments: { id: string; name: string }[];
 };
 
 /** What the Vagter tab needs beside the employee's own record. */
@@ -3474,6 +3476,7 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
     colleagues: [],
     types: [],
     department: null,
+    departments: [],
   };
   if (!sql) return empty;
   const today = localDate(new Date());
@@ -3543,6 +3546,10 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
       color: String(type.color),
     })),
     department: department[0]?.name ?? null,
+    departments: (await sql`SELECT id, name FROM staff_departments ORDER BY name`) as {
+      id: string;
+      name: string;
+    }[],
   };
 }
 
