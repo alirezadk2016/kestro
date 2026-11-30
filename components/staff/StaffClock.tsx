@@ -30,6 +30,7 @@ import {
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
 import LeaveCalendar, { type CalendarMonth } from "./LeaveCalendar";
+import PushSwitch, { dropPush } from "./PushSwitch";
 import { DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import {
   CalendarLink,
@@ -139,6 +140,8 @@ export type PlanTools = {
 };
 
 export type StaffView = {
+  /** The key a phone subscribes to notices with; null when notices are not set up. */
+  pushKey: string | null;
   /** The employee's department, for the profile; none if they have none. */
   department: string | null;
   lang: StaffLang;
@@ -1680,6 +1683,8 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   type="button"
                   className={`${smallButton} mt-4`}
                   onClick={async () => {
+                    /* This phone stops getting the employee's notices when they sign out on it. */
+                    await dropPush();
                     await post("/api/medarbejder/logout", {});
                     router.refresh();
                   }}
@@ -1688,6 +1693,12 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   {t.logout}
                 </button>
               </Section>
+
+              {view.pushKey && (
+                <Section id="push" title={t.pushTitle} lead={t.pushLead}>
+                  <PushSwitch lang={view.lang} publicKey={view.pushKey} />
+                </Section>
+              )}
 
               <InstallApp
                 lang={view.lang}

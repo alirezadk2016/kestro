@@ -321,6 +321,27 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   Email notices (`lib/staff-notify.ts`, Resend, `STAFF_NOTIFY_TO`) say that
   something is waiting and link to it; they never carry a message's words, a
   reason or a sick day. Without `RESEND_API_KEY` nothing is sent.
+- **Push notices go beside every email** (30 November 2026, the owner chose
+  it as the most important next step): one internal `tellStaff()` in
+  `lib/staff-db.ts` sends both, plus a push-only one for Firmanyt. Web Push
+  is written out in `lib/web-push.ts` on Node's crypto (RFC 8291 aes128gcm,
+  RFC 8292 VAPID; `staff-rules.mjs` checks it against the RFC's own worked
+  example), no package. Keys: `STAFF_PUSH_PUBLIC_KEY` and
+  `STAFF_PUSH_PRIVATE_KEY` from `node scripts/staff-push-keys.mjs`, set on
+  the host, never in the repository; without them nothing is sent and the
+  switch under Mig is not shown. A subscription (`staff_push`) may point
+  only at the browsers' own push services over https (the server posts to
+  it: anything else would let an employee make the server call an address
+  of their choosing); it is tied to the PIN generation, so a new PIN, a
+  reset, a deactivation or "Log ud på alle enheder" silences every older
+  phone, and signing out on a phone drops that phone's. The payload is the
+  kind, the sentence of the email and the tab, never content. The worker
+  (`public/medarbejder-push.js`, scope `/medarbejder`, served `no-store`)
+  shows the notice and opens the clock; it has no fetch handler and no
+  cache, which `attack.mjs` checks, so the clock stays network-only. On
+  iPhone and iPad it works only in the installed app, and the switch says
+  so. `staff.mjs` runs a push service of its own on localhost (allowed only
+  under the verification fixture) and opens what arrives.
 - **A month approved for payroll is locked** (`staff_month_locks`): no
   correction, leave or request touches it until it is opened again with a
   reason, which is logged. Only a month that is over can be locked, so
@@ -334,7 +355,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **An employee can download everything held about them**
   (`/api/medarbejder/data`): the profile without the PIN hash, every event,
   absence, shift, request, message, day or fixed time marked "Kan ikke",
-  swap, and open shift they released or asked for.
+  swap, open shift they released or asked for, and the push service of
+  each phone with notices on.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with
@@ -352,7 +374,7 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware
   leaves `/medarbejder` alone, `next.config.mjs` sends `noindex`, and
-  `public/sw.js` never touches it. It installs as its own app
+  `public/sw.js` never touches it; the push worker only shows notices. It installs as its own app
   (`app/medarbejder/manifest.webmanifest/route.ts`, start and scope
   `/medarbejder`), which is why the site's manifest is a route linked by the
   site layout and not a file that Next would put on every page.

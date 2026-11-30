@@ -5,6 +5,13 @@ import { adminAuthed } from "@/lib/admin-auth";
 import { staffDatabase as sql } from "@/lib/db";
 import { notifyEmployee, notifyManager } from "@/lib/staff-notify";
 import {
+  pushPublicKey,
+  sendPush,
+  validTarget,
+  type PushMessage,
+  type PushTarget,
+} from "@/lib/web-push";
+import {
   STAFF_COOKIE,
   TERMINAL_COOKIE,
   generatePin,
@@ -516,6 +523,20 @@ async function createSchema(): Promise<void> {
       created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS news_seen_at TIMESTAMPTZ`;
+  /* Push notices (30 November 2026): a browser's subscription per row, tied
+     to the PIN generation it was made under, so a new PIN, a reset, a
+     deactivation or "Log ud på alle enheder" silences every older phone. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_push (
+      endpoint     TEXT PRIMARY KEY,
+      staff_id     TEXT NOT NULL REFERENCES staff (id),
+      p256dh       TEXT NOT NULL,
+      auth         TEXT NOT NULL,
+      pin_version  INTEGER NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      last_sent_at TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_push_staff ON staff_push (staff_id)`;
 }
 
 function ensureSchema(): Promise<void> {
@@ -1031,6 +1052,9 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_shift_drafts WHERE date < (now() - interval '1 month')::date`;
   await sql`DELETE FROM staff_open_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_news WHERE created_at < now() - interval '5 years 1 month'`;
+  await sql`
+    DELETE FROM staff_push p USING staff s
+    WHERE p.staff_id = s.id AND (NOT s.active OR p.pin_version <> s.pin_version)`;
 }
 
 export type BoardRow = StaffMember & {
@@ -1383,12 +1407,10 @@ export async function adminDecideAbsence(
   await audit(rows[0].staff_id, "admin", approve ? "absence:approve" : "absence:reject", {
     id: absenceId,
   });
-  const email = (await sql`SELECT email FROM staff WHERE id = ${rows[0].staff_id}`) as {
-    email: string | null;
-  }[];
-  await notifyEmployee(
-    email[0]?.email ?? null,
+  await tellStaff(
+    [rows[0].staff_id],
     approve ? "Dit fravær er godkendt" : "Dit fravær er afvist",
+    "anmod",
   );
   return rows[0].staff_id;
 }
@@ -1881,6 +1903,9 @@ export async function myData(): Promise<Record<string, unknown>> {
            answered_at, decided_at
     FROM staff_swaps WHERE from_staff = ${me.id} OR to_staff = ${me.id}
     ORDER BY created_at`) as Record<string, unknown>[];
+  const devices = (await sql`
+    SELECT endpoint, created_at, last_sent_at FROM staff_push
+    WHERE staff_id = ${me.id} ORDER BY created_at`) as Record<string, unknown>[];
   /* Open shifts the employee released or asked for; whoever else asked stays out. */
   const open = (await sql`
     SELECT id, owner_id = ${me.id} AS released_by_me, requested_by = ${me.id} AS asked_by_me,
@@ -1921,6 +1946,11 @@ export async function myData(): Promise<Record<string, unknown>> {
       answered_at: isoOrNull(row.answered_at),
       decided_at: isoOrNull(row.decided_at),
     })),
+    notice_devices: devices.map((row) => ({
+      push_service: new URL(String(row.endpoint)).hostname,
+      added_at: iso(row.created_at),
+      last_notice_at: isoOrNull(row.last_sent_at),
+    })),
     open_shifts: open.map((row) => {
       const mine = row.released_by_me === true || row.released_by_me === "t";
       const asked = row.asked_by_me === true || row.asked_by_me === "t";
@@ -1942,6 +1972,130 @@ export async function myData(): Promise<Record<string, unknown>> {
       };
     }),
   };
+}
+
+/* ---- Notices to employees: email and push (30 November 2026) ----------- */
+
+const PUSH_TITLE = "Kestro stempelur";
+
+/*
+ * Tells employees that something is waiting: an email if they gave an
+ * address (and `email` is on), and a push to every phone they switched
+ * notices on for under the PIN generation they have now. What is said is the
+ * kind of thing and the tab it is on, never its content. Not exported: each
+ * caller is a gated function that has already decided who is told.
+ */
+async function tellStaff(
+  ids: (string | null | undefined)[],
+  what: string,
+  tab: "vagter" | "anmod" | "beskeder",
+  email = true,
+): Promise<void> {
+  if (!sql) return;
+  for (const id of new Set(ids.filter((value): value is string => Boolean(value)))) {
+    const rows = (await sql`
+      SELECT email, active, pin_version FROM staff WHERE id = ${id}`) as {
+      email: string | null;
+      active: boolean;
+      pin_version: number;
+    }[];
+    const person = rows[0];
+    if (!person?.active) continue;
+    if (email) await notifyEmployee(person.email, what);
+    await pushStaff(id, Number(person.pin_version), {
+      kind: tab,
+      title: PUSH_TITLE,
+      body: what,
+      url: `/medarbejder#${tab}`,
+    });
+  }
+}
+
+async function pushStaff(staffId: string, version: number, message: PushMessage): Promise<number> {
+  if (!sql || !pushPublicKey()) return 0;
+  const targets = (await sql`
+    SELECT endpoint, p256dh, auth, pin_version FROM staff_push WHERE staff_id = ${staffId}`) as {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+    pin_version: number;
+  }[];
+  let sent = 0;
+  await Promise.all(
+    targets.map(async (target) => {
+      if (Number(target.pin_version) !== version) {
+        await sql!`DELETE FROM staff_push WHERE endpoint = ${target.endpoint}`;
+        return;
+      }
+      const result = await sendPush(target, message);
+      if (result === "gone") {
+        await sql!`DELETE FROM staff_push WHERE endpoint = ${target.endpoint}`;
+      } else if (result === "sent") {
+        sent += 1;
+        await sql!`UPDATE staff_push SET last_sent_at = now() WHERE endpoint = ${target.endpoint}`;
+      }
+    }),
+  );
+  return sent;
+}
+
+/** The most phones one employee keeps notices on; the oldest goes first. */
+const PUSH_DEVICES_MAX = 10;
+
+/** This phone's subscription, made by the browser, kept for the employee signed in. */
+export async function myPushSubscribe(target: PushTarget): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  if (!pushPublicKey()) return "off";
+  if (!validTarget(target)) return "endpoint";
+  const rows = (await sql`
+    INSERT INTO staff_push (endpoint, staff_id, p256dh, auth, pin_version)
+    VALUES (${target.endpoint}, ${me.id}, ${target.p256dh}, ${target.auth}, ${me.pin_version})
+    ON CONFLICT (endpoint) DO UPDATE
+      SET staff_id = EXCLUDED.staff_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
+          pin_version = EXCLUDED.pin_version,
+          created_at = CASE WHEN staff_push.staff_id = EXCLUDED.staff_id
+                            THEN staff_push.created_at ELSE now() END
+    RETURNING (xmax = 0) AS added`) as { added: boolean | string }[];
+  await sql`
+    DELETE FROM staff_push WHERE staff_id = ${me.id} AND endpoint NOT IN (
+      SELECT endpoint FROM staff_push WHERE staff_id = ${me.id}
+      ORDER BY created_at DESC LIMIT ${PUSH_DEVICES_MAX})`;
+  if (rows[0]?.added === true || rows[0]?.added === "t") {
+    await audit(me.id, "staff", "push:on", { service: new URL(target.endpoint).hostname });
+  }
+  return null;
+}
+
+/** Notices off on this phone: its subscription is forgotten, only the employee's own. */
+export async function myPushUnsubscribe(endpoint: string): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  const rows = (await sql`
+    DELETE FROM staff_push WHERE endpoint = ${endpoint} AND staff_id = ${me.id}
+    RETURNING endpoint`) as unknown[];
+  if (rows.length) await audit(me.id, "staff", "push:off");
+}
+
+/** A notice to the employee's own phones, to see that it arrives; five a minute at most. */
+export async function myPushTest(): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  if (!pushPublicKey()) return "off";
+  const recent = (await sql`
+    SELECT count(*)::int AS n FROM staff_audit
+    WHERE staff_id = ${me.id} AND action = 'push:test' AND at > now() - interval '1 minute'`) as {
+    n: number;
+  }[];
+  if ((recent[0]?.n ?? 0) >= 5) return "too_many";
+  await audit(me.id, "staff", "push:test");
+  const sent = await pushStaff(me.id, me.pin_version, {
+    kind: "test",
+    title: PUSH_TITLE,
+    body: "Notifikationer virker på denne telefon.",
+    url: "/medarbejder#mig",
+  });
+  return sent ? null : "none";
 }
 
 /* ---- The manager's side ---- */
@@ -2253,11 +2407,9 @@ export async function adminPublishPlan(): Promise<{ sent: number; people: number
     await sql`DELETE FROM staff_shift_drafts WHERE staff_id = ${staffId} AND date = ${date}::date`;
   }
   for (const id of people) {
-    const rows = (await sql`
-      UPDATE staff SET plan_changed_at = now() WHERE id = ${id}
-      RETURNING email, active`) as { email: string | null; active: boolean }[];
-    if (rows[0]?.active) await notifyEmployee(rows[0].email, "Din vagtplan er opdateret");
+    await sql`UPDATE staff SET plan_changed_at = now() WHERE id = ${id}`;
   }
+  await tellStaff([...people], "Din vagtplan er opdateret", "vagter");
   await audit(null, "admin", "shift:publish", { sent, people: people.size });
   return { sent, people: people.size };
 }
@@ -2340,9 +2492,10 @@ export async function adminDecideRequest(
     kind: request.event_kind,
     time: request.time,
   });
-  await notifyEmployee(
-    (found[0].email as string | null) ?? null,
+  await tellStaff(
+    [request.staff_id],
     approve ? "Din rettelse er godkendt" : "Din rettelse er afvist",
+    "anmod",
   );
   return { staffId: request.staff_id };
 }
@@ -2401,12 +2554,10 @@ export async function adminSendMessage(staffId: string, body: string): Promise<s
   const rows = (await sql`
     INSERT INTO staff_messages (staff_id, sender, body)
     SELECT ${staffId}, 'admin', ${text} WHERE EXISTS (SELECT 1 FROM staff WHERE id = ${staffId})
-    RETURNING (SELECT email FROM staff WHERE id = ${staffId}) AS email`) as {
-    email: string | null;
-  }[];
+    RETURNING id`) as unknown[];
   if (!rows.length) return "staff";
   await audit(staffId, "admin", "message:send");
-  await notifyEmployee(rows[0].email ?? null, "Du har en ny besked fra din leder");
+  await tellStaff([staffId], "Du har en ny besked fra din leder", "beskeder");
   return null;
 }
 
@@ -3131,7 +3282,7 @@ export async function myOfferSwap(input: {
             ${swap.to_staff}, ${swap.to_date}::date, ${swap.to_start}, ${swap.to_end},
             ${input.note.trim() || null})`;
   await audit(me.id, "staff", "swap:offer", { id, date: input.fromDate, to: input.toStaff });
-  await notifyEmployee(colleague[0].email, "En kollega har tilbudt dig en vagt");
+  await tellStaff([swap.to_staff], "En kollega har tilbudt dig en vagt", "vagter");
   return null;
 }
 
@@ -3158,11 +3309,7 @@ export async function myAnswerSwap(id: string, accept: boolean): Promise<string 
   if (accept) {
     await notifyManager("Et vagtbytte", me.name, me.id);
   } else {
-    const offerer = (await sql`
-      SELECT email FROM staff WHERE id = ${String(rows[0].from_staff)}`) as {
-      email: string | null;
-    }[];
-    await notifyEmployee(offerer[0]?.email ?? null, "Svar på dit tilbud om en vagt");
+    await tellStaff([String(rows[0].from_staff)], "Svar på dit tilbud om en vagt", "vagter");
   }
   return null;
 }
@@ -3239,11 +3386,7 @@ export async function adminDecideSwap(id: string, approve: boolean): Promise<str
     await sql.transaction(queries);
     await audit(swap.from_staff, "admin", "swap:approve", { id });
   }
-  const people = (await sql`
-    SELECT email FROM staff WHERE id IN (${swap.from_staff}, ${swap.to_staff})`) as {
-    email: string | null;
-  }[];
-  for (const person of people) await notifyEmployee(person.email, "Svar på et vagtbytte");
+  await tellStaff([swap.from_staff, swap.to_staff], "Svar på et vagtbytte", "vagter");
   return null;
 }
 
@@ -3396,13 +3539,7 @@ export async function adminCancelOpenShift(id: string): Promise<boolean> {
     owner_id: string | null;
   }[];
   if (!rows[0]) return false;
-  for (const person of [rows[0].requested_by, rows[0].owner_id]) {
-    if (!person) continue;
-    const email = (await sql`SELECT email FROM staff WHERE id = ${person}`) as {
-      email: string | null;
-    }[];
-    await notifyEmployee(email[0]?.email ?? null, "Svar om en ledig vagt");
-  }
+  await tellStaff([rows[0].requested_by, rows[0].owner_id], "Svar om en ledig vagt", "vagter");
   await audit(null, "admin", "open:cancel", { id });
   return true;
 }
@@ -3449,11 +3586,7 @@ export async function adminDecideOpenShift(id: string, approve: boolean): Promis
     await sql.transaction(queries);
   }
   await audit(taker, "admin", approve ? "open:approve" : "open:reject", { id });
-  const people = (await sql`
-    SELECT email FROM staff WHERE id IN (${taker}, ${open.owner_id ?? taker})`) as {
-    email: string | null;
-  }[];
-  for (const person of people) await notifyEmployee(person.email, "Svar om en ledig vagt");
+  await tellStaff([taker, open.owner_id], "Svar om en ledig vagt", "vagter");
   return null;
 }
 
@@ -3605,6 +3738,18 @@ export async function adminPostNews(
     INSERT INTO staff_news (id, title, body, department_id)
     VALUES (${id}, ${title.trim()}, ${body.trim()}, ${department})`;
   await audit(null, "admin", "news:post", { id });
+  /* A push to the phones of those it is for; news has never been emailed. */
+  const readers = (
+    department
+      ? await sql`SELECT id FROM staff WHERE active AND department_id = ${department}`
+      : await sql`SELECT id FROM staff WHERE active`
+  ) as { id: string }[];
+  await tellStaff(
+    readers.map((row) => row.id),
+    "Der er nyt fra firmaet",
+    "beskeder",
+    false,
+  );
   return null;
 }
 

@@ -1565,6 +1565,166 @@ await step("an employee downloads everything the clock holds about them", async 
   await phone.ctx.close();
 });
 
+await step("a notice reaches the phone as an encrypted push, and only that phone's", async () => {
+  const publicKey = process.env.VERIFY_PUSH_PUBLIC_KEY;
+  assert.ok(publicKey, "the run gives the clock a push key");
+  const { createServer } = await import("node:http");
+  /* A push service of our own on localhost: it keeps what arrives and says
+     "gone" for one address, as a browser's service does for a dropped phone. */
+  const received = [];
+  const receiver = createServer((request, response) => {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      received.push({ path: request.url, headers: request.headers, body: Buffer.concat(chunks) });
+      response.statusCode = request.url === "/gone" ? 410 : 201;
+      response.end();
+    });
+  });
+  await new Promise((resolve) => receiver.listen(0, "127.0.0.1", resolve));
+  const port = receiver.address().port;
+  const phoneKey = crypto.createECDH("prime256v1");
+  phoneKey.generateKeys();
+  const authSecret = crypto.randomBytes(16);
+  const subscription = (path) => ({
+    endpoint: `http://localhost:${port}${path}`,
+    keys: {
+      p256dh: phoneKey.getPublicKey().toString("base64url"),
+      auth: authSecret.toString("base64url"),
+    },
+  });
+  /* The phone's side of RFC 8291, written from the RFC, not from lib/web-push.ts. */
+  const hkdf = (salt, ikm, info, length) => {
+    const prk = crypto.createHmac("sha256", salt).update(ikm).digest();
+    return crypto
+      .createHmac("sha256", prk)
+      .update(Buffer.concat([info, Buffer.from([1])]))
+      .digest()
+      .subarray(0, length);
+  };
+  const open = (body) => {
+    const salt = body.subarray(0, 16);
+    const keyLength = body[20];
+    const serverKey = body.subarray(21, 21 + keyLength);
+    const sealed = body.subarray(21 + keyLength);
+    const ikm = hkdf(
+      authSecret,
+      phoneKey.computeSecret(serverKey),
+      Buffer.concat([Buffer.from("WebPush: info\0"), phoneKey.getPublicKey(), serverKey]),
+      32,
+    );
+    const decipher = crypto.createDecipheriv(
+      "aes-128-gcm",
+      hkdf(salt, ikm, Buffer.from("Content-Encoding: aes128gcm\0"), 16),
+      hkdf(salt, ikm, Buffer.from("Content-Encoding: nonce\0"), 12),
+    );
+    decipher.setAuthTag(sealed.subarray(sealed.length - 16));
+    const plain = Buffer.concat([
+      decipher.update(sealed.subarray(0, sealed.length - 16)),
+      decipher.final(),
+    ]);
+    let end = plain.length - 1;
+    while (end > 0 && plain[end] === 0) end -= 1;
+    assert.equal(plain[end], 2, "one record, closed with 0x02");
+    return JSON.parse(plain.subarray(0, end).toString());
+  };
+  const arrivals = async (path, count) => {
+    for (let tries = 0; tries < 40; tries += 1) {
+      const found = received.filter((item) => item.path === path);
+      if (found.length >= count) return found;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return received.filter((item) => item.path === path);
+  };
+
+  const emil = people.emil;
+  const phone = await context();
+  await signIn(phone.page, emil);
+  /* An address of the employee's choosing is not one the server will post to. */
+  for (const endpoint of [
+    "http://169.254.169.254/latest/meta-data",
+    "https://example.com/push",
+    "https://fcm.googleapis.com.evil.example/x",
+  ]) {
+    const refused = await postJson(phone.page, "/api/medarbejder/push", {
+      op: "subscribe",
+      subscription: { ...subscription("/x"), endpoint },
+    });
+    assert.equal(refused.body.reason, "endpoint", endpoint);
+  }
+  for (const path of ["/emil", "/gone"]) {
+    const kept = await postJson(phone.page, "/api/medarbejder/push", {
+      op: "subscribe",
+      subscription: subscription(path),
+    });
+    assert.equal(kept.status, 200, path);
+  }
+  await phone.page.click("[data-open-me]");
+  await phone.page.waitForSelector("#panel-mig:not([hidden]) [data-push-state]");
+
+  /* The test notice: encrypted for this phone, signed by the clock's key. */
+  assert.equal((await postJson(phone.page, "/api/medarbejder/push", { op: "test" })).status, 200);
+  const [first] = await arrivals("/emil", 1);
+  assert.ok(first, "the test notice arrived");
+  assert.equal(open(first.body).kind, "test");
+  assert.equal(first.headers["content-encoding"], "aes128gcm");
+  assert.ok(Number(first.headers.ttl) > 0);
+  const [, token, key] = first.headers.authorization.match(/^vapid t=([^,]+), k=(.+)$/);
+  assert.equal(key, publicKey, "signed with the clock's key");
+  const [head, claims, signature] = token.split(".");
+  const verifier = crypto.createPublicKey({
+    key: {
+      kty: "EC",
+      crv: "P-256",
+      x: Buffer.from(publicKey, "base64url").subarray(1, 33).toString("base64url"),
+      y: Buffer.from(publicKey, "base64url").subarray(33, 65).toString("base64url"),
+    },
+    format: "jwk",
+  });
+  assert.ok(
+    crypto.verify(
+      "sha256",
+      Buffer.from(`${head}.${claims}`),
+      { key: verifier, dsaEncoding: "ieee-p1363" },
+      Buffer.from(signature, "base64url"),
+    ),
+    "the VAPID signature holds",
+  );
+  const claim = JSON.parse(Buffer.from(claims, "base64url").toString());
+  assert.equal(claim.aud, `http://localhost:${port}`);
+  assert.ok(claim.exp > Date.now() / 1000 && /^(https:|mailto:)/.test(claim.sub));
+  const devices = (await (await phone.page.request.get(`${base}/api/medarbejder/data`)).json())
+    .notice_devices;
+  assert.equal(devices.length, 1, "a phone its service dropped is forgotten");
+
+  /* A message from the manager: the notice says that there is one, not what. */
+  await manager.page.goto(emil.url);
+  await manager.page.fill("#reply-body", "Hemmeligt indhold om din løn");
+  await manager.page.click("form[action='/api/admin/medarbejdere/message'] button");
+  await manager.page.waitForLoadState("networkidle");
+  const notices = await arrivals("/emil", 2);
+  const notice = open(notices[1].body);
+  assert.equal(notice.kind, "beskeder");
+  assert.equal(notice.url, "/medarbejder#beskeder");
+  assert.ok(!JSON.stringify(notice).includes("Hemmeligt"), "no words of the message");
+
+  /* "Log ud på alle enheder" silences the phone it signed out. */
+  const before = received.length;
+  const revoke = await manager.page.request.post(`${base}/api/admin/medarbejdere/staff`, {
+    form: { op: "signout", id: emil.url.split("/").pop() },
+    maxRedirects: 0,
+  });
+  assert.ok(revoke.status() < 400, `sign out everywhere: ${revoke.status()}`);
+  await manager.page.goto(emil.url);
+  await manager.page.fill("#reply-body", "Endnu en besked");
+  await manager.page.click("form[action='/api/admin/medarbejdere/message'] button");
+  await manager.page.waitForLoadState("networkidle");
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.equal(received.length, before, "no notice to a phone signed out everywhere");
+  await phone.ctx.close();
+  await new Promise((resolve) => receiver.close(resolve));
+});
+
 await step("the panel's pages hold together at 390px", async () => {
   const phone = await context({ width: 390, height: 844 }, true);
   for (const path of [

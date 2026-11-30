@@ -6,6 +6,7 @@
  * checking a dev server would be checking something the visitor never gets.
  */
 import { spawn } from "node:child_process";
+import { createECDH } from "node:crypto";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 
@@ -219,6 +220,12 @@ const staffPreload = fileURLToPath(new URL("./staff-fixture.cjs", import.meta.ur
   "\\",
   "/",
 );
+/* Push notices (lib/web-push.ts) get a key pair of their own for the run,
+   made here and thrown away with it; staff.mjs checks the signature with the
+   public half. */
+const pushKeys = createECDH("prime256v1");
+pushKeys.generateKeys();
+const pushPublic = pushKeys.getPublicKey().toString("base64url");
 const staffServer = spawn(
   process.execPath,
   [NEXT_CLI, "start", "-p", staffPort, "-H", "localhost"],
@@ -229,6 +236,8 @@ const staffServer = spawn(
       ADMIN_PASSWORD,
       ADMIN_SESSION_SECRET: "",
       STAFF_SESSION_SECRET: "",
+      STAFF_PUSH_PUBLIC_KEY: pushPublic,
+      STAFF_PUSH_PRIVATE_KEY: pushKeys.getPrivateKey().toString("base64url"),
       DATABASE_URL:
         "postgresql://fixture:fixture@ep-test.kestro-staff.invalid/fixture?sslmode=require",
       VERIFY_STAFF_FIXTURE: "local-only",
@@ -263,6 +272,7 @@ try {
       VERIFY_BASE: staffBase,
       VERIFY_ADMIN_SECRET: ADMIN_PASSWORD,
       VERIFY_STAFF_FIXTURE: "local-only",
+      VERIFY_PUSH_PUBLIC_KEY: pushPublic,
     },
   });
   [staffCode] = await once(staffChecks, "exit");

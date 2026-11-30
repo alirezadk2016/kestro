@@ -16,6 +16,7 @@ import {
   staffLang,
 } from "@/lib/staff-copy";
 import { myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
+import { pushPublicKey } from "@/lib/web-push";
 import {
   addDays,
   allowedActions,
@@ -421,6 +422,7 @@ export default async function StaffPage({
 
   const view: StaffView = {
     lang,
+    pushKey: pushPublicKey(),
     department: extras.department,
     planTools,
     openShifts,

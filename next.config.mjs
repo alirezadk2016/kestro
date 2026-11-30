@@ -281,6 +281,11 @@ const nextConfig = {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
+      /* The time clock's push worker, never from a cache either, for the same reason. */
+      {
+        source: "/medarbejder-push.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
       /*
        * The panel, kept out of the index.
        *

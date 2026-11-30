@@ -1186,6 +1186,18 @@ async function main() {
       ],
       ["plan", { op: "rule-remove", id: "00000000-0000-4000-8000-000000000001" }],
       ["message", { newsSeen: true }],
+      [
+        "push",
+        {
+          op: "subscribe",
+          subscription: {
+            endpoint: "https://fcm.googleapis.com/fcm/send/attack",
+            keys: { p256dh: "BAAA", auth: "AAAA" },
+          },
+        },
+      ],
+      ["push", { op: "test" }],
+      ["push", { op: "unsubscribe", endpoint: "https://fcm.googleapis.com/fcm/send/attack" }],
     ]) {
       for (const cookie of [
         undefined,
@@ -1252,6 +1264,30 @@ async function main() {
         String(response.status),
       );
     }
+    /* Push subscriptions are made by the clock's own screens only. */
+    const pushCross = await ask("/api/medarbejder/push", {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+      body: JSON.stringify({ op: "test" }),
+    });
+    record(
+      "staff",
+      "push refuses another site's form",
+      pushCross.status === 403,
+      String(pushCross.status),
+    );
+    /* The push worker shows notices and nothing else: no fetch handler, no
+       cache, so the clock stays network-only and no page is kept. */
+    const pushWorker = await ask("/medarbejder-push.js");
+    record(
+      "staff",
+      "the push worker answers no request and keeps no copy",
+      pushWorker.status === 200 &&
+        !/addEventListener\(\s*["']fetch["']/.test(pushWorker.text) &&
+        !/\bcaches\b/.test(pushWorker.text) &&
+        /no-store/.test(pushWorker.headers.get("cache-control") ?? ""),
+      String(pushWorker.status),
+    );
     /* Swaps and days off are posted by the clock's own screens only. */
     const planCross = await ask("/api/medarbejder/plan", {
       method: "POST",
