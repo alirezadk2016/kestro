@@ -245,7 +245,15 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   a phone or an email) and Hjælp, the employee's questions as headings with
   short answers that only describe what the clock does. Timer counts the
   year's approved absence by kind on days the employee would work
-  (`absenceDays`) and links what still waits. Once clocked in, the big button clocks out and the break is
+  (`absenceDays`) and links what still waits. Mig lists what the panel
+  holds about the employee (number, username, title, employment, start
+  date, email, phone), read only, with "Skriv til din leder": the manager
+  keeps the profile, so a mistake is put right by asking. The menu is the
+  browser's own modal `<dialog>` (the page behind it inert, Escape closes,
+  the focus returns to the button or to the new screen's title), and
+  nothing in it may re-run on the clock's one-second tick: an effect that
+  did threw the keyboard's focus back to the first row every second.
+  Once clocked in, the big button clocks out and the break is
   the second (a break started by habit at the end of the day runs all
   night). A forgotten clock-out in the last two weeks is said on the clock
   itself, with the way to ask for the correction. "Syg i dag" asks once more

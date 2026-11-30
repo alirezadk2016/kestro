@@ -216,6 +216,13 @@ export type StaffView = {
   name: string;
   number: number;
   username: string | null;
+  profile: {
+    title: string | null;
+    employment: string;
+    started: string;
+    email: string | null;
+    phone: string | null;
+  };
   /** Days in the last two weeks with no clock-out, as the employee reads them. */
   missingEnd: string[];
   /** The same days as dates: the newest is the one "Ret" fills in. */
@@ -474,19 +481,22 @@ function StaffMenu({
 }) {
   const t = STAFF_COPY[view.lang];
   const first = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  /* A modal dialog of the browser's own (30 November 2026): the page behind
+     it is inert, so Tab stays in the menu and a screen reader reads only
+     the menu, and Escape closes it. Once only: the clock re-renders the
+     page every second, and an effect that ran on every render threw the
+     focus back to the first row each time, so a keyboard never got past it. */
   useEffect(() => {
+    const node = sheet.current;
+    if (node && !node.open) node.showModal();
     first.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
 
   const badge = (count: number) =>
     count > 0 ? (
@@ -529,17 +539,22 @@ function StaffMenu({
   );
 
   return (
-    <div className="fixed inset-0 z-40">
+    <dialog
+      ref={sheet}
+      id="staff-menu"
+      aria-labelledby="staff-menu-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-0 text-ink-900 backdrop:bg-transparent"
+    >
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="staff-menu-title"
-        id="staff-menu"
         className="absolute inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-xl overflow-y-auto rounded-t-[28px] bg-white pb-[calc(env(safe-area-inset-bottom)+6.5rem)] shadow-[0_-20px_50px_-20px_rgba(11,20,38,0.45)]"
         data-staff-menu
       >
@@ -587,7 +602,7 @@ function StaffMenu({
       >
         <Icon name="close" className="h-8 w-8" />
       </button>
-    </div>
+    </dialog>
   );
 }
 
@@ -812,6 +827,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const [newsSeen, setNewsSeen] = useState(false);
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [menuOpen, setMenuOpen] = useState(false);
+  /* Where the focus goes when the menu closes: back to the button that
+     opened it, or to the new screen's title after choosing from it. */
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   /* This phone stops getting the employee's notices when they sign out on it. */
   async function logout() {
     await dropPush();
@@ -966,7 +985,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
             <span className="sr-only">Kestro {t.title}</span>
           </span>
           <h1
-            className="truncate text-center font-display text-[22px] font-extrabold tracking-tight text-brand-600"
+            ref={titleRef}
+            tabIndex={-1}
+            className="truncate text-center font-display text-[22px] font-extrabold tracking-tight text-brand-600 focus:outline-none"
             data-screen-title
           >
             {screenTitle}
@@ -1058,6 +1079,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
             })}
           </div>
           <button
+            ref={menuButton}
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label={t.menuOpen}
@@ -1080,12 +1102,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
           messagesView={messagesView}
           planBadge={planBadge}
           messageBadge={messageBadge}
-          onClose={() => setMenuOpen(false)}
+          onClose={() => {
+            setMenuOpen(false);
+            window.requestAnimationFrame(() => menuButton.current?.focus());
+          }}
           onGo={(next, part) => {
             setMenuOpen(false);
             if (next === "vagter" && part) setShiftsView(part as "mine" | "open" | "team");
             if (next === "beskeder" && part) setMessagesView(part as "leader" | "news");
             choose(next);
+            window.requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
           }}
           onLogout={logout}
         />
@@ -2172,19 +2198,53 @@ export default function StaffClock({ view }: { view: StaffView }) {
                     )}
                   </span>
                 </div>
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-                  <dt className="text-ink-600">{t.numberLabel}</dt>
-                  <dd className="font-semibold tabular-nums">{view.number}</dd>
-                  {view.username && (
-                    <>
-                      <dt className="text-ink-600">{t.username}</dt>
-                      <dd className="break-all font-semibold">{view.username}</dd>
-                    </>
-                  )}
+                {/* What the panel holds, as a staff app's "my data" lists it:
+                    a label over its value. Read only: the manager keeps it. */}
+                <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2" data-profile>
+                  {(
+                    [
+                      ["number", t.numberLabel, String(view.number)],
+                      ["username", t.username, view.username],
+                      ["title", t.profileTitle, view.profile.title],
+                      ["employment", t.profileEmployment, view.profile.employment],
+                      ["started", t.profileStarted, view.profile.started],
+                      ["email", t.profileEmail, view.profile.email ?? t.profileNone],
+                      ["phone", t.profilePhone, view.profile.phone],
+                    ] as const
+                  )
+                    .filter(([, , value]) => value)
+                    .map(([key, label, value]) => (
+                      <div key={key} className="min-w-0" data-profile-row={key}>
+                        <dt className="text-[13px] font-medium text-ink-600">{label}</dt>
+                        <dd
+                          className={`mt-0.5 break-words text-[15px] font-semibold ${
+                            key === "email" && !view.profile.email
+                              ? "font-medium text-ink-600"
+                              : "text-ink-900"
+                          } ${key === "number" || key === "phone" ? "tabular-nums" : ""}`}
+                        >
+                          {value}
+                        </dd>
+                      </div>
+                    ))}
                 </dl>
+                <p className="mt-4 border-t border-ink-200 pt-3 text-sm text-ink-700">
+                  {t.profileWrong}{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessagesView("leader");
+                      choose("beskeder");
+                    }}
+                    className="inline-flex min-h-[44px] items-center font-semibold text-brand-700 underline decoration-brand-300 underline-offset-4 hover:text-brand-900"
+                    data-profile-write
+                  >
+                    {t.profileWrite}
+                  </button>
+                </p>
                 <button
                   type="button"
-                  className={`${smallButton} mt-4`}
+                  className={`${smallButton} mt-2`}
                   onClick={logout}
                   data-logout
                 >

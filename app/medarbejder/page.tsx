@@ -3,8 +3,10 @@ import { cookies, headers } from "next/headers";
 
 import StaffClock, { type StaffView } from "@/components/staff/StaffClock";
 import StaffLogin from "@/components/staff/StaffLogin";
+import { formatDate } from "@/lib/i18n";
 import {
   ABSENCE_LABEL,
+  EMPLOYMENT_LABEL,
   STATUS_LABEL,
   FLAG_LABEL,
   KIND_LABEL,
@@ -557,6 +559,15 @@ export default async function StaffPage({
     name: record.me.name,
     number: record.me.number,
     username: record.me.username,
+    /* What the panel holds about the employee, as they can read it under
+       Mig; the manager sets it, so a mistake is put right by writing. */
+    profile: {
+      title: record.me.title,
+      employment: EMPLOYMENT_LABEL[lang][record.me.employment],
+      started: formatDate(record.me.started_on, lang),
+      email: record.me.email,
+      phone: record.me.phone,
+    },
     missingEnd,
     missingEndDates,
     serverNow: now.toISOString(),

@@ -2057,8 +2057,22 @@ await step("the round menu reaches every part of the clock and closes again", as
   await phone.page.click("[data-menu-open]");
   await phone.page.waitForSelector("[data-staff-menu]");
   await noOverflow(phone.page, "the menu at 390px");
+  /* The browser's own modal: the page behind it is inert, and the focus
+     stays where the keyboard put it while the clock ticks every second. */
+  assert.ok(
+    await phone.page.evaluate(() => document.querySelector("#staff-menu")?.matches(":modal")),
+    "the menu is a modal dialog",
+  );
+  const focusedItem = () =>
+    phone.page.evaluate(() => document.activeElement?.getAttribute("data-menu-item"));
+  assert.equal(await focusedItem(), "stempl");
+  await phone.page.keyboard.press("Tab");
+  assert.equal(await focusedItem(), "vagter");
+  await phone.page.waitForTimeout(1300);
+  assert.equal(await focusedItem(), "vagter", "the clock's tick does not move the focus");
   await phone.page.keyboard.press("Escape");
   await phone.page.waitForSelector("[data-staff-menu]", { state: "detached" });
+  await phone.page.waitForFunction(() => document.activeElement?.hasAttribute("data-menu-open"));
   /* A part of Vagter: the tab, the segment and the title in the header follow. */
   await phone.page.click("[data-menu-open]");
   await phone.page.click("[data-menu-part=open]");
@@ -2118,10 +2132,27 @@ await step("the round menu reaches every part of the clock and closes again", as
   await phone.page.fill("[data-colleague-search]", "zzzz");
   await phone.page.waitForSelector("#panel-kolleger [data-empty]");
   await noOverflow(phone.page, "colleagues at 390px");
-  /* Mig, and signing out from the menu. */
+  /* Mig: what the panel holds, read only, and the way to have it put right. */
   await phone.page.click("[data-menu-open]");
   await phone.page.click("[data-menu-item=mig]");
   await phone.page.waitForSelector("#panel-mig:not([hidden])");
+  await phone.page.waitForFunction(() => document.activeElement?.hasAttribute("data-screen-title"));
+  assert.equal(await phone.page.innerText("[data-profile-row=employment] dd"), "Fuldtid");
+  assert.equal(
+    await phone.page.innerText("[data-profile-row=email] dd"),
+    "ida.krog@example.invalid",
+  );
+  assert.match(await phone.page.innerText("[data-profile-row=started] dd"), /2\. nov\.? 2026/);
+  assert.equal(
+    await phone.page.locator("[aria-labelledby=me-title] :is(input, select, textarea)").count(),
+    0,
+    "the profile is read only",
+  );
+  await noOverflow(phone.page, "Mig at 390px");
+  await phone.page.click("[data-profile-write]");
+  await phone.page.waitForSelector("#panel-beskeder:not([hidden])");
+  assert.equal(await phone.page.getAttribute("[data-segment=leader]", "aria-pressed"), "true");
+  /* Signing out from the menu. */
   await phone.page.click("[data-menu-open]");
   await phone.page.click("[data-menu-logout]");
   await phone.page.waitForSelector("#staff-pin");
