@@ -512,7 +512,9 @@ await step("the office tablet clocks with a PIN, and stops when revoked", async 
     404,
     "the tablet is signed out of the panel when it becomes a clock",
   );
-  const names = await tablet.page.locator("[data-terminal-person]").allInnerTexts();
+  const names = await tablet.page
+    .locator("[data-terminal-person] [data-terminal-name]")
+    .allInnerTexts();
   assert.deepEqual(names, ["Anna J."], "active employees only, first name and initial");
   await tablet.page.click("[data-terminal-person]");
   for (const digit of "000000") await tablet.page.click(`[data-pin-digit='${digit}']`);

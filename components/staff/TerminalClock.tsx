@@ -12,6 +12,7 @@ import {
   type ReasonCode,
 } from "@/lib/staff-time";
 import LanguageSwitch from "./LanguageSwitch";
+import { Initials } from "./look";
 import { ReasonSheet } from "./StaffClock";
 import { post, primaryButton, secondaryButton } from "./ui";
 
@@ -222,9 +223,12 @@ export default function TerminalClock({
                         setPin("");
                         setStep({ kind: "pin", person });
                       }}
-                      className="plate-sm flex min-h-[72px] w-full items-center justify-center rounded-xl px-3 text-center text-lg font-semibold text-paper transition hover:text-white"
+                      className="plate-sm flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl px-3 py-3 text-center text-lg font-semibold text-paper transition hover:text-white"
                     >
-                      {person.label}
+                      <Initials name={person.label} size="lg" />
+                      <span className="min-w-0 break-words" data-terminal-name>
+                        {person.label}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -237,7 +241,10 @@ export default function TerminalClock({
 
         {step.kind === "pin" && (
           <section aria-labelledby="pin-title" className="mx-auto max-w-sm text-center">
-            <h1 id="pin-title" className="font-display text-2xl font-extrabold tracking-tight">
+            <span className="flex justify-center">
+              <Initials name={step.person.label} size="lg" me />
+            </span>
+            <h1 id="pin-title" className="mt-3 font-display text-2xl font-extrabold tracking-tight">
               {step.person.label}
             </h1>
             <p className="mt-1 text-paper/75">{t.terminalPin}</p>
@@ -302,7 +309,10 @@ export default function TerminalClock({
 
         {step.kind === "act" && (
           <section aria-labelledby="act-title" className="mx-auto max-w-md text-center">
-            <h1 id="act-title" className="font-display text-3xl font-extrabold tracking-tight">
+            <span className="flex justify-center">
+              <Initials name={step.name} size="lg" me />
+            </span>
+            <h1 id="act-title" className="mt-3 font-display text-3xl font-extrabold tracking-tight">
               {t.terminalHello}, {step.name.split(/\s+/)[0]}
             </h1>
             <p className="mt-2 text-paper/75">
