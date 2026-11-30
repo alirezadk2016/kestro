@@ -324,7 +324,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **A month approved for payroll is locked** (`staff_month_locks`): no
   correction, leave or request touches it until it is opened again with a
   reason, which is logged. Only a month that is over can be locked, so
-  clocking in is never refused by a lock.
+  clocking in is never refused by a lock. The employee sees it: a lock on
+  the month and its days under Timer, and no "Ret" in it.
 - **Danish holiday** is 2.08 days a month in the holiday year from
   1 September, used where the employee would work, plus the manager's
   carried-over days (`holidayBalance`). Norway's rules are not counted.

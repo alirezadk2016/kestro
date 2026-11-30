@@ -139,6 +139,8 @@ export type PlanTools = {
 };
 
 export type StaffView = {
+  /** The employee's department, for the profile; none if they have none. */
+  department: string | null;
   lang: StaffLang;
   planTools: PlanTools;
   openShifts: OpenView;
@@ -247,6 +249,8 @@ export type StaffView = {
   month: {
     key: string;
     label: string;
+    /** Approved for payroll: nothing in it can be asked to change. */
+    locked: boolean;
     previous: string | null;
     next: string | null;
     worked: number;
@@ -1478,6 +1482,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   </dd>
                 </div>
               </dl>
+              {view.month.locked && (
+                <p
+                  className="mt-4 flex gap-2.5 rounded-lg bg-white/[0.05] px-3 py-2.5 text-sm text-paper/85 ring-1 ring-white/10"
+                  data-month-locked
+                >
+                  <Icon name="lock" className="mt-0.5 h-4 w-4 text-paper/85" />
+                  {t.monthLocked}
+                </p>
+              )}
               {view.month.rows.length ? (
                 /* By week, newest first: what was planned beside what was
                    clocked, as an after-registration screen shows a day. */
@@ -1501,7 +1514,13 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                 className="flex-1 text-sm"
                               >
                                 <span className="sr-only">{upperFirst(row.label)}. </span>
-                                <div className="grid grid-cols-2 gap-3">
+                                {view.month.locked && (
+                                  <span className="absolute right-3 top-2.5 text-paper/75">
+                                    <Icon name="lock" className="h-4 w-4" />
+                                    <span className="sr-only">{t.lockedDay}</span>
+                                  </span>
+                                )}
+                                <div className="grid grid-cols-2 gap-3 pr-6">
                                   <p data-day-planned>
                                     <span className="block text-xs text-paper/75">
                                       {t.plannedCol}
@@ -1558,24 +1577,25 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                 ))}
                                 {/* "Ret" where there is a time to put right: a stamp, a
                                     plan or hours owed; not on a holiday with nothing on it. */}
-                                {(row.fix || row.in || row.planned || row.owed > 0) && (
-                                  <button
-                                    type="button"
-                                    className={`${quietButton} -mb-1.5 -ml-0.5`}
-                                    onClick={() => {
-                                      setCorrection({ date: row.date, kind: row.fix ?? "out" });
-                                      choose("anmod");
-                                      window.setTimeout(
-                                        () => document.getElementById("correction-time")?.focus(),
-                                        50,
-                                      );
-                                    }}
-                                    aria-label={`${t.fixDay}: ${row.label}`}
-                                    data-fix-day={row.date}
-                                  >
-                                    {row.fix ? t.fixMissing[row.fix] : t.fixDay}
-                                  </button>
-                                )}
+                                {!view.month.locked &&
+                                  (row.fix || row.in || row.planned || row.owed > 0) && (
+                                    <button
+                                      type="button"
+                                      className={`${quietButton} -mb-1.5 -ml-0.5`}
+                                      onClick={() => {
+                                        setCorrection({ date: row.date, kind: row.fix ?? "out" });
+                                        choose("anmod");
+                                        window.setTimeout(
+                                          () => document.getElementById("correction-time")?.focus(),
+                                          50,
+                                        );
+                                      }}
+                                      aria-label={`${t.fixDay}: ${row.label}`}
+                                      data-fix-day={row.date}
+                                    >
+                                      {row.fix ? t.fixMissing[row.fix] : t.fixDay}
+                                    </button>
+                                  )}
                               </StripeCard>
                             </li>
                           ))}
@@ -1634,6 +1654,18 @@ export default function StaffClock({ view }: { view: StaffView }) {
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               <Section id="me" title={t.meTitle}>
+                {/* The person first, as a staff app's profile opens. */}
+                <div className="mb-4 flex items-center gap-4">
+                  <Initials name={view.name} size="lg" me />
+                  <span className="min-w-0">
+                    <span className="block font-display text-lg font-extrabold text-paper">
+                      {view.name}
+                    </span>
+                    {view.department && (
+                      <span className="block text-sm text-paper/75">{view.department}</span>
+                    )}
+                  </span>
+                </div>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                   <dt className="text-paper/75">{t.numberLabel}</dt>
                   <dd className="font-semibold tabular-nums">{view.number}</dd>
@@ -1668,8 +1700,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
               />
 
               <Section id="data" title={t.dataTitle} lead={t.dataLead}>
-                <a href="/api/medarbejder/data" download className={smallButton} data-my-data>
-                  {t.dataButton}
+                <a
+                  href="/api/medarbejder/data"
+                  download
+                  className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-white/[0.05] px-4 py-2 ring-1 ring-white/10 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                  data-my-data
+                >
+                  <span className="font-semibold text-paper">{t.dataButton}</span>
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-500/20 text-brand-100">
+                    <Icon name="download" />
+                  </span>
                 </a>
               </Section>
             </div>

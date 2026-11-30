@@ -816,6 +816,8 @@ export type MyRecord = {
   requests: CorrectionRequest[];
   /** The thread with the manager, oldest first, the last hundred. */
   messages: StaffMessage[];
+  /** Months approved for payroll and locked: "2026-10". */
+  lockedMonths: string[];
 };
 
 /** The signed-in employee and their own record, or null for the login screen. */
@@ -840,6 +842,7 @@ export async function myRecord(): Promise<MyRecord | null> {
       SELECT id::text AS id, staff_id, sender, body, at, read_at FROM staff_messages
       WHERE staff_id = ${me.id} ORDER BY at DESC, id DESC LIMIT 100
     ) AS recent ORDER BY at, id`) as Record<string, unknown>[];
+  const locks = (await sql`SELECT month FROM staff_month_locks`) as { month: string }[];
   return {
     me: publicStaff(me),
     events,
@@ -848,6 +851,7 @@ export async function myRecord(): Promise<MyRecord | null> {
     shifts: shifts.map(shiftRow),
     requests: requests.map(requestRow),
     messages: messages.map(messageRow),
+    lockedMonths: locks.map((row) => String(row.month)),
   };
 }
 

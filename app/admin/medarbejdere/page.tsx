@@ -13,6 +13,7 @@ import {
   tabCount,
 } from "@/components/admin/tokens";
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
+import { Initials } from "@/components/staff/look";
 import ShiftPlanner, {
   SWATCH,
   type PlannerCell,
@@ -1047,31 +1048,34 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 {openAsked.map((item) => (
                   <li
                     key={item.id}
-                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-open-request={item.requester_name ?? ""}
                   >
-                    <p>
-                      <span className="font-semibold">{item.requester_name}</span> beder om vagten{" "}
-                      <span className="tabular-nums">
-                        {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")} {item.start}–
-                        {item.end}
-                      </span>
-                      {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
-                    </p>
-                    {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/open"
-                      className="mt-2 flex flex-wrap gap-2"
-                    >
-                      <input type="hidden" name="id" value={item.id} />
-                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                        Godkend
-                      </button>
-                      <button name="op" value="reject" className={BUTTON}>
-                        Afvis
-                      </button>
-                    </form>
+                    <Initials name={item.requester_name ?? ""} />
+                    <div className="min-w-0 flex-1">
+                      <p>
+                        <span className="font-semibold">{item.requester_name}</span> beder om vagten{" "}
+                        <span className="tabular-nums">
+                          {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")} {item.start}–
+                          {item.end}
+                        </span>
+                        {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
+                      </p>
+                      {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/open"
+                        className="mt-2 flex flex-wrap gap-2"
+                      >
+                        <input type="hidden" name="id" value={item.id} />
+                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                          Godkend
+                        </button>
+                        <button name="op" value="reject" className={BUTTON}>
+                          Afvis
+                        </button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -1095,43 +1099,46 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 {swapsWaiting.map((swap) => (
                   <li
                     key={swap.id}
-                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-swap-request={swap.from_name}
                   >
-                    <p>
-                      <span className="font-semibold">{swap.from_name}</span>{" "}
-                      {swap.to_date ? "bytter" : "giver"} sin vagt{" "}
-                      <span className="tabular-nums">
-                        {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}{" "}
-                        {swap.from_start}–{swap.from_end}
-                      </span>{" "}
-                      {swap.to_date ? "med" : "til"}{" "}
-                      <span className="font-semibold">{swap.to_name}</span>
-                      {swap.to_date && (
-                        <>
-                          {" for vagten "}
-                          <span className="tabular-nums">
-                            {DAY_SHORT[weekday(swap.to_date)]} {shortDate(swap.to_date, "da")}{" "}
-                            {swap.to_start}–{swap.to_end}
-                          </span>
-                        </>
-                      )}
-                      . Begge har sagt ja.
-                    </p>
-                    {swap.note && <p className="mt-1 text-paper/75">“{swap.note}”</p>}
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/swap"
-                      className="mt-2 flex flex-wrap gap-2"
-                    >
-                      <input type="hidden" name="id" value={swap.id} />
-                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                        Godkend
-                      </button>
-                      <button name="op" value="reject" className={BUTTON}>
-                        Afvis
-                      </button>
-                    </form>
+                    <Initials name={swap.from_name} />
+                    <div className="min-w-0 flex-1">
+                      <p>
+                        <span className="font-semibold">{swap.from_name}</span>{" "}
+                        {swap.to_date ? "bytter" : "giver"} sin vagt{" "}
+                        <span className="tabular-nums">
+                          {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}{" "}
+                          {swap.from_start}–{swap.from_end}
+                        </span>{" "}
+                        {swap.to_date ? "med" : "til"}{" "}
+                        <span className="font-semibold">{swap.to_name}</span>
+                        {swap.to_date && (
+                          <>
+                            {" for vagten "}
+                            <span className="tabular-nums">
+                              {DAY_SHORT[weekday(swap.to_date)]} {shortDate(swap.to_date, "da")}{" "}
+                              {swap.to_start}–{swap.to_end}
+                            </span>
+                          </>
+                        )}
+                        . Begge har sagt ja.
+                      </p>
+                      {swap.note && <p className="mt-1 text-paper/75">“{swap.note}”</p>}
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/swap"
+                        className="mt-2 flex flex-wrap gap-2"
+                      >
+                        <input type="hidden" name="id" value={swap.id} />
+                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                          Godkend
+                        </button>
+                        <button name="op" value="reject" className={BUTTON}>
+                          Afvis
+                        </button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -1172,43 +1179,46 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 {openRequests.map((item) => (
                   <li
                     key={item.id}
-                    className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     data-correction-request={item.name}
                   >
-                    <p>
-                      <Link
-                        href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
-                        className="font-semibold hover:text-brand-200"
+                    <Initials name={item.name} />
+                    <div className="min-w-0 flex-1">
+                      <p>
+                        <Link
+                          href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
+                          className="font-semibold hover:text-brand-200"
+                        >
+                          {item.name}
+                        </Link>
+                        : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
+                        {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
+                      </p>
+                      <p className="mt-1 text-paper/75">{item.reason}</p>
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/request"
+                        className="mt-2 flex flex-wrap items-center gap-2"
                       >
-                        {item.name}
-                      </Link>
-                      : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
-                      {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
-                    </p>
-                    <p className="mt-1 text-paper/75">{item.reason}</p>
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/request"
-                      className="mt-2 flex flex-wrap items-center gap-2"
-                    >
-                      <input type="hidden" name="request" value={item.id} />
-                      <label className="sr-only" htmlFor={`rnote-${item.id}`}>
-                        Bemærkning til medarbejderen
-                      </label>
-                      <input
-                        id={`rnote-${item.id}`}
-                        name="note"
-                        maxLength={300}
-                        placeholder="Bemærkning (valgfri)"
-                        className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
-                      />
-                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                        Godkend
-                      </button>
-                      <button name="op" value="reject" className={BUTTON}>
-                        Afvis
-                      </button>
-                    </form>
+                        <input type="hidden" name="request" value={item.id} />
+                        <label className="sr-only" htmlFor={`rnote-${item.id}`}>
+                          Bemærkning til medarbejderen
+                        </label>
+                        <input
+                          id={`rnote-${item.id}`}
+                          name="note"
+                          maxLength={300}
+                          placeholder="Bemærkning (valgfri)"
+                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                        />
+                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                          Godkend
+                        </button>
+                        <button name="op" value="reject" className={BUTTON}>
+                          Afvis
+                        </button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -1223,44 +1233,50 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             {pending.length ? (
               <ul className="mt-3 space-y-3">
                 {pending.map(({ person, item }) => (
-                  <li key={item.id} className="rounded-lg bg-[var(--admin-inset)] p-3 text-sm">
-                    <p>
-                      <Link
-                        href={`/admin/medarbejdere/${person.id}#fravaer`}
-                        className="font-semibold hover:text-brand-200"
+                  <li
+                    key={item.id}
+                    className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                  >
+                    <Initials name={person.name} />
+                    <div className="min-w-0 flex-1">
+                      <p>
+                        <Link
+                          href={`/admin/medarbejdere/${person.id}#fravaer`}
+                          className="font-semibold hover:text-brand-200"
+                        >
+                          {person.name}
+                        </Link>
+                        : {ABSENCE_LABEL.da[item.kind]},{" "}
+                        {item.from_date === item.to_date
+                          ? shortDate(item.from_date, "da")
+                          : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                        {item.half_day ? " (halv dag)" : ""}
+                      </p>
+                      {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/absence"
+                        className="mt-2 flex flex-wrap items-center gap-2"
                       >
-                        {person.name}
-                      </Link>
-                      : {ABSENCE_LABEL.da[item.kind]},{" "}
-                      {item.from_date === item.to_date
-                        ? shortDate(item.from_date, "da")
-                        : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
-                      {item.half_day ? " (halv dag)" : ""}
-                    </p>
-                    {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/absence"
-                      className="mt-2 flex flex-wrap items-center gap-2"
-                    >
-                      <input type="hidden" name="absence" value={item.id} />
-                      <label className="sr-only" htmlFor={`note-${item.id}`}>
-                        Bemærkning til medarbejderen
-                      </label>
-                      <input
-                        id={`note-${item.id}`}
-                        name="note"
-                        maxLength={300}
-                        placeholder="Bemærkning (valgfri)"
-                        className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
-                      />
-                      <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                        Godkend
-                      </button>
-                      <button name="op" value="reject" className={BUTTON}>
-                        Afvis
-                      </button>
-                    </form>
+                        <input type="hidden" name="absence" value={item.id} />
+                        <label className="sr-only" htmlFor={`note-${item.id}`}>
+                          Bemærkning til medarbejderen
+                        </label>
+                        <input
+                          id={`note-${item.id}`}
+                          name="note"
+                          maxLength={300}
+                          placeholder="Bemærkning (valgfri)"
+                          className={`${INPUT} min-w-0 flex-1 placeholder:text-paper/65`}
+                        />
+                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                          Godkend
+                        </button>
+                        <button name="op" value="reject" className={BUTTON}>
+                          Afvis
+                        </button>
+                      </form>
+                    </div>
                   </li>
                 ))}
               </ul>

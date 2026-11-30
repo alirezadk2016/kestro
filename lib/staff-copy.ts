@@ -212,6 +212,8 @@ export const STAFF_COPY = {
     todayWord: "I dag",
     hoursAbbr: "t.",
     plannedCol: "Planlagt",
+    monthLocked: "Måneden er godkendt til løn og låst. Er noget forkert, så skriv til din leder.",
+    lockedDay: "Låst",
     clockedCol: "Stemplet",
     clockedNone: "Ingen",
     statementsTitle: "Timesedler",
@@ -584,6 +586,9 @@ export const STAFF_COPY = {
     todayWord: "Today",
     hoursAbbr: "h",
     plannedCol: "Planned",
+    monthLocked:
+      "The month is approved for payroll and locked. If something is wrong, write to your manager.",
+    lockedDay: "Locked",
     clockedCol: "Clocked",
     clockedNone: "None",
     statementsTitle: "Timesheets",

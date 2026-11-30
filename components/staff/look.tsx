@@ -79,7 +79,7 @@ export function Initials({
   me = false,
 }: {
   name: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   me?: boolean;
 }) {
   const letters = name
@@ -94,7 +94,11 @@ export function Initials({
     <span
       aria-hidden="true"
       className={`grid flex-none place-items-center rounded-full font-semibold ${
-        size === "sm" ? "h-7 w-7 text-[11px]" : "h-10 w-10 text-sm"
+        size === "sm"
+          ? "h-7 w-7 text-[11px]"
+          : size === "lg"
+            ? "h-14 w-14 text-lg"
+            : "h-10 w-10 text-sm"
       } ${me ? "bg-brand-600 text-white" : "bg-white/[0.1] text-paper"}`}
     >
       {letters}
@@ -152,6 +156,12 @@ const ICONS = {
     <>
       <path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z" />
       <path d="M16 9a4 4 0 0 1 0 6" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
     </>
   ),
   inbox: (

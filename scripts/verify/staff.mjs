@@ -1527,6 +1527,16 @@ await step("an approved month is locked until it is opened with a reason", async
     /fejl=locked/,
     "a locked month refuses a correction",
   );
+  /* The employee sees the lock on the month, and no "Ret" in it. The
+     month must be one the employee can open: Carl started 2 November 2026. */
+  if (previousMonth >= "2026-11") {
+    const phone = await context();
+    await signIn(phone.page, carl);
+    await phone.page.goto(`${base}/medarbejder?maaned=${previousMonth}#timer`);
+    await phone.page.waitForSelector("#panel-timer:not([hidden]) [data-month-locked]");
+    assert.equal(await phone.page.locator("[data-fix-day]").count(), 0, "nothing to Ret");
+    await phone.ctx.close();
+  }
   await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
   const row = manager.page.locator(`[data-lock-month='${previousMonth}']`);
   await row.locator("summary").click();

@@ -421,6 +421,7 @@ export default async function StaffPage({
 
   const view: StaffView = {
     lang,
+    department: extras.department,
     planTools,
     openShifts,
     team,
@@ -586,6 +587,7 @@ export default async function StaffPage({
     month: {
       key: month,
       label: monthName(month, lang),
+      locked: record.lockedMonths.includes(month),
       previous: previous >= firstMonth ? previous : null,
       next: following <= thisMonth ? following : null,
       worked: monthSummary.workedMinutes,
