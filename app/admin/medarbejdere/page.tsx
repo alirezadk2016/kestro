@@ -27,6 +27,8 @@ import {
   ABSENCE_LABEL,
   EMPLOYMENT_LABEL,
   KIND_LABEL,
+  REPORT_KIND_LABEL,
+  REPORT_STATUS_LABEL,
   kroner,
   monthName,
   reasonLine,
@@ -36,6 +38,7 @@ import {
   adminDepartments,
   adminLockedMonths,
   adminRequests,
+  adminReports,
   adminNews,
   adminOpenRequests,
   adminOpenShifts,
@@ -168,6 +171,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     openWeek,
     openAsked,
     news,
+    reports,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -182,6 +186,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminOpenShifts(week, addDays(week, 6)),
     adminOpenRequests(),
     adminNews(),
+    adminReports(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -212,9 +217,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   /* A swap waits for the manager once the colleague has said yes. */
   const swapsWaiting = swaps.filter((swap) => swap.status === "accepted");
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
+  /* Shortages and faults: open ones first; a new one waits for someone to take it. */
+  const openReports = reports.filter((item) => item.status !== "done");
+  const newReports = openReports.filter((item) => item.status === "new");
   const tabCounts: Partial<Record<View, number>> = {
     personale: active.length,
-    fravaer: pending.length + openRequests.length + swapsWaiting.length + openAsked.length,
+    fravaer:
+      pending.length +
+      openRequests.length +
+      swapsWaiting.length +
+      openAsked.length +
+      newReports.length,
     beskeder: unread,
     afdelinger: departments.length,
     stempelure: terminals.filter((terminal) => !terminal.revoked_at).length,
@@ -390,7 +403,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       0,
     ) +
     swapsWaiting.length +
-    openAsked.length;
+    openAsked.length +
+    newReports.length;
 
   return (
     <div className="space-y-6">
@@ -1236,6 +1250,112 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               </section>,
             ],
             [
+              openReports.length,
+              <section
+                key="mangler"
+                id="mangler"
+                aria-labelledby="reports-title"
+                className={`${CARD} p-5`}
+              >
+                <h2 id="reports-title" className="font-semibold">
+                  Mangler og fejl
+                </h2>
+                {openReports.length > 0 && (
+                  <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                    Hvad medarbejderne melder mangler eller er i stykker. Afdelingens ledere ser det
+                    samme i stempeluret og kan svare.
+                  </p>
+                )}
+                {openReports.length ? (
+                  <ul className="mt-3 space-y-3">
+                    {openReports.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                        data-panel-report={item.status}
+                      >
+                        <Initials name={item.name} tone="dark" />
+                        <div className="min-w-0 flex-1">
+                          <p>
+                            <Link
+                              href={`/admin/medarbejdere/${item.staff_id}`}
+                              className="font-semibold hover:text-brand-200"
+                            >
+                              {item.name}
+                            </Link>
+                            {item.department ? `, ${item.department}` : ""}:{" "}
+                            {REPORT_KIND_LABEL.da[item.kind]}
+                            <span
+                              className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                item.status === "new"
+                                  ? "bg-brand-600 text-white"
+                                  : "bg-amber-400/15 text-amber-100"
+                              }`}
+                            >
+                              {REPORT_STATUS_LABEL.da[item.status]}
+                            </span>
+                          </p>
+                          <p className="mt-1 whitespace-pre-line break-words">{item.body}</p>
+                          <p className="mt-1 text-xs text-paper/75">
+                            {shortDate(localDate(item.created_at), "da")} kl.{" "}
+                            {localTime(item.created_at)}
+                          </p>
+                          {item.reply && <p className="mt-1 text-paper/85">Svar: {item.reply}</p>}
+                          <form
+                            method="post"
+                            action="/api/admin/medarbejdere/report"
+                            className="mt-2 flex flex-wrap items-center gap-2"
+                          >
+                            <input type="hidden" name="report" value={item.id} />
+                            <label className="sr-only" htmlFor={`report-${item.id}`}>
+                              Svar til medarbejderen
+                            </label>
+                            <input
+                              id={`report-${item.id}`}
+                              name="reply"
+                              maxLength={300}
+                              placeholder="Svar (valgfrit)"
+                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
+                            />
+                            {item.status === "new" && (
+                              <button name="status" value="working" className={BUTTON}>
+                                Tag den
+                              </button>
+                            )}
+                            <button name="status" value="done" className={PRIMARY_BUTTON}>
+                              Klaret
+                            </button>
+                          </form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-paper/75">Ingen mangler eller fejl er meldt.</p>
+                )}
+                {reports.some((item) => item.status === "done") && (
+                  <details className="mt-3">
+                    <summary
+                      className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                    >
+                      Klaret de sidste 30 dage
+                    </summary>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {reports
+                        .filter((item) => item.status === "done")
+                        .map((item) => (
+                          <li key={item.id} className="text-paper/85">
+                            <span className="font-semibold text-paper">{item.name}</span>:{" "}
+                            {item.body}
+                            {item.reply ? ` (${item.reply})` : ""}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                )}
+              </section>,
+            ],
+            [
               swapsWaiting.length,
               <section
                 key="bytte"
@@ -1430,8 +1550,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             Afdelinger
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Grupper medarbejderne, som virksomheden er delt op, fx klargøring, lager og salg.
-            Oversigten og løn-eksporten viser afdelingen.
+            Grupper medarbejderne, som virksomheden er delt op, fx klargøring, lager og salg. En
+            leder ser sin afdeling i stempeluret: hvem der er inde, anmodninger at svare på, og
+            mangler og fejl.
           </p>
           {departments.length > 0 && (
             <ul className="mt-4 divide-y divide-white/10">
@@ -1476,6 +1597,71 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       Slet
                     </button>
                   </form>
+                  {/* Who leads it: they answer for it in the clock, on their own phone. */}
+                  <div className="basis-full" data-department-leaders={department.leaders.length}>
+                    <p className="text-sm text-paper/75">
+                      {department.leaders.length ? "Ledere:" : "Ingen leder endnu."}
+                    </p>
+                    {department.leaders.length > 0 && (
+                      <ul className="mt-1 flex flex-wrap gap-2">
+                        {department.leaders.map((leader) => (
+                          <li key={leader.id}>
+                            <form
+                              method="post"
+                              action="/api/admin/medarbejdere/department"
+                              className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-inset)] pl-3 text-sm"
+                            >
+                              <input type="hidden" name="department" value={department.id} />
+                              <input type="hidden" name="staff" value={leader.id} />
+                              <span className="font-semibold">{leader.name}</span>
+                              <button
+                                name="op"
+                                value="unlead"
+                                aria-label={`Fjern ${leader.name} som leder af ${department.name}`}
+                                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-paper/80 hover:text-paper"
+                              >
+                                Fjern
+                              </button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/department"
+                      className="mt-2 flex flex-wrap gap-2"
+                    >
+                      <input type="hidden" name="department" value={department.id} />
+                      <label className="sr-only" htmlFor={`lead-${department.id}`}>
+                        Ny leder af {department.name}
+                      </label>
+                      <select
+                        id={`lead-${department.id}`}
+                        name="staff"
+                        required
+                        defaultValue=""
+                        className={`${INPUT} min-w-0 basis-full sm:basis-56 sm:flex-none`}
+                      >
+                        <option value="" disabled>
+                          Vælg en medarbejder
+                        </option>
+                        {active
+                          .filter(
+                            (person) =>
+                              !department.leaders.some((leader) => leader.id === person.id),
+                          )
+                          .map((person) => (
+                            <option key={person.id} value={person.id}>
+                              {person.name}
+                            </option>
+                          ))}
+                      </select>
+                      <button name="op" value="lead" className={BUTTON}>
+                        Gør til leder
+                      </button>
+                    </form>
+                  </div>
                 </li>
               ))}
             </ul>

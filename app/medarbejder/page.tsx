@@ -7,6 +7,8 @@ import { formatDate } from "@/lib/i18n";
 import {
   ABSENCE_LABEL,
   EMPLOYMENT_LABEL,
+  REPORT_KIND_LABEL,
+  REPORT_STATUS_LABEL,
   STATUS_LABEL,
   FLAG_LABEL,
   KIND_LABEL,
@@ -19,7 +21,15 @@ import {
 } from "@/lib/staff-copy";
 import { SITE_ORIGIN } from "@/lib/site";
 import { staffEmailConfigured } from "@/lib/staff-notify";
-import { myCalendarFeed, myNews, myOpenShifts, myPlanExtras, myRecord } from "@/lib/staff-db";
+import {
+  myCalendarFeed,
+  myLeaderView,
+  myNews,
+  myOpenShifts,
+  myPlanExtras,
+  myRecord,
+  myReports,
+} from "@/lib/staff-db";
 import { pushPublicKey } from "@/lib/web-push";
 import {
   addDays,
@@ -442,9 +452,10 @@ export default async function StaffPage({
   const feedUrl = feed.token ? `${origin}/api/medarbejder/kalender/${feed.token}.ics` : null;
   const webcal = feedUrl ? feedUrl.replace(/^https?:/, "webcal:") : null;
 
-  /* The colleagues screen: every colleague, their department, and whether
-     they are on shift now, later today or when next. Names and shifts only,
-     what the team plan and a swap already show; never a phone or an email. */
+  /* The colleagues screen: every colleague, their department, whether they
+     are on shift now, later today or when next, and their phone number
+     unless they hide it (the owner, 1 December 2026: colleagues must be able
+     to reach each other). Never an email. */
   const nowAt = localTime(new Date());
   const departmentName = new Map(extras.departments.map((item) => [item.id, item.name]));
   const colleagues = extras.colleagues.map((person) => {
@@ -467,8 +478,105 @@ export default async function StaffPage({
       department: person.department_id ? (departmentName.get(person.department_id) ?? null) : null,
       own: Boolean(record.me.department_id) && person.department_id === record.me.department_id,
       status,
+      phone: person.phone,
     };
   });
+
+  /* Shortages and faults: the employee's own, with where each stands. */
+  const stamp = (value: string) => `${shortDate(localDate(value), lang)} ${localTime(value)}`;
+  const reportItem = (item: Awaited<ReturnType<typeof myReports>>[number]) => ({
+    id: item.id,
+    kind: item.kind,
+    kindLabel: REPORT_KIND_LABEL[lang][item.kind],
+    body: item.body,
+    status: item.status,
+    statusLabel: REPORT_STATUS_LABEL[lang][item.status],
+    reply: item.reply,
+    when: stamp(item.created_at),
+  });
+  const reports = (await myReports()).map(reportItem);
+
+  /* A department's leader: the team today, what waits, the reports. */
+  const led = await myLeaderView();
+  const inWords = (names: string[]) =>
+    names.length < 2
+      ? (names[0] ?? "")
+      : `${names.slice(0, -1).join(", ")} ${lang === "da" ? "og" : "and"} ${names.at(-1)}`;
+  const leader = led
+    ? (() => {
+        const departmentOf = new Map(led.departments.map((item) => [item.id, item.name]));
+        const several = led.departments.length > 1;
+        const open = led.reports.filter((item) => item.status !== "done");
+        const waiting = [
+          ...led.absences.map((item) => ({
+            kind: "absence" as const,
+            id: item.id,
+            name: item.name,
+            title: `${t.leaderLeave}: ${ABSENCE_LABEL[lang][item.kind]}`,
+            detail: `${
+              item.from_date === item.to_date
+                ? shortDate(item.from_date, lang)
+                : `${shortDate(item.from_date, lang)} – ${shortDate(item.to_date, lang)}`
+            }${item.half_day ? (lang === "da" ? " (halv dag)" : " (half day)") : ""}`,
+            note: item.note,
+          })),
+          ...led.requests.map((item) => ({
+            kind: "request" as const,
+            id: item.id,
+            name: item.name,
+            title: `${t.leaderCorrection}: ${KIND_LABEL[lang][item.event_kind]} ${item.time}`,
+            detail: shortDate(item.date, lang),
+            note: item.reason,
+          })),
+        ];
+        return {
+          departments: inWords(led.departments.map((item) => item.name)),
+          team: led.team.map((person) => {
+            const plan = person.planned ? `${person.planned.start}–${person.planned.end}` : null;
+            const status = person.absence
+              ? {
+                  kind: "off" as const,
+                  text: `${t.leaderOff} ${ABSENCE_LABEL[lang][person.absence]}`,
+                }
+              : person.state.state === "in" && person.state.since
+                ? { kind: "in" as const, text: `${t.leaderIn} ${localTime(person.state.since)}` }
+                : person.state.state === "break" && person.state.since
+                  ? {
+                      kind: "break" as const,
+                      text: `${t.leaderBreak} ${localTime(person.state.since)}`,
+                    }
+                  : plan && !person.clockedToday && person.planned!.start <= nowAt
+                    ? { kind: "missing" as const, text: `${t.leaderMissing} ${plan}` }
+                    : plan && !person.clockedToday
+                      ? { kind: "later" as const, text: `${t.leaderLater} ${plan}` }
+                      : plan
+                        ? { kind: "out" as const, text: t.leaderOut }
+                        : { kind: "none" as const, text: t.leaderNoShift };
+            const department =
+              several && person.department_id
+                ? (departmentOf.get(person.department_id) ?? null)
+                : null;
+            return {
+              id: person.id,
+              name: person.name,
+              department,
+              phone: person.phone,
+              status: department ? { ...status, text: `${status.text}, ${department}` } : status,
+            };
+          }),
+          waiting,
+          reports: open.map((item) => ({
+            ...reportItem(item),
+            name: item.name,
+            department: several ? item.department : null,
+          })),
+          closed: led.reports
+            .filter((item) => item.status === "done")
+            .map((item) => ({ ...reportItem(item), name: item.name, department: item.department })),
+          count: waiting.length + open.filter((item) => item.status === "new").length,
+        };
+      })()
+    : null;
 
   /* The year's absence by kind, approved, on days the employee would work. */
   const year = today.slice(0, 4);
@@ -486,6 +594,8 @@ export default async function StaffPage({
   const view: StaffView = {
     lang,
     colleagues,
+    reports,
+    leader,
     absenceYear,
     pushKey: pushPublicKey(),
     calendarFeed: {
@@ -567,6 +677,7 @@ export default async function StaffPage({
       started: formatDate(record.me.started_on, lang),
       email: record.me.email,
       phone: record.me.phone,
+      phoneShared: !record.me.phone_hidden,
     },
     missingEnd,
     missingEndDates,

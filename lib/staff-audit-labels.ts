@@ -81,6 +81,12 @@ export const AUDIT_LABEL: Record<string, string> = {
   "department:delete": "Afdeling slettet",
   "terminal:create": "Stempelur sat op",
   "terminal:revoke": "Stempelur lukket",
+  "phone:show": "Viste sit nummer for kolleger",
+  "phone:hide": "Skjulte sit nummer for kolleger",
+  "report:create": "Meldte en mangel eller fejl",
+  "report:update": "Indmelding opdateret",
+  "leader:add": "Gjort til leder af en afdeling",
+  "leader:remove": "Ikke længere leder af en afdeling",
 };
 
 /** A line of the log in words; an action without a label says so plainly. */

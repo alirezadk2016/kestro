@@ -31,7 +31,13 @@ import {
   reasonLine,
   shortDate,
 } from "@/lib/staff-copy";
-import { adminDepartments, adminMessages, adminRequests, adminStaffDetail } from "@/lib/staff-db";
+import {
+  adminDepartments,
+  adminLeaderships,
+  adminMessages,
+  adminRequests,
+  adminStaffDetail,
+} from "@/lib/staff-db";
 import {
   ABSENCE_KINDS,
   AVERAGE_LIMIT_MINUTES,
@@ -79,7 +85,9 @@ const ACTOR_TEXT = (actor: string) =>
       ? "medarbejder"
       : actor.startsWith("terminal:")
         ? `stempelur (${actor.slice(9)})`
-        : "system";
+        : actor.startsWith("leader:")
+          ? "afdelingsleder"
+          : "system";
 
 /*
  * One employee (28 November 2026). requireAdmin() first; the record comes
@@ -102,7 +110,11 @@ export default async function StaffDetailPage({
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [detail, departments] = await Promise.all([adminStaffDetail(id), adminDepartments()]);
   if (!detail) notFound();
-  const [requests, messages] = await Promise.all([adminRequests(id), adminMessages(id)]);
+  const [requests, messages, leads] = await Promise.all([
+    adminRequests(id),
+    adminMessages(id),
+    adminLeaderships(id),
+  ]);
   const query = await searchParams;
 
   const { events, absences, audit, shifts, unavailable, availabilityRules } = detail;
@@ -182,7 +194,8 @@ export default async function StaffDetailPage({
           Nr. {staff.number}
           {staff.username ? `, brugernavn ${staff.username}` : ""}
           {staff.title ? `, ${staff.title}` : ""}
-          {staff.department_id && departmentName ? `, ${departmentName}` : ""},{" "}
+          {staff.department_id && departmentName ? `, ${departmentName}` : ""}
+          {leads.length ? `, leder for ${leads.join(" og ")}` : ""},{" "}
           {EMPLOYMENT_LABEL.da[staff.employment].toLowerCase()},{" "}
           {staff.country === "DK" ? "Danmark" : "Norge"}
           {staff.employment === "timeloen"

@@ -32,7 +32,24 @@ import LanguageSwitch from "./LanguageSwitch";
 import LeaveCalendar, { type CalendarMonth } from "./LeaveCalendar";
 import CalendarSync, { type CalendarFeedView } from "./CalendarSync";
 import PushSwitch, { dropPush } from "./PushSwitch";
-import { CARD, DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
+import {
+  CallLink,
+  LeaderPanel,
+  PhoneShare,
+  ReportsView,
+  type LeaderData,
+  type ReportItem,
+} from "./TeamTools";
+import {
+  CARD,
+  DateBadge,
+  EmptyState,
+  Icon,
+  Initials,
+  Section,
+  StripeCard,
+  WeekHeading,
+} from "./look";
 import {
   DayActions,
   NewsView,
@@ -149,7 +166,13 @@ export type StaffView = {
     department: string | null;
     own: boolean;
     status: { kind: "now" | "today" | "next" | "none"; text: string };
+    /** Null when there is none, or its owner hides it from colleagues. */
+    phone: string | null;
   }[];
+  /** The employee's reports of shortages and faults, newest first. */
+  reports: ReportItem[];
+  /** The departments this employee leads, with today and what waits; null for most. */
+  leader: LeaderData | null;
   /** The year's approved absence by kind, and what still waits. */
   absenceYear: {
     year: string;
@@ -222,6 +245,8 @@ export type StaffView = {
     started: string;
     email: string | null;
     phone: string | null;
+    /** Whether colleagues see the number (the default). */
+    phoneShared: boolean;
   };
   /** Days in the last two weeks with no clock-out, as the employee reads them. */
   missingEnd: string[];
@@ -322,7 +347,17 @@ const clockFormat = new Intl.DateTimeFormat("en-GB", {
  * nothing else is on it but today; the rest is one tap away, in a bar where
  * the thumb is.
  */
-type Tab = "stempl" | "vagter" | "timer" | "anmod" | "beskeder" | "mig" | "hjaelp" | "kolleger";
+type Tab =
+  | "stempl"
+  | "vagter"
+  | "timer"
+  | "anmod"
+  | "beskeder"
+  | "mig"
+  | "hjaelp"
+  | "kolleger"
+  | "mangler"
+  | "leder";
 /* The bar holds four, with the round menu button in the middle (null); Timer
    and Mig are in the menu, and Mig behind the person in the header too. */
 const BAR = ["stempl", "vagter", null, "anmod", "beskeder"] as const;
@@ -338,6 +373,8 @@ const HASH_TAB: Record<string, Tab> = {
   mig: "mig",
   hjaelp: "hjaelp",
   kolleger: "kolleger",
+  mangler: "mangler",
+  leder: "leder",
   fravaer: "anmod",
   history: "timer",
   "history-title": "timer",
@@ -409,48 +446,6 @@ function TabIcon({ tab }: { tab: Tab }) {
  * card around the cards, the title centred between two hairlines on the
  * grey page, so each day stands on its own.
  */
-function Section({
-  id,
-  title,
-  children,
-  lead,
-  flat = false,
-}: {
-  id: string;
-  title: string;
-  lead?: string;
-  children: React.ReactNode;
-  flat?: boolean;
-}) {
-  return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className={flat ? "min-w-0" : `${CARD} min-w-0 p-5 sm:p-6`}
-    >
-      {flat ? (
-        <h2
-          id={`${id}-title`}
-          className="flex items-center gap-3 text-center font-display text-lg font-extrabold tracking-tight text-ink-900 before:h-px before:flex-1 before:bg-ink-300 after:h-px after:flex-1 after:bg-ink-300"
-        >
-          {title}
-        </h2>
-      ) : (
-        <h2
-          id={`${id}-title`}
-          className="inline-block border-b-[3px] border-brand-600 pb-1 font-display text-lg font-extrabold tracking-tight text-ink-900"
-        >
-          {title}
-        </h2>
-      )}
-      {lead && (
-        <p className={`mt-2 text-sm leading-[1.6] text-ink-600 ${flat ? "text-center" : ""}`}>
-          {lead}
-        </p>
-      )}
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
 
 /*
  * Everything one tap from the round button (30 November 2026, after the
@@ -567,6 +562,8 @@ function StaffMenu({
         </p>
         <ul className="mt-3 space-y-0.5 px-3">
           {main("stempl", <TabIcon tab="stempl" />)}
+          {view.leader &&
+            main("leder", <Icon name="clipboard" className="h-6 w-6" />, view.leader.count)}
           {main("vagter", <TabIcon tab="vagter" />, planBadge)}
           {part("vagter", "mine", t.segMine, tab === "vagter" && shiftsView === "mine")}
           {part("vagter", "open", t.segOpen, tab === "vagter" && shiftsView === "open")}
@@ -576,6 +573,7 @@ function StaffMenu({
           {main("beskeder", <TabIcon tab="beskeder" />, messageBadge)}
           {part("beskeder", "leader", t.segLeader, tab === "beskeder" && messagesView === "leader")}
           {part("beskeder", "news", t.segNews, tab === "beskeder" && messagesView === "news")}
+          {main("mangler", <Icon name="tool" className="h-6 w-6" />)}
           {main("kolleger", <Icon name="people" className="h-6 w-6" />)}
           {main("mig", <TabIcon tab="mig" />)}
           {main("hjaelp", <Icon name="info" className="h-6 w-6" />)}
@@ -777,6 +775,9 @@ function ColleaguesView({ view }: { view: StaffView }) {
                             {person.status.text}
                           </span>
                         </span>
+                        {person.phone && (
+                          <CallLink lang={view.lang} name={person.name} phone={person.phone} />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -845,15 +846,17 @@ export default function StaffClock({ view }: { view: StaffView }) {
     return () => window.clearInterval(timer);
   }, [offset]);
 
+  /* A notice for a leader can arrive after they stopped being one. */
+  const leads = Boolean(view.leader);
   useEffect(() => {
     const fromHash = () => {
       const next = HASH_TAB[window.location.hash.slice(1)];
-      if (next) setTab(next);
+      if (next && (next !== "leder" || leads)) setTab(next);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
-  }, []);
+  }, [leads]);
 
   /* Opening the Vagter tab is seeing the changed plan: the mark goes. */
   const seenSent = useRef(false);
@@ -1082,7 +1085,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
             ref={menuButton}
             type="button"
             onClick={() => setMenuOpen(true)}
-            aria-label={t.menuOpen}
+            aria-label={
+              view.leader?.count
+                ? `${t.menuOpen}, ${view.leader.count} ${t.badgeWaiting}`
+                : t.menuOpen
+            }
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             aria-controls="staff-menu"
@@ -1090,6 +1097,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
             className="absolute -top-7 left-1/2 grid h-[68px] w-[68px] -translate-x-1/2 place-items-center rounded-full bg-white text-brand-600 shadow-[0_10px_24px_-10px_rgba(11,20,38,0.55)] ring-1 ring-ink-200 transition motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300"
           >
             <Icon name="menu" className="h-8 w-8" />
+            {view.leader && view.leader.count > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white ring-2 ring-white"
+                data-menu-badge={view.leader.count}
+              >
+                {view.leader.count}
+              </span>
+            )}
           </button>
         </div>
       </nav>
@@ -2150,6 +2166,23 @@ export default function StaffClock({ view }: { view: StaffView }) {
           )}
         </div>
 
+        {/* ---- Mangler og fejl ---- */}
+        <div
+          role="region"
+          id="panel-mangler"
+          aria-label={t.tabs.mangler}
+          hidden={tab !== "mangler"}
+        >
+          <ReportsView lang={view.lang} reports={view.reports} />
+        </div>
+
+        {/* ---- Din afdeling (a department's leader only) ---- */}
+        {view.leader && (
+          <div role="region" id="panel-leder" aria-label={t.tabs.leder} hidden={tab !== "leder"}>
+            <LeaderPanel lang={view.lang} leader={view.leader} />
+          </div>
+        )}
+
         {/* ---- Kolleger ---- */}
         <div
           role="region"
@@ -2228,6 +2261,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       </div>
                     ))}
                 </dl>
+                {view.profile.phone && (
+                  <PhoneShare lang={view.lang} shared={view.profile.phoneShared} />
+                )}
                 <p className="mt-4 border-t border-ink-200 pt-3 text-sm text-ink-700">
                   {t.profileWrong}{" "}
                   <button

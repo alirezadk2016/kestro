@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
 import { field, staffAdminForm, uuid } from "@/lib/staff-admin-form";
-import { adminDeleteDepartment, adminSaveDepartment } from "@/lib/staff-db";
+import { adminDeleteDepartment, adminSaveDepartment, adminSetLeader } from "@/lib/staff-db";
 
 export const runtime = "nodejs";
 
-/* Departments: create, rename, delete when empty. */
+/* Departments: create, rename, delete when empty, and who leads them. */
 export async function POST(request: Request) {
   const form = await staffAdminForm(request);
   if (form instanceof NextResponse) return form;
@@ -25,6 +25,12 @@ export async function POST(request: Request) {
   if (op === "delete") {
     const problem = await adminDeleteDepartment(id);
     return back(problem ? `fejl=${problem}` : "gemt=afdeling_slettet");
+  }
+  if (op === "lead" || op === "unlead") {
+    const staff = uuid(field(form, "staff", 36));
+    if (!staff) return back("fejl=staff");
+    const problem = await adminSetLeader(id, staff, op === "lead");
+    return back(problem ? `fejl=${problem}` : op === "lead" ? "gemt=leder" : "gemt=leder_fjernet");
   }
   return new NextResponse("invalid op", { status: 422 });
 }

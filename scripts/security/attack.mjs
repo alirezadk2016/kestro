@@ -1334,6 +1334,50 @@ async function main() {
         String(response.status),
       );
     }
+    /* 1 December 2026: the employee's switch for their number, a report of
+       something short or broken, and a department leader's answers. Each by
+       the employee's own cookie only and from the clock's own screens only;
+       a leader's answers are refused to one who leads nothing, and a leader's
+       reach beyond their department and to their own requests is walked with
+       real sessions in scripts/verify/staff.mjs. */
+    for (const [path, payload] of [
+      ["/api/medarbejder/profil", { op: "phone", shared: false }],
+      ["/api/medarbejder/mangler", { kind: "defekt", body: "x" }],
+      [
+        "/api/medarbejder/leder",
+        { op: "report", id: "00000000-0000-4000-8000-000000000001", status: "done" },
+      ],
+    ]) {
+      for (const cookie of [
+        undefined,
+        `${STAFF_COOKIE}=${forgedStaff}`,
+        `${STAFF_COOKIE}=${VALID}`,
+      ]) {
+        const response = await ask(path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+          cookie,
+        });
+        record(
+          "staff",
+          `${path}, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+          response.status === 401,
+          String(response.status),
+        );
+      }
+      const cross = await ask(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+        body: JSON.stringify(payload),
+      });
+      record(
+        "staff",
+        `${path} refuses another site's form`,
+        cross.status === 403,
+        String(cross.status),
+      );
+    }
     const linkCross = await ask("/api/medarbejder/kalenderlink", {
       method: "POST",
       headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
@@ -1463,6 +1507,12 @@ async function main() {
       ["open", "op=add&date=2026-12-24&start=08:00&end=16:00&break=30"],
       ["open", "op=approve&id=00000000-0000-4000-8000-000000000001"],
       ["news", "op=post&title=Hej&body=Alle%20har%20fri"],
+      /* 1 December 2026: naming a leader and answering a report are the panel's. */
+      [
+        "department",
+        "op=lead&department=00000000-0000-4000-8000-000000000001&staff=00000000-0000-4000-8000-000000000002",
+      ],
+      ["report", "report=00000000-0000-4000-8000-000000000001&status=done&reply=x"],
     ]) {
       const response = await ask(`/api/admin/medarbejdere/${name}`, {
         method: "POST",
@@ -1549,7 +1599,7 @@ async function main() {
             : name === "staffResetPinWithCode"
               ? /^if \(await addressBlocked\(ip, "pin"\)\)/.test(first) &&
                 body.includes("pinMatches(")
-              : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly)\(/.test(
+              : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly|leaderOnly)\(/.test(
                   first,
                 );
       record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");

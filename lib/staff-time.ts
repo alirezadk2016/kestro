@@ -83,6 +83,14 @@ export type Absence = {
 export type Employment = "fuldtid" | "deltid" | "timeloen";
 export const EMPLOYMENTS: Employment[] = ["fuldtid", "deltid", "timeloen"];
 
+/** What an employee reports to their leader (1 December 2026): something
+    is short, something is broken, or anything else that needs seeing to. */
+export type ReportKind = "mangler" | "defekt" | "andet";
+export const REPORT_KINDS: ReportKind[] = ["mangler", "defekt", "andet"];
+/** New until a leader or the manager takes it, then being seen to, then done. */
+export type ReportStatus = "new" | "working" | "done";
+export const REPORT_STATUSES: ReportStatus[] = ["new", "working", "done"];
+
 /** One weekday's working time: "08:00" to "16:00" with a 30-minute break. */
 export type DayPlan = { start: string; end: string; break: number };
 /** ISO weekdays, "1" Monday to "7" Sunday. A missing day is a day off. */

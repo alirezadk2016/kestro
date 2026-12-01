@@ -2171,8 +2171,8 @@ await step("the round menu reaches every part of the clock and closes again", as
   );
   assert.doesNotMatch(
     await phone.page.locator("#panel-kolleger").innerText(),
-    /@|\+45/,
-    "no email or phone number",
+    /@/,
+    "no email (a number shows only for a colleague who has one: nobody here yet)",
   );
   await phone.page.fill("[data-colleague-search]", "zzzz");
   await phone.page.waitForSelector("#panel-kolleger [data-empty]");
@@ -2203,6 +2203,160 @@ await step("the round menu reaches every part of the clock and closes again", as
   await phone.page.waitForSelector("#staff-pin");
   await phone.ctx.close();
 });
+
+await step(
+  "a department's leader answers for it, and shortages and faults reach them",
+  async () => {
+    /* The panel makes a department with two people in it, one its leader. */
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    await manager.page.fill("#new-department", "Lager");
+    await manager.page.click("button:has-text('Opret afdeling')");
+    await manager.page.waitForURL(/gemt=afdeling/);
+    const mette = await createEmployee("Mette Lund", "37");
+    const jonas = await createEmployee("Jonas Bak", "37");
+    for (const [person, phone] of [
+      [mette, "+45 20 30 40 50"],
+      [jonas, "+45 61 62 63 64"],
+    ]) {
+      await manager.page.goto(person.url);
+      await manager.page.selectOption("#staff-department", { label: "Lager" });
+      await manager.page.fill("#staff-phone", phone);
+      await manager.page.click("button:has-text('Gem profil')");
+      await manager.page.waitForURL(/gemt=profil/);
+    }
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    const lager = manager.page.locator("[data-department='Lager']");
+    await lager.locator("select[name=staff]").selectOption({ label: "Mette Lund" });
+    await lager.locator("button[value=lead]").click();
+    await manager.page.waitForURL(/gemt=leder/);
+
+    /* Jonas reports a broken chair and asks for leave. He leads nothing:
+     no leader part on his screen, and the leader's door answers as to nobody. */
+    const j = await context();
+    await signIn(j.page, jonas);
+    await j.page.click("[data-menu-open]");
+    await j.page.click("[data-menu-item=mangler]");
+    await j.page.click("[data-report-kind=defekt] + span");
+    await j.page.fill("[data-report-body]", "Stolen ved pakkebordet er gået i stykker.");
+    await j.page.click("[data-report-send]");
+    await j.page.waitForSelector("[data-report='new']");
+    const leave = await postJson(j.page, "/api/medarbejder/absence", {
+      kind: "ferie",
+      from: "2027-03-08",
+      to: "2027-03-09",
+    });
+    assert.equal(leave.status, 200);
+    assert.equal(await j.page.locator("#panel-leder").count(), 0);
+    const notLeader = await postJson(j.page, "/api/medarbejder/leder", {
+      op: "report",
+      id: "00000000-0000-0000-0000-000000000000",
+      status: "done",
+    });
+    assert.equal(notLeader.status, 401, "an employee who leads nothing is refused");
+
+    /* Mette: a count on the menu button, Jonas's leave and report, his number. */
+    const m = await context();
+    await signIn(m.page, mette);
+    assert.match(await m.page.getAttribute("[data-menu-open]", "aria-label"), /2 venter/);
+    await m.page.click("[data-menu-open]");
+    await m.page.click("[data-menu-item=leder]");
+    await m.page.waitForSelector("#panel-leder:not([hidden])");
+    assert.match(await m.page.locator("[data-leader-waiting=absence]").innerText(), /Jonas Bak/);
+    assert.equal(
+      await m.page.getAttribute("#panel-leder [data-call='Jonas Bak']", "href"),
+      "tel:+4561626364",
+    );
+
+    /* Not hers: leave in another department, and her own. */
+    const a = await context();
+    await signIn(a.page, people.anna);
+    const annaLeave = await postJson(a.page, "/api/medarbejder/absence", {
+      kind: "ferie",
+      from: "2027-04-05",
+      to: "2027-04-06",
+    });
+    assert.equal(annaLeave.status, 200);
+    const ownLeave = await postJson(m.page, "/api/medarbejder/absence", {
+      kind: "ferie",
+      from: "2027-05-03",
+      to: "2027-05-04",
+    });
+    assert.equal(ownLeave.status, 200);
+    const absenceOf = async (name) => {
+      await manager.page.goto(`${base}/admin/medarbejdere?vis=fravaer`);
+      return manager.page
+        .locator("#fravaer li", { hasText: name })
+        .first()
+        .locator("input[name=absence]")
+        .getAttribute("value");
+    };
+    for (const [name, why] of [
+      ["Anna Jensen", "another department's leave"],
+      ["Mette Lund", "her own leave"],
+    ]) {
+      const refused = await postJson(m.page, "/api/medarbejder/leder", {
+        op: "absence",
+        id: await absenceOf(name),
+        approve: true,
+      });
+      assert.equal(refused.status, 403, `a leader may not decide ${why}`);
+    }
+
+    /* She approves Jonas's leave and closes the report with a word back. */
+    await m.page.reload();
+    await m.page.click("[data-menu-open]");
+    await m.page.click("[data-menu-item=leder]");
+    await m.page.click("[data-leader-waiting=absence] [data-leader-approve]");
+    await m.page.waitForFunction(() => !document.querySelector("[data-leader-waiting=absence]"));
+    await m.page.fill("[data-leader-report] input", "Ny stol er bestilt.");
+    await m.page.click("[data-leader-report] [data-leader-done]");
+    await m.page.waitForFunction(() => !document.querySelector("[data-leader-report]"));
+
+    /* Jonas sees the answer; the panel's log says a leader did it. */
+    await j.page.reload();
+    await j.page.click("[data-menu-open]");
+    await j.page.click("[data-menu-item=mangler]");
+    const answered = await j.page.locator("[data-report]").first().innerText();
+    assert.match(answered, /Klaret/);
+    assert.match(answered, /Ny stol er bestilt\./);
+    await manager.page.goto(jonas.url);
+    const log = await manager.page.locator("#log").innerText();
+    assert.match(log, /Fravær godkendt\s+af afdelingsleder/);
+    assert.match(log, /Indmelding opdateret\s+af afdelingsleder/);
+
+    /* Colleagues reach each other: Anna sees Jonas's number until he hides it;
+     his leader still sees it. */
+    await a.page.click("[data-menu-open]");
+    await a.page.click("[data-menu-item=kolleger]");
+    assert.equal(await a.page.getAttribute("[data-call='Jonas B.']", "href"), "tel:+4561626364");
+    await j.page.click("[data-menu-open]");
+    await j.page.click("[data-menu-item=mig]");
+    await j.page.locator("[data-phone-share] label").click();
+    await j.page.waitForSelector("[data-phone-share='off']");
+    await a.page.reload();
+    assert.equal(await a.page.locator("[data-call='Jonas B.']").count(), 0, "a hidden number");
+    await m.page.reload();
+    assert.equal(await m.page.locator("#panel-leder [data-call='Jonas Bak']").count(), 1);
+
+    /* No longer a leader: the part goes, and the door shuts. */
+    const annaAbsence = await absenceOf("Anna Jensen");
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    await manager.page
+      .locator("[data-department='Lager'] form", { hasText: "Mette Lund" })
+      .locator("button[value=unlead]")
+      .click();
+    await manager.page.waitForURL(/gemt=leder_fjernet/);
+    await m.page.reload();
+    assert.equal(await m.page.locator("#panel-leder").count(), 0);
+    const after = await postJson(m.page, "/api/medarbejder/leder", {
+      op: "absence",
+      id: annaAbsence,
+      approve: true,
+    });
+    assert.equal(after.status, 401);
+    await Promise.all([j.ctx.close(), m.ctx.close(), a.ctx.close()]);
+  },
+);
 
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;

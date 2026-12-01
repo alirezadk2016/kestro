@@ -191,9 +191,9 @@ tablet) and `/admin/medarbejdere` (the manager). It holds every employee's
 hours, leave and sickness, so it is the second thing here worth attacking.
 
 - **Every exported function in `lib/staff-db.ts` opens with its gate** —
-  `adminOnly()`, `staffOnly()`, `terminalOnly()` or, for a calendar app
-  fetching an employee's link, `feedOnly(token)` — and `attack.mjs` checks
-  it from the source. The doors without a session are `staffLogin()` and the
+  `adminOnly()`, `staffOnly()`, `terminalOnly()`, `leaderOnly()` for a
+  department's leader, or, for a calendar app fetching an employee's link,
+  `feedOnly(token)` — and `attack.mjs` checks it from the source. The doors without a session are `staffLogin()` and the
   forgotten-PIN pair below, all behind the address lockout. The
   employee's functions take no id: they read the employee the cookie names.
   The pages read through those functions first; their layout gates nothing.
@@ -240,9 +240,10 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   clock and today first, nothing else on that tab. Anmodninger opens with
   "Afventer svar", everything still waiting for an answer and whom it waits
   for; the menu ends with Kolleger (every colleague, searchable, with their
-  department and whether they are on shift now, later today or when next:
-  names and shifts only, what the team plan and a swap already show, never
-  a phone or an email) and Hjælp, the employee's questions as headings with
+  department, whether they are on shift now, later today or when next, and
+  their phone number as a tap to call unless its owner hides it under Mig,
+  never an email: the owner, 1 December 2026, colleagues must be able to
+  reach each other) and Hjælp, the employee's questions as headings with
   short answers that only describe what the clock does. Timer counts the
   year's approved absence by kind on days the employee would work
   (`absenceDays`) and links what still waits. Mig lists what the panel
@@ -422,8 +423,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   absence, shift, request, message, day or fixed time marked "Kan ikke",
   swap, open shift they released or asked for, the push service of each
   phone with notices on, whether the calendar link is on and when it was
-  last fetched, and the forgotten-PIN codes asked for in the last day
-  (when, never the code).
+  last fetched, the forgotten-PIN codes asked for in the last day (when,
+  never the code), their reports of shortages and faults, and the
+  departments they lead.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with
@@ -451,6 +453,27 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`lib/staff-audit-labels.ts`): `staff-rules.mjs` reads each `audit()`
   call in `lib/staff-db.ts` and fails on an action with no label, because
   the panel printed "message:send" and "shift:set" raw until it did.
+- **A department has leaders, who answer for it in the clock** (1 December
+  2026, the owner: employees grouped, and the bosses of each group in
+  control). The panel names them under Afdelinger
+  (`staff_department_leaders`); a leader is an employee, signed in with
+  their own PIN, who gets "Din afdeling" in the menu, a count on the menu
+  button: the team today (in, on break, off, not in by the plan, with a tap
+  to call), the leave and corrections waiting, and the reports below, each
+  answered there. `leaderOnly()` opens every leader action and
+  `leaderMay()` checks the person is active and in a department they lead;
+  their own requests are never theirs to decide (they stay with the panel
+  or another leader), and a leader sees no hours, pay or panel messages.
+  The approving is the panel's own code (`decideAbsence`, `decideRequest`),
+  logged as "afdelingsleder". Leaving the role or the company shuts it at
+  once. The plan, swaps, open shifts and the export stay with the panel.
+- **Mangler og fejl** (`staff_reports`, 1 December 2026, the owner: if the
+  meat runs out or a chair breaks, the employee writes it straight to their
+  boss): something short, broken or else, a line of text, ten an hour at
+  most. It goes to the leaders of the employee's department and to the
+  panel (under Anmodninger); either takes it ("I gang") or closes it
+  ("Klaret") with a word back, which the employee sees. The notices say
+  only that a report is waiting or has moved, never its words.
 - **Departments** group the directory and the export. One is deleted only
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware

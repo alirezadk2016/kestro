@@ -214,6 +214,21 @@ const ICONS = {
       <path d="m16 16 4 4" />
     </>
   ),
+  phone: (
+    <path d="M6.6 4.5h2.6l1.4 3.6-1.9 1.3a10.5 10.5 0 0 0 5.9 5.9l1.3-1.9 3.6 1.4v2.6a1.6 1.6 0 0 1-1.7 1.6C11.4 18.5 5.5 12.6 5 6.2a1.6 1.6 0 0 1 1.6-1.7Z" />
+  ),
+  tool: (
+    <>
+      <path d="M14.5 5.2a4 4 0 0 0-5 5L4.8 14.9a1.8 1.8 0 0 0 2.5 2.5l4.7-4.7a4 4 0 0 0 5-5l-2.4 2.4-2.1-.4-.4-2.1Z" />
+    </>
+  ),
+  clipboard: (
+    <>
+      <rect x="5.5" y="5" width="13" height="15.5" rx="2" />
+      <path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" />
+      <path d="M9 11h6M9 15h4" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -244,5 +259,49 @@ export function EmptyState({ icon, text }: { icon: IconName; text: string }) {
       </span>
       <p className="max-w-[30ch] text-[15px] font-semibold text-ink-600">{text}</p>
     </div>
+  );
+}
+
+/** A card with its title underlined in Kestro blue, or a flat one with a ruled title. */
+export function Section({
+  id,
+  title,
+  children,
+  lead,
+  flat = false,
+}: {
+  id: string;
+  title: string;
+  lead?: string;
+  children: ReactNode;
+  flat?: boolean;
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className={flat ? "min-w-0" : `${CARD} min-w-0 p-5 sm:p-6`}
+    >
+      {flat ? (
+        <h2
+          id={`${id}-title`}
+          className="flex items-center gap-3 text-center font-display text-lg font-extrabold tracking-tight text-ink-900 before:h-px before:flex-1 before:bg-ink-300 after:h-px after:flex-1 after:bg-ink-300"
+        >
+          {title}
+        </h2>
+      ) : (
+        <h2
+          id={`${id}-title`}
+          className="inline-block border-b-[3px] border-brand-600 pb-1 font-display text-lg font-extrabold tracking-tight text-ink-900"
+        >
+          {title}
+        </h2>
+      )}
+      {lead && (
+        <p className={`mt-2 text-sm leading-[1.6] text-ink-600 ${flat ? "text-center" : ""}`}>
+          {lead}
+        </p>
+      )}
+      <div className="mt-4">{children}</div>
+    </section>
   );
 }

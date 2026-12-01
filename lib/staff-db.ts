@@ -31,6 +31,8 @@ import {
 } from "@/lib/staff-auth";
 import {
   ABSENCE_KINDS,
+  REPORT_KINDS,
+  REPORT_STATUSES,
   STALE_HOURS,
   addDays,
   allowedActions,
@@ -59,8 +61,11 @@ import {
   type EventKind,
   type Employment,
   type EventSource,
+  type ReportKind,
+  type ReportStatus,
   type Schedule,
   type StaffCountry,
+  planFor,
 } from "@/lib/staff-time";
 
 /*
@@ -121,6 +126,8 @@ export type StaffMember = {
   schedule: Schedule | null;
   employment: Employment;
   phone: string | null;
+  /** The employee hid their number from colleagues (it is shown by default). */
+  phone_hidden: boolean;
   pin_changed_at: string | null;
   last_login_at: string | null;
   /** Wrong PINs since the last right one; the panel shows it. */
@@ -131,7 +138,14 @@ export type StaffMember = {
   hourly_rate_ore: number | null;
 };
 
-export type Department = { id: string; name: string; members: number; former: number };
+export type Department = {
+  id: string;
+  name: string;
+  members: number;
+  former: number;
+  /** Who leads it in the clock, by name. */
+  leaders: { id: string; name: string }[];
+};
 
 type StaffRow = Omit<StaffMember, "counts_from"> & {
   pin_hash: string;
@@ -163,7 +177,7 @@ const STAFF_COLUMNS = sql
   ? sql`id, number, name, email, title, country, weekly_minutes,
         started_on::text AS started_on, ended_on::text AS ended_on, active,
         locked_until, created_at, pin_hash, pin_version, failed_pins,
-        username, department_id, schedule, employment, phone, pin_changed_at, last_login_at,
+        username, department_id, schedule, employment, phone, phone_hidden, pin_changed_at, last_login_at,
         holiday_adjustment::float8 AS holiday_adjustment, hourly_rate_ore`
   : null;
 
@@ -190,6 +204,7 @@ function staffRow(row: Record<string, unknown>): StaffRow {
     employment:
       row.employment === "deltid" || row.employment === "timeloen" ? row.employment : "fuldtid",
     phone: (row.phone as string | null) ?? null,
+    phone_hidden: row.phone_hidden === true || row.phone_hidden === "t",
     pin_changed_at: isoOrNull(row.pin_changed_at),
     last_login_at: isoOrNull(row.last_login_at),
     holiday_adjustment: Number(row.holiday_adjustment ?? 0),
@@ -220,6 +235,7 @@ function publicStaff(row: StaffRow): StaffMember {
     schedule: row.schedule,
     employment: row.employment,
     phone: row.phone,
+    phone_hidden: row.phone_hidden,
     pin_changed_at: row.pin_changed_at,
     last_login_at: row.last_login_at,
     failed_pins: row.failed_pins,
@@ -554,6 +570,33 @@ async function createSchema(): Promise<void> {
       created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS news_seen_at TIMESTAMPTZ`;
+  /* 1 December 2026, at the owner's request: colleagues see each other's
+     phone number unless its owner hides it; a department has leaders, who
+     answer for it in the clock; and an employee reports what is short or
+     broken to them. */
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS phone_hidden BOOLEAN NOT NULL DEFAULT false`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_department_leaders (
+      department_id TEXT NOT NULL REFERENCES staff_departments (id) ON DELETE CASCADE,
+      staff_id      TEXT NOT NULL REFERENCES staff (id),
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (department_id, staff_id)
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_reports (
+      id            TEXT PRIMARY KEY,
+      staff_id      TEXT NOT NULL REFERENCES staff (id),
+      department_id TEXT,
+      kind          TEXT NOT NULL,
+      body          TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'new',
+      reply         TEXT,
+      handled_by    TEXT,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_reports_staff ON staff_reports (staff_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS staff_reports_department ON staff_reports (department_id, status)`;
   /* Push notices (30 November 2026): a browser's subscription per row, tied
      to the PIN generation it was made under, so a new PIN, a reset, a
      deactivation or "Log ud på alle enheder" silences every older phone. */
@@ -654,7 +697,58 @@ async function feedOnly(token: string): Promise<{ id: string; number: number }> 
   return { id: String(row.id), number: Number(row.number) };
 }
 
+/*
+ * The fourth kind of caller (1 December 2026): an employee who leads one or
+ * more departments. Signed in as themselves, with their own PIN, and allowed
+ * to act only on people in a department they lead, never on their own
+ * requests, which stay with the panel or another leader.
+ */
+async function leaderOnly(): Promise<{ me: StaffRow; departments: string[] }> {
+  const me = await staffOnly();
+  const departments = await leaderDepartments(me.id);
+  if (!departments.length) throw new StaffDenied("not a department leader");
+  return { me, departments };
+}
+
 /* ---- Shared internals (not exported) -------------------------------------- */
+
+async function leaderDepartments(staffId: string): Promise<string[]> {
+  if (!sql) return [];
+  const rows = (await sql`
+    SELECT l.department_id FROM staff_department_leaders l
+    JOIN staff_departments d ON d.id = l.department_id
+    WHERE l.staff_id = ${staffId}`) as { department_id: string }[];
+  return rows.map((row) => String(row.department_id));
+}
+
+/** An employee a leader may act for: active, in a department they lead, not themselves. */
+async function leaderMay(
+  leader: { me: StaffRow; departments: string[] },
+  staffId: string,
+): Promise<boolean> {
+  if (!sql || staffId === leader.me.id) return false;
+  const rows = (await sql`
+    SELECT department_id FROM staff WHERE id = ${staffId} AND active`) as {
+    department_id: string | null;
+  }[];
+  const department = rows[0]?.department_id;
+  return Boolean(department && leader.departments.includes(String(department)));
+}
+
+/** The leaders of an employee's department are told, the employee never. */
+async function tellLeaders(staff: StaffRow, what: string): Promise<void> {
+  if (!sql || !staff.department_id) return;
+  const rows = (await sql`
+    SELECT staff_id FROM staff_department_leaders
+    WHERE department_id = ${staff.department_id} AND staff_id <> ${staff.id}`) as {
+    staff_id: string;
+  }[];
+  await tellStaff(
+    rows.map((row) => String(row.staff_id)),
+    what,
+    "leder",
+  );
+}
 
 async function audit(staffId: string | null, actor: string, action: string, detail = {}) {
   if (!sql) return;
@@ -1119,6 +1213,7 @@ export async function myAbsenceRequest(input: AbsenceInput): Promise<string | nu
     to: input.to,
   });
   await notifyManager(reported ? "En sygemelding" : "En anmodning om fravær", me.name, me.id);
+  if (!reported) await tellLeaders(me, "Der venter en anmodning fra din afdeling");
   return null;
 }
 
@@ -1234,6 +1329,7 @@ async function purgeExpired(): Promise<void> {
   await sql`DELETE FROM staff_shift_drafts WHERE date < (now() - interval '1 month')::date`;
   await sql`DELETE FROM staff_open_shifts WHERE date < (now() - interval '5 years 1 month')::date`;
   await sql`DELETE FROM staff_news WHERE created_at < now() - interval '5 years 1 month'`;
+  await sql`DELETE FROM staff_reports WHERE created_at < now() - interval '5 years 1 month'`;
   await sql`
     DELETE FROM staff_push p USING staff s
     WHERE p.staff_id = s.id AND (NOT s.active OR p.pin_version <> s.pin_version)`;
@@ -1578,6 +1674,16 @@ export async function adminDecideAbsence(
   note: string,
 ): Promise<string | null> {
   await adminOnly("deciding on leave");
+  return decideAbsence(absenceId, approve, note, "admin");
+}
+
+/** Leave decided, by the panel or a leader: the same rules, the actor in the log. */
+async function decideAbsence(
+  absenceId: string,
+  approve: boolean,
+  note: string,
+  actor: string,
+): Promise<string | null> {
   if (!sql) return null;
   const range = (await sql`
     SELECT from_date::text AS from_date, to_date::text AS to_date FROM staff_absence
@@ -1589,7 +1695,7 @@ export async function adminDecideAbsence(
     WHERE id = ${absenceId} AND status = 'requested'
     RETURNING staff_id`) as { staff_id: string }[];
   if (!rows.length) return null;
-  await audit(rows[0].staff_id, "admin", approve ? "absence:approve" : "absence:reject", {
+  await audit(rows[0].staff_id, actor, approve ? "absence:approve" : "absence:reject", {
     id: absenceId,
   });
   await tellStaff(
@@ -1777,12 +1883,51 @@ export async function adminDepartments(): Promise<Department[]> {
       count(s.id) FILTER (WHERE NOT s.active)::int AS former
     FROM staff_departments d LEFT JOIN staff s ON s.department_id = d.id
     GROUP BY d.id, d.name ORDER BY lower(d.name)`) as Record<string, unknown>[];
+  const leaders = (await sql`
+    SELECT l.department_id, s.id, s.name FROM staff_department_leaders l
+    JOIN staff s ON s.id = l.staff_id AND s.active ORDER BY s.name`) as {
+    department_id: string;
+    id: string;
+    name: string;
+  }[];
   return rows.map((row) => ({
     id: String(row.id),
     name: String(row.name),
     members: Number(row.members),
     former: Number(row.former),
+    leaders: leaders
+      .filter((leader) => leader.department_id === String(row.id))
+      .map((leader) => ({ id: String(leader.id), name: String(leader.name) })),
   }));
+}
+
+/** A leader named for a department, or no longer: the panel's choice alone. */
+export async function adminSetLeader(
+  departmentId: string,
+  staffId: string,
+  on: boolean,
+): Promise<string | null> {
+  await adminOnly("naming a department leader");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  const department = (await sql`
+    SELECT name FROM staff_departments WHERE id = ${departmentId}`) as { name: string }[];
+  if (!department[0]) return "department";
+  if (on) {
+    const person = (await sql`SELECT 1 FROM staff WHERE id = ${staffId} AND active`) as unknown[];
+    if (!person.length) return "staff";
+    await sql`
+      INSERT INTO staff_department_leaders (department_id, staff_id)
+      VALUES (${departmentId}, ${staffId}) ON CONFLICT DO NOTHING`;
+  } else {
+    await sql`
+      DELETE FROM staff_department_leaders
+      WHERE department_id = ${departmentId} AND staff_id = ${staffId}`;
+  }
+  await audit(staffId, "admin", on ? "leader:add" : "leader:remove", {
+    department: department[0].name,
+  });
+  return null;
 }
 
 export async function adminSaveDepartment(id: string | null, name: string): Promise<string | null> {
@@ -2002,6 +2147,7 @@ export async function myCorrectionRequest(input: {
     time: input.time,
   });
   await notifyManager("En rettelse", me.name, me.id);
+  await tellLeaders(me, "Der venter en anmodning fra din afdeling");
   return null;
 }
 
@@ -2098,10 +2244,23 @@ export async function myData(): Promise<Record<string, unknown>> {
            requested_at, decided_at
     FROM staff_open_shifts WHERE owner_id = ${me.id} OR requested_by = ${me.id}
     ORDER BY created_at`) as Record<string, unknown>[];
+  const reports = (await sql`
+    SELECT id, staff_id, department_id, kind, body, status, reply, handled_by, created_at, updated_at
+    FROM staff_reports WHERE staff_id = ${me.id} ORDER BY created_at`) as Record<string, unknown>[];
+  const leads = (await sql`
+    SELECT d.name, l.created_at FROM staff_department_leaders l
+    JOIN staff_departments d ON d.id = l.department_id
+    WHERE l.staff_id = ${me.id} ORDER BY d.name`) as Record<string, unknown>[];
   await audit(me.id, "staff", "data:download");
   return {
     exported_at: new Date().toISOString(),
     profile,
+    reports: reports.map((row) => {
+      const { staff_id: _staff, ...report } = reportRow(row);
+      void _staff;
+      return report;
+    }),
+    departments_led: leads.map((row) => ({ name: String(row.name), since: iso(row.created_at) })),
     clock_events: await eventsFor(me.id),
     absence: await absencesFor(me.id),
     shifts: shifts.map(shiftRow),
@@ -2195,7 +2354,7 @@ const PUSH_TITLE = "Kestro stempelur";
 async function tellStaff(
   ids: (string | null | undefined)[],
   what: string,
-  tab: "vagter" | "anmod" | "beskeder",
+  tab: "vagter" | "anmod" | "beskeder" | "leder" | "mangler",
   email = true,
 ): Promise<void> {
   if (!sql) return;
@@ -2771,6 +2930,16 @@ export async function adminDecideRequest(
   note: string,
 ): Promise<{ staffId: string } | { error: string }> {
   await adminOnly("deciding on a correction");
+  return decideRequest(requestId, approve, note, "admin");
+}
+
+/** A correction decided, by the panel or a leader: the same entry is written. */
+async function decideRequest(
+  requestId: string,
+  approve: boolean,
+  note: string,
+  actor: string,
+): Promise<{ staffId: string } | { error: string }> {
   if (!sql) return { error: "unavailable" };
   const found = (await sql`
     SELECT r.id, r.staff_id, r.date::text AS date, r.event_kind, r.time, r.reason, r.status,
@@ -2799,7 +2968,7 @@ export async function adminDecideRequest(
         decision_note = ${note.trim() || null}
       WHERE id = ${requestId}`;
   }
-  await audit(request.staff_id, "admin", approve ? "request:approve" : "request:reject", {
+  await audit(request.staff_id, actor, approve ? "request:approve" : "request:reject", {
     id: requestId,
     date: request.date,
     kind: request.event_kind,
@@ -3453,6 +3622,7 @@ export type MyPlanExtras = {
     id: string;
     label: string;
     department_id: string | null;
+    phone: string | null;
     shifts: { date: string; start: string; end: string; type_id: string | null }[];
   }[];
   /** The shift types by id, for a shift's name and colour on the employee's screen. */
@@ -3490,10 +3660,13 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
   const looked = isoOrNull(seen[0]?.plan_seen_at);
   const own = await availabilityOf(me.id, addDays(today, 1), last);
   const people = (await sql`
-    SELECT id, name, department_id FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as {
+    SELECT id, name, department_id, phone, phone_hidden FROM staff
+    WHERE active AND id <> ${me.id} ORDER BY name`) as {
     id: string;
     name: string;
     department_id: string | null;
+    phone: string | null;
+    phone_hidden: boolean | string;
   }[];
   /* From this Monday: the team plan shows the whole week, who else is on
      shift is shown for today too, and only days ahead are offered back in a
@@ -3531,6 +3704,12 @@ export async function myPlanExtras(): Promise<MyPlanExtras> {
       id: person.id,
       label: shortName(person.name),
       department_id: person.department_id ?? null,
+      /* Shown so colleagues can reach each other (the owner, 1 December
+         2026), unless its owner switched it off under Mig. */
+      phone:
+        person.phone && !(person.phone_hidden === true || person.phone_hidden === "t")
+          ? person.phone
+          : null,
       shifts: ahead
         .filter((shift) => shift.staff_id === person.id)
         .map((shift) => ({
@@ -4102,4 +4281,332 @@ export async function myNewsSeen(): Promise<void> {
   const me = await staffOnly();
   if (!sql) return;
   await sql`UPDATE staff SET news_seen_at = now() WHERE id = ${me.id}`;
+}
+
+/* ---- Colleagues' numbers, shortages and faults, department leaders -------- */
+/* (1 December 2026, the owner: colleagues must be able to reach each other,
+   employees are grouped under leaders who control their own department, and
+   anything short or broken goes straight to the leader.) */
+
+/** The employee's own choice: show their number to colleagues, or not. */
+export async function mySetPhoneShared(shared: boolean): Promise<void> {
+  const me = await staffOnly();
+  if (!sql) return;
+  await sql`UPDATE staff SET phone_hidden = ${!shared} WHERE id = ${me.id}`;
+  await audit(me.id, "staff", shared ? "phone:show" : "phone:hide");
+}
+
+export type StaffReport = {
+  id: string;
+  staff_id: string;
+  department_id: string | null;
+  kind: ReportKind;
+  body: string;
+  status: ReportStatus;
+  reply: string | null;
+  /** "admin", or "leader:<id>" for a department leader. */
+  handled_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type ReportWithName = StaffReport & { name: string; department: string | null };
+
+function reportRow(row: Record<string, unknown>): StaffReport {
+  return {
+    id: String(row.id),
+    staff_id: String(row.staff_id),
+    department_id: (row.department_id as string | null) ?? null,
+    kind: REPORT_KINDS.includes(row.kind as ReportKind) ? (row.kind as ReportKind) : "andet",
+    body: String(row.body),
+    status: REPORT_STATUSES.includes(row.status as ReportStatus)
+      ? (row.status as ReportStatus)
+      : "new",
+    reply: (row.reply as string | null) ?? null,
+    handled_by: (row.handled_by as string | null) ?? null,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  };
+}
+
+/** The employee's own reports, newest first. */
+export async function myReports(): Promise<StaffReport[]> {
+  const me = await staffOnly();
+  if (!sql) return [];
+  const rows = (await sql`
+    SELECT id, staff_id, department_id, kind, body, status, reply, handled_by, created_at, updated_at
+    FROM staff_reports WHERE staff_id = ${me.id}
+    ORDER BY created_at DESC LIMIT 40`) as Record<string, unknown>[];
+  return rows.map(reportRow);
+}
+
+/**
+ * Something short or broken, told to the employee's leaders and the panel.
+ * The notice says only that a report is waiting; its words stay in the clock.
+ */
+export async function myReport(kind: string, body: string): Promise<string | null> {
+  const me = await staffOnly();
+  if (!sql) return "unavailable";
+  if (!REPORT_KINDS.includes(kind as ReportKind)) return "kind";
+  const text = body.trim();
+  if (!text) return "body";
+  if (text.length > 500) return "body_long";
+  const recent = (await sql`
+    SELECT count(*)::int AS n FROM staff_reports
+    WHERE staff_id = ${me.id} AND created_at > now() - interval '1 hour'`) as { n: number }[];
+  if ((recent[0]?.n ?? 0) >= 10) return "too_many";
+  await sql`
+    INSERT INTO staff_reports (id, staff_id, department_id, kind, body)
+    VALUES (${randomUUID()}, ${me.id}, ${me.department_id}, ${kind}, ${text})`;
+  await audit(me.id, "staff", "report:create", { kind });
+  await tellLeaders(me, "Der er en ny indmelding fra din afdeling");
+  await notifyManager("En indmelding", me.name, me.id);
+  return null;
+}
+
+/** A report taken, seen to or closed: by the panel or a leader, with a word back. */
+async function updateReport(
+  reportId: string,
+  status: string,
+  reply: string,
+  actor: string,
+): Promise<string | null> {
+  if (!sql) return "unavailable";
+  if (!REPORT_STATUSES.includes(status as ReportStatus)) return "status";
+  const text = reply.trim();
+  if (text.length > 300) return "reply";
+  const rows = (await sql`
+    UPDATE staff_reports SET status = ${status}, reply = COALESCE(${text || null}, reply),
+      handled_by = ${actor}, updated_at = now()
+    WHERE id = ${reportId}
+    RETURNING staff_id`) as { staff_id: string }[];
+  if (!rows[0]) return "report";
+  await audit(rows[0].staff_id, actor, "report:update", { id: reportId, status });
+  await tellStaff(
+    [rows[0].staff_id],
+    status === "done" ? "Din indmelding er klaret" : "Din indmelding er opdateret",
+    "mangler",
+  );
+  return null;
+}
+
+const REPORT_LIST = (where: ReturnType<NonNullable<typeof sql>>) =>
+  sql!`
+    SELECT r.id, r.staff_id, r.department_id, r.kind, r.body, r.status, r.reply, r.handled_by,
+           r.created_at, r.updated_at, s.name, d.name AS department
+    FROM staff_reports r JOIN staff s ON s.id = r.staff_id
+    LEFT JOIN staff_departments d ON d.id = r.department_id
+    WHERE (r.status <> 'done' OR r.updated_at > now() - interval '30 days') AND ${where}
+    ORDER BY (r.status = 'new') DESC, (r.status = 'working') DESC, r.created_at DESC
+    LIMIT 120`;
+
+const withName = (row: Record<string, unknown>): ReportWithName => ({
+  ...reportRow(row),
+  name: String(row.name),
+  department: (row.department as string | null) ?? null,
+});
+
+/** Every report still open, and those closed in the last 30 days. */
+export async function adminReports(): Promise<ReportWithName[]> {
+  await adminOnly("the reports");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await REPORT_LIST(sql`true`)) as Record<string, unknown>[];
+  return rows.map(withName);
+}
+
+export async function adminUpdateReport(
+  reportId: string,
+  status: string,
+  reply: string,
+): Promise<string | null> {
+  await adminOnly("updating a report");
+  return updateReport(reportId, status, reply, "admin");
+}
+
+/** The panel's list of who leads what, for the employee's own page. */
+export async function adminLeaderships(staffId: string): Promise<string[]> {
+  await adminOnly("an employee's departments led");
+  if (!sql) return [];
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT d.name FROM staff_department_leaders l
+    JOIN staff_departments d ON d.id = l.department_id
+    WHERE l.staff_id = ${staffId} ORDER BY d.name`) as { name: string }[];
+  return rows.map((row) => String(row.name));
+}
+
+export type LeaderView = {
+  departments: { id: string; name: string }[];
+  /** The people in those departments, the leader left out, with today. */
+  team: {
+    id: string;
+    name: string;
+    department_id: string | null;
+    phone: string | null;
+    state: ClockState;
+    /** Today's planned time, from the plan or the fixed week. */
+    planned: DayPlan | null;
+    /** Approved absence today, by kind. */
+    absence: AbsenceKind | null;
+    /** Clocked in at some point today. */
+    clockedToday: boolean;
+  }[];
+  absences: (AbsenceRecord & { name: string })[];
+  requests: RequestWithName[];
+  reports: ReportWithName[];
+};
+
+/**
+ * What a leader sees of the departments they lead: who is in, out or off
+ * today, the leave and corrections waiting, and the reports. Null for an
+ * employee who leads nothing: the screen then shows no leader part at all.
+ */
+export async function myLeaderView(): Promise<LeaderView | null> {
+  const me = await staffOnly();
+  if (!sql) return null;
+  const led = await leaderDepartments(me.id);
+  if (!led.length) return null;
+  const now = new Date();
+  const today = localDate(now);
+  const departments = (
+    (await sql`SELECT id, name FROM staff_departments ORDER BY lower(name)`) as {
+      id: string;
+      name: string;
+    }[]
+  ).filter((department) => led.includes(String(department.id)));
+  const people = (
+    (await sql`
+      SELECT ${STAFF_COLUMNS} FROM staff WHERE active AND id <> ${me.id} ORDER BY name`) as Record<
+      string,
+      unknown
+    >[]
+  )
+    .map(staffRow)
+    .filter((person) => person.department_id && led.includes(person.department_id));
+  const ids = new Set(people.map((person) => person.id));
+  const since = new Date(now.getTime() - 36 * 3600_000).toISOString();
+  const events = (
+    (await sql`
+      SELECT id::text AS id, staff_id, kind, at, source, note, voided_at, voided_reason, deviation, reason
+      FROM staff_events WHERE at >= ${since} ORDER BY at, id`) as Record<string, unknown>[]
+  )
+    .map(eventRow)
+    .filter((event) => ids.has(event.staff_id));
+  const absences = (
+    (await sql`
+      SELECT a.id, a.staff_id, a.kind, a.from_date::text AS from_date, a.to_date::text AS to_date,
+             a.half_day, a.note, a.status, a.requested_at, a.requested_by, a.decided_at,
+             a.decision_note, s.name
+      FROM staff_absence a JOIN staff s ON s.id = a.staff_id
+      WHERE (a.status = 'requested' OR (a.status = 'approved' AND a.from_date <= ${today}::date
+             AND a.to_date >= ${today}::date))
+      ORDER BY a.from_date`) as Record<string, unknown>[]
+  ).filter((row) => ids.has(String(row.staff_id)));
+  /* The whole week: a week with any planned shift follows the plan alone
+     (planFor), so today alone would put a free day back on the fixed week. */
+  const shifts = await shiftsBetween(weekStart(today), addDays(weekStart(today), 6));
+  const requests = (
+    (await sql`
+      SELECT r.id, r.staff_id, r.date::text AS date, r.event_kind, r.time, r.reason, r.status,
+             r.decision_note, r.requested_at, r.decided_at, s.name
+      FROM staff_requests r JOIN staff s ON s.id = r.staff_id
+      WHERE r.status = 'requested' ORDER BY r.requested_at`) as Record<string, unknown>[]
+  ).filter((row) => ids.has(String(row.staff_id)));
+  const reports = ((await REPORT_LIST(sql`true`)) as Record<string, unknown>[]).filter(
+    (row) =>
+      String(row.staff_id) !== me.id &&
+      row.department_id &&
+      led.includes(String(row.department_id)),
+  );
+  return {
+    departments: departments.map((department) => ({
+      id: String(department.id),
+      name: String(department.name),
+    })),
+    team: people.map((person) => {
+      const own = events.filter((event) => event.staff_id === person.id);
+      const off = absences.find(
+        (row) => String(row.staff_id) === person.id && row.status === "approved",
+      );
+      return {
+        id: person.id,
+        name: person.name,
+        department_id: person.department_id,
+        phone: person.phone,
+        state: clockState(own, now),
+        planned: planFor(today, { ...person, planned: plannedOf(shifts, person.id) }),
+        absence: off ? (String(off.kind) as AbsenceKind) : null,
+        clockedToday: own.some(
+          (event) => !event.voided_at && event.kind === "in" && localDate(event.at) === today,
+        ),
+      };
+    }),
+    absences: absences
+      .filter((row) => row.status === "requested")
+      .map((row) => ({ ...absenceRow(row), name: String(row.name) })),
+    requests: requests.map((row) => ({ ...requestRow(row), name: String(row.name) })),
+    reports: reports.map(withName),
+  };
+}
+
+/** Leave in a department the leader leads, never their own. */
+export async function leaderDecideAbsence(
+  absenceId: string,
+  approve: boolean,
+  note: string,
+): Promise<string | null> {
+  const leader = await leaderOnly();
+  if (!sql) return "unavailable";
+  const rows = (await sql`
+    SELECT staff_id FROM staff_absence WHERE id = ${absenceId} AND status = 'requested'`) as {
+    staff_id: string;
+  }[];
+  if (!rows[0]) return "absence";
+  if (!(await leaderMay(leader, String(rows[0].staff_id)))) return "scope";
+  return (await decideAbsence(absenceId, approve, note, `leader:${leader.me.id}`))
+    ? null
+    : "absence";
+}
+
+/** A correction in a department the leader leads, never their own. */
+export async function leaderDecideRequest(
+  requestId: string,
+  approve: boolean,
+  note: string,
+): Promise<string | null> {
+  const leader = await leaderOnly();
+  if (!sql) return "unavailable";
+  const rows = (await sql`
+    SELECT staff_id FROM staff_requests WHERE id = ${requestId} AND status = 'requested'`) as {
+    staff_id: string;
+  }[];
+  if (!rows[0]) return "request";
+  if (!(await leaderMay(leader, String(rows[0].staff_id)))) return "scope";
+  const result = await decideRequest(requestId, approve, note, `leader:${leader.me.id}`);
+  return "error" in result ? result.error : null;
+}
+
+/** A report from a department the leader leads, never their own. */
+export async function leaderUpdateReport(
+  reportId: string,
+  status: string,
+  reply: string,
+): Promise<string | null> {
+  const leader = await leaderOnly();
+  if (!sql) return "unavailable";
+  const rows = (await sql`
+    SELECT staff_id, department_id FROM staff_reports WHERE id = ${reportId}`) as {
+    staff_id: string;
+    department_id: string | null;
+  }[];
+  const report = rows[0];
+  if (!report) return "report";
+  if (
+    String(report.staff_id) === leader.me.id ||
+    !report.department_id ||
+    !leader.departments.includes(String(report.department_id))
+  ) {
+    return "scope";
+  }
+  return updateReport(reportId, status, reply, `leader:${leader.me.id}`);
 }
