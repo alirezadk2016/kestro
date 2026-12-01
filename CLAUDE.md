@@ -270,6 +270,10 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   removes it. A week is filled from the fixed week, copied from the last,
   repeated up to eight weeks forward (it fills, never overwrites) or
   cleared; with a department filter on, these touch that department only.
+  Those four sit in one disclosure, "Fyld eller ryd ugen", a line each on
+  what it does (1 December 2026: on a phone the toolbar was six rows of
+  buttons); the week buttons and the department filter stay outside it, a
+  locked week included, which hid the filter before.
   The cell warns of leave, a day the employee said does not suit, under 11
   hours' rest and a seventh day (`planWarnings`), and a past day says that a
   change rewrites its norm. "Udskriv ugen" prints the table alone.
@@ -442,7 +446,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   Beskeder puts the employees' conversations before Firmanyt. An
   employee's page, nine screens on a phone, opens with "Gå til" links to
   its parts, a count on what waits. A note field beside "Godkend" takes its
-  own line on a phone. Every line of the log is said in words
+  own line on a phone. A registration the manager adds opens the month it
+  is in, not the one that was open. Every line of the log is said in words
   (`lib/staff-audit-labels.ts`): `staff-rules.mjs` reads each `audit()`
   call in `lib/staff-db.ts` and fails on an action with no label, because
   the panel printed "message:send" and "shift:set" raw until it did.
@@ -456,7 +461,10 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   site layout and not a file that Next would put on every page.
 - **`npm run verify` runs it against a real Postgres**: a third server with
   `scripts/verify/staff-fixture.cjs` (PGlite behind the Neon driver) and
-  `scripts/verify/staff.mjs`. Add a step when you add a rule.
+  `scripts/verify/staff.mjs`. Add a step when you add a rule. It runs on
+  any day: a step opens the month its date is in and reckons from what is
+  already earned, never from today being in November (three steps failed
+  on 1 December 2026 for that alone).
 
 ## Design
 

@@ -22,13 +22,21 @@ export async function POST(request: Request) {
 
   const op = field(form, "op", 10);
   if (op === "add") {
+    const date = field(form, "date", 10);
     const problem = await adminAddEvent(
       id,
       field(form, "kind", 12) as EventKind,
-      field(form, "date", 10),
+      date,
       field(form, "time", 5),
       field(form, "reason", 300),
     );
+    /* Saved, the page shows the month the entry is in, not the one that
+       was open: a day added to last month vanished from view otherwise. */
+    if (!problem && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return seeOther(
+        `/admin/medarbejdere/${id}?maaned=${date.slice(0, 7)}&gemt=registrering#tidsregistrering`,
+      );
+    }
     return back(problem ? `fejl=${problem}` : "gemt=registrering");
   }
   if (op === "void") {

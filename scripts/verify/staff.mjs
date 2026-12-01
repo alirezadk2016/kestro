@@ -813,6 +813,14 @@ await step("the manager plans shifts and the employee sees the days and hours", 
   );
   /* The week after: a copy of this one. */
   await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${plusDays(nextMonday, 7)}`);
+  assert.doesNotMatch(
+    await manager.page.innerText("#plan-title + p"),
+    /\.\./,
+    "one dot ends both the date and the sentence",
+  );
+  /* The week's tools are one disclosure, closed until asked for. */
+  assert.equal(await manager.page.isVisible("button:has-text('Kopiér forrige uge')"), false);
+  await manager.page.click("[data-week-tools] > summary");
   await manager.page.click("button:has-text('Kopiér forrige uge')");
   await manager.page.waitForURL(/gemt=uge_fyldt/);
   assert.match(
@@ -908,6 +916,7 @@ await step("one tap plans a shift, a whole week, and repeats it", async () => {
   const weekdays = await filled(monday);
   assert.ok(weekdays >= 3 && weekdays <= 5, `Monday to Friday, ${weekdays} days`);
   /* The week repeated forward. */
+  await manager.page.click("[data-week-tools] > summary");
   await manager.page.selectOption("#repeat-weeks", "1");
   await manager.page.click("button:has-text('Gentag ugen')");
   await manager.page.waitForURL(/gemt=gentaget/);
@@ -1108,7 +1117,8 @@ await step("a correction is asked for, approved, and written into the timesheet"
   await manager.page.goto(`${base}/admin/medarbejdere?vis=fravaer`);
   await manager.page.locator("[data-correction-request='Carl Berg'] button[value=approve]").click();
   await manager.page.waitForURL(/gemt=rettelse_godkendt/);
-  await manager.page.goto(carl.url);
+  /* Yesterday's month: on the first of a month that is the one before. */
+  await manager.page.goto(`${carl.url}?maaned=${cphDate(-1).slice(0, 7)}`);
   assert.match(
     await manager.page.locator("#tidsregistrering").innerText(),
     /Anmodet af medarbejder: Glemte at stemple ud/,
@@ -1678,16 +1688,24 @@ await step(
 
 await step("the holiday balance shows, and the manager can carry days over", async () => {
   await manager.page.goto(carl.url);
+  /* What is earned depends on the day this runs (2.08 days a month from the
+     day Carl started, so none on 30 November and 2.01 on 1 December); the
+     days carried over come on top of it. */
+  const left = async () =>
+    Number(await manager.page.getAttribute("[data-holiday-left]", "data-holiday-left"));
+  const carried = Number((await manager.page.inputValue("#holiday-days")).replace(",", "."));
+  const earned = (await left()) - carried;
   await manager.page.fill("#holiday-days", "2,5");
   await manager.page.click("#ferie button:has-text('Gem')");
   await manager.page.waitForURL(/gemt=ferie/);
-  assert.equal(await manager.page.getAttribute("[data-holiday-left]", "data-holiday-left"), "2.5");
+  const expected = Math.round((earned + 2.5) * 100) / 100;
+  assert.equal(await left(), expected);
   const phone = await context();
   await signIn(phone.page, carl);
   await openTab(phone.page, "timer");
   assert.match(
     await phone.page.locator("#ferie-title").locator("xpath=..").innerText(),
-    /2,5\s+dage tilbage/,
+    new RegExp(`${String(expected).replace(".", ",")}\\s+dage tilbage`),
   );
   await phone.ctx.close();
 });

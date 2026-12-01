@@ -541,23 +541,55 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   Vagtplan, uge {isoWeek(week)}
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                  {shortDate(week, "da")} – {shortDate(addDays(week, 6), "da")}. Tryk på en dag for
-                  at lægge en vagt. Ændringer når først medarbejderne, når du sender dem.
+                  {shortDate(week, "da")} – {shortDate(addDays(week, 6), "da").replace(/\.$/, "")}.
+                  Tryk på en dag for at lægge en vagt. Ændringer når først medarbejderne, når du
+                  sender dem.
                 </p>
               </div>
-              <nav aria-label="Uge" className="flex flex-wrap gap-2">
-                <Link href={planHref(addDays(week, -7))} className={BUTTON}>
-                  Forrige uge
-                </Link>
-                {week !== monday && (
-                  <Link href={planHref(monday)} className={BUTTON}>
-                    Denne uge
+              {/* Where to look: the week and, with departments, which of them.
+                  Kept when a week is locked, which hid the filter until now. */}
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <nav aria-label="Uge" className="flex flex-wrap gap-2">
+                  <Link href={planHref(addDays(week, -7))} className={BUTTON}>
+                    Forrige uge
                   </Link>
+                  {week !== monday && (
+                    <Link href={planHref(monday)} className={BUTTON}>
+                      Denne uge
+                    </Link>
+                  )}
+                  <Link href={planHref(addDays(week, 7))} className={BUTTON}>
+                    Næste uge
+                  </Link>
+                </nav>
+                {departments.length > 0 && (
+                  <form
+                    method="get"
+                    action="/admin/medarbejdere"
+                    className="flex min-w-0 basis-full gap-2 sm:basis-auto"
+                  >
+                    <input type="hidden" name="vis" value="vagtplan" />
+                    <input type="hidden" name="uge" value={week} />
+                    <label className="sr-only" htmlFor="plan-department">
+                      Afdeling
+                    </label>
+                    <select
+                      id="plan-department"
+                      name="afdeling"
+                      defaultValue={departmentFilter ?? ""}
+                      className={`${INPUT} min-w-0 flex-1`}
+                    >
+                      <option value="">Alle afdelinger</option>
+                      {departments.map((department) => (
+                        <option key={department.id} value={department.id}>
+                          {department.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button className={BUTTON}>Vis</button>
+                  </form>
                 )}
-                <Link href={planHref(addDays(week, 7))} className={BUTTON}>
-                  Næste uge
-                </Link>
-              </nav>
+              </div>
             </div>
 
             {swapsWaiting.length > 0 && (
@@ -620,95 +652,113 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 Ugen ligger i en godkendt måned og kan ikke ændres.
               </p>
             ) : (
-              <div className="mt-4 flex flex-wrap items-start gap-2">
-                <form method="post" action="/api/admin/medarbejdere/shift">
-                  <input type="hidden" name="date" value={week} />
-                  <input type="hidden" name="from" value="schedule" />
-                  {departmentFilter && (
-                    <input type="hidden" name="afdeling" value={departmentFilter} />
-                  )}
-                  <button name="op" value="fill" className={BUTTON}>
-                    Fyld ud fra fast arbejdstid
-                  </button>
-                </form>
-                <form method="post" action="/api/admin/medarbejdere/shift">
-                  <input type="hidden" name="date" value={week} />
-                  <input type="hidden" name="from" value="previous" />
-                  {departmentFilter && (
-                    <input type="hidden" name="afdeling" value={departmentFilter} />
-                  )}
-                  <button name="op" value="fill" className={BUTTON}>
-                    Kopiér forrige uge
-                  </button>
-                </form>
-                <form
-                  method="post"
-                  action="/api/admin/medarbejdere/shift"
-                  className="flex flex-wrap items-center gap-2"
+              <details className="mt-4" data-week-tools>
+                <summary
+                  className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                 >
-                  <input type="hidden" name="date" value={week} />
-                  <label className="sr-only" htmlFor="repeat-weeks">
-                    Antal uger
-                  </label>
-                  {departmentFilter && (
-                    <input type="hidden" name="afdeling" value={departmentFilter} />
-                  )}
-                  <select id="repeat-weeks" name="weeks" defaultValue="4" className={INPUT}>
-                    {[1, 2, 3, 4, 6, 8].map((count) => (
-                      <option key={count} value={count}>
-                        {count} {count === 1 ? "uge" : "uger"} frem
-                      </option>
-                    ))}
-                  </select>
-                  <button name="op" value="repeat" className={BUTTON}>
-                    Gentag ugen
-                  </button>
-                </form>
-                <details>
-                  <summary className={`${BUTTON} cursor-pointer list-none`}>Ryd ugen</summary>
-                  <form
-                    method="post"
-                    action="/api/admin/medarbejdere/shift"
-                    className="mt-2 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
-                  >
-                    <input type="hidden" name="date" value={week} />
-                    {departmentFilter && (
-                      <input type="hidden" name="afdeling" value={departmentFilter} />
-                    )}
-                    <p>
-                      {departmentFilter
-                        ? `Fjern afdelingens vagter i uge ${isoWeek(week)}?`
-                        : `Fjern alle vagter i uge ${isoWeek(week)}?`}
+                  Fyld eller ryd ugen
+                </summary>
+                <p className="mt-3 text-sm text-paper/75">
+                  Fyld, kopiér og gentag lægger kun vagter på tomme dage
+                  {departmentFilter
+                    ? `, og kun i ${departmentName.get(departmentFilter) ?? "afdelingen"}`
+                    : ""}
+                  .
+                </p>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                    <form method="post" action="/api/admin/medarbejdere/shift">
+                      <input type="hidden" name="date" value={week} />
+                      <input type="hidden" name="from" value="schedule" />
+                      {departmentFilter && (
+                        <input type="hidden" name="afdeling" value={departmentFilter} />
+                      )}
+                      <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
+                        Fyld ud fra fast arbejdstid
+                      </button>
+                    </form>
+                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                      Den faste uge for hver, der har en, uden helligdage.
                     </p>
-                    <button name="op" value="clear" className={`${BUTTON} mt-2`}>
-                      Ja, ryd ugen
-                    </button>
-                  </form>
-                </details>
-                {departments.length > 0 && (
-                  <form method="get" action="/admin/medarbejdere" className="ml-auto flex gap-2">
-                    <input type="hidden" name="vis" value="vagtplan" />
-                    <input type="hidden" name="uge" value={week} />
-                    <label className="sr-only" htmlFor="plan-department">
-                      Afdeling
-                    </label>
-                    <select
-                      id="plan-department"
-                      name="afdeling"
-                      defaultValue={departmentFilter ?? ""}
-                      className={INPUT}
+                  </li>
+                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                    <form method="post" action="/api/admin/medarbejdere/shift">
+                      <input type="hidden" name="date" value={week} />
+                      <input type="hidden" name="from" value="previous" />
+                      {departmentFilter && (
+                        <input type="hidden" name="afdeling" value={departmentFilter} />
+                      )}
+                      <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
+                        Kopiér forrige uge
+                      </button>
+                    </form>
+                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                      Vagterne fra uge {isoWeek(addDays(week, -7))}, på de samme ugedage.
+                    </p>
+                  </li>
+                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/shift"
+                      className="flex gap-2"
                     >
-                      <option value="">Alle afdelinger</option>
-                      {departments.map((department) => (
-                        <option key={department.id} value={department.id}>
-                          {department.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button className={BUTTON}>Vis</button>
-                  </form>
-                )}
-              </div>
+                      <input type="hidden" name="date" value={week} />
+                      {departmentFilter && (
+                        <input type="hidden" name="afdeling" value={departmentFilter} />
+                      )}
+                      <label className="sr-only" htmlFor="repeat-weeks">
+                        Antal uger
+                      </label>
+                      <select
+                        id="repeat-weeks"
+                        name="weeks"
+                        defaultValue="4"
+                        className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
+                      >
+                        {[1, 2, 3, 4, 6, 8].map((count) => (
+                          <option key={count} value={count}>
+                            {count} {count === 1 ? "uge" : "uger"} frem
+                          </option>
+                        ))}
+                      </select>
+                      <button name="op" value="repeat" className={BUTTON}>
+                        Gentag ugen
+                      </button>
+                    </form>
+                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                      Vagterne fra uge {isoWeek(week)} i de næste uger.
+                    </p>
+                  </li>
+                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                    <details>
+                      <summary
+                        className={`${BUTTON} w-full cursor-pointer list-none sm:w-auto [&::-webkit-details-marker]:hidden`}
+                      >
+                        Ryd ugen
+                      </summary>
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/shift"
+                        className="mt-2 text-sm"
+                      >
+                        <input type="hidden" name="date" value={week} />
+                        {departmentFilter && (
+                          <input type="hidden" name="afdeling" value={departmentFilter} />
+                        )}
+                        <p>
+                          {departmentFilter
+                            ? `Fjern afdelingens vagter i uge ${isoWeek(week)}?`
+                            : `Fjern alle vagter i uge ${isoWeek(week)}?`}
+                        </p>
+                        <button name="op" value="clear" className={`${BUTTON} mt-2`}>
+                          Ja, ryd ugen
+                        </button>
+                      </form>
+                    </details>
+                    <p className="mt-2 text-xs leading-5 text-paper/75">Tømmer ugen for vagter.</p>
+                  </li>
+                </ul>
+              </details>
             )}
             {types.length > 0 && (
               <ul
