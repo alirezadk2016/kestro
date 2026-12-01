@@ -60,6 +60,7 @@ export const PROBLEM: Record<string, string> = {
   too_long: "Perioden er for lang.",
   half_day: "En halv dag kan kun være én dato.",
   note: "Bemærkningen er for lang.",
+  task: "Opgaven må højst være 60 tegn.",
   staff: "Medarbejderen findes ikke.",
   status: "Vælg, hvor langt indmeldingen er.",
   reply: "Svaret må højst være 300 tegn.",

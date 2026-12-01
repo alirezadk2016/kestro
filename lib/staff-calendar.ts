@@ -25,6 +25,8 @@ export type CalendarShift = {
   note: string | null;
   /** The shift type's name, when it has one: "Dag", "Tidlig". */
   type?: string | null;
+  /** The day's task, when it has one: "Kasse". */
+  task?: string | null;
 };
 
 const TIMEZONE = [
@@ -101,7 +103,11 @@ export function shiftsCalendar(
       `DTSTAMP:${now}`,
       `DTSTART;TZID=Europe/Copenhagen:${local(shift.date, shift.start)}`,
       `DTEND;TZID=Europe/Copenhagen:${local(shift.date, shift.end)}`,
-      `SUMMARY:${escape(shift.type ? `${title}: ${shift.type}` : title)}`,
+      `SUMMARY:${escape(
+        [shift.type, shift.task].some(Boolean)
+          ? `${title}: ${[shift.type, shift.task].filter(Boolean).join(", ")}`
+          : title,
+      )}`,
       ...(detail.length ? [`DESCRIPTION:${escape(detail.join(" "))}`] : []),
       "END:VEVENT",
     );

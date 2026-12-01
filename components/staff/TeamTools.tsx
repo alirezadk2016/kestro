@@ -36,6 +36,8 @@ export type LeaderData = {
     name: string;
     department: string | null;
     phone: string | null;
+    /** Their task on today's shift: "Kasse". */
+    task: string | null;
     status: {
       kind: "in" | "break" | "off" | "missing" | "later" | "out" | "none";
       text: string;
@@ -53,6 +55,21 @@ export type LeaderData = {
   closed: (ReportItem & { name: string; department: string | null })[];
   /** What waits for the leader: requests, and reports nobody has taken. */
   count: number;
+};
+
+export type TodayTeamData = {
+  /** The employee's own planned shift today, with its task. */
+  mine: { time: string; task: string | null } | null;
+  /** Everyone else on the plan today: their department first, by start. */
+  crew: {
+    id: string;
+    name: string;
+    time: string;
+    task: string | null;
+    phone: string | null;
+    own: boolean;
+    state: "now" | "later" | "done";
+  }[];
 };
 
 /** "tel:" with the digits and a leading plus only: a number typed with spaces still dials. */
@@ -250,6 +267,83 @@ export function ReportsView({ lang, reports }: { lang: StaffLang; reports: Repor
         )}
       </Section>
     </div>
+  );
+}
+
+const crewDot: Record<TodayTeamData["crew"][number]["state"], string> = {
+  now: "bg-emerald-500",
+  later: "bg-brand-500",
+  done: "bg-ink-300",
+};
+
+/*
+ * På arbejde i dag (1 December 2026, the owner: an employee sees who works
+ * with them today, and beside each name what they do, one at the till,
+ * another on something else). The employee's own task first, as large as
+ * a heading; then the team, each with time, task and a tap to call.
+ */
+export function TodayTeam({ lang, team }: { lang: StaffLang; team: TodayTeamData }) {
+  const t = STAFF_COPY[lang];
+  return (
+    <Section id="today-team" title={t.todayTeamTitle}>
+      {team.mine && (
+        <div
+          className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 ring-1 ring-brand-100"
+          data-today-mine
+        >
+          <span className="block text-sm font-semibold text-brand-800">
+            {team.mine.task ? t.todayMine : t.todayMineNone}
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+            {team.mine.task && (
+              <span className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
+                {team.mine.task}
+              </span>
+            )}
+            <span className="text-[15px] font-semibold tabular-nums text-ink-700">
+              {team.mine.time}
+            </span>
+          </span>
+        </div>
+      )}
+      {team.crew.length === 0 ? (
+        <p className="text-sm text-ink-600">{t.todayTeamNone}</p>
+      ) : (
+        <ul className="grid gap-2 lg:grid-cols-2" data-today-crew>
+          {team.crew.map((person) => (
+            <li
+              key={person.id}
+              className="flex min-h-[60px] items-center gap-3 rounded-2xl bg-white px-3 py-2 ring-1 ring-ink-200/70"
+              data-today-person={person.name}
+            >
+              <Initials name={person.name} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold text-ink-900">{person.name}</span>
+                  {person.task && (
+                    <span
+                      className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800"
+                      data-today-task
+                    >
+                      {person.task}
+                    </span>
+                  )}
+                </span>
+                <span className="flex items-center gap-1.5 text-sm tabular-nums text-ink-600">
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 flex-none rounded-full ${crewDot[person.state]}`}
+                  />
+                  {person.time}
+                  <span className="sr-only">, {t.todayStates[person.state]}</span>
+                </span>
+              </span>
+              {person.phone && <CallLink lang={lang} name={person.name} phone={person.phone} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -453,7 +547,14 @@ export function LeaderPanel({ lang, leader }: { lang: StaffLang; leader: LeaderD
                 >
                   <Initials name={person.name} />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-ink-900">{person.name}</span>
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-semibold text-ink-900">{person.name}</span>
+                      {person.task && (
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                          {person.task}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex items-center gap-1.5 text-sm text-ink-600">
                       <span
                         aria-hidden="true"

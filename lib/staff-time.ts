@@ -83,6 +83,9 @@ export type Absence = {
 export type Employment = "fuldtid" | "deltid" | "timeloen";
 export const EMPLOYMENTS: Employment[] = ["fuldtid", "deltid", "timeloen"];
 
+/** The longest a shift's task may be: a word or two, "Kasse og opfyldning". */
+export const TASK_MAX = 60;
+
 /** What an employee reports to their leader (1 December 2026): something
     is short, something is broken, or anything else that needs seeing to. */
 export type ReportKind = "mangler" | "defekt" | "andet";

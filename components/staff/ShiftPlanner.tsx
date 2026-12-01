@@ -36,6 +36,8 @@ export type PlannerCell = {
     break: number;
     note: string | null;
     typeId: string | null;
+    /** What the person does that day: "Kasse". */
+    task: string | null;
   } | null;
   /** A change the employees have not been sent. */
   changed: boolean;
@@ -71,6 +73,7 @@ export type PlannerOpen = {
   end: string;
   typeId: string | null;
   note: string | null;
+  task: string | null;
   /** Who released it; null when the manager posted it. */
   owner: string | null;
   /** Who has asked to take it, waiting for the manager. */
@@ -120,7 +123,10 @@ export default function ShiftPlanner({
   title,
   openDays,
   departments,
+  tasks,
 }: {
+  /** Tasks used lately ("Kasse", "Lager"): offered as the manager types one. */
+  tasks: string[];
   /** "Vagtplan, uge 49, 30. nov. – 6. dec.": the printed page's heading. */
   title: string;
   /** The week's open shifts by date, in the order of `days`. */
@@ -349,6 +355,7 @@ export default function ShiftPlanner({
       >
         {open && (
           <DayEditor
+            key={`${open.row.id}:${open.cell.date}`}
             week={week}
             row={open.row}
             cell={open.cell}
@@ -360,6 +367,11 @@ export default function ShiftPlanner({
             department={department}
           />
         )}
+        <datalist id="plan-tasks">
+          {tasks.map((task) => (
+            <option key={task} value={task} />
+          ))}
+        </datalist>
         {openDay !== null && days[openDay] && (
           <OpenEditor
             day={days[openDay]}
@@ -398,6 +410,11 @@ function Cell({
           <span className="block truncate text-xs text-paper/85">
             {type ? type.name : cell.shift.break ? `Pause ${cell.shift.break} min.` : ""}
           </span>
+          {cell.shift.task && (
+            <span className="block truncate text-xs font-semibold text-brand-200" data-plan-task>
+              {cell.shift.task}
+            </span>
+          )}
           {cell.shift.note && (
             <span className="block truncate text-xs text-paper/75" data-plan-note>
               {cell.shift.note}
@@ -452,6 +469,7 @@ function Cell({
         `${cell.shift ? "Ret vagt" : "Tilføj vagt"}, ${label}`,
         cell.shift ? `${cell.shift.start} til ${cell.shift.end}` : cell.norm,
         type?.name,
+        cell.shift?.task ? `opgave ${cell.shift.task}` : null,
         cell.shift?.note,
         cell.off,
         cell.unavailable ? cell.unavailable.toLowerCase() : null,
@@ -491,10 +509,14 @@ function DayEditor({
   onClose: () => void;
 }) {
   const suggestion = cell.shift ?? cell.fixed ?? { start: "08:00", end: "16:00", break: 30 };
+  /* The day's task rides with whichever shift is chosen below, and can be
+     saved alone on a shift that is already planned. */
+  const [task, setTask] = useState(cell.shift?.task ?? "");
   const hidden = (
     <>
       <input type="hidden" name="id" value={row.id} />
       <input type="hidden" name="date" value={wholeWeek ? week : cell.date} />
+      <input type="hidden" name="task" value={task.trim()} />
       {department && <input type="hidden" name="afdeling" value={department} />}
     </>
   );
@@ -528,6 +550,41 @@ function DayEditor({
           ))}
         </ul>
       )}
+
+      <div>
+        <label htmlFor="plan-task" className="text-sm font-semibold">
+          Opgave (valgfri)
+        </label>
+        <p className="text-xs text-paper/85">
+          Hvad {row.name.split(" ")[0]} laver{wholeWeek ? " hver dag" : " den dag"}, fx kasse eller
+          lager. Holdet ser det.
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          <input
+            id="plan-task"
+            list="plan-tasks"
+            value={task}
+            onChange={(event) => setTask(event.target.value)}
+            maxLength={60}
+            placeholder="Fx Kasse"
+            className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1`}
+            data-plan-task-input
+          />
+          {cell.shift && !wholeWeek && task.trim() !== (cell.shift.task ?? "") && (
+            <form method="post" action={ENDPOINT}>
+              {hidden}
+              <input type="hidden" name="start" value={cell.shift.start} />
+              <input type="hidden" name="end" value={cell.shift.end} />
+              <input type="hidden" name="break" value={cell.shift.break} />
+              {cell.shift.note && <input type="hidden" name="note" value={cell.shift.note} />}
+              {cell.shift.typeId && <input type="hidden" name="type" value={cell.shift.typeId} />}
+              <button name="op" value="set" className={PRIMARY_BUTTON} data-plan-task-save>
+                Gem opgaven
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
 
       <div>
         <p className="text-sm font-semibold">{wholeWeek ? "Mandag til fredag" : "Vælg vagt"}</p>
@@ -730,6 +787,9 @@ function OpenEditor({
                     {item.requester} beder om den. Svar under Anmodninger.
                   </span>
                 )}
+                {item.task && (
+                  <span className="block text-xs font-semibold text-brand-200">{item.task}</span>
+                )}
                 {item.note && <span className="block text-xs text-paper/75">{item.note}</span>}
               </span>
               <form method="post" action="/api/admin/medarbejdere/open">
@@ -817,6 +877,16 @@ function OpenEditor({
               </option>
             ))}
           </select>
+        </label>
+        <label className="col-span-2 text-xs text-paper/85">
+          Opgave (valgfri)
+          <input
+            name="task"
+            list="plan-tasks"
+            maxLength={60}
+            placeholder="Fx Kasse"
+            className={`${INPUT} mt-1 block w-full`}
+          />
         </label>
         <label className="col-span-2 text-xs text-paper/85">
           Note (valgfri)

@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const id = uuid(field(form, "id", 36));
     const type = uuid(field(form, "type", 36));
     if (!id || !type) return new NextResponse("invalid id", { status: 422 });
-    const problem = await adminSetWeekdays(id, week, type);
+    const problem = await adminSetWeekdays(id, week, type, field(form, "task", 60) || null);
     return back(problem ? `fejl=${problem}` : "gemt=vagt");
   }
   if (op === "repeat") {
@@ -87,6 +87,7 @@ export async function POST(request: Request) {
           },
       field(form, "note", 120) || null,
       uuid(field(form, "type", 36)),
+      field(form, "task", 60) || null,
     );
     return back(problem ? `fejl=${problem}` : op === "remove" ? "gemt=vagt_fjernet" : "gemt=vagt");
   }

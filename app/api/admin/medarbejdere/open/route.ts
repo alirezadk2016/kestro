@@ -36,6 +36,7 @@ export async function POST(request: Request) {
       note: field(form, "note", 120) || null,
       typeId: uuid(field(form, "type", 36)),
       departmentId: uuid(field(form, "for", 36)),
+      task: field(form, "task", 60) || null,
     });
     return toPlan(problem ? `fejl=${problem}` : "gemt=ledig");
   }

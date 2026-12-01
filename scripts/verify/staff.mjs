@@ -2379,6 +2379,53 @@ await step(
   },
 );
 
+await step(
+  "the day's task: planned with the shift, and seen by the employee and the team today",
+  async () => {
+    await createEmployee("Freja Holt", "37").then((person) => (people.freja = person));
+    await createEmployee("Gustav Lind", "37");
+    const today = cphDate();
+    const plan = `${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(today)}`;
+    const dialog = manager.page.locator("[data-shift-dialog]");
+    const cellOf = (name) =>
+      manager.page.locator(`[data-plan-person='${name}'] [data-plan-cell='${today}']`);
+    for (const [name, task, type] of [
+      ["Freja Holt", "Kasse", "Dag"],
+      ["Gustav Lind", "Lager", "Tidlig"],
+    ]) {
+      await manager.page.goto(plan);
+      await cellOf(name).locator("[data-plan-open]").click();
+      await dialog.locator("[data-plan-task-input]").fill(task);
+      await dialog.locator(`button[data-shift-type='${type}']`).click();
+      await manager.page.waitForURL(/gemt=vagt/);
+      assert.match(await cellOf(name).innerText(), new RegExp(task));
+    }
+    await manager.page.click("[data-publish]");
+    await manager.page.waitForURL(/gemt=sendt/);
+
+    /* Freja's first screen: her own task, and Gustav with his. */
+    const phone = await context();
+    await signIn(phone.page, people.freja);
+    assert.match(await phone.page.innerText("[data-today-mine]"), /Kasse/);
+    assert.match(await phone.page.innerText("[data-today-person='Gustav L.']"), /Lager/);
+    await noOverflow(phone.page, "today's team at 390px");
+
+    /* The task alone changed: the time stays, and the team sees the new one. */
+    await manager.page.goto(plan);
+    await cellOf("Freja Holt").locator("[data-plan-open]").click();
+    await dialog.locator("[data-plan-task-input]").fill("Salg");
+    await dialog.locator("[data-plan-task-save]").click();
+    await manager.page.waitForURL(/gemt=vagt/);
+    assert.match(await cellOf("Freja Holt").innerText(), /08:00–16:00/);
+    assert.match(await cellOf("Freja Holt").innerText(), /Salg/);
+    await manager.page.click("[data-publish]");
+    await manager.page.waitForURL(/gemt=sendt/);
+    await phone.page.reload();
+    assert.match(await phone.page.innerText("[data-today-mine]"), /Salg/);
+    await phone.ctx.close();
+  },
+);
+
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;
   assert.ok(mails.length > 0, "the clock's emails reached the receiver");

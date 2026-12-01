@@ -37,8 +37,10 @@ import {
   LeaderPanel,
   PhoneShare,
   ReportsView,
+  TodayTeam,
   type LeaderData,
   type ReportItem,
+  type TodayTeamData,
 } from "./TeamTools";
 import {
   CARD,
@@ -83,6 +85,8 @@ export type ShiftDay = {
   breakMinutes: number;
   minutes: number;
   note: string | null;
+  /** What the employee does that day, from the plan: "Kasse". */
+  task: string | null;
   source: "plan" | "fixed" | "norm" | "off";
   holiday: string | null;
   absence: string | null;
@@ -159,6 +163,8 @@ export type PlanTools = {
 export type StaffView = {
   /** The key a phone subscribes to notices with; null when notices are not set up. */
   pushKey: string | null;
+  /** The employee's own shift today, and who else works today with their task. */
+  todayTeam: TodayTeamData;
   /** Every colleague, their department and when they are on shift. */
   colleagues: {
     id: string;
@@ -205,6 +211,7 @@ export type StaffView = {
     note: string | null;
     typeName: string | null;
     department: string | null;
+    task: string | null;
   } | null;
   shiftWeeks: { number: number; range: string; days: ShiftDay[] }[];
   /** The timesheets to download, newest first. */
@@ -803,6 +810,18 @@ function ColleaguesView({ view }: { view: StaffView }) {
   );
 }
 
+/** The clock's seconds, ticking on their own so nothing else redraws with them. */
+function LiveClock({ offset, start }: { offset: number; start: number }) {
+  const [now, setNow] = useState(start);
+  useEffect(() => {
+    const tick = () => setNow(Date.now() + offset);
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [offset]);
+  return <>{clockFormat.format(new Date(now))}</>;
+}
+
 /* The first letter only: CSS capitalize also raised the month ("29. Nov."),
    which Danish writes in lower case. */
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -822,6 +841,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
   const t = STAFF_COPY[view.lang];
   const router = useRouter();
   const offset = useMemo(() => Date.parse(view.serverNow) - Date.now(), [view.serverNow]);
+  /* The minute the worked time is counted to. The seconds on the clock tick
+     in LiveClock alone: a tick here redrew every tab, hidden ones too, every
+     second (1 December 2026, the owner found the app slow on a phone). */
   const [now, setNow] = useState(() => Date.parse(view.serverNow));
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -854,7 +876,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
   useEffect(() => {
     const tick = () => setNow(Date.now() + offset);
     tick();
-    const timer = window.setInterval(tick, 1000);
+    const timer = window.setInterval(tick, 30_000);
     return () => window.clearInterval(timer);
   }, [offset]);
 
@@ -1187,7 +1209,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 </p>
               )}
               <p className="mt-3 font-display text-5xl font-extrabold tabular-nums tracking-tight text-ink-900 sm:text-6xl">
-                {clockFormat.format(new Date(now))}
+                <LiveClock offset={offset} start={Date.parse(view.serverNow)} />
               </p>
               <p className="mt-1 text-sm text-ink-600">
                 <span>{upperFirst(view.todayLabel)}</span>
@@ -1224,6 +1246,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       ? upperFirst(view.nextShift.date)
                       : view.nextShift.when.toLowerCase()}{" "}
                     {view.nextShift.time}
+                    {view.nextShift.task ? `, ${view.nextShift.task}` : ""}
                   </p>
                 )}
 
@@ -1439,6 +1462,12 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <p className="mt-4 text-sm text-ink-600">{t.noEvents}</p>
               )}
             </Section>
+            {/* Who works today and what each does: part of today, so here. */}
+            {(view.todayTeam.mine || view.todayTeam.crew.length > 0) && (
+              <div className="min-w-0 lg:col-span-2">
+                <TodayTeam lang={view.lang} team={view.todayTeam} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -1512,6 +1541,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       </p>
                     </div>
                     <span className="sr-only">{view.nextShift.time}</span>
+                    {view.nextShift.task && (
+                      <p className="mt-3 text-sm text-ink-700" data-next-task>
+                        {t.sheetTask}:{" "}
+                        <span className="font-display text-lg font-extrabold text-ink-900">
+                          {view.nextShift.task}
+                        </span>
+                      </p>
+                    )}
                     {(view.nextShift.typeName || view.nextShift.department) && (
                       <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink-900">
                         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-300" />
@@ -1614,6 +1651,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                       {day.source === "norm"
                                         ? `${t.shiftsNorm}, ${formatMinutes(day.minutes)}`
                                         : (day.absence ?? day.holiday ?? t.dayOff)}
+                                    </span>
+                                  )}
+                                  {day.task && (
+                                    <span
+                                      className="mt-0.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800"
+                                      data-day-task
+                                    >
+                                      {day.task}
                                     </span>
                                   )}
                                   {day.detail && (day.detail.typeName || day.detail.department) && (

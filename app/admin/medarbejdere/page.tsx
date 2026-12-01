@@ -37,6 +37,7 @@ import {
 import {
   adminDepartments,
   adminLockedMonths,
+  adminRecentTasks,
   adminRequests,
   adminReports,
   adminNews,
@@ -172,6 +173,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     openAsked,
     news,
     reports,
+    recentTasks,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -187,6 +189,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminOpenRequests(),
     adminNews(),
     adminReports(),
+    adminRecentTasks(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -301,6 +304,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               break: shift.break,
               note: shift.note,
               typeId: shift.type_id,
+              task: shift.task,
             }
           : null,
         changed: changedCells.has(`${person.id}:${date}`),
@@ -806,6 +810,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               costs={plannerCosts}
               department={departmentFilter}
               departments={departments.map((item) => ({ id: item.id, name: item.name }))}
+              tasks={recentTasks}
               openDays={weekDates.map((date) =>
                 openWeek
                   .filter(
@@ -822,6 +827,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     end: item.end,
                     typeId: item.type_id,
                     note: item.note,
+                    task: item.task,
                     owner: item.owner_name,
                     requester: item.status === "requested" ? item.requester_name : null,
                     department: item.department_id,

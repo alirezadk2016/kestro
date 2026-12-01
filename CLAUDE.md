@@ -478,6 +478,31 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   is under "Afventer svar". The notices say only that a report is waiting
   or has moved, never its words; the panel's email links to Anmodninger,
   where it is answered.
+- **A shift carries its task** (`task` on `staff_shifts`, the drafts and
+  open shifts, at most `TASK_MAX` characters; 1 December 2026, the owner:
+  one at the till, another on something else, and everybody sees who does
+  what). The manager types it in the day's dialog, offered from the tasks
+  used in the last twelve weeks, and "Gem opgaven" changes it alone; it is
+  a draft until sent, like the time. The employee's first screen has "På
+  arbejde i dag" under the clock: their own task as large as a heading,
+  then everyone on the plan that day with time, task and a tap to call.
+  The task also stands on the next shift, the day in Mine vagter, the
+  shift's details, the department's week, an open shift and the
+  calendar's event ("Vagt: Dag, Kasse"). Filling a week from the fixed
+  week leaves it empty; a swap or an open shift carries it with the shift.
+- **Speed is a rule, not a pass afterwards** (1 December 2026, the owner
+  found the clock slow; measured with a simulated 80 ms database the page
+  took 2.5 s over 28 round trips in a row and the first request after a
+  start ran 68 DDL statements). Every query over the Neon HTTP driver is
+  a round trip, so: the schema runs only when the fingerprint of
+  `createSchema` (`SCHEMA_MARK`, kept in `staff_settings`) has changed; a
+  page loads what does not depend on each other in one `Promise.all`
+  (`rowsOf` types a query for it), never one `await` after another;
+  `staffById` is cached per request, so the gate and the page share one
+  read; and the one-second clock is its own component (`LiveClock`), the
+  rest of the screen ticks every 30 seconds, because a tick at the top
+  re-rendered every tab every second. A new read goes into the existing
+  `Promise.all`, not after it.
 - **Departments** group the directory and the export. One is deleted only
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware

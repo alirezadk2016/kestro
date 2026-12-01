@@ -77,6 +77,17 @@ export default async function StaffPage({
   const record = await myRecord();
   const lang = staffLang((await cookies()).get(STAFF_LANG_COOKIE)?.value);
   if (!record) return <StaffLogin lang={lang} resetByEmail={staffEmailConfigured()} />;
+  /* Everything else the screen shows, asked at once (1 December 2026: one
+     after the other, each its own wait on the database, the page took
+     seconds). Each function opens with the employee's own gate. */
+  const [extras, opens, news, feed, ownReports, led] = await Promise.all([
+    myPlanExtras(),
+    myOpenShifts(),
+    myNews(),
+    myCalendarFeed(),
+    myReports(),
+    myLeaderView(),
+  ]);
 
   const { maaned } = await searchParams;
   const now = new Date();
@@ -155,18 +166,18 @@ export default async function StaffPage({
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
   /* Swaps, days the employee cannot work, whether the plan changed, and
      who else is on shift: read before the days are built. */
-  const extras = await myPlanExtras();
-  const opens = await myOpenShifts();
   const typeName = new Map(extras.types.map((type) => [type.id, type.name]));
   const typeColor = new Map(extras.types.map((type) => [type.id, type.color]));
   const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   const when = (iso: string) => `${shortDate(localDate(iso), lang)} ${localTime(iso)}`;
   const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
   const together = new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" });
+  /* Who else is on, each with their task that day: "Anna J. (Kasse)". */
   const coworkersOn = (date: string) => {
-    const names = extras.colleagues
-      .filter((person) => person.shifts.some((shift) => shift.date === date))
-      .map((person) => person.label);
+    const names = extras.colleagues.flatMap((person) => {
+      const shift = person.shifts.find((item) => item.date === date);
+      return shift ? [shift.task ? `${person.label} (${shift.task})` : person.label] : [];
+    });
     return names.length ? together.format(names) : null;
   };
   const shiftDay = (date: string) => {
@@ -186,6 +197,7 @@ export default async function StaffPage({
       breakMinutes: dayPlan?.break ?? 0,
       minutes: dayPlan ? planMinutes(dayPlan) : expectedMinutes(date, contract),
       note: notes.get(date) ?? null,
+      task: planned?.task ?? null,
       source: (contract.planned[date]
         ? "plan"
         : dayPlan
@@ -216,6 +228,7 @@ export default async function StaffPage({
           hours: `${formatMinutes(planMinutes(shift))} ${t.hoursShort}`,
           breakMinutes: shift.break,
           typeName: shift.type_id ? (typeName.get(shift.type_id) ?? null) : null,
+          task: shift.task,
           note: shift.note,
           department: extras.department,
           sentAt: shift.updated_at ? when(shift.updated_at) : null,
@@ -257,6 +270,7 @@ export default async function StaffPage({
         note: next.note,
         typeName: next.detail?.typeName ?? null,
         department: next.detail ? extras.department : null,
+        task: next.task,
       }
     : null;
   const holiday = holidayBalance(contract, record.absences, today, record.me.holiday_adjustment);
@@ -388,6 +402,7 @@ export default async function StaffPage({
       hours: formatMinutes(planMinutes(item)),
       time: `${item.start}–${item.end}`,
       typeName: item.type_id ? (typeName.get(item.type_id) ?? null) : null,
+      task: item.task,
       note: item.note,
       owner: item.owner_name,
       asked: item.status === "requested",
@@ -418,6 +433,7 @@ export default async function StaffPage({
               .map((shift) => ({
                 name: person.label,
                 time: `${shift.start}–${shift.end}`,
+                task: shift.task,
                 me: false,
               })),
           ),
@@ -426,6 +442,7 @@ export default async function StaffPage({
                 {
                   name: record.me.name,
                   time: `${shiftOn.get(day.date)?.start}–${shiftOn.get(day.date)?.end}`,
+                  task: shiftOn.get(day.date)?.task ?? null,
                   me: true,
                 },
               ]
@@ -434,12 +451,46 @@ export default async function StaffPage({
       })),
     })),
   };
-  const news = await myNews();
+
+  /* Today's team (1 December 2026, the owner: an employee sees who works
+     with them today, and what each of them does): the employee's own shift
+     and task first, then everyone on the plan today, their department
+     before the rest, by the time they come. */
+  const ownToday = shiftOn.get(today);
+  const todayTeam = {
+    mine: ownToday
+      ? { time: `${ownToday.start}–${ownToday.end}`, task: ownToday.task }
+      : null,
+    crew: extras.colleagues
+      .flatMap((person) => {
+        const shift = person.shifts.find((item) => item.date === today);
+        if (!shift) return [];
+        return [
+          {
+            id: person.id,
+            name: person.label,
+            time: `${shift.start}–${shift.end}`,
+            start: shift.start,
+            task: shift.task,
+            phone: person.phone,
+            own: Boolean(record.me.department_id) && person.department_id === record.me.department_id,
+            state: (nowTime < shift.start ? "later" : nowTime < shift.end ? "now" : "done") as
+              | "now"
+              | "later"
+              | "done",
+          },
+        ];
+      })
+      .sort((a, b) => Number(b.own) - Number(a.own) || a.start.localeCompare(b.start))
+      .map(({ start: _start, ...person }) => {
+        void _start;
+        return person;
+      }),
+  };
 
   /* The calendar link: the live site's own address on the live site, the
      address the page was asked on anywhere else (a preview, the
      verification run). */
-  const feed = await myCalendarFeed();
   const asked = await headers();
   const host = asked.get("host") ?? "";
   const proto =
@@ -494,10 +545,9 @@ export default async function StaffPage({
     reply: item.reply,
     when: stamp(item.created_at),
   });
-  const reports = (await myReports()).map(reportItem);
+  const reports = ownReports.map(reportItem);
 
   /* A department's leader: the team today, what waits, the reports. */
-  const led = await myLeaderView();
   const inWords = (names: string[]) =>
     names.length < 2
       ? (names[0] ?? "")
@@ -558,6 +608,7 @@ export default async function StaffPage({
               name: person.name,
               department,
               phone: person.phone,
+              task: person.task,
               status: department ? { ...status, text: `${status.text}, ${department}` } : status,
             };
           }),
@@ -590,6 +641,7 @@ export default async function StaffPage({
 
   const view: StaffView = {
     lang,
+    todayTeam,
     colleagues,
     reports,
     leader,

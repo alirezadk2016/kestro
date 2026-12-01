@@ -166,6 +166,8 @@ export type ShiftDetail = {
   hours: string;
   breakMinutes: number;
   typeName: string | null;
+  /** What the employee does that day: "Kasse". */
+  task: string | null;
   note: string | null;
   department: string | null;
   sentAt: string | null;
@@ -440,6 +442,14 @@ export function DayActions({
               ? `, ${t.breakShort} ${detail.breakMinutes} ${t.minutesShort}`
               : ""}
           </dd>
+          {detail.task && (
+            <>
+              <dt className="text-ink-600">{t.sheetTask}</dt>
+              <dd className="font-semibold text-brand-700" data-sheet-task>
+                {detail.task}
+              </dd>
+            </>
+          )}
           {detail.typeName && (
             <>
               <dt className="text-ink-600">{t.sheetType}</dt>
@@ -682,6 +692,7 @@ export type OpenView = {
     hours: string;
     time: string;
     typeName: string | null;
+    task: string | null;
     note: string | null;
     owner: string | null;
     asked: boolean;
@@ -729,6 +740,11 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
                                 {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
                                 {item.typeName ? `, ${item.typeName}` : ""}
                               </span>
+                              {item.task && (
+                                <span className="mt-0.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">
+                                  {item.task}
+                                </span>
+                              )}
                               {item.note && (
                                 <span className="block text-xs text-ink-600">{item.note}</span>
                               )}
@@ -811,7 +827,7 @@ export type TeamWeek = {
     date: string;
     label: string;
     today: boolean;
-    people: { name: string; time: string; me: boolean }[];
+    people: { name: string; time: string; task?: string | null; me: boolean }[];
   }[];
 };
 
@@ -883,6 +899,14 @@ export function TeamPlanView({
                         >
                           {person.me ? t.teamYou : person.name}
                         </span>
+                        {person.task && (
+                          <span
+                            className="block truncate text-xs font-semibold text-brand-700"
+                            data-team-task
+                          >
+                            {person.task}
+                          </span>
+                        )}
                         <span className="hidden tabular-nums text-xs text-ink-600 lg:block">
                           {person.time}
                         </span>

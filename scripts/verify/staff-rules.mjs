@@ -600,6 +600,11 @@ export async function verifyStaffRules() {
     feed.includes("DESCRIPTION:Pause 30 min. Kasse\\; lager\\, og\\nmøde"),
     "a note's semicolon, comma and line break are escaped",
   );
+  /* The day's task (1 December 2026) joins the type in the title. */
+  assert.match(
+    calendar.shiftsCalendar([{ ...shift, task: "Kasse" }], 7, new Date(), "Vagt"),
+    /\r\nSUMMARY:Vagt: Dag\\, Kasse\r\n/,
+  );
   const file = calendar.shiftsCalendar([{ ...shift, type: null }], 7, new Date(), "Vagt");
   assert.doesNotMatch(file, /REFRESH-INTERVAL/, "a file asks for no fetch");
   assert.match(file, /\r\nSUMMARY:Vagt\r\n/);

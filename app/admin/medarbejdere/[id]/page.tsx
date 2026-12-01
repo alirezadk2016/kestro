@@ -552,6 +552,11 @@ export default async function StaffDetailPage({
                         : norm > 0
                           ? `Normtid ${formatMinutes(norm)}`
                           : "Fri"}
+                      {shifts.find((shift) => shift.date === date)?.task && (
+                        <span className="block text-xs font-semibold text-brand-200">
+                          {shifts.find((shift) => shift.date === date)?.task}
+                        </span>
+                      )}
                       {unavailable
                         .filter((item) => item.date === date)
                         .map((item) => (
