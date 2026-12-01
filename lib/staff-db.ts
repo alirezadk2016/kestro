@@ -1574,6 +1574,9 @@ export async function adminUpdateStaff(
       active: input.active,
       hourly_rate_ore: input.hourlyRateOre ?? null,
     });
+    /* Leaving ends leading: taken back on, they are not a leader again
+       until the panel says so. */
+    if (!input.active) await sql`DELETE FROM staff_department_leaders WHERE staff_id = ${id}`;
   }
   return rows.length > 0;
 }
@@ -4359,7 +4362,8 @@ export async function myReport(kind: string, body: string): Promise<string | nul
     VALUES (${randomUUID()}, ${me.id}, ${me.department_id}, ${kind}, ${text})`;
   await audit(me.id, "staff", "report:create", { kind });
   await tellLeaders(me, "Der er en ny indmelding fra din afdeling");
-  await notifyManager("En indmelding", me.name, me.id);
+  /* Reports are answered under Anmodninger, not on the employee's page. */
+  await notifyManager("En indmelding", me.name, me.id, "/admin/medarbejdere?vis=fravaer#mangler");
   return null;
 }
 
@@ -4446,8 +4450,9 @@ export type LeaderView = {
     state: ClockState;
     /** Today's planned time, from the plan or the fixed week. */
     planned: DayPlan | null;
-    /** Approved absence today, by kind. */
-    absence: AbsenceKind | null;
+    /** Away today on approved absence. Not why: the leader plans around
+        it, and sickness is the panel's to know. */
+    off: boolean;
     /** Clocked in at some point today. */
     clockedToday: boolean;
   }[];
@@ -4535,7 +4540,7 @@ export async function myLeaderView(): Promise<LeaderView | null> {
         phone: person.phone,
         state: clockState(own, now),
         planned: planFor(today, { ...person, planned: plannedOf(shifts, person.id) }),
-        absence: off ? (String(off.kind) as AbsenceKind) : null,
+        off: Boolean(off),
         clockedToday: own.some(
           (event) => !event.voided_at && event.kind === "in" && localDate(event.at) === today,
         ),
@@ -4563,6 +4568,10 @@ export async function leaderDecideAbsence(
   }[];
   if (!rows[0]) return "absence";
   if (!(await leaderMay(leader, String(rows[0].staff_id)))) return "scope";
+  const range = (await sql`
+    SELECT from_date::text AS from_date, to_date::text AS to_date FROM staff_absence
+    WHERE id = ${absenceId}`) as { from_date: string; to_date: string }[];
+  if (range[0] && (await touchesLocked(range[0].from_date, range[0].to_date))) return "locked";
   return (await decideAbsence(absenceId, approve, note, `leader:${leader.me.id}`))
     ? null
     : "absence";

@@ -533,11 +533,8 @@ export default async function StaffPage({
           departments: inWords(led.departments.map((item) => item.name)),
           team: led.team.map((person) => {
             const plan = person.planned ? `${person.planned.start}–${person.planned.end}` : null;
-            const status = person.absence
-              ? {
-                  kind: "off" as const,
-                  text: `${t.leaderOff} ${ABSENCE_LABEL[lang][person.absence]}`,
-                }
+            const status = person.off
+              ? { kind: "off" as const, text: t.leaderOff }
               : person.state.state === "in" && person.state.since
                 ? { kind: "in" as const, text: `${t.leaderIn} ${localTime(person.state.since)}` }
                 : person.state.state === "break" && person.state.since

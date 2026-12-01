@@ -458,22 +458,26 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   control). The panel names them under Afdelinger
   (`staff_department_leaders`); a leader is an employee, signed in with
   their own PIN, who gets "Din afdeling" in the menu, a count on the menu
-  button: the team today (in, on break, off, not in by the plan, with a tap
-  to call), the leave and corrections waiting, and the reports below, each
-  answered there. `leaderOnly()` opens every leader action and
+  button: the team today (in, on break, away, not in by the plan, with a
+  tap to call; "Fravær i dag", never why, since sickness is the panel's to
+  know), the leave and corrections waiting, and the reports below, each
+  answered there; a locked month says so. `leaderOnly()` opens every leader action and
   `leaderMay()` checks the person is active and in a department they lead;
   their own requests are never theirs to decide (they stay with the panel
   or another leader), and a leader sees no hours, pay or panel messages.
   The approving is the panel's own code (`decideAbsence`, `decideRequest`),
   logged as "afdelingsleder". Leaving the role or the company shuts it at
-  once. The plan, swaps, open shifts and the export stay with the panel.
+  once, and leaving the company ends it for good: taken back on, nobody
+  leads again until the panel says so. The plan, swaps, open shifts and the export stay with the panel.
 - **Mangler og fejl** (`staff_reports`, 1 December 2026, the owner: if the
   meat runs out or a chair breaks, the employee writes it straight to their
   boss): something short, broken or else, a line of text, ten an hour at
   most. It goes to the leaders of the employee's department and to the
   panel (under Anmodninger); either takes it ("I gang") or closes it
-  ("Klaret") with a word back, which the employee sees. The notices say
-  only that a report is waiting or has moved, never its words.
+  ("Klaret") with a word back, which the employee sees, and until then it
+  is under "Afventer svar". The notices say only that a report is waiting
+  or has moved, never its words; the panel's email links to Anmodninger,
+  where it is answered.
 - **Departments** group the directory and the export. One is deleted only
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware

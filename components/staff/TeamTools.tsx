@@ -264,9 +264,13 @@ const teamDot: Record<LeaderData["team"][number]["status"]["kind"], string> = {
 };
 
 /** One answer from a leader: approve or turn down, a report taken or done. */
-async function answer(body: Record<string, unknown>): Promise<"ok" | "session" | "problem"> {
-  const { status } = await post("/api/medarbejder/leder", body);
-  return status === 200 ? "ok" : status === 401 ? "session" : "problem";
+async function answer(
+  body: Record<string, unknown>,
+): Promise<"ok" | "session" | "locked" | "problem"> {
+  const { status, data } = await post("/api/medarbejder/leder", body);
+  if (status === 200) return "ok";
+  if (status === 401) return "session";
+  return data.reason === "locked" ? "locked" : "problem";
 }
 
 function WaitingItem({ lang, item }: { lang: StaffLang; item: LeaderData["waiting"][number] }) {
@@ -274,15 +278,15 @@ function WaitingItem({ lang, item }: { lang: StaffLang; item: LeaderData["waitin
   const router = useRouter();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function decide(approve: boolean) {
     setBusy(true);
-    setProblem(false);
+    setProblem(null);
     const result = await answer({ op: item.kind, id: item.id, approve, note });
     setBusy(false);
     if (result === "session") return window.location.reload();
-    if (result === "problem") return setProblem(true);
+    if (result !== "ok") return setProblem(result === "locked" ? t.leaderLocked : t.leaderProblem);
     router.refresh();
   }
 
@@ -330,7 +334,7 @@ function WaitingItem({ lang, item }: { lang: StaffLang; item: LeaderData["waitin
         </button>
       </div>
       <p aria-live="polite" className="mt-1 text-sm text-amber-800">
-        {problem ? t.leaderProblem : ""}
+        {problem ?? ""}
       </p>
     </li>
   );

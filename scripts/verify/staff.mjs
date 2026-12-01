@@ -2240,6 +2240,22 @@ await step(
     await j.page.fill("[data-report-body]", "Stolen ved pakkebordet er gået i stykker.");
     await j.page.click("[data-report-send]");
     await j.page.waitForSelector("[data-report='new']");
+    /* It waits for an answer, so it is under Afventer svar too. */
+    await j.page.reload();
+    await openTab(j.page, "anmod");
+    assert.match(
+      await j.page
+        .locator("[data-pending-item=other]", { hasText: "Noget er i stykker" })
+        .innerText(),
+      /Venter på din leder/,
+    );
+    /* Sick today: his leader will see that he is away, never why. */
+    const sick = await postJson(j.page, "/api/medarbejder/absence", {
+      kind: "syg",
+      from: cphDate(),
+      to: cphDate(),
+    });
+    assert.equal(sick.status, 200);
     const leave = await postJson(j.page, "/api/medarbejder/absence", {
       kind: "ferie",
       from: "2027-03-08",
@@ -2262,6 +2278,11 @@ await step(
     await m.page.click("[data-menu-item=leder]");
     await m.page.waitForSelector("#panel-leder:not([hidden])");
     assert.match(await m.page.locator("[data-leader-waiting=absence]").innerText(), /Jonas Bak/);
+    const away = await m.page
+      .locator("[data-leader-person=off]", { hasText: "Jonas Bak" })
+      .innerText();
+    assert.match(away, /Fravær i dag/);
+    assert.doesNotMatch(away, /[Ss]yg/, "a leader sees that he is away, not why");
     assert.equal(
       await m.page.getAttribute("#panel-leder [data-call='Jonas Bak']", "href"),
       "tel:+4561626364",

@@ -662,6 +662,18 @@ function PendingOverview({ view, onGo }: { view: StaffView; onGo: (tab: Tab) => 
         you: false,
         go: "anmod" as Tab,
       })),
+    /* A report of something short or broken waits too, until it is done. */
+    ...view.reports
+      .filter((report) => report.status !== "done")
+      .map((report) => ({
+        key: `report-${report.id}`,
+        title: `${report.kindLabel}: ${
+          report.body.length > 60 ? `${report.body.slice(0, 58).trimEnd()}…` : report.body
+        }`,
+        status: report.status === "working" ? t.pendingReportWorking : t.pendingManager,
+        you: false,
+        go: "mangler" as Tab,
+      })),
   ];
   return (
     <Section id="pending" title={t.pendingTitle}>

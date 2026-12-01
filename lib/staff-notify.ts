@@ -41,12 +41,18 @@ async function send(to: string, subject: string, lines: string[]): Promise<boole
 }
 
 /** To the manager: what kind of thing is waiting, from whom, and the link. */
-export function notifyManager(what: string, name: string, staffId: string): Promise<boolean> {
+export function notifyManager(
+  what: string,
+  name: string,
+  staffId: string,
+  /** Where it is answered, when that is not the employee's own page. */
+  path = `/admin/medarbejdere/${staffId}`,
+): Promise<boolean> {
   const to = process.env.STAFF_NOTIFY_TO || process.env.CONTACT_TO || company.email;
   return send(to, `Stempelur: ${what} fra ${name}`, [
     `${what} fra ${name} venter i stempeluret.`,
     "",
-    `${SITE_ORIGIN}/admin/medarbejdere/${staffId}`,
+    `${SITE_ORIGIN}${path}`,
   ]);
 }
 
