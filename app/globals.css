@@ -1502,60 +1502,6 @@ body {
       inset 0 1px 0 0 rgb(0 0 0 / 0.55),
       inset 0 0 0 1px rgb(255 255 255 / 0.05);
   }
-
-  /*
-   * The fleet page's stage (2 December 2026). The owner called the header
-   * amateur: a grey snapshot of a closed laptop in a white box. This is a lit
-   * set instead, for the owner's own T480 photograph: a spotlight above and
-   * behind the machines, so the black lids stand off the navy; a floor that
-   * fades in rather than a horizon line, which put the machines at the back
-   * in the air; and contact shadows under each. Still, because it is a
-   * photograph and not a show. The steps of navy are the brand's 950 lifted
-   * and lowered, not a second hue.
-   */
-  .fleet-stage {
-    position: relative;
-    isolation: isolate;
-    aspect-ratio: 5 / 4;
-    overflow: hidden;
-    border-radius: 28px;
-    border: 1px solid rgb(255 255 255 / 0.1);
-    background:
-      radial-gradient(
-        44% 48% at 58% 30%,
-        rgb(96 145 255 / 0.34),
-        rgb(30 64 255 / 0.12) 52%,
-        transparent 76%
-      ),
-      radial-gradient(90% 40% at 50% 0%, rgb(255 255 255 / 0.06), transparent 70%),
-      linear-gradient(180deg, #13224a 0%, #0c1730 55%, #070d1b 100%);
-    box-shadow:
-      0 60px 140px -60px rgb(30 64 255 / 0.6),
-      inset 0 1px 0 rgb(255 255 255 / 0.09);
-  }
-
-  .fleet-stage::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 46%;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgb(120 160 255 / 0) 0%,
-      rgb(120 160 255 / 0.06) 30%,
-      rgb(7 13 27 / 0) 100%
-    );
-  }
-
-  .fleet-stage-shadow {
-    position: absolute;
-    height: 5%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0));
-    filter: blur(6px);
-  }
 }
 
 @layer utilities {

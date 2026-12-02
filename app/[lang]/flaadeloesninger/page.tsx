@@ -16,9 +16,8 @@ import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
 import FleetRollout from "@/components/FleetRollout";
 
-/* The owner's T480 photograph (thinkpad-t480-2), cut out and cropped to the
-   machine, so the stage places it by the laptop and not by the photo's margin. */
-const STAGE_PHOTO = "/thinkpad-t480-2-stage.webp";
+/* A generated picture, the owner's choice for this page (2 December 2026). */
+const HERO_ART = "/cards/fleet-scene.webp";
 
 const copy = {
   da: {
@@ -31,8 +30,8 @@ const copy = {
       "Skal alle medarbejdere have en computer – eller skal hele flåden skiftes ud? Vi leverer renoverede erhvervsmaskiner i større antal, med den opsætning I vælger, og tager gerne jeres gamle udstyr i bytte.",
     sendEnquiry: "Send en forespørgsel",
     seeRollout: "Se forløbet uge for uge",
-    stageAlt: "Tre ens Lenovo ThinkPad T480 på række, set bagfra.",
-    stageCaption: "Én model ved hver plads. På billedet: Lenovo ThinkPad T480.",
+    heroAlt:
+      "En lang række ens, åbne bærbare computere på et arbejdsbord i et værksted med store vinduer i aftenlys.",
     talkTo: "Tal med",
     capabilitiesTitle: "Det, større indkøb kræver",
     scaleTitle: "Ti, halvtreds og to hundrede maskiner er tre forskellige opgaver",
@@ -64,8 +63,8 @@ const copy = {
       "Does every employee need a computer — or does the whole fleet need replacing? We deliver refurbished business machines in volume, with the configuration you choose, and we are happy to take your old equipment in part exchange.",
     sendEnquiry: "Send an enquiry",
     seeRollout: "See the rollout week by week",
-    stageAlt: "Three identical Lenovo ThinkPad T480 laptops in a row, seen from behind.",
-    stageCaption: "One model at every desk. Pictured: Lenovo ThinkPad T480.",
+    heroAlt:
+      "A long row of identical open laptops on a workbench in a workshop with tall windows in evening light.",
     talkTo: "Talk to",
     capabilitiesTitle: "What a larger purchase actually needs",
     scaleTitle: "Ten, fifty and two hundred machines are three different jobs",
@@ -364,32 +363,56 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
     <>
       <PageSchema lang={lang} route="/flaadeloesninger" />
 
-      {/* The header, rebuilt on 2 December 2026 after the owner called it
-          amateur: a grey snapshot of a closed T470 in a white box beside the
-          text, and on a phone a glass card pulled up under the header bar,
-          where the trail disappeared behind it. Now the text and a lit stage
-          share the row: the same ThinkPad three times in a line, receding,
-          because the page's argument is one model at every desk. The machine
-          is the owner's T480 photograph, cut out; the line is that one
-          photograph three times, and the stage's label says what it shows. */}
-      <section className="relative isolate overflow-hidden border-b border-white/10 bg-brand-950 py-12 text-white sm:py-16 lg:py-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[38rem] w-[38rem] rounded-full bg-brand-600/20 blur-[120px]"
-        />
-        <Container>
-          <Breadcrumbs
-            lang={lang}
-            trail={[
-              {
-                name: lang === "da" ? "Flådeløsninger" : "Fleet solutions",
-                href: "/flaadeloesninger",
-              },
-            ]}
-            className="mb-8 sm:mb-10"
+      {/* The header (2 December 2026). The owner called the grey T470
+          snapshot amateur, then the line of three cut-out T480s ugly, and
+          chose a generated picture for this page over a real photograph: the
+          fleet room that stood here before 28 November (public/cards/
+          fleet-scene.webp), a long bench of the same laptop in the blue hour.
+          From lg it fills the right of the band and fades into the navy under
+          the text, so no word sits on the picture; on a phone it is the top
+          of the page and fades into the title. */}
+      <section className="relative isolate overflow-hidden border-b border-white/10 bg-brand-950 text-white">
+        <div className="relative aspect-[3/2] w-full lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[62%]">
+          <Image
+            src={HERO_ART}
+            alt={c.heroAlt}
+            fill
+            quality={88}
+            priority
+            fetchPriority="high"
+            sizes="(min-width: 1024px) 62vw, 100vw"
+            className="object-cover object-[60%_50%]"
           />
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-x-16">
-            <div className="lg:col-span-6">
+          {/* The fades that carry the picture into the page: down into the
+              title on a phone, left into the text column from lg, and a
+              little at the top and foot so the band has no hard edge. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-brand-950 lg:hidden"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden bg-gradient-to-r from-brand-950 via-brand-950/55 to-transparent lg:block lg:w-3/5"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgb(11_20_38/0.55)_0%,transparent_22%,transparent_78%,rgb(11_20_38/0.8)_100%)] lg:block"
+          />
+        </div>
+
+        <Container>
+          <div className="relative pb-12 max-lg:-mt-10 sm:pb-16 lg:flex lg:min-h-[640px] lg:items-center lg:py-20 xl:min-h-[700px]">
+            <div className="lg:max-w-[34rem] xl:max-w-[38rem]">
+              <Breadcrumbs
+                lang={lang}
+                trail={[
+                  {
+                    name: lang === "da" ? "Flådeløsninger" : "Fleet solutions",
+                    href: "/flaadeloesninger",
+                  },
+                ]}
+                className="mb-8 sm:mb-10"
+              />
               <p className="label flex items-center gap-3 text-brand-300">
                 <span aria-hidden="true" className="h-px w-8 bg-brand-300/70" />
                 {c.badge}
@@ -397,7 +420,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               <h1 className="mt-4 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
               </h1>
-              <p className="mt-6 max-w-xl text-pretty text-base leading-[1.7] text-paper/85 sm:text-lg sm:leading-[1.7]">
+              <p className="mt-6 text-pretty text-base leading-[1.7] text-paper/85 sm:text-lg sm:leading-[1.7]">
                 {c.intro}
               </p>
 
@@ -425,45 +448,6 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                 </span>
               </div>
             </div>
-
-            <figure className="lg:col-span-6">
-              <div className="fleet-stage" role="img" aria-label={c.stageAlt}>
-                {/* Back to front, so the nearest machine is drawn last. */}
-                <span className="fleet-stage-shadow left-[61%] top-[50%] w-[29%]" />
-                <Image
-                  src={STAGE_PHOTO}
-                  alt=""
-                  width={1136}
-                  height={803}
-                  sizes="(min-width: 1024px) 300px, 42vw"
-                  className="absolute left-[55%] top-[16%] h-auto w-[42%] blur-[1.2px] brightness-[.42]"
-                />
-                <span className="fleet-stage-shadow left-[41%] top-[64%] w-[36%]" />
-                <Image
-                  src={STAGE_PHOTO}
-                  alt=""
-                  width={1136}
-                  height={803}
-                  sizes="(min-width: 1024px) 380px, 52vw"
-                  className="absolute left-[33%] top-[21%] h-auto w-[52%] blur-[.5px] brightness-[.62] drop-shadow-[0_20px_24px_rgba(0,0,0,0.6)]"
-                />
-                <span className="fleet-stage-shadow left-[13%] top-[82.5%] w-[46%]" />
-                <Image
-                  src={STAGE_PHOTO}
-                  alt=""
-                  width={1136}
-                  height={803}
-                  quality={90}
-                  priority
-                  fetchPriority="high"
-                  sizes="(min-width: 1024px) 480px, 66vw"
-                  className="absolute left-[3%] top-[28%] h-auto w-[66%] drop-shadow-[0_30px_36px_rgba(0,0,0,0.65)]"
-                />
-              </div>
-              <figcaption className="mt-3 text-sm leading-6 text-paper/75">
-                {c.stageCaption}
-              </figcaption>
-            </figure>
           </div>
         </Container>
       </section>

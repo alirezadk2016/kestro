@@ -569,14 +569,21 @@ Articles use `lib/guide-photos.ts`; the other pages use the owner's ThinkPad
 T480 set and licensed photographs. Where no real photograph of the subject
 exists, the page has no picture. **The front page is the exception the owner
 made:** its hero scene and its four category cards stay as they are — do not
-change the front page's pictures without the owner asking. The interactive 3D
+change the front page's pictures without the owner asking. **The fleet
+page's header is the second exception** (2 December 2026): the owner called
+the real photographs there amateur and then ugly, and chose a generated
+picture, `public/cards/fleet-scene.webp`, the fleet room that stood there
+before 28 November. It fills the right of the header from lg and fades into
+the navy, so no text sits on it. No other interior page takes a generated
+machine on the strength of this. The interactive 3D
 models (/maskinen, the fleet rollout) are models, not photographs, and stay.
 Licences and sources are in `docs/media-licenses.md`.
 
 ## Card artwork (the front page only)
 
 The renders below appear on the front page's category cards and nowhere else
-in public; the admin layout uses one as its background. `npm run build:cards`
+in public, except fleet-scene in the fleet page's header (above); the admin
+layout uses one as its background. `npm run build:cards`
 makes `public/cards/*.webp`.
 Two pipelines, one set:
 
