@@ -10,11 +10,11 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import RelatedLinks from "@/components/RelatedLinks";
 import TeamAvatar from "@/components/TeamAvatar";
 import Faq from "@/components/Faq";
-import { primaryContact } from "@/lib/company";
-import { localePath, metaFor, type Lang } from "@/lib/i18n";
+import { company, primaryContact } from "@/lib/company";
+import { localePath, metaFor, type Lang, type Localized } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
-import FleetRollout from "@/components/FleetRollout";
+import FleetRollout, { type RolloutPhase } from "@/components/FleetRollout";
 
 /* A generated picture, the owner's choice for this page (2 December 2026). */
 const HERO_ART = "/cards/fleet-scene.webp";
@@ -164,8 +164,30 @@ const capabilities = [
  */
 const QUOTE_HREF = "/tilbud?antal=50%2B";
 
+/* What leaves and what arrives in a trade-in, from the rollout's last step
+   and the trade-in sentence: nothing here that the page does not say. */
+const tradeSides: { mark: CraftMarkName; title: Localized; body: Localized }[] = [
+  {
+    mark: "sustainable",
+    title: { da: "Ud: det gamle udstyr", en: "Out: the old equipment" },
+    body: {
+      da: "Vi kan hente det, slette lagermedierne og købe det.",
+      en: "We can collect it, erase the storage and buy it.",
+    },
+  },
+  {
+    mark: "delivery",
+    title: { da: "Ind: den nye leverance", en: "In: the new delivery" },
+    body: {
+      da: "Med værdien af det gamle modregnet i samme aftale.",
+      en: "With the value of the old offset in the same agreement.",
+    },
+  },
+];
+
 const scaleTiers = [
   {
+    figure: "≤ 10",
     range: { da: "Op til omkring 10 enheder", en: "Up to around 10 units" },
     body: {
       da: "Én model i ét parti er som regel til at finde, og alt kan leveres på én gang. Det handler mest om at ramme den rigtige specifikation.",
@@ -173,6 +195,7 @@ const scaleTiers = [
     },
   },
   {
+    figure: "10–50",
     range: { da: "Omkring 10–50 enheder", en: "Around 10–50 units" },
     body: {
       da: "Halvtreds ens maskiner fra samme byggeår findes ikke altid. Så står valget mellem at vente, betale mere eller tage to nært beslægtede modeller – og I får at vide, hvad der reelt kan skaffes, før I binder jer.",
@@ -180,6 +203,7 @@ const scaleTiers = [
     },
   },
   {
+    figure: "50–200+",
     range: { da: "50–200+ enheder", en: "50–200+ units" },
     body: {
       da: "Indkøbet løber over flere leverandører, og leverancen deles i hold, så konfigurationen låses tidligt. Til gengæld er support på to hundrede ens maskiner en helt anden opgave end på to hundrede forskellige.",
@@ -196,16 +220,20 @@ const scaleTiers = [
  * week. Saying so on the page is better than a number we would have to walk
  * back on the first order that took longer.
  */
-const rolloutPhases = [
+const rolloutPhases: RolloutPhase[] = [
   {
-    when: { da: "Uge 1: afklaring", en: "Week 1: scoping" },
+    step: { da: "Uge 1", en: "Week 1" },
+    title: { da: "Afklaring", en: "Scoping" },
+    mark: "written" as CraftMarkName,
     body: {
       da: "Antal, brugstyper og deadline – og om gammelt udstyr skal væk samtidig. Ud af det kommer én specifikation, vi begge kan læse.",
       en: "Quantity, user types and deadline — and whether old equipment has to go at the same time. Out of it comes one specification we can both read.",
     },
   },
   {
-    when: { da: "Uge 1–2: sourcing og tilbud", en: "Week 1–2: sourcing and quote" },
+    step: { da: "Uge 1–2", en: "Weeks 1–2" },
+    title: { da: "Sourcing og tilbud", en: "Sourcing and quote" },
+    mark: "network" as CraftMarkName,
     body: {
       da: "Vi vender tilbage med det, der faktisk kan skaffes: model, stand, antal, pris pr. enhed og leveringstid – eller det nærmeste alternativ.",
       en: "We come back with what can actually be sourced: model, condition, quantity, price per unit and delivery time — or the closest alternative.",
@@ -216,7 +244,9 @@ const rolloutPhases = [
     },
   },
   {
-    when: { da: "Efter accept: klargøring", en: "After acceptance: preparation" },
+    step: { da: "Efter accept", en: "After acceptance" },
+    title: { da: "Klargøring", en: "Preparation" },
+    mark: "tested" as CraftMarkName,
     body: {
       da: "Test, RAM og lagring efter aftale, Windows og drivere, dansk eller norsk tastatur. Skal I bruge en serienummerliste til aktivregistret, aftales den her.",
       en: "Testing, memory and storage as agreed, Windows and drivers, a Danish or Norwegian keyboard. If you need a serial-number list for the asset register, it is agreed here.",
@@ -227,10 +257,12 @@ const rolloutPhases = [
     },
   },
   {
-    when: { da: "Levering", en: "Delivery" },
+    step: { da: "Levering", en: "Delivery" },
+    title: { da: "Samlet eller i hold", en: "In one go or in batches" },
+    mark: "delivery" as CraftMarkName,
     body: {
-      da: "Samlet eller i hold. Ved større ordrer kan I rulle ud på den første portion, mens resten er på vej.",
-      en: "In one go or in batches. On larger orders you can roll out the first portion while the rest is on its way.",
+      da: "Ved større ordrer kan I rulle ud på den første portion, mens resten er på vej.",
+      en: "On larger orders you can roll out the first portion while the rest is on its way.",
     },
     link: {
       href: "/ydelser/levering",
@@ -238,10 +270,9 @@ const rolloutPhases = [
     },
   },
   {
-    when: {
-      da: "Efter levering: det gamle og det næste",
-      en: "After delivery: the old and the next",
-    },
+    step: { da: "Efter levering", en: "After delivery" },
+    title: { da: "Det gamle og det næste", en: "The old and the next" },
+    mark: "sustainable" as CraftMarkName,
     body: {
       da: "Vi kan hente det gamle udstyr, slette lagermedierne og modregne værdien. Den aftalte konfiguration kan holdes ved lige til nye medarbejdere.",
       en: "We can collect the old equipment, erase the storage and offset its value. The agreed configuration can be kept on file for new employees.",
@@ -487,30 +518,40 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         </Container>
       </section>
 
-      <section className="border-y border-white/10 bg-ink-900 py-10 sm:py-20">
+      <section className="border-y border-white/10 bg-ink-900 py-12 sm:py-20">
         <Container>
-          <div className="max-w-2xl">
+          <div className="split">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {c.scaleTitle}
             </h2>
-            <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.scaleLead}</p>
+            <p className="mt-4 max-w-2xl text-base leading-[1.75] text-paper/75 lg:mt-0">
+              {c.scaleLead}
+            </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-6 md:grid-cols-3">
+          {/* The quantity as the figure a buyer looks for first, large, and
+              the range in words under it as the heading. Three plates that
+              opened on a small bold line read as three paragraphs. */}
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-14 sm:gap-6 md:grid-cols-3">
             {scaleTiers.map((tier) => (
-              <div key={tier.range.da} className="plate p-5 sm:p-8">
-                <h3 className="text-base font-semibold text-paper">{tier.range[lang]}</h3>
-                <p className="mt-2 text-sm leading-[1.6] text-paper/75">{tier.body[lang]}</p>
+              <div key={tier.range.da} className="plate flex flex-col p-6 sm:p-8">
+                <p
+                  aria-hidden="true"
+                  className="font-display t-h1 font-extrabold tabular-nums tracking-display text-paper"
+                >
+                  {tier.figure}
+                </p>
+                <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-brand-300">
+                  {tier.range[lang]}
+                </h3>
+                <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tier.body[lang]}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 max-w-2xl">
-            <p className="text-base leading-[1.75] text-paper/75">{c.scaleClose}</p>
-            <Link
-              href={localePath("/priser", lang)}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper"
-            >
+          <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+            <p className="max-w-2xl text-base leading-[1.75] text-paper/75">{c.scaleClose}</p>
+            <Link href={localePath("/priser", lang)} className={buttonClass("secondary")}>
               {c.scaleCloseLink}
             </Link>
           </div>
@@ -524,24 +565,36 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         phases={rolloutPhases}
       />
 
-      <section className="pb-10 sm:pb-20">
+      {/* Trade-in as one band across the page: the agreement on the left,
+          what goes out and what comes in on the right. It was a tinted box
+          in the left half of an empty row. The process itself lives on
+          /saelg-til-os. */}
+      <section className="border-t border-white/10 py-12 sm:py-20">
         <Container>
-          <div className="max-w-3xl">
-            {/* Trade-in in one sentence. Its four steps were a full band of
-              their own, repeating step 5 above and the question below; the
-              process lives on /saelg-til-os. */}
-            <div className="mt-12 max-w-3xl rounded-2xl border border-brand-400/25 bg-brand-500/10 p-6 sm:p-8">
-              <h2 className="text-balance font-display t-h3 font-bold tracking-tight text-paper">
+          <div className="plate grid grid-cols-1 gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+            <div className="lg:col-span-7">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.tradeTitle}
               </h2>
-              <p className="mt-2 text-base leading-[1.75] text-paper/75">{c.tradeBody}</p>
+              <p className="mt-4 max-w-xl text-base leading-[1.75] text-paper/75">{c.tradeBody}</p>
               <Link
                 href={localePath("/saelg-til-os", lang)}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper"
+                className={`${buttonClass("secondary")} mt-7`}
               >
                 {c.tradeLink}
               </Link>
             </div>
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+              {tradeSides.map((side) => (
+                <div key={side.title.da} className="plate-sm rounded-lg p-5">
+                  <dt className="flex items-center gap-3 font-display text-base font-bold text-paper">
+                    <MarkTile name={side.mark} size="sm" className="flex-none" />
+                    {side.title[lang]}
+                  </dt>
+                  <dd className="mt-2 text-sm leading-[1.65] text-paper/75">{side.body[lang]}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </Container>
       </section>
@@ -591,33 +644,50 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         ]}
       />
 
-      {/* Lit by the site's own wash rather than a blurred orb, which was
-          bg-brand-950 on bg-brand-950 and drew nothing. */}
-      <section className="lit overflow-hidden bg-brand-950 py-10 sm:py-20">
-        {/* Left-aligned like the closing band on every other page, and
-            without the centred icon tile on top — that one tile was the
-            only centred mark-over-heading left on the site. */}
-        <Container className="relative flex flex-col items-start gap-5">
-          <h2 className="max-w-2xl text-balance font-display t-display font-extrabold tracking-display text-paper">
-            {c.ctaTitle}
-          </h2>
-          <p className="max-w-xl text-base leading-[1.75] text-paper/75">{c.ctaBody}</p>
-          <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
-            {/* Only when there is a number. Without the guard this rendered a
-                filled blue pill with a phone icon, no label and href="tel:" —
-                the loudest button on the page, doing nothing. */}
-            {salesContact.phoneHref && (
-              <a href={`tel:${salesContact.phoneHref}`} className={buttonClass("primary")}>
-                <Phone className="h-4 w-4" strokeWidth={2} />
-                {salesContact.phoneDisplay}
-              </a>
-            )}
-            <Link
-              href={localePath(QUOTE_HREF, lang)}
-              className={salesContact.phoneHref ? buttonClass("secondary") : buttonClass("primary")}
-            >
-              {c.ctaButton}
-            </Link>
+      {/* The closing band: the request on the left, the person who answers
+          it on the right, so the page ends with a name rather than a form. */}
+      <section className="lit overflow-hidden bg-brand-950 py-12 sm:py-20">
+        <Container className="relative">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+            <div className="lg:col-span-7">
+              <h2 className="text-balance font-display t-display font-extrabold tracking-display text-paper">
+                {c.ctaTitle}
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-[1.75] text-paper/75">{c.ctaBody}</p>
+              <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
+                <Link href={localePath(QUOTE_HREF, lang)} className={buttonClass("primary")}>
+                  {c.ctaButton}
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                </Link>
+                {/* Only when there is a number: without the guard this was a
+                    blue pill with a phone icon, no label and href="tel:". */}
+                {salesContact.phoneHref && (
+                  <a href={`tel:${salesContact.phoneHref}`} className={buttonClass("secondary")}>
+                    <Phone className="h-4 w-4" strokeWidth={2} />
+                    {salesContact.phoneDisplay}
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="plate flex items-center gap-5 p-6 sm:p-8 lg:col-span-5">
+              <TeamAvatar
+                member={salesContact}
+                lang={lang}
+                size={64}
+                className="h-16 w-16 flex-none"
+              />
+              <div className="min-w-0">
+                <p className="text-sm text-paper/75">{c.talkTo}</p>
+                <p className="font-display text-lg font-bold text-paper">{salesContact.name}</p>
+                <p className="text-sm leading-6 text-paper/75">{salesContact.role[lang]}</p>
+                <a
+                  href={`mailto:${company.email}`}
+                  className="mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-300 underline decoration-brand-300/40 underline-offset-4 hover:text-paper"
+                >
+                  {company.email}
+                </a>
+              </div>
+            </div>
           </div>
         </Container>
       </section>

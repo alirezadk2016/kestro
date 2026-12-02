@@ -1,4 +1,3 @@
-import sharp from "sharp";
 
 export async function verifyVisualPolish(browser, base, fail) {
   console.log("verify: visual interactions and lightweight fallbacks");
@@ -137,103 +136,44 @@ export async function verifyVisualPolish(browser, base, fail) {
     await context.close();
   }
 
-  for (const mode of ["mobile", "reduced", "save-data", "no-js"]) {
-    console.log(`verify: fleet fallback ${mode}`);
+  /* The fleet rollout is a spine of five steps (2 December 2026); the sticky
+     3D laptop it replaced is gone, and nothing may load it again. Every step
+     is in the page without JavaScript, the line runs down on a phone and
+     across from xl, and neither width overflows. */
+  for (const [mode, width] of [
+    ["phone", 390],
+    ["tablet", 1024],
+    ["wide", 1440],
+    ["no-js", 1440],
+  ]) {
+    console.log(`verify: fleet rollout ${mode}`);
     const context = await browser.newContext({
-      viewport: { width: mode === "mobile" ? 390 : 1440, height: 900 },
-      reducedMotion: mode === "reduced" ? "reduce" : "no-preference",
+      viewport: { width, height: 900 },
       javaScriptEnabled: mode !== "no-js",
     });
-    if (mode === "save-data")
-      await context.addInitScript(() =>
-        Object.defineProperty(navigator, "connection", {
-          value: { saveData: true },
-          configurable: true,
-        }),
-      );
     const page = await context.newPage();
-    const textures = [];
+    const heavy = [];
     page.on("request", (request) => {
-      if (/thinkpad-.*texture|laptop-wallpaper/.test(request.url())) textures.push(request.url());
+      if (/\.glb$|thinkpad-.*texture|laptop-wallpaper|fleet-journey/.test(request.url()))
+        heavy.push(request.url());
     });
     await page.goto(base + "/flaadeloesninger", { waitUntil: "networkidle" });
-    await page.locator(".fleet-journey-visual").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
-    if (
-      textures.length ||
-      (await page.locator(".fleet-journey-visual").getAttribute("data-scene-state")) !== "poster"
-    )
-      fail(mode, "fleet fallback loaded desktop 3D");
-    if ((await page.locator("[data-journey-step]").count()) !== 5)
-      fail(mode, "fleet stages missing");
-    if (await overflow(page)) fail(mode, "fleet fallback overflows");
+    const steps = page.locator("[data-journey-step]");
+    if ((await steps.count()) !== 5) fail(mode, "fleet rollout does not have its five steps");
+    await steps.first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    if (heavy.length) fail(mode, `fleet page loaded 3D assets: ${heavy[0]}`);
+    const layout = await steps.evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect();
+        return { top: Math.round(box.top), left: Math.round(box.left) };
+      }),
+    );
+    const across = layout.every((box) => box.top === layout[0].top);
+    const down = layout.every((box, index) => index === 0 || box.top > layout[index - 1].top);
+    if (width >= 1280 ? !across : !down)
+      fail(mode, `fleet rollout runs the wrong way at ${width}px`);
+    if (await overflow(page)) fail(mode, "fleet page overflows");
     await context.close();
   }
-
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  console.log("verify: fleet desktop scroll stages");
-  const page = await visit(context, "/flaadeloesninger");
-  for (const stage of [0, 1, 2, 3, 4, 1]) {
-    await page
-      .locator("[data-journey-step]")
-      .nth(stage)
-      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.waitForFunction(
-      (index) => {
-        const figure = document.querySelector(".fleet-journey-visual");
-        return (
-          figure.dataset.sceneState === "ready" &&
-          Math.abs(Number(figure.dataset.sceneProgress) - index) < 0.02
-        );
-      },
-      stage,
-      { timeout: 60000 },
-    );
-  }
-  const pixels = await sharp(await page.locator(".fleet-journey-canvas").screenshot()).stats();
-  if (pixels.channels.slice(0, 3).every((channel) => channel.stdev < 3))
-    fail("fleet desktop", "3D canvas is blank");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
-  await page.waitForFunction(
-    () =>
-      matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      document.querySelector(".fleet-journey-visual").dataset.sceneState === "poster",
-    null,
-    { polling: 100 },
-  );
-  if (
-    await page
-      .locator(".fleet-journey-canvas")
-      .evaluate((el) => getComputedStyle(el).opacity !== "0")
-  )
-    fail("fleet reduced", "canvas remains visible after changing motion preference");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
-  await page.waitForFunction(
-    () =>
-      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      document.querySelector(".fleet-journey-visual").dataset.sceneState === "ready",
-    null,
-    { timeout: 60000, polling: 100 },
-  );
-  await page
-    .locator(".fleet-journey-canvas")
-    .evaluate((canvas) =>
-      canvas.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(),
-    );
-  await page.waitForFunction(
-    () => document.querySelector(".fleet-journey-visual").dataset.sceneState === "fallback",
-  );
-  if (
-    await page
-      .locator(".fleet-journey-poster")
-      .evaluate((el) => getComputedStyle(el).opacity !== "1")
-  )
-    fail("fleet fallback", "context loss did not restore the poster");
-  await context.close();
 }

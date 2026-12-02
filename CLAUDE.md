@@ -576,7 +576,9 @@ picture, `public/cards/fleet-scene.webp`, the fleet room that stood there
 before 28 November. It fills the right of the header from lg and fades into
 the navy, so no text sits on it. No other interior page takes a generated
 machine on the strength of this. The interactive 3D
-models (/maskinen, the fleet rollout) are models, not photographs, and stay.
+model on /maskinen is a model, not a photograph, and stays; the fleet
+rollout's 3D laptop went on 2 December 2026 (the owner called it
+ridiculous) and the rollout is a spine of five steps (`FleetRollout`).
 Licences and sources are in `docs/media-licenses.md`.
 
 ## Card artwork (the front page only)

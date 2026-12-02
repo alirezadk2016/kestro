@@ -1822,198 +1822,63 @@ html[data-lang-hint="on"] .lang-hint {
   );
 }
 
-.fleet-rollout {
-  padding-block: 72px 24px;
-  background: #060b16;
-  overflow: clip;
-}
-.fleet-rollout-heading {
-  max-width: 800px;
-}
-.fleet-rollout-heading > p {
-  margin-top: 20px;
-}
-.fleet-rollout-body {
+/*
+ * The fleet rollout as a spine (2 December 2026; it was a sticky 3D laptop).
+ * Down the left on a phone and up to xl: the mark, then the words, and a
+ * line from one mark to the next. From xl a rail across, five columns, the
+ * line running from each mark to the next column's. The line is light where
+ * a step starts and fades towards the next, so it reads as a direction.
+ */
+.fleet-timeline {
   display: grid;
-  gap: 40px;
-  margin-top: 36px;
+  row-gap: 2.25rem;
 }
-.fleet-journey-visual {
+.fleet-step {
   position: relative;
-  margin: 0;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 1.25rem;
 }
-.fleet-journey-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-}
-.fleet-journey-poster {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* A cut-out photograph stands whole on the stage, with room around it. */
-.fleet-journey-photo {
-  object-fit: contain;
-  padding: 8%;
-  filter: drop-shadow(0 28px 36px rgb(0 0 0 / 0.5));
-}
-.fleet-journey-canvas {
+.fleet-step::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
+  left: 21.5px;
+  top: 52px;
+  bottom: calc(-2.25rem + 8px);
+  width: 1px;
+  background: linear-gradient(180deg, theme("colors.brand.300 / 55%"), rgb(255 255 255 / 0.08));
 }
-.fleet-journey-visual[data-scene-state="ready"] .fleet-journey-canvas {
-  opacity: 1;
+.fleet-step:last-child::before {
+  display: none;
 }
-.fleet-journey-visual[data-scene-state="ready"] .fleet-journey-poster {
-  opacity: 0;
-}
-.fleet-journey-caption {
-  display: flex;
-  gap: 18px;
-  align-items: baseline;
-  padding-block: 16px;
-  color: #becffd;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.fleet-journey-current {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-}
-.fleet-journey-nav {
-  display: flex;
-  gap: 12px;
-  padding-top: 4px;
-}
-.fleet-journey-nav a {
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: #becffd;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  transition:
-    background-color 180ms,
-    border-color 180ms;
-}
-.fleet-journey-nav a:hover,
-.fleet-journey-nav a[aria-current="step"] {
-  background: #1e40ff;
-  border-color: #6690f9;
-  color: #fff;
-}
-.fleet-rollout-steps {
-  list-style: none;
-  padding: 0;
-}
-main .fleet-rollout-steps > li {
-  max-width: none;
-}
-.fleet-rollout-steps > li {
-  position: relative;
-  padding-block: 28px;
-  border-top: 1px solid rgb(255 255 255 / 0.14);
-  scroll-margin-top: 130px;
-}
-.fleet-phase-marker {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: #becffd;
-  margin-bottom: 18px;
-}
-.fleet-phase-marker span {
-  color: #fff;
-  font-size: 36px;
-  line-height: 1;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.fleet-phase-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 16px;
-  color: #becffd;
-  font-size: 14px;
-  font-weight: 600;
-}
-.fleet-phase-link:hover {
-  color: #fff;
-}
-.fleet-rollout a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 5px;
-}
-@media (min-width: 1024px) {
-  .fleet-rollout-body {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-    gap: 72px;
-    align-items: start;
+@media (min-width: 1280px) {
+  /* The rail needs the whole width: the heading stops being held in the
+     left column and the list runs under both. */
+  main .split.rollout-split > :first-child {
+    grid-row: auto;
+    position: static;
   }
-  .fleet-journey-visual {
-    position: sticky;
-    top: 112px;
+  main .split.rollout-split > .fleet-timeline {
+    grid-column: 1 / -1;
+    margin-top: 3.5rem;
   }
-  .fleet-journey-stage {
-    height: min(62svh, 620px);
-    min-height: 380px;
-    aspect-ratio: auto;
+  .fleet-timeline {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 2rem;
   }
-  .fleet-rollout-steps > li {
-    min-height: min(48svh, 440px);
-    padding: 44px 0 48px 28px;
-    border-top: none;
-    border-left: 1px solid rgb(255 255 255 / 0.14);
+  .fleet-step {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
   }
-  .fleet-rollout-steps > li::before {
-    content: "";
-    position: absolute;
-    left: -2px;
-    top: 44px;
-    width: 3px;
-    height: 60px;
-    background: #6690f9;
-    opacity: 0;
-    transition: opacity 220ms;
-  }
-  .fleet-rollout-steps > li[data-active="true"]::before {
-    opacity: 1;
-  }
-  .fleet-rollout-steps > li[data-active="true"] .fleet-phase-marker {
-    color: #6690f9;
-  }
-}
-@media (max-width: 767px) {
-  .fleet-rollout {
-    padding-top: 40px;
-  }
-  .fleet-journey-nav {
-    display: none;
-  }
-  .fleet-journey-caption {
-    padding-bottom: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fleet-journey-visual[data-scene-state="ready"] .fleet-journey-canvas {
-    opacity: 0;
-  }
-  .fleet-journey-visual[data-scene-state="ready"] .fleet-journey-poster {
-    opacity: 1;
-  }
-  .fleet-rollout *,
-  .fleet-rollout *::before {
-    transition: none !important;
+  .fleet-step::before {
+    left: 52px;
+    right: calc(-2rem + 8px);
+    top: 21.5px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(90deg, theme("colors.brand.300 / 55%"), rgb(255 255 255 / 0.08));
   }
 }
 

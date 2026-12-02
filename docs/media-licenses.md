@@ -547,7 +547,7 @@ pictures to stay as they are. What replaced what elsewhere:
 | ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
 | /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied                                |
 | /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption; replaced 2 December 2026 by the generated fleet room, the owner's choice, see below |
-| /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`                                                |
+| /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`; the 3D rollout and its poster left the page on 2 December 2026 |
 | /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                       |
 | /reparation                   | four-step AI sequence of a RAM swap               | none                                                                          |
 
