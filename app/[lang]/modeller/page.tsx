@@ -10,7 +10,7 @@ import PageSchema, { pageUpdated } from "@/components/PageSchema";
 import Faq from "@/components/Faq";
 import FactNote from "@/components/FactNote";
 import ModelCatalogue from "@/components/ModelCatalogue";
-import { modelIndexed } from "@/lib/model-index";
+import { linePage } from "@/lib/model-index";
 
 /*
  * One model per line, not every generation (2026-11-25).
@@ -23,7 +23,9 @@ import { modelIndexed } from "@/lib/model-index";
  * of generations. The two pages answer different questions: which lines are
  * there, and which laptop to buy.
  */
-const lines = models.filter((model) => modelIndexed(model.slug));
+/* A generation put back in the index beside its lead (lib/model-index.json,
+   "returned") is still not a second card for its line here. */
+const lines = models.filter((model) => linePage(model.slug));
 
 const copy = {
   da: {

@@ -1662,6 +1662,45 @@ export const lenovoBusinessModels: Model[] = [
         en: "Ethernet needs Lenovo's adapter for the mini connector, and that connector exists only on selected models.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller X13 Gen 2 fra de nyere X13?",
+        en: "How does the X13 Gen 2 differ from the newer X13s?",
+      },
+      points: [
+        {
+          title: { da: "Den eneste med netværksstik", en: "The only one with Ethernet" },
+          description: {
+            da: "Udvalgte Gen 2-modeller har Lenovos mini-netværksstik; Gen 3, 4 og 5 har intet netværksstik.",
+            en: "Selected Gen 2 models have Lenovo's mini Ethernet connector; the Gen 3, 4 and 5 have no Ethernet.",
+          },
+        },
+        {
+          title: { da: "Ældre processor og hukommelse", en: "An older processor and memory" },
+          description: {
+            da: "Gen 2 har Intel Core 11. generation eller Ryzen 5000 og LPDDR4x, hvor Gen 3 har 12. generation eller Ryzen PRO 6000 og LPDDR5.",
+            en: "The Gen 2 has 11th-generation Intel Core or Ryzen 5000 with LPDDR4x, where the Gen 3 has 12th generation or Ryzen PRO 6000 with LPDDR5.",
+          },
+        },
+        {
+          title: { da: "HDMI 2.0 frem for 2.1", en: "HDMI 2.0 rather than 2.1" },
+          description: {
+            da: "USB-A og HDMI har de alle, men Gen 2 har HDMI 2.0, og fra Gen 3 er det HDMI 2.1.",
+            en: "They all have USB-A and HDMI, but the Gen 2 has HDMI 2.0, and from the Gen 3 on it is HDMI 2.1.",
+          },
+        },
+        {
+          title: {
+            da: "Samme batteri, lidt mere vægt",
+            en: "The same battery, a little more weight",
+          },
+          description: {
+            da: "Batteriet er 41 eller 54,7 Wh i alle fire generationer, og Gen 2 vejer fra 1,19 kg, Gen 4 fra 1,09 kg.",
+            en: "The battery is 41 or 54.7 Wh in all four generations; the Gen 2 weighs from 1.19 kg, the Gen 4 from 1.09 kg.",
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad X13 Gen 2 (Intel og AMD) – 13,3" erhvervsbærbar',
@@ -3754,6 +3793,42 @@ export const lenovoBusinessModels: Model[] = [
         en: "Weighs from 2.95 kg and has no Ethernet port. It belongs on a desk with a dock.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller P16 Gen 2 fra P16 Gen 1?",
+        en: "How does the P16 Gen 2 differ from the P16 Gen 1?",
+      },
+      points: [
+        {
+          title: { da: "Mere hukommelse", en: "More memory" },
+          description: {
+            da: "Gen 2 tager op til 192 GB i de fire sokler (128 GB med ECC), mens Gen 1 stopper ved 128 GB.",
+            en: "The Gen 2 takes up to 192 GB in its four slots (128 GB with ECC), while the Gen 1 stops at 128 GB.",
+          },
+        },
+        {
+          title: { da: "Nyere processorer, flere kerner", en: "Newer processors, more cores" },
+          description: {
+            da: "Gen 2 har 13. generations HX-serie eller Core i7 14. generation med op til 24 kerner, Gen 1 har 12. generation med op til 16.",
+            en: "The Gen 2 has 13th-generation HX series or 14th-generation Core i7 with up to 24 cores; the Gen 1 has 12th generation with up to 16.",
+          },
+        },
+        {
+          title: { da: "Grafik fra RTX Ada-serien", en: "Graphics from the RTX Ada series" },
+          description: {
+            da: "Gen 2 går op til NVIDIA RTX 5000 Ada, Gen 1 op til RTX A5500.",
+            en: "The Gen 2 goes up to the NVIDIA RTX 5000 Ada, the Gen 1 up to the RTX A5500.",
+          },
+        },
+        {
+          title: { da: "Samme kabinet", en: "The same chassis" },
+          description: {
+            da: "Vægten fra 2,95 kg, batteriet på 94 Wh, portene og de to SSD-pladser med RAID er de samme i begge.",
+            en: "The weight from 2.95 kg, the 94 Wh battery, the ports and the two SSD slots with RAID are the same in both.",
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad P16 Gen 2 – 16" mobil workstation',

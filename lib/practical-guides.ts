@@ -245,6 +245,17 @@ export const practicalGuides: PracticalGuide[] = [
           en: "Check CPU and disk alongside RAM",
         },
       },
+      {
+        href: "/vejledninger/hvorfor-er-ram-blevet-dyrere",
+        label: { da: "Hvorfor er RAM blevet så dyrt?", en: "Why has RAM become so expensive?" },
+      },
+      {
+        href: "/vejledninger/hdd-eller-ssd",
+        label: {
+          da: "Sådan ser du, om drevet er en SSD",
+          en: "How to tell whether your drive is an SSD",
+        },
+      },
     ],
   },
   {

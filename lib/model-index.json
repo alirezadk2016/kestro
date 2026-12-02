@@ -1,6 +1,11 @@
 {
   "decided": "2026-11-25",
   "rule": "One page per model line stays in Google's index. The lead is the line's original page where it has one; otherwise the generation with a real photograph, then the most text of its own within the line (measured on 5-word sequences), then the earliest generation. The rest stay online, linked and in site search, with noindex,follow and out of the sitemap, until each has something its siblings do not: an owner photograph, a test, a real difference written up. Remove a slug from heldOut to put it back.",
+  "returned": {
+    "note": "Generations back in the index beside their line's lead. They are indexed and in the sitemap, but /modeller still shows one page per line (the lead).",
+    "lenovo-thinkpad-x13-gen-2": "2026-12-02: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 3 to 5 written up on the page.",
+    "lenovo-thinkpad-p16-gen-2": "2026-12-02: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 1 written up on the page."
+  },
   "families": {
     "Lenovo ThinkPad T14": {
       "lead": "lenovo-thinkpad-t14",
@@ -49,11 +54,7 @@
     },
     "Lenovo ThinkPad X13": {
       "lead": "lenovo-thinkpad-x13-gen-4",
-      "heldOut": [
-        "lenovo-thinkpad-x13-gen-2",
-        "lenovo-thinkpad-x13-gen-3",
-        "lenovo-thinkpad-x13-gen-5"
-      ]
+      "heldOut": ["lenovo-thinkpad-x13-gen-3", "lenovo-thinkpad-x13-gen-5"]
     },
     "Lenovo ThinkPad X13 Yoga": {
       "lead": "lenovo-thinkpad-x13-yoga-gen-2",
@@ -85,7 +86,7 @@
     },
     "Lenovo ThinkPad P16": {
       "lead": "lenovo-thinkpad-p16-gen-1",
-      "heldOut": ["lenovo-thinkpad-p16-gen-2"]
+      "heldOut": []
     }
   }
 }

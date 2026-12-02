@@ -1625,3 +1625,48 @@ page's pictures as they are. /saelg-til-os, /flaadeloesninger, /kvalitet and
 where one fits (the owner's ThinkPad T480 set, a ThinkPad T470 in its dock, a
 Dell WD19), and the rest show none. Each picture's alt says what is in it;
 licensed ones carry their credit. Detail in `docs/media-licenses.md`.
+
+## Searches on page one, read from Search Console — 2 December 2026
+
+The owner sent the week's queries from Search Console. Read with the method
+(`beyond-course.md`, "Reading Search Console"): a handful of impressions at
+positions 5–10 with no click is not a CTR signal, so no title was rewritten
+for clicks. Pages close to page one get rules 9 and 12: links in and full
+answers. The figures stay out of this public file.
+
+**Two held-out generations were on page one for their own names.** The
+ThinkPad X13 Gen 2 and P16 Gen 2 pages had carried `noindex, follow` since
+25 November (one page per line), yet Google still showed them for searches
+naming them. Left as it was, Google would have dropped them on the next
+crawl. They are back in the index and the sitemap under the rule's own
+condition, a real difference written up: a new section, "Hvad adskiller …"
+(`generation` in `lib/models.ts`), says in four points what sets each apart
+from its siblings, every figure taken from the specs already on the site
+(X13 Gen 2: the only X13 with a network connector, HDMI 2.0, 11th-generation
+Intel or Ryzen 5000 with LPDDR4x, the same battery; P16 Gen 2: 192 GB of RAM,
+up to 24 cores, RTX Ada, the same chassis). `lib/model-index.json` records
+them under `returned`; `/modeller` still shows one page per line
+(`linePage()`), and the catalogue check reads the same list. The keyword
+map's "thinkpad x13 gen 2 brugt" and "thinkpad p16 gen 2 brugt" are now
+those pages' primaries.
+
+**Links in, with anchors that name the target and differ page to page**
+(rule 9), from guides that already discuss the subject:
+
+- the RAM price guide from the RAM usage check ("Hvorfor er RAM blevet så
+  dyrt?") and from the refurbished-or-new guide;
+- the HDD or SSD guide from the RAM usage check ("Sådan ser du, om drevet er
+  en SSD") and from the Windows 11 guide;
+- the slow computer guide from the RAM price guide (before a panic buy);
+- the T480 from the upgrade-limits and Windows 11 guides;
+- the T16 Gen 1, which had links from two pages, from the series comparison
+  and the standardisation guide;
+- the X13 Gen 2 and P16 Gen 2 from the upgrade-limits guide.
+
+The pages themselves already answered the searches in their titles and
+headings; the audit found nothing to fix on them (194 pages, 0 failures).
+
+**To watch:** the two generation pages should keep their positions and
+leave "Excluded by noindex"; ask for indexing of both in URL Inspection.
+Links from other sites are the owner's to win, not the site's to make; the
+plan is in the report to the owner.

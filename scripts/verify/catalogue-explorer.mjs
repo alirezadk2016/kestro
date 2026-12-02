@@ -108,13 +108,16 @@ const BUDGET = [
 const LAPTOPS = MODELS.filter((model) => ["baerbare", "workstations"].includes(model.type));
 /* /modeller shows one model per line: the generations held out of the index
    (lib/model-index.json) are listed in the category, not on the index. */
-const HELD_OUT = new Set(
-  Object.values(
-    JSON.parse(readFileSync(new URL("../../lib/model-index.json", import.meta.url), "utf8"))
-      .families,
-  ).flatMap((family) => family.heldOut),
+const INDEX_DECISION = JSON.parse(
+  readFileSync(new URL("../../lib/model-index.json", import.meta.url), "utf8"),
 );
-const INDEXED = MODELS.filter((model) => !HELD_OUT.has(model.id));
+const HELD_OUT = new Set(
+  Object.values(INDEX_DECISION.families).flatMap((family) => family.heldOut),
+);
+/* A generation put back in the index beside its lead ("returned") is in the
+   sitemap but not a second card for its line on /modeller. */
+const RETURNED = new Set(Object.keys(INDEX_DECISION.returned ?? {}));
+const INDEXED = MODELS.filter((model) => !HELD_OUT.has(model.id) && !RETURNED.has(model.id));
 const LICENSED_FRONTS = [
   {
     id: "lenovo-thinkpad-t14",

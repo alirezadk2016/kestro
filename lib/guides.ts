@@ -359,6 +359,13 @@ export const guides: Guide[] = [
         href: "/priser",
         label: { da: "Sammenlign konfiguration og pris", en: "Compare configuration and price" },
       },
+      {
+        href: "/vejledninger/langsom-computer",
+        label: {
+          da: "Er computeren langsom? Find årsagen før køb",
+          en: "Is your computer slow? Find the cause before you buy",
+        },
+      },
     ],
     sources: [guideSource("memoryMarketSeptember2026"), guideSource("memoryOutlookQ42026")],
     faqs: [
@@ -608,6 +615,10 @@ export const guides: Guide[] = [
       {
         href: "/flaadeloesninger",
         label: { da: "Planlæg flere arbejdspladser", en: "Plan multiple workstations" },
+      },
+      {
+        href: "/vejledninger/hvorfor-er-ram-blevet-dyrere",
+        label: { da: "Derfor er RAM-priserne steget", en: "Why memory prices have risen" },
       },
     ],
     sources: [
@@ -885,6 +896,24 @@ export const guides: Guide[] = [
       {
         href: "/reparation/ram-og-ssd-opgradering",
         label: { da: "Få vurderet RAM og SSD", en: "Have memory and storage assessed" },
+      },
+      {
+        href: "/modeller/lenovo-thinkpad-t480",
+        label: { da: "ThinkPad T480: to RAM-sokler", en: "ThinkPad T480: two RAM slots" },
+      },
+      {
+        href: "/modeller/lenovo-thinkpad-x13-gen-2",
+        label: {
+          da: "ThinkPad X13 Gen 2: RAM loddet fast",
+          en: "ThinkPad X13 Gen 2: soldered RAM",
+        },
+      },
+      {
+        href: "/modeller/lenovo-thinkpad-p16-gen-2",
+        label: {
+          da: "ThinkPad P16 Gen 2: fire RAM-sokler",
+          en: "ThinkPad P16 Gen 2: four RAM slots",
+        },
       },
     ],
     sources: [
@@ -2455,6 +2484,17 @@ export const guides: Guide[] = [
         href: "/reparation/software-og-licenser",
         label: { da: "Licenser til firmacomputere", en: "Licences for company computers" },
       },
+      {
+        href: "/modeller/lenovo-thinkpad-t480",
+        label: {
+          da: "Kan ThinkPad T480 køre Windows 11?",
+          en: "Can the ThinkPad T480 run Windows 11?",
+        },
+      },
+      {
+        href: "/vejledninger/hdd-eller-ssd",
+        label: { da: "Har den gamle maskine en SSD?", en: "Does the old machine have an SSD?" },
+      },
     ],
     sources: [
       guideSource("windows11Requirements"),
@@ -2962,6 +3002,13 @@ export const guides: Guide[] = [
           en: "One model for the whole group",
         },
       },
+      {
+        href: "/modeller/lenovo-thinkpad-t16-gen-1",
+        label: {
+          da: "ThinkPad T16 Gen 1 med taltastatur",
+          en: "ThinkPad T16 Gen 1 with a numeric keypad",
+        },
+      },
     ],
     sources: [
       guideSource("thinkpadT480Specs"),
@@ -3252,6 +3299,13 @@ export const guides: Guide[] = [
       {
         href: "/produkter/dockingstationer",
         label: { da: "Dockingstationer til flere mærker", en: "Docks for several brands" },
+      },
+      {
+        href: "/modeller/lenovo-thinkpad-t16-gen-1",
+        label: {
+          da: "Til bogholderiet: ThinkPad T16 Gen 1",
+          en: "For the finance team: ThinkPad T16 Gen 1",
+        },
       },
     ],
     sources: [guideSource("thinkpadT14Gen2Intel")],

@@ -35,6 +35,18 @@ export type Model = {
   notes: Localized[];
   /** Longer argument for the model. Only where we have something to add. */
   why?: { title: Localized; description: Localized }[];
+  /**
+   * What sets this generation apart from the rest of its line, from the
+   * specifications on the site (2026-12-02). A generation held out of the
+   * index (lib/model-index.json) comes back once it has something its
+   * siblings do not; a difference written up is one such thing. Each point
+   * is a title and one sentence, and every figure in it is in this model's
+   * or a sibling's specs.
+   */
+  generation?: {
+    title: Localized;
+    points: { title: Localized; description: Localized }[];
+  };
   images?: {
     src: string;
     alt: Localized;

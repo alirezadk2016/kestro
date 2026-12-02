@@ -424,6 +424,28 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
               </div>
             </div>
 
+            {/* What sets this generation apart from its line, said where a
+                buyer comparing generations reads it: before the specs. */}
+            {model.generation && (
+              <div className="mb-8" id="model-generation">
+                <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                  {model.generation.title[lang]}
+                </h2>
+                <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {model.generation.points.map((point) => (
+                    <div key={point.title.da} className="plate p-5 sm:p-6">
+                      <dt className="font-display text-base font-bold text-paper">
+                        {point.title[lang]}
+                      </dt>
+                      <dd className="mt-1.5 text-sm leading-6 text-paper/75">
+                        {point.description[lang]}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
             <details className="group plate overflow-hidden" id="model-specifications">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
                 <h2 className="font-display t-h3 font-bold tracking-tight text-paper">

@@ -19,10 +19,24 @@ import decision from "./model-index.json";
  * reads as well. A generation goes back by leaving the list once it has
  * something its siblings do not.
  */
-type Decision = { families: Record<string, { lead: string; heldOut: string[] }> };
+type Decision = {
+  families: Record<string, { lead: string; heldOut: string[] }>;
+  /** Generations put back beside their lead, each with the reason (and a note). */
+  returned: Record<string, string>;
+};
 
 export const heldOutOfIndex: ReadonlySet<string> = new Set(
   Object.values((decision as Decision).families).flatMap((family) => family.heldOut),
+);
+
+/*
+ * Generations back in the index beside their line's lead (2026-12-02): Search
+ * Console had them on Google's page one for their own name while held out,
+ * and each now says what sets it apart. They are indexed and in the sitemap,
+ * but /modeller still shows the line once, by its lead.
+ */
+const returnedToIndex: ReadonlySet<string> = new Set(
+  Object.keys((decision as Decision).returned).filter((key) => key !== "note"),
 );
 
 /** The line's lead page for a held-out generation, or undefined. */
@@ -34,4 +48,9 @@ export function familyLead(slug: string): string | undefined {
 
 export function modelIndexed(slug: string): boolean {
   return !heldOutOfIndex.has(slug);
+}
+
+/** The page /modeller shows for its line: indexed, and not a generation put back beside the lead. */
+export function linePage(slug: string): boolean {
+  return modelIndexed(slug) && !returnedToIndex.has(slug);
 }
