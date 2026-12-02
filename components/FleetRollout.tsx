@@ -29,7 +29,10 @@ export default function FleetRollout({
     <section className="fleet-rollout" data-fleet-journey aria-labelledby="fleet-rollout-title">
       <Container>
         <div className="fleet-rollout-heading">
-          <h2 id="fleet-rollout-title" className="font-display t-h2 font-extrabold text-paper">
+          <h2
+            id="fleet-rollout-title"
+            className="scroll-mt-28 font-display t-h2 font-extrabold text-paper"
+          >
             {title}
           </h2>
           <p className="text-base leading-[1.75] text-paper/75">{lead}</p>

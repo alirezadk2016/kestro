@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import MarkTile from "@/components/MarkTile";
 import Image from "next/image";
-import { licenceLabel } from "@/lib/credits";
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
 import Container from "@/components/Container";
@@ -17,6 +16,10 @@ import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
 import FleetRollout from "@/components/FleetRollout";
 
+/* The owner's T480 photograph (thinkpad-t480-2), cut out and cropped to the
+   machine, so the stage places it by the laptop and not by the photo's margin. */
+const STAGE_PHOTO = "/thinkpad-t480-2-stage.webp";
+
 const copy = {
   da: {
     metaTitle: "Computere til medarbejdere – én model, én levering | Kestro",
@@ -27,6 +30,9 @@ const copy = {
     intro:
       "Skal alle medarbejdere have en computer – eller skal hele flåden skiftes ud? Vi leverer renoverede erhvervsmaskiner i større antal, med den opsætning I vælger, og tager gerne jeres gamle udstyr i bytte.",
     sendEnquiry: "Send en forespørgsel",
+    seeRollout: "Se forløbet uge for uge",
+    stageAlt: "Tre ens Lenovo ThinkPad T480 på række, set bagfra.",
+    stageCaption: "Én model ved hver plads. På billedet: Lenovo ThinkPad T480.",
     talkTo: "Tal med",
     capabilitiesTitle: "Det, større indkøb kræver",
     scaleTitle: "Ti, halvtreds og to hundrede maskiner er tre forskellige opgaver",
@@ -57,6 +63,9 @@ const copy = {
     intro:
       "Does every employee need a computer — or does the whole fleet need replacing? We deliver refurbished business machines in volume, with the configuration you choose, and we are happy to take your old equipment in part exchange.",
     sendEnquiry: "Send an enquiry",
+    seeRollout: "See the rollout week by week",
+    stageAlt: "Three identical Lenovo ThinkPad T480 laptops in a row, seen from behind.",
+    stageCaption: "One model at every desk. Pictured: Lenovo ThinkPad T480.",
     talkTo: "Talk to",
     capabilitiesTitle: "What a larger purchase actually needs",
     scaleTitle: "Ten, fifty and two hundred machines are three different jobs",
@@ -355,50 +364,60 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
     <>
       <PageSchema lang={lang} route="/flaadeloesninger" />
 
-      {/* Left-aligned on the type scale like every other page header. This
-          was the one page with a centred hero, a pill badge and its own
-          h1 sizes (3xl/4xl/5xl), so it read as a landing page bolted onto
-          the site rather than a page of it. */}
-      <section className="bg-brand-950 py-12 text-white max-md:-mt-[65px] max-md:pt-0 sm:py-16">
+      {/* The header, rebuilt on 2 December 2026 after the owner called it
+          amateur: a grey snapshot of a closed T470 in a white box beside the
+          text, and on a phone a glass card pulled up under the header bar,
+          where the trail disappeared behind it. Now the text and a lit stage
+          share the row: the same ThinkPad three times in a line, receding,
+          because the page's argument is one model at every desk. The machine
+          is the owner's T480 photograph, cut out; the line is that one
+          photograph three times, and the stage's label says what it shows. */}
+      <section className="relative isolate overflow-hidden border-b border-white/10 bg-brand-950 py-12 text-white sm:py-16 lg:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[38rem] w-[38rem] rounded-full bg-brand-600/20 blur-[120px]"
+        />
         <Container>
-          {/* The fleet room beside the text from lg. On a phone it is the
-              header's ground under the glass bar, and the trail, title, lead
-              and both actions sit on glass over its foot. The trail lives in
-              the text column so that the room can come first on a phone. */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-x-14">
-            <div className="glass-card relative z-10 max-w-3xl max-md:-mt-14 lg:col-span-7">
-              <Breadcrumbs
-                lang={lang}
-                trail={[
-                  {
-                    name: lang === "da" ? "Flådeløsninger" : "Fleet solutions",
-                    href: "/flaadeloesninger",
-                  },
-                ]}
-                className="mb-6 sm:mb-8"
-              />
-              <p className="label text-brand-300">{c.badge}</p>
-              <h1 className="mt-3 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
+          <Breadcrumbs
+            lang={lang}
+            trail={[
+              {
+                name: lang === "da" ? "Flådeløsninger" : "Fleet solutions",
+                href: "/flaadeloesninger",
+              },
+            ]}
+            className="mb-8 sm:mb-10"
+          />
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-x-16">
+            <div className="lg:col-span-6">
+              <p className="label flex items-center gap-3 text-brand-300">
+                <span aria-hidden="true" className="h-px w-8 bg-brand-300/70" />
+                {c.badge}
+              </p>
+              <h1 className="mt-4 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
               </h1>
-              <p className="mt-6 max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg sm:leading-[1.65]">
+              <p className="mt-6 max-w-xl text-pretty text-base leading-[1.7] text-paper/85 sm:text-lg sm:leading-[1.7]">
                 {c.intro}
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Link href={localePath(QUOTE_HREF, lang)} className={buttonClass("primary")}>
                   {c.sendEnquiry}
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </Link>
+                <a href="#fleet-rollout-title" className={buttonClass("secondary")}>
+                  {c.seeRollout}
+                </a>
                 {salesContact.phoneHref && (
-                  <a href={`tel:${salesContact.phoneHref}`} className={buttonClass("primary")}>
+                  <a href={`tel:${salesContact.phoneHref}`} className={buttonClass("secondary")}>
                     <Phone className="h-4 w-4" strokeWidth={2} />
                     {salesContact.phoneDisplay}
                   </a>
                 )}
               </div>
 
-              <div className="mt-8 flex items-center gap-3 text-sm text-paper/75">
+              <div className="mt-10 flex items-center gap-3 border-t border-white/10 pt-6 text-sm text-paper/75">
                 <TeamAvatar member={salesContact} lang={lang} size={40} className="h-10 w-10" />
                 <span>
                   {c.talkTo} <span className="font-semibold text-white">{salesContact.name}</span>,{" "}
@@ -407,47 +426,42 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               </div>
             </div>
 
-            {/* A real ThinkPad in its dock, the thing a fleet standardises:
-                one model and one dock per desk. It replaced an AI-generated
-                room of brandless laptops on 28 November 2026. Licensed CC
-                BY-SA, so the credit stands under it. */}
-            <figure className="mt-10 lg:col-span-5 lg:mt-12 lg:self-center">
-              <div className="aspect-[3/2] overflow-hidden rounded-2xl bg-white">
+            <figure className="lg:col-span-6">
+              <div className="fleet-stage" role="img" aria-label={c.stageAlt}>
+                {/* Back to front, so the nearest machine is drawn last. */}
+                <span className="fleet-stage-shadow left-[61%] top-[50%] w-[29%]" />
                 <Image
-                  src="/models/lenovo-thinkpad-ultra-dock/docked-t470-reference.webp"
-                  width={1600}
-                  height={1057}
-                  alt={
-                    lang === "da"
-                      ? "En lukket Lenovo ThinkPad T470 sat i en ThinkPad Ultra Dock, set ovenfra."
-                      : "A closed Lenovo ThinkPad T470 docked in a ThinkPad Ultra Dock, seen from above."
-                  }
-                  quality={88}
+                  src={STAGE_PHOTO}
+                  alt=""
+                  width={1136}
+                  height={803}
+                  sizes="(min-width: 1024px) 300px, 42vw"
+                  className="absolute left-[55%] top-[16%] h-auto w-[42%] blur-[1.2px] brightness-[.42]"
+                />
+                <span className="fleet-stage-shadow left-[41%] top-[64%] w-[36%]" />
+                <Image
+                  src={STAGE_PHOTO}
+                  alt=""
+                  width={1136}
+                  height={803}
+                  sizes="(min-width: 1024px) 380px, 52vw"
+                  className="absolute left-[33%] top-[21%] h-auto w-[52%] blur-[.5px] brightness-[.62] drop-shadow-[0_20px_24px_rgba(0,0,0,0.6)]"
+                />
+                <span className="fleet-stage-shadow left-[13%] top-[82.5%] w-[46%]" />
+                <Image
+                  src={STAGE_PHOTO}
+                  alt=""
+                  width={1136}
+                  height={803}
+                  quality={90}
                   priority
                   fetchPriority="high"
-                  sizes="(min-width: 1024px) 480px, 92vw"
-                  className="h-full w-full object-cover"
+                  sizes="(min-width: 1024px) 480px, 66vw"
+                  className="absolute left-[3%] top-[28%] h-auto w-[66%] drop-shadow-[0_30px_36px_rgba(0,0,0,0.65)]"
                 />
               </div>
-              <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 text-sm leading-6 text-paper/75">
-                <span className="py-2.5">
-                  {lang === "da"
-                    ? "ThinkPad T470 i en ThinkPad Ultra Dock"
-                    : "ThinkPad T470 in a ThinkPad Ultra Dock"}
-                </span>
-                <a
-                  href="https://commons.wikimedia.org/wiki/File:ThinkPad_T470_docked_in_the_Ultra_docking_station.JPG"
-                  className="inline-flex min-h-[44px] items-center text-brand-300 underline underline-offset-4 hover:text-paper"
-                >
-                  {lang === "da" ? "Foto:" : "Photo:"} Paowee ↗
-                </a>
-                <a
-                  href="https://creativecommons.org/licenses/by-sa/4.0/"
-                  rel="license"
-                  className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-paper"
-                >
-                  {licenceLabel("CC BY-SA 4.0 (resized)", lang)}
-                </a>
+              <figcaption className="mt-3 text-sm leading-6 text-paper/75">
+                {c.stageCaption}
               </figcaption>
             </figure>
           </div>

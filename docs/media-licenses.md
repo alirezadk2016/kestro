@@ -546,7 +546,7 @@ pictures to stay as they are. What replaced what elsewhere:
 | Page                          | Was                                               | Now                                                                           |
 | ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
 | /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied                                |
-| /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption |
+| /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption; replaced 2 December 2026, see below |
 | /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`                                                |
 | /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                       |
 | /reparation                   | four-step AI sequence of a RAM swap               | none                                                                          |
@@ -555,6 +555,19 @@ Deleted with them: `public/graphics/*`, `public/images/repairs/*`, and the
 unused `VidenPlate`, `Statement` and `RepairPhotoSequence` components. The
 front page still uses the hero scene and the category cards in `public/hero/`
 and `public/cards/`; `fleet-scene.webp` is linked from no public page.
+
+### /flaadeloesninger header (2 December 2026)
+
+The owner called the header amateur. The Paowee T470 photograph left the
+page (it stays on the Ultra Dock model page and its guide, credited there).
+The header now shows a lit stage with `/thinkpad-t480-2-stage.webp`: the
+owner-supplied `thinkpad-t480-2` photograph, already cut out as
+`thinkpad-t480-2-cutout.webp`, cropped to the machine (1136×803, alpha). The
+stage places that one photograph three times in a receding line, the two
+behind darkened and softened; the stage's label says "three identical
+ThinkPad T480 in a row, seen from behind", and the caption names the model.
+Nothing in it is generated: no machine, surface or reflection was drawn by a
+model, and the light is CSS gradients behind the photograph.
 
 ### Archived sell-to-us conceptual still-lifes
 
