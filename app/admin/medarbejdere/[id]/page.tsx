@@ -34,6 +34,7 @@ import {
 import {
   adminDepartments,
   adminLeaderships,
+  adminLockedMonths,
   adminMessages,
   adminRequests,
   adminStaffDetail,
@@ -108,7 +109,11 @@ export default async function StaffDetailPage({
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [detail, departments] = await Promise.all([adminStaffDetail(id), adminDepartments()]);
+  const [detail, departments, locks] = await Promise.all([
+    adminStaffDetail(id),
+    adminDepartments(),
+    adminLockedMonths(),
+  ]);
   if (!detail) notFound();
   const [requests, messages, leads] = await Promise.all([
     adminRequests(id),
@@ -133,6 +138,9 @@ export default async function StaffDetailPage({
   const thisMonth = today.slice(0, 7);
   const requested = scalar(query.maaned);
   const month = isMonth(requested) && requested <= thisMonth ? requested : thisMonth;
+  const monthLocked = locks.some((lock) => lock.month === month);
+  const absenceLocked = (from: string, to: string) =>
+    locks.some((lock) => lock.month >= from.slice(0, 7) && lock.month <= to.slice(0, 7));
   const days = monthDays(month);
   const summary = summarize(days[0], days.at(-1) as string, events, absences, staff, now);
   const balance = summarize(
@@ -156,8 +164,14 @@ export default async function StaffDetailPage({
   const locked = Boolean(staff.locked_until && Date.parse(staff.locked_until) > Date.now());
   const when = (value: string | null) =>
     value ? `${shortDate(localDate(value), "da")} kl. ${localTime(value)}` : null;
-  const saved = SAVED[scalar(query.gemt)];
+  const saved =
+    scalar(query.gemt) === "laest"
+      ? "De viste beskeder er markeret som læst."
+      : SAVED[scalar(query.gemt)];
   const problem = PROBLEM[scalar(query.fejl)];
+  const unreadMessages = messages.filter(
+    (message) => message.sender === "staff" && !message.read_at,
+  );
   const monthEvents = events.filter((event) => localDate(event.at).slice(0, 7) === month);
   const average = averageWeeklyMinutes(events, now);
   const flagCount = (flag: string) =>
@@ -274,7 +288,7 @@ export default async function StaffDetailPage({
         </section>
       )}
 
-      {(saved || problem) && !newPin && (
+      {(problem || (saved && !newPin)) && (
         <p
           role="status"
           className={`${CARD} px-4 py-3 text-sm ${problem ? "text-amber-200" : "text-paper"}`}
@@ -415,12 +429,25 @@ export default async function StaffDetailPage({
           <h2 id="messages-title" className="font-semibold">
             Beskeder
           </h2>
+          {messages.length > 0 && (
+            <a
+              href="#staff-latest-message"
+              className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-200 hover:text-paper"
+              data-latest-message-link
+            >
+              Gå til nyeste besked
+            </a>
+          )}
           {messages.length ? (
             <ol className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1" data-admin-thread>
-              {messages.map((item) => {
+              {messages.map((item, index) => {
                 const mine = item.sender === "admin";
                 return (
-                  <li key={item.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <li
+                    key={item.id}
+                    id={index === messages.length - 1 ? "staff-latest-message" : undefined}
+                    className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                  >
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
                         mine
@@ -440,6 +467,25 @@ export default async function StaffDetailPage({
             </ol>
           ) : (
             <p className="mt-2 text-sm text-paper/75">Ingen beskeder endnu.</p>
+          )}
+          {unreadMessages.length > 0 && (
+            <form
+              method="post"
+              action="/api/admin/medarbejdere/message"
+              className="mt-3"
+              data-mark-messages-read
+            >
+              <input type="hidden" name="op" value="read" />
+              <input type="hidden" name="id" value={id} />
+              {unreadMessages.map((message) => (
+                <input key={message.id} type="hidden" name="message" value={message.id} />
+              ))}
+              <p className="mb-2 text-sm text-paper/75">
+                {unreadMessages.length} ulæste i de viste beskeder. De markeres først, når du
+                trykker her.
+              </p>
+              <button className={BUTTON}>Markér viste beskeder som læst</button>
+            </form>
           )}
           <form method="post" action="/api/admin/medarbejdere/message" className="mt-4 grid gap-2">
             <input type="hidden" name="id" value={id} />
@@ -500,12 +546,34 @@ export default async function StaffDetailPage({
                           placeholder="Bemærkning (valgfri)"
                           className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
                         />
-                        <button name="op" value="approve" className={PRIMARY_BUTTON}>
+                        <button
+                          name="op"
+                          value="approve"
+                          disabled={absenceLocked(item.date, item.date)}
+                          className={PRIMARY_BUTTON}
+                        >
                           Godkend
                         </button>
-                        <button name="op" value="reject" className={BUTTON}>
+                        <button
+                          name="op"
+                          value="reject"
+                          disabled={absenceLocked(item.date, item.date)}
+                          className={BUTTON}
+                        >
                           Afvis
                         </button>
+                        {absenceLocked(item.date, item.date) && (
+                          <p className="basis-full text-sm text-amber-200">
+                            Måneden er låst.{" "}
+                            <Link
+                              href="/admin/medarbejdere?vis=eksport#laas"
+                              className="inline-flex min-h-[44px] items-center underline"
+                            >
+                              Åbn den under Løn-eksport
+                            </Link>{" "}
+                            for at godkende.
+                          </p>
+                        )}
                       </form>
                     ) : (
                       <p className="mt-1 text-paper/75">
@@ -614,7 +682,7 @@ export default async function StaffDetailPage({
           <h2 id="sheet-title" className="font-semibold">
             Tidsregistrering, {monthName(month, "da")}
           </h2>
-          <nav aria-label="Måned" className="flex gap-2">
+          <nav aria-label="Måned" className="flex flex-wrap gap-2">
             <Link
               href={`/admin/medarbejdere/${id}?maaned=${previous}#tidsregistrering`}
               className={BUTTON}
@@ -629,8 +697,45 @@ export default async function StaffDetailPage({
                 Næste
               </Link>
             )}
+            {month !== thisMonth && (
+              <Link href={`/admin/medarbejdere/${id}#tidsregistrering`} className={BUTTON}>
+                Denne måned
+              </Link>
+            )}
           </nav>
+          <form
+            method="get"
+            action={`/admin/medarbejdere/${id}#tidsregistrering`}
+            className="flex min-w-0 items-center gap-2"
+            data-month-jump
+          >
+            <label htmlFor="timesheet-month" className="sr-only">
+              Gå til måned
+            </label>
+            <input
+              id="timesheet-month"
+              name="maaned"
+              type="month"
+              required
+              max={thisMonth}
+              defaultValue={month}
+              className={`${INPUT} min-w-0`}
+            />
+            <button className={BUTTON}>Gå til måned</button>
+          </form>
         </div>
+        {monthLocked && (
+          <p className="mx-5 mt-3 text-sm text-amber-200" data-timesheet-locked>
+            Måneden er godkendt til løn og låst.{" "}
+            <Link
+              href="/admin/medarbejdere?vis=eksport#laas"
+              className="inline-flex min-h-[44px] items-center font-semibold underline"
+            >
+              Åbn måneden under Løn-eksport
+            </Link>{" "}
+            for at rette registreringerne.
+          </p>
+        )}
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="text-paper/75">
@@ -712,7 +817,7 @@ export default async function StaffDetailPage({
                                 <span className="block text-paper/75">
                                   Annulleret: {event.voided_reason}
                                 </span>
-                              ) : (
+                              ) : !monthLocked ? (
                                 <details className="mt-0.5">
                                   <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs text-brand-200 hover:text-paper">
                                     Annullér
@@ -740,7 +845,7 @@ export default async function StaffDetailPage({
                                     <button className={BUTTON}>Annullér</button>
                                   </form>
                                 </details>
-                              )}
+                              ) : null}
                             </li>
                           ))}
                         </ul>
@@ -781,72 +886,74 @@ export default async function StaffDetailPage({
             </tfoot>
           </table>
         </div>
-        <form
-          method="post"
-          action="/api/admin/medarbejdere/entry"
-          className="grid gap-3 border-t border-white/10 p-5 sm:grid-cols-2 lg:grid-cols-5"
-          aria-labelledby="add-title"
-        >
-          <h3 id="add-title" className="font-semibold sm:col-span-2 lg:col-span-5">
-            Tilføj en glemt registrering
-          </h3>
-          <input type="hidden" name="op" value="add" />
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="month" value={month} />
-          <div>
-            <label htmlFor="add-kind" className={EYEBROW}>
-              Type
-            </label>
-            <select id="add-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
-              {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
-                <option key={kind} value={kind}>
-                  {KIND_LABEL.da[kind]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="add-date" className={EYEBROW}>
-              Dato
-            </label>
-            <input
-              id="add-date"
-              name="date"
-              type="date"
-              required
-              max={today}
-              defaultValue={today}
-              className={`${INPUT} mt-1 block w-full`}
-            />
-          </div>
-          <div>
-            <label htmlFor="add-time" className={EYEBROW}>
-              Klokken
-            </label>
-            <input
-              id="add-time"
-              name="time"
-              type="time"
-              required
-              className={`${INPUT} mt-1 block w-full`}
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <label htmlFor="add-reason" className={EYEBROW}>
-              Begrundelse (medarbejderen kan se den)
-            </label>
-            <input
-              id="add-reason"
-              name="reason"
-              required
-              maxLength={300}
-              className={`${INPUT} mt-1 block w-full`}
-            />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-5">
-            <button className={PRIMARY_BUTTON}>Tilføj registrering</button>
-          </div>
-        </form>
+        {!monthLocked && (
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/entry"
+            className="grid gap-3 border-t border-white/10 p-5 sm:grid-cols-2 lg:grid-cols-5"
+            aria-labelledby="add-title"
+          >
+            <h3 id="add-title" className="font-semibold sm:col-span-2 lg:col-span-5">
+              Tilføj en glemt registrering
+            </h3>
+            <input type="hidden" name="op" value="add" />
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="month" value={month} />
+            <div>
+              <label htmlFor="add-kind" className={EYEBROW}>
+                Type
+              </label>
+              <select id="add-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
+                {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
+                  <option key={kind} value={kind}>
+                    {KIND_LABEL.da[kind]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="add-date" className={EYEBROW}>
+                Dato
+              </label>
+              <input
+                id="add-date"
+                name="date"
+                type="date"
+                required
+                max={today}
+                defaultValue={today}
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <div>
+              <label htmlFor="add-time" className={EYEBROW}>
+                Klokken
+              </label>
+              <input
+                id="add-time"
+                name="time"
+                type="time"
+                required
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <div className="lg:col-span-2">
+              <label htmlFor="add-reason" className={EYEBROW}>
+                Begrundelse (medarbejderen kan se den)
+              </label>
+              <input
+                id="add-reason"
+                name="reason"
+                required
+                maxLength={300}
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-5">
+              <button className={PRIMARY_BUTTON}>Tilføj registrering</button>
+            </div>
+          </form>
+        )}
       </section>
 
       <section id="fravaer" aria-labelledby="absence-title" className={`${CARD} p-5`}>
@@ -872,7 +979,17 @@ export default async function StaffDetailPage({
                   </span>
                   {item.note && <span className="block text-paper/75">{item.note}</span>}
                 </span>
-                {item.status === "requested" ? (
+                {absenceLocked(item.from_date, item.to_date) ? (
+                  <span className="text-sm text-amber-200">
+                    Låst måned.{" "}
+                    <Link
+                      href="/admin/medarbejdere?vis=eksport#laas"
+                      className="inline-flex min-h-[44px] items-center underline"
+                    >
+                      Åbn under Løn-eksport
+                    </Link>
+                  </span>
+                ) : item.status === "requested" ? (
                   <form
                     method="post"
                     action="/api/admin/medarbejdere/absence"

@@ -18,8 +18,10 @@ export async function POST(request: Request) {
     const back =
       field(form, "back", 10) === "staff" && staffId
         ? `/admin/medarbejdere/${staffId}`
-        : "/admin/medarbejdere";
-    return seeOther(`${back}?${staffId ? `gemt=${op}` : "fejl=absence"}#fravaer`);
+        : "/admin/medarbejdere?vis=fravaer";
+    return seeOther(
+      `${back}${back.includes("?") ? "&" : "?"}${staffId ? `gemt=${op}` : "fejl=absence"}#fravaer`,
+    );
   }
 
   const id = uuid(field(form, "id", 36));

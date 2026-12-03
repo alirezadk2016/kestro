@@ -67,6 +67,19 @@ export async function verifyStaffRules() {
   assert.equal(s.days[0].expectedMinutes, 444, "37 hours over five days is 7:24");
   assert.equal(s.balanceMinutes, 480 - 5 * 444, "Tuesday to Friday owe, Saturday does not");
 
+  /* Overnight hours belong to the clock-in day, also when a payroll month ends. */
+  const overnight = [ev(90, "in", "2026-10-31T21:00:00Z"), ev(91, "out", "2026-11-01T05:00:00Z")];
+  assert.equal(
+    t.summarize("2026-10-01", "2026-10-31", overnight, [], contract, now).workedMinutes,
+    480,
+    "an October shift keeps the hours worked after midnight in November",
+  );
+  assert.equal(
+    t.summarize("2026-11-01", "2026-11-30", overnight, [], contract, now).workedMinutes,
+    0,
+    "the following payroll month does not count the same shift again",
+  );
+
   /* Holiday neutral, time off in lieu spends the balance. */
   const holiday = [
     {

@@ -43,6 +43,7 @@ import {
   adminNews,
   adminOpenRequests,
   adminOpenShifts,
+  adminPlanDraftReview,
   adminShiftTypes,
   adminStaffBoard,
   adminSwaps,
@@ -120,6 +121,7 @@ const COLOR_NAME: Record<keyof typeof SWATCH, string> = {
 };
 /** "08:00" as "08", "07:30" as it is. */
 const hm = (time: string) => (time.endsWith(":00") ? time.slice(0, 2) : time);
+const dated = (date: string) => `${shortDate(date, "da")} ${date.slice(0, 4)}`;
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const names = (people: { name: string }[], max = 4) =>
   people.length
@@ -174,6 +176,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     news,
     reports,
     recentTasks,
+    draftReview,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -190,6 +193,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminNews(),
     adminReports(),
     adminRecentTasks(),
+    adminPlanDraftReview(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -244,6 +248,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const planHref = (date: string) =>
     href("vagtplan", `&uge=${date}${departmentFilter ? `&afdeling=${departmentFilter}` : ""}`);
   const weekDates = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+  const lockedPlanMonths = new Set(locks.map((lock) => lock.month));
+  const publishableDrafts = draftReview.filter(
+    (draft) => !lockedPlanMonths.has(draft.date.slice(0, 7)),
+  ).length;
+  const blockedDrafts = draftReview.length - publishableDrafts;
   const changedCells = new Set(plan.changed);
   const planned = plan.staff.filter(
     (person) => !departmentFilter || person.department_id === departmentFilter,
@@ -409,6 +418,47 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     swapsWaiting.length +
     openAsked.length +
     newReports.length;
+  const attentionIds = new Set([
+    ...Object.entries(waiting)
+      .filter(([, item]) => item.requests + item.absences + item.unread > 0)
+      .map(([id]) => id),
+    ...missingToday.map((person) => person.id),
+    ...forgot.map((person) => person.id),
+    ...swapsWaiting.flatMap((swap) => [swap.from_staff, swap.to_staff]),
+    ...openAsked.flatMap((shift) => (shift.requested_by ? [shift.requested_by] : [])),
+    ...newReports.map((report) => report.staff_id),
+    ...board
+      .filter(
+        (person) => summarize(monday, today, person.events, person.absences, person, now).flagged,
+      )
+      .map((person) => person.id),
+  ]);
+  const attentionNotes = Object.fromEntries(
+    board.map((person) => [
+      person.id,
+      [
+        missingToday.some((item) => item.id === person.id) ? "Ikke mødt efter planen" : "",
+        forgot.some((item) => item.id === person.id) ? "Glemt udstempling" : "",
+        swapsWaiting.some((swap) => swap.from_staff === person.id || swap.to_staff === person.id)
+          ? "Vagtbytte venter"
+          : "",
+        openAsked.some((shift) => shift.requested_by === person.id) ? "Beder om ledig vagt" : "",
+        newReports.some((report) => report.staff_id === person.id) ? "Ny indmelding" : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ]),
+  );
+  const overviewHref = (status: string) => href("personale", `&status=${status}#personale`);
+  const lockMonths = [
+    ...new Set([
+      ...Array.from({ length: 6 }, (_, index) => {
+        const [y, m] = today.slice(0, 7).split("-").map(Number);
+        return new Date(Date.UTC(y, m - 2 - index, 1)).toISOString().slice(0, 7);
+      }),
+      ...locks.map((lock) => lock.month),
+    ]),
+  ].sort((a, b) => b.localeCompare(a));
 
   return (
     <div className="space-y-6">
@@ -467,7 +517,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <div key={key} className={`${CARD} min-w-0 p-3 sm:p-4`}>
                   <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
                     <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
-                    {STATE[key].label} nu
+                    <Link
+                      href={overviewHref(key === "in" ? "inde" : key === "break" ? "pause" : "ude")}
+                      className="inline-flex min-h-[44px] items-center hover:text-paper"
+                    >
+                      {STATE[key].label} nu
+                    </Link>
                   </dt>
                   <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
                     {counts[key]}
@@ -480,7 +535,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </div>
               ))}
               <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-                <dt className={EYEBROW}>Ikke mødt efter planen</dt>
+                <dt className={EYEBROW}>
+                  <Link
+                    href={overviewHref("mangler")}
+                    className="inline-flex min-h-[44px] items-center hover:text-paper"
+                  >
+                    Ikke mødt efter planen
+                  </Link>
+                </dt>
                 <dd
                   className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
                   data-today-missing={missingToday.length}
@@ -496,14 +558,28 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </dd>
               </div>
               <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-                <dt className={EYEBROW}>Fravær i dag</dt>
+                <dt className={EYEBROW}>
+                  <Link
+                    href={overviewHref("fravaer")}
+                    className="inline-flex min-h-[44px] items-center hover:text-paper"
+                  >
+                    Fravær i dag
+                  </Link>
+                </dt>
                 <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
                   {offToday.length}
                 </dd>
                 <dd className="mt-1 truncate text-xs text-paper/75">{names(offToday)}</dd>
               </div>
               <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-                <dt className={EYEBROW}>Venter på dig</dt>
+                <dt className={EYEBROW}>
+                  <Link
+                    href={href("fravaer")}
+                    className="inline-flex min-h-[44px] items-center hover:text-paper"
+                  >
+                    Venter på dig
+                  </Link>
+                </dt>
                 <dd
                   className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
                   data-today-waiting={waitingTotal}
@@ -515,6 +591,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     ? `Glemt udstempling: ${names(forgot, 2)}`
                     : "Anmodninger og beskeder"}
                 </dd>
+                {unread > 0 && (
+                  <dd>
+                    <Link
+                      href={href("beskeder")}
+                      className="inline-flex min-h-[44px] items-center text-xs font-semibold text-brand-200 hover:text-paper"
+                    >
+                      {unread} {unread === 1 ? "ulæst besked" : "ulæste beskeder"}
+                    </Link>
+                  </dd>
+                )}
               </div>
             </dl>
             {reasonsToday.length > 0 && (
@@ -539,6 +625,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           </section>
           <Directory
             waiting={waiting}
+            attentionIds={[...attentionIds]}
+            attentionNotes={attentionNotes}
+            missingIds={missingToday.map((person) => person.id)}
+            offIds={offToday.map((person) => person.id)}
             board={board}
             departments={departments}
             departmentName={departmentName}
@@ -580,6 +670,29 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     Næste uge
                   </Link>
                 </nav>
+                <form
+                  method="get"
+                  action="/admin/medarbejdere"
+                  className="flex min-w-0 items-center gap-2"
+                  data-week-jump
+                >
+                  <input type="hidden" name="vis" value="vagtplan" />
+                  {departmentFilter && (
+                    <input type="hidden" name="afdeling" value={departmentFilter} />
+                  )}
+                  <label htmlFor="plan-week" className="sr-only">
+                    Gå til uge med dato
+                  </label>
+                  <input
+                    id="plan-week"
+                    name="uge"
+                    type="date"
+                    required
+                    defaultValue={week}
+                    className={`${INPUT} min-w-0`}
+                  />
+                  <button className={BUTTON}>Gå til uge</button>
+                </form>
                 {departments.length > 0 && (
                   <form
                     method="get"
@@ -627,6 +740,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               <div
                 className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-400/[0.08] p-3"
                 data-plan-pending={plan.pending}
+                data-plan-publishable={publishableDrafts}
               >
                 <p className="text-sm text-amber-100">
                   <span
@@ -636,6 +750,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   {plan.pending === 1
                     ? "1 ændring er ikke sendt til medarbejderne."
                     : `${plan.pending} ændringer er ikke sendt til medarbejderne.`}
+                  <span className="mt-1 block text-xs text-paper/85">
+                    Gælder alle uger og afdelinger, også uden for denne visning.
+                  </span>
+                  <span className="mt-1 block text-xs text-paper/85" id="draft-publish-status">
+                    {publishableDrafts} kan sendes nu.
+                    {blockedDrafts > 0 &&
+                      ` ${blockedDrafts} ligger i låste måneder og bliver som kladder, indtil måneden åbnes eller du fortryder ændringerne.`}
+                  </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <form method="post" action="/api/admin/medarbejdere/shift">
@@ -643,7 +765,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     {departmentFilter && (
                       <input type="hidden" name="afdeling" value={departmentFilter} />
                     )}
-                    <button name="op" value="publish" className={PRIMARY_BUTTON} data-publish>
+                    <button
+                      name="op"
+                      value="publish"
+                      disabled={publishableDrafts === 0}
+                      aria-describedby="draft-publish-status"
+                      className={PRIMARY_BUTTON}
+                      data-publish
+                    >
                       Send til medarbejderne
                     </button>
                   </form>
@@ -655,13 +784,48 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       className="mt-2 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                     >
                       <input type="hidden" name="date" value={week} />
-                      <p>Smid alle ændringer væk, der ikke er sendt?</p>
+                      <p>
+                        Smid alle ændringer væk i alle uger og afdelinger, der ikke er sendt, også i
+                        låste måneder?
+                      </p>
                       <button name="op" value="discard" className={`${BUTTON} mt-2`}>
                         Ja, fortryd ændringerne
                       </button>
                     </form>
                   </details>
                 </div>
+                <details className="basis-full text-sm" data-draft-review>
+                  <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-paper">
+                    Se alle ændringer før afsendelse ({draftReview.length})
+                  </summary>
+                  <ul className="mt-2 max-h-80 overflow-y-auto divide-y divide-white/10">
+                    {draftReview.map((draft) => (
+                      <li
+                        key={`${draft.staff_id}:${draft.date}`}
+                        data-draft-date={draft.date}
+                        data-draft-locked={
+                          lockedPlanMonths.has(draft.date.slice(0, 7)) ? "yes" : "no"
+                        }
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
+                      >
+                        <Link
+                          href={href("vagtplan", `&uge=${weekStart(draft.date)}`)}
+                          className="inline-flex min-h-[44px] items-center text-paper hover:text-brand-200"
+                        >
+                          {draft.name}, <time dateTime={draft.date}>{dated(draft.date)}</time>
+                        </Link>
+                        <span className="tabular-nums text-paper/85">
+                          {draft.removed ? "Vagten fjernes" : `${draft.start}–${draft.end}`}
+                          {lockedPlanMonths.has(draft.date.slice(0, 7)) && (
+                            <span className="block text-xs text-amber-200">
+                              Låst måned, forbliver kladde
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </div>
             )}
 
@@ -800,7 +964,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             )}
           </div>
 
-          {plannerGroups.some((group) => group.rows.length) ? (
+          <>
             <ShiftPlanner
               week={week}
               days={plannerDays}
@@ -835,9 +999,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               )}
               title={`Vagtplan, uge ${isoWeek(week)}, ${shortDate(week, "da")} – ${shortDate(addDays(week, 6), "da")}`}
             />
-          ) : (
-            <p className={`${CARD} p-5 text-sm text-paper/75`}>Ingen aktive medarbejdere i ugen.</p>
-          )}
+            {!plannerGroups.some((group) => group.rows.length) && (
+              <p className={`${CARD} p-5 text-sm text-paper/75`}>
+                Ingen aktive medarbejdere i ugen.
+              </p>
+            )}
+          </>
 
           <details className={`${CARD} p-5`} data-shift-types>
             <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">
@@ -1136,6 +1303,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       <li
                         key={item.id}
                         className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
+                        data-pending-absence={item.id}
                       >
                         <Initials name={person.name} tone="dark" />
                         <div className="min-w-0 flex-1">
@@ -1147,9 +1315,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                               {person.name}
                             </Link>
                             : {ABSENCE_LABEL.da[item.kind]},{" "}
-                            {item.from_date === item.to_date
-                              ? shortDate(item.from_date, "da")
-                              : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                            <time dateTime={item.from_date}>{dated(item.from_date)}</time>
+                            {item.from_date !== item.to_date && (
+                              <>
+                                {" – "}
+                                <time dateTime={item.to_date}>{dated(item.to_date)}</time>
+                              </>
+                            )}
                             {item.half_day ? " (halv dag)" : ""}
                           </p>
                           {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
@@ -1214,13 +1386,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <div className="min-w-0 flex-1">
                           <p>
                             <Link
-                              href={`/admin/medarbejdere/${item.staff_id}#tidsregistrering`}
+                              href={`/admin/medarbejdere/${item.staff_id}?maaned=${item.date.slice(0, 7)}#tidsregistrering`}
                               className="font-semibold hover:text-brand-200"
                             >
                               {item.name}
                             </Link>
                             : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
-                            {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}
+                            {DAY_SHORT[weekday(item.date)]}{" "}
+                            <time dateTime={item.date}>{dated(item.date)}</time>
                           </p>
                           <p className="mt-1 text-paper/75">{item.reason}</p>
                           <form
@@ -1804,11 +1977,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             den, før den åbnes igen med en begrundelse. Kun en måned, der er slut, kan godkendes.
           </p>
           <ul className="mt-3 divide-y divide-white/10 text-sm">
-            {Array.from({ length: 6 }, (_, index) => {
-              const [y, m] = today.slice(0, 7).split("-").map(Number);
-              const date = new Date(Date.UTC(y, m - 2 - index, 1));
-              return date.toISOString().slice(0, 7);
-            }).map((month) => {
+            {lockMonths.map((month) => {
               const lock = locks.find((item) => item.month === month);
               return (
                 <li
@@ -1870,6 +2039,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
 
 function Directory({
   waiting,
+  attentionIds,
+  attentionNotes,
+  missingIds,
+  offIds,
   board,
   departments,
   departmentName,
@@ -1879,6 +2052,10 @@ function Directory({
   now,
 }: {
   waiting: Record<string, { requests: number; absences: number; unread: number }>;
+  attentionIds: string[];
+  attentionNotes: Record<string, string>;
+  missingIds: string[];
+  offIds: string[];
   board: BoardRow[];
   departments: { id: string; name: string }[];
   departmentName: Map<string, string>;
@@ -1889,13 +2066,28 @@ function Directory({
 }) {
   const q = scalar(params.q).trim().toLowerCase().slice(0, 80);
   const department = scalar(params.afdeling);
-  const status = ["aktive", "inde", "fratraadte", "alle"].includes(scalar(params.status))
+  const status = [
+    "aktive",
+    "inde",
+    "pause",
+    "ude",
+    "mangler",
+    "fravaer",
+    "handling",
+    "fratraadte",
+    "alle",
+  ].includes(scalar(params.status))
     ? scalar(params.status)
     : "aktive";
   const shown = board.filter((person) => {
     if (status === "aktive" && !person.active) return false;
     if (status === "fratraadte" && person.active) return false;
-    if (status === "inde" && (!person.active || person.state.state === "out")) return false;
+    if (status === "inde" && (!person.active || person.state.state !== "in")) return false;
+    if (status === "pause" && (!person.active || person.state.state !== "break")) return false;
+    if (status === "ude" && (!person.active || person.state.state !== "out")) return false;
+    if (status === "mangler" && !missingIds.includes(person.id)) return false;
+    if (status === "fravaer" && !offIds.includes(person.id)) return false;
+    if (status === "handling" && !attentionIds.includes(person.id)) return false;
     if (department === "ingen" && person.department_id) return false;
     if (department && department !== "ingen" && person.department_id !== department) return false;
     if (q) {
@@ -1924,7 +2116,7 @@ function Directory({
     .filter((group) => group.people.length);
 
   return (
-    <div className="space-y-5">
+    <div id="personale" className="space-y-5">
       <form
         role="search"
         aria-label="Søg i medarbejdere"
@@ -1970,11 +2162,28 @@ function Directory({
         <select id="staff-status-filter" name="status" defaultValue={status} className={INPUT}>
           <option value="aktive">Aktive</option>
           <option value="inde">Inde lige nu</option>
+          <option value="pause">På pause</option>
+          <option value="ude">Ude lige nu</option>
+          <option value="mangler">Ikke mødt efter planen</option>
+          <option value="fravaer">Fravær i dag</option>
+          <option value="handling">Kræver handling</option>
           <option value="fratraadte">Fratrådte</option>
           <option value="alle">Alle</option>
         </select>
         <button className={BUTTON}>Vis</button>
       </form>
+
+      {status === "handling" && (
+        <p className="text-sm text-paper/75" data-attention-filter>
+          Anmodninger, ulæste beskeder, manglende fremmøde og dage med bemærkninger.{" "}
+          <Link
+            href="/admin/medarbejdere?vis=fravaer"
+            className="inline-flex min-h-[44px] items-center font-semibold text-brand-200 hover:text-paper"
+          >
+            Besvar anmodninger
+          </Link>
+        </p>
+      )}
 
       <p className="text-sm tabular-nums text-paper/75" data-staff-shown={shown.length}>
         {shown.length} {shown.length === 1 ? "medarbejder" : "medarbejdere"}, uge {isoWeek(today)}{" "}
@@ -2085,6 +2294,11 @@ function Directory({
                             data-waiting={waitText}
                           >
                             {waitText}
+                          </span>
+                        )}
+                        {status === "handling" && attentionNotes[person.id] && (
+                          <span className="block text-xs text-amber-200">
+                            {attentionNotes[person.id]}
                           </span>
                         )}
                         {week.flagged ? (

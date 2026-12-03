@@ -223,6 +223,7 @@ async function main() {
     "medarbejdere/swap",
     "medarbejdere/open",
     "medarbejdere/news",
+    "medarbejdere/report",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -405,6 +406,15 @@ async function main() {
     ["search report import", "/api/admin/search-console-import", "{}"],
     ["search report sync", "/api/admin/search-console-sync", "{}"],
     ["logout", "/api/admin/logout", ""],
+    ["staff profile", "/api/admin/medarbejdere/staff", "op=update&id=any-id"],
+    ["staff correction", "/api/admin/medarbejdere/entry", "op=add&id=any-id"],
+    ["staff absence", "/api/admin/medarbejdere/absence", "op=approve&absence=any-id"],
+    ["staff plan", "/api/admin/medarbejdere/shift", "op=set&id=any-id&date=2026-11-30"],
+    ["staff correction decision", "/api/admin/medarbejdere/request", "op=approve&request=any-id"],
+    ["staff messages read", "/api/admin/medarbejdere/message", "op=read&id=any-id&message=any-id"],
+    ["staff department", "/api/admin/medarbejdere/department", "op=lead&department=any-id"],
+    ["staff payroll lock", "/api/admin/medarbejdere/lock", "op=lock&month=2026-11"],
+    ["staff report", "/api/admin/medarbejdere/report", "report=any-id&status=done"],
   ]) {
     const { status, headers } = await ask(path, {
       method: "POST",
@@ -1495,6 +1505,10 @@ async function main() {
        employee's cookie sets no rate, plans no week and adds no shift type. */
     for (const [name, body] of [
       ["staff", "op=update&id=00000000-0000-4000-8000-000000000001&rate=999"],
+      [
+        "message",
+        "op=read&id=00000000-0000-4000-8000-000000000001&message=00000000-0000-4000-8000-000000000002",
+      ],
       [
         "shift",
         "op=weekdays&id=00000000-0000-4000-8000-000000000001&type=00000000-0000-4000-8000-000000000002&date=2026-11-30",

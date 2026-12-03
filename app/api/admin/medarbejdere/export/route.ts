@@ -104,7 +104,8 @@ export async function GET(request: Request) {
       const absences = data.absences.filter((item) => item.staff_id === person.id);
       const s = summarize(first, last, events, absences, person);
       const corrected = events.filter(
-        (event) => event.source === "admin" || event.voided_at,
+        (event) =>
+          event.at >= fromIso && event.at < toIso && (event.source === "admin" || event.voided_at),
       ).length;
       rows.push([
         person.number,
