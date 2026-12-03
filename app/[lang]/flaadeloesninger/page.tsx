@@ -483,37 +483,41 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         </Container>
       </section>
 
-      <section className="py-10 sm:py-20">
+      <section className="py-12 sm:py-20">
         <Container>
-          <div className="max-w-2xl">
+          {/* Split like every section under it: the heading held on the left
+              from lg, the four panels on the right. It was the one section
+              left as a heading alone over a full-width grid, and at 1920 its
+              panels were one thin line of text each. */}
+          <div className="split">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {c.capabilitiesTitle}
             </h2>
-          </div>
 
-          {/* Panels, not cards: these describe what the service covers and
+            {/* Panels, not cards: these describe what the service covers and
               there is nowhere for them to go. ForgedPanel without an href is
               static — no tilt, no pointer light — because a card that lifts
               when you point at it is saying it is clickable. */}
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2">
-            {capabilities.map((item) => (
-              /* Mark beside the heading, as on every other card on the site:
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:mt-0 lg:grid-cols-1 xl:grid-cols-2">
+              {capabilities.map((item) => (
+                /* Mark beside the heading, as on every other card on the site:
                  a large tile stacked on top of each of six panels was the
                  icon-tile grid in its plainest form. */
-              <ForgedPanel key={item.title.da} faceClassName="p-5 sm:p-7">
-                <div className="flex items-start gap-4">
-                  <MarkTile name={item.mark} size="md" className="flex-none" />
-                  <div className="min-w-0">
-                    <h3 className="font-display t-h3 font-bold tracking-tight text-paper">
-                      {item.title[lang]}
-                    </h3>
-                    <p className="mt-2 text-sm leading-[1.65] text-paper/75">
-                      {item.description[lang]}
-                    </p>
+                <ForgedPanel key={item.title.da} faceClassName="p-5 sm:p-7">
+                  <div className="flex items-start gap-4">
+                    <MarkTile name={item.mark} size="md" className="flex-none" />
+                    <div className="min-w-0">
+                      <h3 className="font-display t-h3 font-bold tracking-tight text-paper">
+                        {item.title[lang]}
+                      </h3>
+                      <p className="mt-2 text-sm leading-[1.65] text-paper/75">
+                        {item.description[lang]}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </ForgedPanel>
-            ))}
+                </ForgedPanel>
+              ))}
+            </div>
           </div>
         </Container>
       </section>
@@ -650,7 +654,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         <Container className="relative">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
             <div className="lg:col-span-7">
-              <h2 className="text-balance font-display t-display font-extrabold tracking-display text-paper">
+              <h2 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.ctaTitle}
               </h2>
               <p className="mt-5 max-w-xl text-base leading-[1.75] text-paper/75">{c.ctaBody}</p>
