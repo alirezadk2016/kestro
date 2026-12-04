@@ -1,0 +1,221 @@
+.root {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding-block: 24px 32px;
+  background: #080f1d;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+.layout {
+  display: grid;
+  grid-template-areas: "intro" "process" "copy" "visual";
+  gap: 20px;
+  min-width: 0;
+}
+.intro {
+  grid-area: intro;
+  min-width: 0;
+}
+.intro h1 {
+  max-width: 15em;
+}
+.intro p {
+  margin-top: 16px;
+  text-wrap: pretty;
+}
+.process {
+  grid-area: process;
+  min-width: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 0;
+  padding: 10px 2px;
+  cursor: pointer;
+  color: #b8c4d7;
+  border-bottom: 2px solid #2e3a4e;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.choiceText {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.choice:has(input:checked) {
+  color: #fff;
+  border-bottom-color: #86a5ff;
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid #a9bfff;
+  outline-offset: 3px;
+}
+.choice:hover {
+  color: #fff;
+}
+.explanations {
+  grid-area: copy;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+}
+.explanation {
+  grid-area: 1/1;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 160ms ease,
+    transform 240ms ease-out,
+    visibility 160ms;
+}
+.explanation p {
+  margin-top: 8px;
+  color: #c5cfdf;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.primary {
+  justify-self: start;
+  margin-top: 20px;
+}
+.visual {
+  grid-area: visual;
+  min-width: 0;
+  margin: 0;
+  align-self: center;
+}
+.photoStage {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.picture {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 0;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s linear 180ms;
+}
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.caption {
+  color: #b8c4d7;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  padding: 8px 4px 0;
+  min-height: calc(3.2em + 8px);
+}
+.root:has([data-buyback-choice="0"]:checked) [data-buyback-picture="0"],
+.root:has([data-buyback-choice="1"]:checked) [data-buyback-picture="1"],
+.root:has([data-buyback-choice="2"]:checked) [data-buyback-picture="2"],
+.root:has([data-buyback-choice="3"]:checked) [data-buyback-picture="3"] {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s;
+}
+.root:has([data-buyback-choice="0"]:checked) [data-buyback-copy="0"],
+.root:has([data-buyback-choice="1"]:checked) [data-buyback-copy="1"],
+.root:has([data-buyback-choice="2"]:checked) [data-buyback-copy="2"],
+.root:has([data-buyback-choice="3"]:checked) [data-buyback-copy="3"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+@supports not selector(:has(*)) {
+  .choices {
+    display: none;
+  }
+  .explanations {
+    display: block;
+  }
+  .explanation {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    margin-bottom: 20px;
+  }
+  .picture:first-child {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (min-width: 390px) {
+  .choiceText {
+    font-size: 0.8125rem;
+  }
+}
+@media (min-width: 640px) {
+  .root {
+    padding-block: 36px 40px;
+  }
+  .caption {
+    min-height: 0;
+  }
+  .choiceText {
+    font-size: 0.875rem;
+  }
+  .choices {
+    gap: 8px;
+  }
+  .explanation p {
+    font-size: 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .root {
+    padding-block: 40px 44px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    grid-template-areas: "intro visual" "process visual" "copy visual";
+    gap: 28px;
+  }
+  .caption {
+    padding-inline: 20px;
+  }
+}
+@media (min-width: 1536px) {
+  .layout {
+    column-gap: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .explanation {
+    transform: none;
+  }
+}

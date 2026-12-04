@@ -1,0 +1,612 @@
+# kestro.dk
+
+Danish/Norwegian B2B reseller of refurbished business IT. Next 15 App Router,
+TypeScript strict, Tailwind, bilingual (`da` default, `en` under `/en`),
+deployed on Vercel.
+
+`npm run verify` is the gate: content checks, then `next build`, then a real
+browser over every template measuring contrast, overflow and motion. Nothing
+ships without it passing.
+
+---
+
+## SEO is part of every change, not a pass afterwards
+
+This is a standing rule, not a task. Any change that touches a page, a
+component that renders text, or a route obeys the list below. It is cheaper to
+write it right than to have an audit find it.
+
+**Use the `mak` skill (`.claude/skills/mak/`, "مک") for any keyword, title,
+description, H1, category or new-page decision.** It holds the owner's SEO
+method, taught lesson by lesson from their course:
+
+- one page per search intent, with the results page deciding;
+- categories cut the way buyers search;
+- the blog tree kept apart from the product tree;
+- per-page keyword research that leaves children's keywords alone;
+- a measured title, description, URL and H1 for every page;
+- URLs set once and never moved;
+- internal links with varied anchors;
+- a content structure and a knowledge graph per page;
+- Search Console read from launch.
+
+"Run mak" (`mak run`) applies all of it to the site; what the course did not
+cover is in the skill's `references/beyond-course.md`.
+
+It also carries the scripts that audit the live site against those rules.
+`docs/seo-playbook.md` records where the site stands against them. When a
+lesson is added, the keyword map (`docs/seo-keyword-map.md` / `.csv`) and the
+playbook are checked against it in the same change.
+
+### Structure
+
+- **One `<h1>` per page.** Enforced in `scripts/verify/checks.mjs`.
+- **No heading level skipped.** Same place.
+- **Every page gets a `<title>`, a description and a canonical.** Same place.
+- **A question the reader would type is a heading, not text.** An FAQ's
+  question lives in an `<h3>` _inside_ the `<summary>`. Bare text in a
+  `<summary>` is a control, not a heading, and an audit reading the outline
+  finds nothing — which is exactly what happened and is why this is written
+  down.
+
+### Writing
+
+- **Answer first.** The opening paragraph of a page answers the question the
+  page is for, in two or three sentences, with the numbers in it. Context
+  comes after. A reader skimming and a model quoting both take the first
+  paragraph.
+- **Concrete over vague.** A percentage, a date, a command, a threshold. If
+  there is a real number, use it.
+- **Never invent one.** No made-up statistics, prices, delivery times,
+  response times, customers, case studies or guarantees. If the number is not
+  known, the sentence does not get a number.
+- **Never fabricate a source.** Citations come from the closed registry in
+  `lib/sources.ts` — six verified entries, each with publisher, URL, publish
+  date, access date and the claim it supports. A page cites one only where it
+  genuinely leans on it. `FactNote` states the fact in the source's own words
+  and links the primary document; `SourceList` lists them.
+- **Say it once.** A notice — pre-launch, not an order, not our price, no
+  stock — appears once per page, where it matters. /priser said "these are
+  not our prices" five times and a model page's price box three times; that,
+  more than any one sentence, is what made the site read like a newspaper.
+- **A card is a title and one sentence; a step is a title and one or two.**
+  Detail lives on the page the card links to. A section is a heading and at
+  most a two-sentence lead.
+- **No claims about demand.** "The model we are asked about most" is a
+  customer statistic, and a project that is not trading yet has none.
+- **No universal claims about refurbished hardware,** and no claim that every
+  device has been tested unless Kestro can actually guarantee it.
+- **Prices: Kestro has no selling prices yet.** The one exception is the
+  owner's dated budget references (`lib/pricing.ts`: external retail prices,
+  their source and the day they were read), shown on /priser and the model
+  pages they belong to, each labelled as not Kestro's price. Do not add any
+  other figure, and do not present one of these as Kestro's.
+
+### Machine readability
+
+- **A visible "Opdateret" date means the words changed.** It comes from git
+  (`scripts/build/page-dates.mjs`). A commit that only changes how pages look
+  carries a `Page-Dates: skip` trailer, so a styling pass does not stamp the
+  whole site with today; pushed commits go in
+  `scripts/build/page-dates-skip.txt`. Content means what the page says —
+  its text, facts and answers — not its interface: a heading restyled, a
+  section moved, a "write to us" link or a button label is not an update.
+- **Dates a person reads, never the ISO string.** `formatDate(iso, lang)` in
+  `lib/i18n.ts`. A raw `2026-09-02` on a customer-facing page is a tell, and
+  it shipped twice before this line existed.
+- **Legal links carry their registered relations** — `rel="privacy-policy"`
+  and `rel="terms-of-service"` in `lib/nav.ts`. The Danish URLs contain
+  neither English word, and auditors look for them. Do not "fix" this by
+  renaming the routes: that breaks canonicals, hreflang and the sitemap.
+  The rel alone did not satisfy the AITDK audit, so the Danish footer also
+  links the real English versions ("På engelsk: Privacy policy · Terms of
+  sale" in `components/Footer.tsx`). Keep that line.
+- **Preserve canonical, hreflang, sitemap and the internal link structure.**
+  A new route goes into `app/sitemap.ts` in the same change that creates it.
+- `lib/routes.ts` and `next.config.mjs` must agree on every English path —
+  the content gate fails the build if they drift.
+
+### Accessibility, because it is scored with SEO
+
+- **Text colour: nothing below `text-paper/65`.** White at 40% on the site's
+  navy is 3.81:1 and at 30% it is 2.9:1, both under the 4.5 body text needs;
+  /55 passed AA but a review on a phone called the small grey text under the
+  cards hard to read, so the floor went up. The content gate fails the build
+  on anything fainter. On the light sections, text is `text-ink-600` or
+  darker — ink-500 on `#F3F4F6` is 4.4:1. `aria-hidden`
+  decoration is exempt — a "/" between two crumbs is not text anybody reads,
+  and forcing it up makes a separator louder than the words it separates.
+- **Every tap target is at least 44px.** Bare text links in navigation need
+  `min-h-[44px] inline-flex items-center`.
+- **A `<div>` inside a `<dl>` may contain only `<dt>` and `<dd>`.** Icons and
+  marks go inside the `<dt>`.
+- Every image has an `alt`, and the artwork matches what the alt says. If the
+  picture changes, the alt changes with it — or the picture is wrong.
+
+---
+
+## Security
+
+The admin panel is the only thing on this site worth attacking, and what is
+behind it is every enquiry: names, companies, addresses, phone numbers, message
+bodies.
+
+- **Three gates, and a change may not remove one.** `middleware.ts` before the
+  router chooses anything; `requireAdmin()` at the top of every page under
+  `/admin` and a session check at the top of every `/api/admin` handler;
+  `adminOnly()` as the **first statement** of every function in `lib/db.ts` that
+  reads an enquiry or a visitor figure. The third is the one that survives a
+  page somebody forgets to gate.
+- **A layout is not a boundary.** `RSC: 1` with a `Next-Router-State-Tree`
+  renders one segment and skips every layout above it. That was a live
+  unauthenticated read of the whole inbox. Never put a control in a layout.
+- **`npm run verify` attacks the build it just made.**
+  `scripts/security/attack.mjs` runs after the browser checks and fails the
+  gate with them. Add a case when you add a surface; never relax one to make it
+  pass. The count is not written down here on purpose — it only goes up, and a
+  number in a document is a thing that goes stale the first time somebody does
+  the right thing.
+- **A new POST endpoint gets `crossSitePost()`** from `lib/same-site.ts` unless
+  there is a reason it must accept a cross-origin post.
+- **`npm audit` is at zero and stays there.** `postcss` is pinned past Next's
+  own via `overrides` so it does not need a second major upgrade to be clean.
+
+---
+
+## The installed app
+
+Since 28 November 2026 the site installs as an app (the owner asked for it):
+`app/manifest.webmanifest/route.ts` (linked by the site layout; the time clock links its own), icons drawn from the one tile in `lib/brand-mark.tsx`, and
+`public/sw.js`.
+
+- **The worker registers only in an installed window** —
+  `components/AppServiceWorker.tsx` checks `display-mode` first. In a browser
+  tab nothing is stored, and the privacy policy says so; change one, change
+  the other.
+- **It never touches `/admin`, `/api`, `/_vercel`, a non-GET, another origin
+  or an RSC request**, it decodes a path before deciding (as middleware does),
+  and it keeps a page only if the response is not `no-store`, `private` or
+  `noindex`. A copy of a panel page would be the inbox outside all three
+  gates. `scripts/verify/installed-app.mjs` proves it with a real session in
+  an installed window, and the `app` cases in `attack.mjs` with the encoded
+  addresses.
+- **The footer's "Installér appen" appears only where it works**
+  (`components/InstallApp.tsx`): after the browser's `beforeinstallprompt`
+  (caught by an inline script in the layout, since it can come before React),
+  or on an iPhone/iPad, where it opens a sheet with Safari's three taps
+  (Apple lets no website install itself). It opened one line of text there
+  at first and the owner, pressing it on an iPhone, reported it as broken:
+  pressing it has to visibly open something. Never in the installed app,
+  never as a dead button in Firefox or desktop Safari.
+- **Pages are network-first**; the copy answers only when the network has
+  failed. Bump `VERSION` in `sw.js` to drop every copy. To retire the worker,
+  ship one whose install handler unregisters it — `/sw.js` is served
+  `no-store`, so every installed copy picks that up on its next launch.
+
+## The time clock (staff)
+
+Since 28 November 2026 the site has a time clock the owner asked for:
+`/medarbejder` (an employee's phone), `/medarbejder/terminal` (the office
+tablet) and `/admin/medarbejdere` (the manager). It holds every employee's
+hours, leave and sickness, so it is the second thing here worth attacking.
+
+- **Every exported function in `lib/staff-db.ts` opens with its gate** —
+  `adminOnly()`, `staffOnly()`, `terminalOnly()`, `leaderOnly()` for a
+  department's leader, or, for a calendar app fetching an employee's link,
+  `feedOnly(token)` — and `attack.mjs` checks it from the source. The doors without a session are `staffLogin()` and the
+  forgotten-PIN pair below, all behind the address lockout. The
+  employee's functions take no id: they read the employee the cookie names.
+  The pages read through those functions first; their layout gates nothing.
+- **Its own cookies**, signed with a key derived from the panel's secret under
+  its own label (`STAFF_SESSION_SECRET` overrides it): an employee cookie
+  carries the PIN generation, so a new PIN, a reset, a deactivation or "Log
+  ud på alle enheder" signs every phone out; a tablet cookie opens the tablet
+  page and nothing else, and setting a tablet up signs the panel out on it.
+- **PINs** are six digits, scrypt-hashed, locked for 15 minutes after five
+  wrong (per employee) or thirty (per address); the manager can lift a lock.
+  A new PIN is shown to the manager once, carried in a two-minute cookie,
+  never in a URL. An employee signs in with the number or a username, which
+  is never digits only (a login of digits is read as a number).
+- **A forgotten PIN comes back by email** (30 November 2026, the owner's
+  choice: the daily login stays the number and the PIN; email is only the
+  way back). "Glemt din PIN-kode?" on the login screen, shown only where
+  `RESEND_API_KEY` is set: the number or username, a six-digit code to the
+  email on the profile (`staffRequestPinCode`), then the code and a new PIN
+  (`staffResetPinWithCode`), which signs the employee in, every other phone
+  out, and lifts a PIN lock. A code to type, never a link: on an iPhone a
+  link from Mail opens Safari, not the installed clock. The code is kept as
+  a scrypt hash, good for 15 minutes and five tries, only the newest
+  works, three an hour per employee, ten requests per address in 15
+  minutes, a wrong code counts as a wrong PIN for the address, and rows go
+  after a day. Asking answers the same whether the employee exists or has
+  an address. The email is required on every profile (the owner: it is
+  typed when the employee is created) and only the manager sets it: the
+  form asks for no address, so a code goes to that one and nowhere else,
+  and nobody can aim it at an inbox of their choosing. An older profile
+  without one says so in the panel's Adgang section; until it is added,
+  the manager gives a new PIN, as before.
+- **A clock-in is one transaction** under a per-employee advisory lock, at
+  read committed (said, not assumed: under a snapshot taken at the first
+  statement six simultaneous taps recorded six), and it writes only if the
+  last live event is still the one read before the state. It compared the
+  event's kind once, and an employee who forgot to clock out could not clock
+  in the next morning; `staff.mjs` keeps that case.
+- **The employee's screen is four tabs and a round menu button** (30
+  November 2026, after the reference apps): Stempl, Vagter, Anmodninger and
+  Beskeder in a blue bar at the bottom, the round white button in its
+  middle opening a sheet with everything (the parts of Vagter and Beskeder,
+  Timer, Mig, the language, signing out), and "Mig" also behind the person
+  in the header, whose middle names the screen (the page's one h1): the
+  clock and today first, nothing else on that tab. Anmodninger opens with
+  "Afventer svar", everything still waiting for an answer and whom it waits
+  for; the menu ends with Kolleger (every colleague, searchable, with their
+  department, whether they are on shift now, later today or when next, and
+  their phone number as a tap to call unless its owner hides it under Mig,
+  never an email: the owner, 1 December 2026, colleagues must be able to
+  reach each other) and Hjælp, the employee's questions as headings with
+  short answers that only describe what the clock does. Timer counts the
+  year's approved absence by kind on days the employee would work
+  (`absenceDays`) and links what still waits. Mig lists what the panel
+  holds about the employee (number, username, title, employment, start
+  date, email, phone), read only, with "Skriv til din leder": the manager
+  keeps the profile, so a mistake is put right by asking. The menu is the
+  browser's own modal `<dialog>` (the page behind it inert, Escape closes,
+  the focus returns to the button or to the new screen's title), and
+  nothing in it may re-run on the clock's one-second tick: an effect that
+  did threw the keyboard's focus back to the first row every second.
+  Once clocked in, the big button clocks out and the break is
+  the second (a break started by habit at the end of the day runs all
+  night). A forgotten clock-out in the last two weeks is said on the clock
+  itself, with the way to ask for the correction. "Syg i dag" asks once more
+  before it records. The tablet orders its buttons the same way
+  (`allowedActions`).
+- **The shift plan** (29 November 2026, `staff_shifts`, one shift per
+  employee per day, same-day only): the manager plans in the directory's
+  Vagtplan tab, one table for the team (`components/staff/ShiftPlanner.tsx`:
+  a row per employee with planned against contracted hours and the cost at
+  the hourly rate, a column per day, totals per day, a colour per shift type).
+  A day opens one dialog: a shift type is one tap (`staff_shift_types`, the
+  manager's own list, three seeded once), "Læg vagttypen mandag til fredag"
+  fills the week, "Andet tidspunkt" takes a time of its own, "Fjern vagten"
+  removes it. A week is filled from the fixed week, copied from the last,
+  repeated up to eight weeks forward (it fills, never overwrites) or
+  cleared; with a department filter on, these touch that department only.
+  Those four sit in one disclosure, "Fyld eller ryd ugen", a line each on
+  what it does (1 December 2026: on a phone the toolbar was six rows of
+  buttons); the week buttons and the department filter stay outside it, a
+  locked week included, which hid the filter before.
+  The cell warns of leave, a day the employee said does not suit, under 11
+  hours' rest and a seventh day (`planWarnings`), and a past day says that a
+  change rewrites its norm. "Udskriv ugen" prints the table alone.
+- **A change to the plan is a draft until it is sent** (`staff_shift_drafts`):
+  the employees, the clock, the rules and the export read only the sent
+  plan; "Send til medarbejderne" makes every change live and tells each
+  employee whose days changed (a mark on the Vagter tab, "Ny" on the day,
+  an email if they have one), "Fortryd" drops them. A planned shift is the
+  day's norm before the fixed week, and a week with any planned shift
+  follows the plan alone (`planFor`, `expectedMinutes`).
+- **The employee's plan**: one week at a time, the next shift, who else is
+  on shift that day, and their own shifts in the phone's calendar (below).
+  A free day ahead can be marked "Kan ikke" (`staff_unavailable`, eight weeks ahead), the
+  whole day or from one time to another, and a fixed time repeats
+  (`staff_availability_rules`: a weekday, every week or only the even or
+  odd ISO weeks, the whole day or a time, from a date and until one;
+  `ruleCovers`, `unavailableBetween`). The manager sees both while
+  planning, as "Kan ikke 14:00–18:00 (fast)" in the cell, and a shift is
+  flagged only where it touches that time (`overlapsUnavailable`); a shift
+  sent into it anyway says so on the employee's shift. It is a notice,
+  never a refusal.
+- **The phone's calendar follows the plan** (30 November 2026, the owner:
+  it must connect and add and remove by itself). "Forbind kalenderen" on the
+  Vagter tab makes a calendar link (`/api/medarbejder/kalender/<link>.ics`)
+  that Apple's calendar opens as webcal, Google's through its own "add by
+  URL", anything else as a copied address; the calendar app then fetches it
+  by itself (`REFRESH-INTERVAL` asks hourly; Google keeps its own pace), so
+  a sent shift appears and a removed one disappears. A draft never does.
+  The link is the key, because a calendar app sends no cookie: the
+  employee's id and an HMAC over the id, the PIN generation and the link's
+  own generation (`lib/staff-auth.ts`, its own key label), checked on every
+  fetch by `feedOnly()`; nothing readable is stored. "Lav et nyt link",
+  "Stop forbindelsen", a new PIN, "Log ud på alle enheder" and a
+  deactivation each kill it for good (the generation only goes up), and a
+  dead link answers the same 404 as one that never existed. It gives that
+  employee's sent shifts from eight weeks back and nothing else, and keeps
+  only when it was last fetched, which the screen shows as proof it works.
+  The one-time file (`/api/medarbejder/kalender`) stays as the quiet
+  alternative.
+- **A swap needs the colleague and the manager** (the owner's rule,
+  `staff_swaps`): an employee offers a shift ahead to a colleague, given
+  away or for one of the colleague's; the colleague says yes or no; the
+  manager approves under Anmodninger, and only then do the shifts move. It
+  is checked at every step (both still employed, shifts unchanged, nobody
+  given a day they work or are on leave, no week flipped between plan and
+  fixed hours) and expires when its day comes. Colleagues see each other's
+  coming shifts for this; the privacy text says so.
+- **Open shifts take the manager's yes too** (29 November 2026, after the
+  owner showed two planning apps, `staff_open_shifts`): the manager posts
+  one in the plan's first row ("Ledige vagter", for everyone or a
+  department); an employee releases a shift of their own from its details
+  ("Frigiv vagten", with a reason) and it stays theirs until it is given
+  away; a colleague asks for one under Vagter, Ledige; the manager approves
+  under Anmodninger, and only then does it move, checked as a swap is
+  (`takeProblem`). It expires when its day comes.
+- **A shift is one tap**: a day in "Mine vagter" opens its details (time,
+  hours, type, department, note, who else is on, when it was last sent) and
+  the two things to do with it, send it to a colleague or release it. The
+  Vagter tab has three segments: Mine vagter, Ledige and Afdelingen (who
+  works when in the employee's department, one week at a time, a column
+  per day on a wide screen). A segment shows only itself.
+- **The employee's screens are built like a staff app** (30 November 2026,
+  the owner: "as professional as those pictures", and the same day, of the
+  first dark attempt, "very amateur"; `components/staff/look.tsx`): light,
+  as the reference apps are, a grey page with white cards on a soft shadow
+  (`CARD`), titles underlined in Kestro blue, pill buttons, a blue title bar
+  on a sheet, the month calendar under a blue bar, the tablet in the same
+  light; the manager's panel keeps the site's dark look. A list of shifts is a date column beside a card with the shift type's
+  colour down its edge, grouped by week (Mine vagter, Ledige, and Timer,
+  where a day shows planned beside clocked); a person is their initials in
+  a circle; the sheet's two actions carry their icons; nothing to show is
+  an icon and one line; the timesheets are a list of months to download;
+  fixed times are also drawn on a week line from 00 to 24. Kestro's colours,
+  none of the other apps' branding.
+- **Firmanyt** (`staff_news`) is the manager's notice to everyone or one
+  department, beside the thread with the leader under Beskeder, marked
+  until it is read (`staff.news_seen_at`). It is not a chat: employees read
+  it, nobody answers it.
+- **Leave is asked for on a month calendar** (`components/staff/LeaveCalendar.tsx`,
+  this month and six ahead under Anmodninger): shifts, public holidays,
+  approved leave, sickness and what is still pending; two taps put the first
+  and the last day into the form, which stays the one way to ask.
+- **A past day can be put right from where it is read**: under Timer every
+  day shows the planned time beside the clocked one, and "Ret" opens the
+  correction under Anmodninger with the day and the most likely missing
+  stamp filled in. The employee's own month downloads as a spreadsheet
+  (`/api/medarbejder/timeseddel`, the time clock's CSV format in
+  `lib/staff-csv.ts`, through the employee's own gate, no id taken).
+- **A clock event off the plan needs a reason** (the owner's request,
+  `deviationFor`): in more than 10 minutes after the planned start, out more
+  than 10 before the planned end or 15 past it; without a plan, only time
+  past the day's norm; hourly staff only on a planned day; a clock-out
+  belongs to the day its shift began. The server refuses the stamp without
+  one (`reason_required`), on the phone and the tablet alike: two ready
+  answers and one to write. The manager reads it beside the time, under
+  "Afvigelser i dag" and in the day export. Never a deduction: the hours are
+  what was worked.
+- **Pay is the manager's to set and the employee's to read.** The hourly
+  rate (`staff.hourly_rate_ore`) is set in the profile; the employee sees
+  their own rate and the gross for today and the month (hours times rate,
+  before supplements, pension and tax), nobody else's; the summary export
+  ends with the rate and the gross. No other money figure: there is no
+  payroll engine here.
+- **The employee asks, the manager writes.** A correction request
+  (`staff_requests`) never writes a time itself: approving writes the
+  manager's entry with the employee's reason. Messages (`staff_messages`)
+  are one thread per employee, read only by that employee and the panel.
+  Email notices (`lib/staff-notify.ts`, Resend, `STAFF_NOTIFY_TO`) say that
+  something is waiting and link to it; they never carry a message's words, a
+  reason or a sick day. Without `RESEND_API_KEY` nothing is sent. The one
+  email that carries something to type is the forgotten-PIN code, which
+  the employee asked for themselves.
+- **Push notices go beside every email** (30 November 2026, the owner chose
+  it as the most important next step): one internal `tellStaff()` in
+  `lib/staff-db.ts` sends both, plus a push-only one for Firmanyt. Web Push
+  is written out in `lib/web-push.ts` on Node's crypto (RFC 8291 aes128gcm,
+  RFC 8292 VAPID; `staff-rules.mjs` checks it against the RFC's own worked
+  example), no package. Keys: `STAFF_PUSH_PUBLIC_KEY` and
+  `STAFF_PUSH_PRIVATE_KEY` from `node scripts/staff-push-keys.mjs`, set on
+  the host, never in the repository; without them nothing is sent and the
+  switch under Mig is not shown. A subscription (`staff_push`) may point
+  only at the browsers' own push services over https (the server posts to
+  it: anything else would let an employee make the server call an address
+  of their choosing); it is tied to the PIN generation, so a new PIN, a
+  reset, a deactivation or "Log ud på alle enheder" silences every older
+  phone, and signing out on a phone drops that phone's. The payload is the
+  kind, the sentence of the email and the tab, never content. The worker
+  (`public/medarbejder-push.js`, scope `/medarbejder`, served `no-store`)
+  shows the notice and opens the clock; it has no fetch handler and no
+  cache, which `attack.mjs` checks, so the clock stays network-only. On
+  iPhone and iPad it works only in the installed app, and the switch says
+  so. `staff.mjs` runs a push service of its own on localhost (allowed only
+  under the verification fixture) and opens what arrives.
+- **A month approved for payroll is locked** (`staff_month_locks`): no
+  correction, leave or request touches it until it is opened again with a
+  reason, which is logged. Only a month that is over can be locked, so
+  clocking in is never refused by a lock. The employee sees it: a lock on
+  the month and its days under Timer, and no "Ret" in it.
+- **Danish holiday** is 2.08 days a month in the holiday year from
+  1 September, used where the employee would work, plus the manager's
+  carried-over days (`holidayBalance`). Norway's rules are not counted.
+  The panel also shows the 48-hour average over 17 weeks and flags a
+  seventh day in a row without a day off.
+- **An employee can download everything held about them**
+  (`/api/medarbejder/data`): the profile without the PIN hash, every event,
+  absence, shift, request, message, day or fixed time marked "Kan ikke",
+  swap, open shift they released or asked for, the push service of each
+  phone with notices on, whether the calendar link is on and when it was
+  last fetched, the forgotten-PIN codes asked for in the last day (when,
+  never the code), their reports of shortages and faults, and the
+  departments they lead.
+- **What is recorded is fixed:** the server's time (never the device's), the
+  kind of device, an optional note. No location and no IP address against an
+  employee — the owner chose that. A correction never deletes: it voids with
+  a reason and adds the manager's entry, both visible to the employee, and
+  everything lands in `staff_audit`. Records older than five years are purged.
+- **The rules are in `lib/staff-time.ts`** (Copenhagen days, Danish and
+  Norwegian holidays, contract hours over Monday to Friday or a fixed week
+  per weekday, hourly pay with no norm, which leave is neutral and which
+  spends the balance, the late flag, the 11-hour rest between days, counting
+  from the later of the first working day and the day the employee was
+  added, and today owing nothing until it is over). Change them there and
+  nowhere else; the screens, the export and the panel all call it.
+  `scripts/verify/staff-rules.mjs` checks them on known dates.
+- **The manager's panel puts what waits first** (30 November 2026, after a
+  review of it on a phone): the tab strip comes right under the heading,
+  and the day's overview (in, on break, out, missing, off, waiting) and the
+  lead are on the first view only, two tiles to a row on a phone; the other
+  views go straight to their work. Anmodninger lists the kinds with
+  something waiting first, and an empty kind is its heading and one line.
+  Beskeder puts the employees' conversations before Firmanyt. An
+  employee's page, nine screens on a phone, opens with "Gå til" links to
+  its parts, a count on what waits. A note field beside "Godkend" takes its
+  own line on a phone. A registration the manager adds opens the month it
+  is in, not the one that was open. Every line of the log is said in words
+  (`lib/staff-audit-labels.ts`): `staff-rules.mjs` reads each `audit()`
+  call in `lib/staff-db.ts` and fails on an action with no label, because
+  the panel printed "message:send" and "shift:set" raw until it did.
+- **A department has leaders, who answer for it in the clock** (1 December
+  2026, the owner: employees grouped, and the bosses of each group in
+  control). The panel names them under Afdelinger
+  (`staff_department_leaders`); a leader is an employee, signed in with
+  their own PIN, who gets "Din afdeling" in the menu, a count on the menu
+  button: the team today (in, on break, away, not in by the plan, with a
+  tap to call; "Fravær i dag", never why, since sickness is the panel's to
+  know), the leave and corrections waiting, and the reports below, each
+  answered there; a locked month says so. `leaderOnly()` opens every leader action and
+  `leaderMay()` checks the person is active and in a department they lead;
+  their own requests are never theirs to decide (they stay with the panel
+  or another leader), and a leader sees no hours, pay or panel messages.
+  The approving is the panel's own code (`decideAbsence`, `decideRequest`),
+  logged as "afdelingsleder". Leaving the role or the company shuts it at
+  once, and leaving the company ends it for good: taken back on, nobody
+  leads again until the panel says so. The plan, swaps, open shifts and the export stay with the panel.
+- **Mangler og fejl** (`staff_reports`, 1 December 2026, the owner: if the
+  meat runs out or a chair breaks, the employee writes it straight to their
+  boss): something short, broken or else, a line of text, ten an hour at
+  most. It goes to the leaders of the employee's department and to the
+  panel (under Anmodninger); either takes it ("I gang") or closes it
+  ("Klaret") with a word back, which the employee sees, and until then it
+  is under "Afventer svar". The notices say only that a report is waiting
+  or has moved, never its words; the panel's email links to Anmodninger,
+  where it is answered.
+- **A shift carries its task** (`task` on `staff_shifts`, the drafts and
+  open shifts, at most `TASK_MAX` characters; 1 December 2026, the owner:
+  one at the till, another on something else, and everybody sees who does
+  what). The manager types it in the day's dialog, offered from the tasks
+  used in the last twelve weeks, and "Gem opgaven" changes it alone; it is
+  a draft until sent, like the time. The employee's first screen has "På
+  arbejde i dag" under the clock: their own task as large as a heading,
+  then everyone on the plan that day with time, task and a tap to call.
+  The task also stands on the next shift, the day in Mine vagter, the
+  shift's details, the department's week, an open shift and the
+  calendar's event ("Vagt: Dag, Kasse"). Filling a week from the fixed
+  week leaves it empty; a swap or an open shift carries it with the shift.
+- **Speed is a rule, not a pass afterwards** (1 December 2026, the owner
+  found the clock slow; measured with a simulated 80 ms database the page
+  took 2.5 s over 28 round trips in a row and the first request after a
+  start ran 68 DDL statements). Every query over the Neon HTTP driver is
+  a round trip, so: the schema runs only when the fingerprint of
+  `createSchema` (`SCHEMA_MARK`, kept in `staff_settings`) has changed; a
+  page loads what does not depend on each other in one `Promise.all`
+  (`rowsOf` types a query for it), never one `await` after another;
+  `staffById` is cached per request, so the gate and the page share one
+  read; and the one-second clock is its own component (`LiveClock`), the
+  rest of the screen ticks every 30 seconds, because a tick at the top
+  re-rendered every tab every second. A new read goes into the existing
+  `Promise.all`, not after it.
+- **Departments** group the directory and the export. One is deleted only
+  when nobody, former employees included, is in it.
+- **No language prefix, no index, no sitemap, no offline copy**: middleware
+  leaves `/medarbejder` alone, `next.config.mjs` sends `noindex`, and
+  `public/sw.js` never touches it; the push worker only shows notices. It installs as its own app
+  (`app/medarbejder/manifest.webmanifest/route.ts`, start and scope
+  `/medarbejder`), which is why the site's manifest is a route linked by the
+  site layout and not a file that Next would put on every page.
+- **`npm run verify` runs it against a real Postgres**: a third server with
+  `scripts/verify/staff-fixture.cjs` (PGlite behind the Neon driver) and
+  `scripts/verify/staff.mjs`. Add a step when you add a rule. It runs on
+  any day: a step opens the month its date is in and reckons from what is
+  already earned, never from today being in November (three steps failed
+  on 1 December 2026 for that alone).
+
+## Design
+
+- **Two light sections on the front page, on purpose.** The answer block and
+  the written-quote section sit on `bg-paper-dim` (the brand board's
+  #F3F4F6); everything else is navy. That is the page's rhythm — eight navy
+  bands in a row read as one. A panel on a light section is `.sheet`, never
+  `.plate`.
+- **`.plate` is the panel.** Not `border border-white/10 bg-white/[0.04]`,
+  which is a rectangle lit by nothing. `.plate-lift` is the clickable version,
+  `.plate-sm` the control-size one, `.plate-well` the recess a picture sits
+  in, `.plate-edge` for panels whose content covers their own background.
+- **One type scale**: `t-display`, `t-h1`, `t-h2`, `t-h3` in
+  `app/globals.css`. Do not add a new `text-[clamp(...)]`; there were eight of
+  them once and the interior pages shouted louder than the front page.
+- **A list of steps gets a spine; a list of parallel things gets plates.**
+  Rows separated by a hairline read as a table, and that is the single most
+  common way a section here has looked unfinished.
+- **Every mark sits in `<MarkTile>`.** One container, three sizes (sm 36,
+  md 44, lg 56). There were seven hand-rolled wrappers once and the set read
+  as collected rather than drawn. New marks follow the language in
+  `components/CraftMark.tsx`: 1.5 stroke, round caps, one `km-body` surface,
+  one brand-300 accent on the part that carries the meaning.
+- **Design for 1920 too.** The container is about 1600px wide there. A
+  section that is one `max-w-3xl` column on the left leaves half the screen
+  empty, page after page; give it `split` (globals.css: heading left, the rest
+  right, from lg) or a real second column. Text inside a card is not capped
+  at 34em — the card is the measure.
+- **An interior header is split.** `PageHeader wide` puts the heading left
+  and the lead right from lg, as /priser and /produkter do; only a header
+  that shares its row with a picture stays one column. The legal pages carry
+  their clause list in the right-hand column (`LegalContents`).
+- **Chrome is a choice, not a default.** An arrow marks the one forward
+  action on a screen (a primary button), and ↗ an external link; text links,
+  cards and rows carry none. Labels are in sentence case, never tracked
+  capitals. A list of things is a sentence ("Lenovo, HP og Dell"), not words
+  joined with middle dots; a dot stays only between the values of a spec
+  string. On 18 November 2026 the site carried 2,569 arrows, 1,283 capital
+  labels and 923 dotted meta strings over 256 pages — the template chrome
+  Anthropic's frontend-design skill lists as the tell of a generated page.
+- **Design for the phone.** Every graphic idea must exist at 390px. The
+  process section had a spine on desktop and `hidden lg:flex`, so the whole
+  argument of the section was invisible to most readers.
+
+## Pictures of machines are photographs
+
+Since 28 November 2026 no interior page shows a generated or rendered
+machine: the owner's rule is that a laptop on this site is a real one.
+Articles use `lib/guide-photos.ts`; the other pages use the owner's ThinkPad
+T480 set and licensed photographs. Where no real photograph of the subject
+exists, the page has no picture. **The front page is the exception the owner
+made:** its hero scene and its four category cards stay as they are — do not
+change the front page's pictures without the owner asking. **The fleet
+page's header is the second exception** (2 December 2026): the owner called
+the real photographs there amateur and then ugly, and chose a generated
+picture, `public/cards/fleet-scene.webp`, the fleet room that stood there
+before 28 November. It fills the right of the header from lg and fades into
+the navy, so no text sits on it. No other interior page takes a generated
+machine on the strength of this. The interactive 3D
+model on /maskinen is a model, not a photograph, and stays; the fleet
+rollout's 3D laptop went on 2 December 2026 (the owner called it
+ridiculous) and the rollout is a spine of five steps (`FleetRollout`).
+Licences and sources are in `docs/media-licenses.md`.
+
+## Card artwork (the front page only)
+
+The renders below appear on the front page's category cards and nowhere else
+in public, except fleet-scene in the fleet page's header (above); the admin
+layout uses one as its background. `npm run build:cards`
+makes `public/cards/*.webp`.
+Two pipelines, one set:
+
+- **cat-laptops** is a crop of `public/hero/scene.webp` (`scripts/build/cards/`).
+- **cat-desktops, cat-monitors, cat-fleet, exploded, fleet-scene** are
+  path-traced with Blender's Cycles in the hero photograph's own room — stone desk, the hero's blue-hour
+  view in the window, warm key from the left (`scripts/build/cards-cycles/`).
+  Needs the `bpy` wheel in `/opt/bpyenv` (install line at the top of its
+  `render.mjs`); a full render is about seven minutes a card on four cores.
+  They were rasterised by three.js until the row sat under the hero with one
+  photograph and three renders, and the renders lost: not because of the
+  models, but because a rasteriser gives no bounced light, no reflection of
+  the window and no lens. That pipeline is gone; git history has it.
+
+`scripts/build/check-cards.mjs` measures ratio, exposure, highlight warmth and
+local contrast against `design/art-direction/cards-brief.md`. Read the brief
+before changing them. View a Cycles render as 8-bit (the webp), never the
+16-bit PNG: the image viewer here posterises 16-bit and it looks like denoiser
+blotching when it is not.
+
+## Git
+
+Work on `claude/nextjs-14-scaffold-qycd1n`. `git push -u origin <branch>`.
+No pull request unless asked.

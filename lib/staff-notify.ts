@@ -1,0 +1,88 @@
+import { company } from "@/lib/company";
+import { looksLikeEmail, oneLine } from "@/lib/mail-safe";
+import { SITE_ORIGIN } from "@/lib/site";
+
+/*
+ * Notices from the time clock (29 November 2026), by email through the same
+ * provider as the contact form.
+ *
+ * A notice says that something is waiting and links to where it is; it never
+ * carries what is waiting. A message's words, a reason, a sick day stay
+ * behind the panel's password and the employee's PIN, not in an inbox that
+ * may be read on any device. Without RESEND_API_KEY nothing is sent and
+ * nothing fails: the clock works the same, the notice is simply not there.
+ *
+ * The manager's address is STAFF_NOTIFY_TO, else CONTACT_TO, else the
+ * company's own.
+ */
+const RESEND_ENDPOINT = process.env.RESEND_ENDPOINT ?? "https://api.resend.com/emails";
+
+async function send(to: string, subject: string, lines: string[]): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !looksLikeEmail(to)) return false;
+  try {
+    const response = await fetch(RESEND_ENDPOINT, {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.CONTACT_FROM || "Kestro <onboarding@resend.dev>",
+        to: [to],
+        subject: oneLine(subject),
+        text: lines.join("\n"),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) console.error(`Time clock notice: the provider returned ${response.status}`);
+    return response.ok;
+  } catch {
+    console.error("Time clock notice: the provider could not be reached");
+    return false;
+  }
+}
+
+/** To the manager: what kind of thing is waiting, from whom, and the link. */
+export function notifyManager(
+  what: string,
+  name: string,
+  staffId: string,
+  /** Where it is answered, when that is not the employee's own page. */
+  path = `/admin/medarbejdere/${staffId}`,
+): Promise<boolean> {
+  const to = process.env.STAFF_NOTIFY_TO || process.env.CONTACT_TO || company.email;
+  return send(to, `Stempelur: ${what} fra ${name}`, [
+    `${what} fra ${name} venter i stempeluret.`,
+    "",
+    `${SITE_ORIGIN}${path}`,
+  ]);
+}
+
+/** To the employee, if they gave an address: that there is an answer. */
+export function notifyEmployee(email: string | null, what: string): Promise<boolean> {
+  if (!email) return Promise.resolve(false);
+  return send(email, `Stempelur: ${what}`, [
+    `${what}. Se det i stempeluret:`,
+    "",
+    `${SITE_ORIGIN}/medarbejder`,
+  ]);
+}
+
+/** Whether email can be sent at all: the forgotten-PIN code needs it. */
+export const staffEmailConfigured = (): boolean => Boolean(process.env.RESEND_API_KEY);
+
+/*
+ * The one email that carries something to type (30 November 2026): the
+ * code for a new PIN, which the employee asked for on the login screen. It
+ * says what the code is for and that nothing changed if they did not ask.
+ * Danish first, the same in English under it, since the screen they asked
+ * on may be either.
+ */
+export function sendPinCode(email: string, code: string, minutes: number): Promise<boolean> {
+  return send(email, "Stempelur: din kode til en ny PIN-kode", [
+    `Din kode er ${code}.`,
+    `Den gælder i ${minutes} minutter. Skriv den i stempeluret sammen med din nye PIN-kode.`,
+    "Har du ikke bedt om en ny PIN-kode, kan du se bort fra denne e-mail. Din PIN-kode er ikke ændret.",
+    "",
+    `Your code is ${code}. It is valid for ${minutes} minutes: type it into the time clock with your new PIN.`,
+    "If you did not ask for a new PIN, ignore this email. Your PIN has not changed.",
+  ]);
+}

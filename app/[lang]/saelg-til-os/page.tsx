@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Handshake, ShieldCheck, Banknote, ArrowRight } from "lucide-react";
+import { Check } from "lucide-react";
 import Container from "@/components/Container";
 import RelatedLinks from "@/components/RelatedLinks";
-import PageHeader from "@/components/PageHeader";
+import BuybackJourney from "@/components/BuybackJourney";
 import ContactForm from "@/components/ContactForm";
 import CtaSection from "@/components/CtaSection";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
+import PageSchema from "@/components/PageSchema";
+import FactNote from "@/components/FactNote";
 
 const copy = {
   da: {
-    metaTitle: "Sælg jeres brugte IT-udstyr | Kestro",
+    metaTitle: "Sælg brugt IT-udstyr – vi henter og sletter data | Kestro",
     metaDescription:
-      "Vi køber brugte erhvervsmaskiner, henter dem og sletter lagermedierne, før de får et nyt liv. I får en vurdering, før I beslutter jer.",
+      "Vi køber brugte computere, telefoner og tablets fra virksomheder i Danmark og Norge, henter dem og sletter lagermedierne. I får en vurdering først.",
     title: "Sælg jeres brugte IT-udstyr",
+    /* Answer first: yes, what, and what happens to the data. */
     description:
-      "Skal I udskifte medarbejdernes computere eller rydde op efter en flytning? Vi køber brugt erhvervsudstyr og giver det et nyt liv.",
-    howTitle: "Sådan foregår det",
-    buyTitle: "Hvad vi køber",
+      "Vi køber brugte erhvervscomputere, telefoner og tablets fra virksomheder i Danmark og Norge. Vi henter dem, sletter lagermedierne og giver dem et nyt liv – og I får en vurdering, før I beslutter jer.",
+    howTitle: "Hvordan foregår et salg?",
+    buyTitle: "Hvad køber I?",
     buyNote: "Er I i tvivl, om jeres udstyr er relevant? Spørg os – vi kigger gerne på det.",
-    dataTitle: "Datasikkerhed",
+    dataTitle: "Hvad sker der med vores data?",
     dataBody:
-      "Enhederne får slettet lagermedierne, før de klargøres til videresalg. Har I særlige krav til dokumentation for datasletning – f.eks. i forbindelse med jeres GDPR-procedurer – så sig til, når I kontakter os, så aftaler vi, hvordan det håndteres.",
+      "Enhederne får slettet lagermedierne, før de klargøres til videresalg. Har I særlige krav til dokumentation for datasletning – fx i forbindelse med jeres GDPR-procedurer – så sig til, når I kontakter os, så aftaler vi, hvordan det håndteres.",
     fleetTitle: "Skal hele flåden skiftes ud på én gang?",
     fleetBody:
       "Så kan vi håndtere begge ender: vi køber det gamle udstyr og leverer de nye enheder. Værdien af det brugte kan modregnes i det nye indkøb, så I får én aftale i stedet for to forløb.",
@@ -35,16 +38,16 @@ const copy = {
     formBody: "Udfyld formularen, så vender vi tilbage med en vurdering.",
   },
   en: {
-    metaTitle: "Sell us your used IT equipment | Kestro",
+    metaTitle: "Sell used IT equipment — collection, data erasure | Kestro",
     metaDescription:
-      "Replacing your company's IT equipment? Kestro buys used business computers, phones and tablets — with secure data erasure and collection in Denmark and Norway.",
-    title: "Sell us your used IT equipment",
+      "We buy used computers, phones and tablets from firms in Denmark and Norway, collect them and erase all of their storage. You get a valuation first.",
+    title: "Sell your company's used IT equipment to us",
     description:
-      "Replacing your staff computers, or clearing out after a move? We buy used business equipment and give it a second life.",
-    howTitle: "How it works",
-    buyTitle: "What we buy",
+      "We buy used business computers, phones and tablets from companies in Denmark and Norway. We collect them, erase the storage and give them a second life — and you get a valuation before you decide.",
+    howTitle: "How does a sale work?",
+    buyTitle: "What do you buy?",
     buyNote: "Not sure whether your equipment is relevant? Ask us — we are happy to look at it.",
-    dataTitle: "Data security",
+    dataTitle: "What happens to our data?",
     dataBody:
       "Machines have their storage media erased before they are prepared for resale. If you have specific requirements for erasure documentation — for your GDPR procedures, for instance — say so when you contact us and we agree how it is handled.",
     fleetTitle: "Replacing the whole fleet at once?",
@@ -69,7 +72,10 @@ const formCopy = {
   },
 };
 
-export function generateMetadata({ params }: { params: { lang: Lang } }): Metadata {
+export async function generateMetadata(props: {
+  params: Promise<{ lang: Lang }>;
+}): Promise<Metadata> {
+  const params = await props.params;
   const c = copy[params.lang];
   return {
     title: c.metaTitle,
@@ -77,41 +83,6 @@ export function generateMetadata({ params }: { params: { lang: Lang } }): Metada
     ...metaFor("/saelg-til-os", params.lang),
   };
 }
-
-const steps = [
-  {
-    icon: ClipboardList,
-    title: { da: "1. Send os en liste", en: "1. Send us a list" },
-    description: {
-      da: "Fortæl os hvad I har – antal enheder, modeller og cirka alder. Jo mere præcist, jo hurtigere kan vi vurdere.",
-      en: "Tell us what you have — quantity, models and rough age. The more precise, the faster we can assess it.",
-    },
-  },
-  {
-    icon: Handshake,
-    title: { da: "2. I får et tilbud", en: "2. You get an offer" },
-    description: {
-      da: "Vi vurderer udstyret og vender tilbage med et bud. I er ikke bundet af noget, før I siger ja.",
-      en: "We assess the equipment and come back with an offer. Nothing is binding until you say yes.",
-    },
-  },
-  {
-    icon: ShieldCheck,
-    title: { da: "3. Afhentning og datasletning", en: "3. Collection and data erasure" },
-    description: {
-      da: "Vi aftaler afhentning, og er der data på enhederne, slettes lagermedierne, før de klargøres til videresalg.",
-      en: "We arrange collection, and if there is data on the units, the storage media are erased before the machines are prepared for resale.",
-    },
-  },
-  {
-    icon: Banknote,
-    title: { da: "4. Betaling", en: "4. Payment" },
-    description: {
-      da: "Betaling sker efter den aftale, vi indgår – vi gennemgår vilkårene på forhånd.",
-      en: "Payment follows the agreement we make — we go through the terms in advance.",
-    },
-  },
-];
 
 const accepted = [
   { da: "Bærbare computere", en: "Laptops" },
@@ -125,82 +96,58 @@ const accepted = [
   { da: "Serverudstyr (efter aftale)", en: "Server equipment (by arrangement)" },
 ];
 
-export default function SaelgTilOsPage({ params }: { params: { lang: Lang } }) {
+export default async function SaelgTilOsPage(props: { params: Promise<{ lang: Lang }> }) {
+  const params = await props.params;
   const { lang } = params;
   const c = copy[lang];
   return (
     <>
-      <section className="py-10 sm:py-20">
-        <Container>
-          <PageHeader
-            title={c.title}
-            description={c.description}
-            lang={lang}
-            href="/saelg-til-os"
-            crumb={lang === "da" ? "Sælg til os" : "Sell to us"}
-          />
+      <PageSchema lang={lang} route="/saelg-til-os" name={c.title} description={c.description} />
 
-          <div className="mt-16 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight text-paper sm:text-3xl">
-              {c.howTitle}
-            </h2>
-
-            <div className="mt-8 space-y-8">
-              {steps.map((step) => (
-                <div key={step.title.da} className="flex gap-5">
-                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-300">
-                    <step.icon className="h-5 w-5" strokeWidth={1.75} />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-semibold text-paper">{step.title[lang]}</h3>
-                    <p className="mt-1.5 text-base leading-7 text-paper/65">
-                      {step.description[lang]}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
+      <BuybackJourney lang={lang} title={c.title} howTitle={c.howTitle} action={c.formTitle} />
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
-          <div className="grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-paper sm:text-3xl">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.buyTitle}
               </h2>
-              <ul className="mt-6 flex flex-wrap gap-2">
+              {/* A checklist, not pills: rounded plate-sm pills are the
+                  site's onward links, and these went nowhere when tapped. */}
+              <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 min-[400px]:grid-cols-2">
                 {accepted.map((item) => (
-                  <li
-                    key={item.da}
-                    className="border border-white/15 px-3.5 py-1.5 text-sm text-paper/80"
-                  >
+                  <li key={item.da} className="flex gap-2.5 text-base leading-6 text-paper/85">
+                    <Check
+                      aria-hidden="true"
+                      className="mt-1 h-4 w-4 flex-none text-brand-300"
+                      strokeWidth={2}
+                    />
                     {item[lang]}
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-sm leading-6 text-paper/55">{c.buyNote}</p>
+              <p className="mt-5 text-sm leading-[1.6] text-paper/65">{c.buyNote}</p>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-paper sm:text-3xl">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.dataTitle}
               </h2>
-              <p className="mt-4 text-base leading-7 text-paper/65">{c.dataBody}</p>
+              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.dataBody}</p>
             </div>
           </div>
 
-          <div className="mt-12 max-w-5xl rounded-2xl border border-brand-400/25 bg-brand-500/10 p-6 sm:p-8">
-            <h2 className="text-lg font-semibold text-paper">{c.fleetTitle}</h2>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-paper/65">{c.fleetBody}</p>
+          <div className="mt-12 rounded-2xl border border-brand-400/25 bg-brand-500/10 p-6 sm:p-8">
+            <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
+              {c.fleetTitle}
+            </h2>
+            <p className="mt-2 max-w-2xl text-base leading-[1.75] text-paper/75">{c.fleetBody}</p>
             <Link
               href={localePath("/flaadeloesninger", lang)}
               className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper"
             >
               {c.fleetLink}
-              <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </Link>
           </div>
         </Container>
@@ -208,24 +155,34 @@ export default function SaelgTilOsPage({ params }: { params: { lang: Lang } }) {
 
       <section className="py-10 sm:py-20">
         <Container>
-          <div className="max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight text-paper sm:text-3xl">
-              {c.overstockTitle}
-            </h2>
-            <p className="mt-4 text-base leading-7 text-paper/65">{c.overstockBody1}</p>
-            <p className="mt-4 text-base leading-7 text-paper/65">{c.overstockBody2}</p>
+          {/* Text and form side by side from lg: the form was a 600px column
+              under the text with the right half of the screen empty beside
+              both. On a phone the order is the same as before. */}
+          <div className="grid max-w-3xl gap-14 lg:max-w-none lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                {c.overstockTitle}
+              </h2>
+              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.overstockBody1}</p>
+              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.overstockBody2}</p>
+            </div>
 
-            <h2 className="mt-14 text-2xl font-bold tracking-tight text-paper sm:text-3xl">
-              {c.formTitle}
-            </h2>
-            <p className="mt-3 text-base leading-7 text-paper/65">{c.formBody}</p>
+            <div className="lg:col-span-7">
+              <h2
+                id="saelg-formular"
+                className="text-balance font-display t-h2 font-extrabold tracking-display text-paper"
+              >
+                {c.formTitle}
+              </h2>
+              <p className="mt-3 text-base leading-[1.75] text-paper/75">{c.formBody}</p>
 
-            <div className="mt-8 border border-white/10 bg-white/[0.04] p-6 sm:p-8">
-              <ContactForm
-                lang={lang}
-                subjectPrefix={formCopy.subjectPrefix}
-                messagePlaceholder={formCopy.messagePlaceholder}
-              />
+              <div className="mt-8 plate p-6 sm:p-8">
+                <ContactForm
+                  lang={lang}
+                  subjectPrefix={formCopy.subjectPrefix}
+                  messagePlaceholder={formCopy.messagePlaceholder}
+                />
+              </div>
             </div>
           </div>
         </Container>
@@ -242,10 +199,16 @@ export default function SaelgTilOsPage({ params }: { params: { lang: Lang } }) {
             href: "/ydelser/overskudslager-og-returvarer",
             label: { da: "Overskudslager og returvarer", en: "Surplus stock and returns" },
           },
+          {
+            href: "/ydelser",
+            label: { da: "Det, vi ellers hjælper med", en: "What else we help with" },
+          },
         ]}
       />
 
-      <CtaSection lang={lang} />
+      <FactNote lang={lang} ids={["nistSanitization"]} />
+
+      <CtaSection lang={lang} intent="buyback" />
     </>
   );
 }
