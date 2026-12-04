@@ -1670,3 +1670,43 @@ headings; the audit found nothing to fix on them (194 pages, 0 failures).
 leave "Excluded by noindex"; ask for indexing of both in URL Inspection.
 Links from other sites are the owner's to win, not the site's to make; the
 plan is in the report to the owner.
+
+## `mak run` — 4 December 2026
+
+Run on a fresh build of the commit production serves. 194 sitemap pages.
+Search Console was not read: Windsor's free plan reads one account and five
+are connected, so its reads stay paused until the owner disconnects four.
+
+- **FAIL 0.** Titles ≤ 580 px and unique 194/194, descriptions ≤ 920 px and
+  unique 194/194, one H1, canonical = page, charset in the first 1024 bytes
+  and no skipped heading level on every page. No orphans, no vague anchors.
+  Keyword map: 316 keywords, 120 URLs with a primary, 0 failures.
+- **Production, read through the deployment:** the sitemap lists the same
+  194 URLs on www; robots.txt allows every crawler and names the sitemap;
+  the X13 Gen 2 page answers 200 with no `noindex`, a canonical to itself,
+  hreflang da, en and x-default, and its "Hvad adskiller …" section live.
+- **Fixed:** the keyword map's "Title (live)" column still held the old
+  generation titles on 33 rows, from before the generations left the index
+  on 25 November. It now shows the title of the line page that carries each
+  search, and "Keyword in title" says `delvist`: the generation number is
+  not in the line's title, by design.
+- **Accepted, unchanged:** five descriptions under 145 characters already
+  measure 901–920 px (X1 Carbon, WD19, USB-C Dock G5, "reparere eller købe
+  ny", Windows 11), so a longer one would break the binding 920. The five
+  H1s without the full primary keyword are deliberate, as before; the legal
+  titles are short; the laptop category's 62-character title is 554 px.
+- **Rule 9:** the laptop category's 31 in-text links and every link to a
+  page outside the sitemap go to the held-out generations and the two empty
+  categories, reachable on purpose (`noindex, follow`) since 25 November.
+  The English privacy policy is linked as "privacy policy" from every page:
+  a legal link, where the precise anchor is the right one.
+- **Rule 12, two questions for the owner,** not sentences to write: does a
+  battery replacement carry a warranty, and on what terms
+  (`/reparation/batteriskift`)? Does preparing a used computer include
+  erasing the previous owner's data (`/reparation/klargoering-af-brugt-udstyr`)?
+  Each page gets its sentence once the answer is known.
+- **Still waiting:** the two proposed guides ("it til mindre virksomheder",
+  "leasing eller køb af firmacomputere") on screenshots of Danish page one;
+  the RAM price guide, last checked against the public reports on
+  16 October, before it is offered to the press; CVR and address before the
+  directory listings.
