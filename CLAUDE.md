@@ -552,6 +552,11 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   it, so the products come early; every other interior page puts it 40
   and 80 under the header (`py-10 sm:py-20` round `PageHeader`) and
   the title 20 under it. The fleet page's photo hero is the one exception.
+- **No card alone in a last row.** A shelf of four, five or seven cards in
+  three columns left one or two hanging (5 December 2026). A card grid
+  whose count varies takes its spans from `lib/fill-spans.ts` (three or
+  four to a row, the last row's cards widened to share it); a list beside
+  a heading is one column of plates, which holds at one item and at ten.
 - **An interior header is split.** `PageHeader wide` puts the heading left
   and the lead right from lg, as /priser and /produkter do; only a header
   that shares its row with a picture stays one column. The legal pages carry

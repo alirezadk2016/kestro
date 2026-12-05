@@ -1,3 +1,4 @@
+import { FILL_GRID, fillSpan } from "@/lib/fill-spans";
 import type { Metadata } from "next";
 import PracticalGuidePage, { practicalMetadata } from "@/components/practical/PracticalGuidePage";
 import { practicalGuides, getPracticalGuide } from "@/lib/practical-guides";
@@ -379,7 +380,11 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
               </div>
             </aside>
             <div className="max-w-3xl lg:order-1 lg:col-span-8">
-              <p className="text-base leading-[1.65] sm:text-lg sm:leading-[1.65] text-paper/75">
+              {/* 40px under the intro before the first section's hairline. The
+                  margin was a first:mt-10 on the section, which is never the
+                  first child (this paragraph is), so the line ran along the
+                  intro's descenders (5 December 2026). */}
+              <p className="mb-10 text-base leading-[1.65] sm:text-lg sm:leading-[1.65] text-paper/75">
                 {guide.intro[lang]}
               </p>
 
@@ -387,7 +392,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                 <div
                   key={section.heading.da}
                   id={sectionId(section.heading.da)}
-                  className="scroll-mt-24 border-t border-white/10 py-8 first:mt-10"
+                  className="scroll-mt-24 border-t border-white/10 py-8"
                 >
                   <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                     {section.heading[lang]}
@@ -568,9 +573,11 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
         <section className="border-t border-white/10 bg-ink-900 py-10 sm:py-20">
           <Container>
             <h2 className="font-display t-h3 font-bold tracking-tight text-paper">{c.more}</h2>
-            <ul className="rail mt-6 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-              {further.map((other) => (
-                <li key={other.slug}>
+            {/* Every row full: four, five and seven guides in three columns
+                left one or two alone in the last row (lib/fill-spans.ts). */}
+            <ul className={`rail mt-6 ${FILL_GRID}`}>
+              {further.map((other, index) => (
+                <li key={other.slug} className={fillSpan(index, further.length)}>
                   <Link
                     href={localePath(`/vejledninger/${other.slug}`, lang)}
                     className="plate plate-lift group flex h-full flex-col p-5"

@@ -234,7 +234,16 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              * already clamped to something that fitted, so a paragraph ended up
              * set as a caption against the right margin of the heading.
              */}
-            <header className="max-w-5xl border-b border-white/20 pb-7 min-[1680px]:max-w-none">
+            {/*
+             * The topic on the left and its guides down the right from lg
+             * (5 December 2026). As a band over a three-column grid, five
+             * guides left a hole in the second row, one guide stood in a
+             * third of the page, and the header's rule stopped at 80% of the
+             * width. A column of panels beside the heading reads the same at
+             * one guide and at five, and the heading stays in view beside them.
+             */}
+            <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
+            <header className="border-b border-white/20 pb-7 lg:sticky lg:top-28 lg:col-span-4 lg:border-b-0 lg:pb-0">
               {/* Position in the folder, not the name of the folder. It read
                   "01 / EMNER" on every section — the label of the index above,
                   repeated four times, saying the same thing about four
@@ -251,7 +260,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
               <h2 className="mt-3 text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {cluster.name[lang]}
               </h2>
-              <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-paper/75">
+              <p className="mt-3 max-w-2xl text-base leading-7 text-paper/75">
                 {cluster.description[lang]}
               </p>
             </header>
@@ -264,11 +273,15 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              * is a real one. Six articles show a real photograph on their own page;
              * here every article is a title, one sentence and its reading time.
              * Text rows split by hairlines read as a table, so they stand as panels,
-             * two across from sm and three from xl.
+             * two across from sm (an odd last one across both) and one column
+             * beside the topic from lg.
              */}
-            <ol className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {articles.map((guide) => (
-                <li key={guide.slug} className="flex">
+            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:col-span-8 lg:mt-0 lg:grid-cols-1">
+              {articles.map((guide, index) => (
+                <li
+                  key={guide.slug}
+                  className={`flex ${articles.length % 2 === 1 && index === articles.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}
+                >
                   <Link
                     href={localePath(`/vejledninger/${guide.slug}`, lang)}
                     className="plate plate-lift group flex w-full flex-col p-6"
@@ -287,6 +300,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                 </li>
               ))}
             </ol>
+            </div>
           </Container>
         </section>
       ))}

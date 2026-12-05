@@ -79,7 +79,9 @@ export default function RetailLinks({ model, lang }: { model: Model; lang: Lang 
   /* One store is one wide card, not a third of a row with two holes beside it. */
   const grid =
     links.length === 1
-      ? "grid max-w-xl"
+      ? /* The column's width, as the lines under it: at max-w-xl one card
+           stopped 90px short of the note it sits over (5 December 2026). */
+        "grid"
       : links.length === 2
         ? "grid gap-3 sm:grid-cols-2"
         : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3";

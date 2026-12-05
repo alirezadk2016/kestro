@@ -2050,6 +2050,30 @@ html[data-lang-hint="on"] .lang-hint {
   color: #93aefb;
   margin-top: 3px;
 }
+/* From lg the description and what the grade suits stand side by side,
+   the suits behind a rule (5 December 2026): one column capped at 62rem
+   left the right third of a full-width panel empty, and at 1920 nearly half. */
+@media (min-width: 1024px) {
+  .grade-description {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 48px;
+    max-width: none;
+  }
+  .grade-description > :not(.grade-suits) {
+    grid-column: 1;
+  }
+  .grade-suits {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 40px;
+    border-top: 0;
+    border-left: 1px solid rgb(255 255 255 / 0.14);
+  }
+}
 @supports selector(:has(*)) {
   .grade-comparison:has(input[value="0"]:checked) .grade-panel:not([data-grade="0"]),
   .grade-comparison:has(input[value="1"]:checked) .grade-panel:not([data-grade="1"]),

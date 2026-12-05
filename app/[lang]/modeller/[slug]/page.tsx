@@ -477,9 +477,12 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
               </dl>
             </details>
 
-            <details className="group mt-8 border-y border-white/15">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-5 py-4 [&::-webkit-details-marker]:hidden">
-                <h2 className="text-base font-semibold text-paper">
+            {/* The second disclosure in the same panel as the first, right
+                under it (5 December 2026): a plate and then a bare row between
+                hairlines read as two different kinds of thing. */}
+            <details className="group plate mt-4 overflow-hidden">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+                <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                   {lang === "da"
                     ? "Om modellen og den konkrete konfiguration"
                     : "About the model and your configuration"}
@@ -490,8 +493,8 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                   className="shrink-0 text-brand-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                 />
               </summary>
-              <p className="pb-5 text-sm leading-6 text-paper/75">{model.intro[lang]}</p>
-              <WhatIsFixed lang={lang} group={model.group} headingLevel="h3" className="pb-6" />
+              <p className="px-5 pb-5 text-sm leading-6 text-paper/75 sm:px-6">{model.intro[lang]}</p>
+              <WhatIsFixed lang={lang} group={model.group} headingLevel="h3" className="px-5 pb-6 sm:px-6" />
             </details>
 
             {model.why && (

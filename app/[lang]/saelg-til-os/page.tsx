@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonClass } from "@/components/Button";
 import { Check } from "lucide-react";
 import Container from "@/components/Container";
 import RelatedLinks from "@/components/RelatedLinks";
@@ -108,8 +109,12 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
-            <div>
+          {/* Five and seven of twelve, the same columns as the form section
+              under it, so the right-hand headings of the two bands start on
+              one line (5 December 2026: half and half here, five and seven
+              there, 54px apart). */}
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.buyTitle}
               </h2>
@@ -130,7 +135,7 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
               <p className="mt-5 text-sm leading-[1.6] text-paper/65">{c.buyNote}</p>
             </div>
 
-            <div>
+            <div className="lg:col-span-7">
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.dataTitle}
               </h2>
@@ -138,14 +143,19 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
             </div>
           </div>
 
-          <div className="mt-12 rounded-2xl border border-brand-400/25 bg-brand-500/10 p-6 sm:p-8">
-            <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
-              {c.fleetTitle}
-            </h2>
-            <p className="mt-2 max-w-2xl text-base leading-[1.75] text-paper/75">{c.fleetBody}</p>
+          {/* The site's panel, with the way on beside the words from lg: a
+              tinted box with its text in the left half and its link under
+              it left the right half of a full-width box empty. */}
+          <div className="plate mt-12 p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-12">
+            <div>
+              <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
+                {c.fleetTitle}
+              </h2>
+              <p className="mt-2 max-w-2xl text-base leading-[1.75] text-paper/75">{c.fleetBody}</p>
+            </div>
             <Link
               href={localePath("/flaadeloesninger", lang)}
-              className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper"
+              className={`${buttonClass("secondary")} mt-5 flex-none lg:mt-0`}
             >
               {c.fleetLink}
             </Link>

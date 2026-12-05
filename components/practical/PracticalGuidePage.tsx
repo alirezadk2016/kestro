@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PageSchema from "@/components/PageSchema";
@@ -231,11 +231,23 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
               </div>
             ))}
           </div>
-          <p className={styles.limits}>{keepKeys(guide.limits[lang])}</p>
+          {/* What the guide cannot tell, as the site's note panel (the same as
+              /kvalitet's): it carries the one safety line on the page (a
+              swollen battery), and as 14px small print it ran 125 characters
+              to a line across a desktop (5 December 2026). */}
+          <div className={`plate ${styles.limits}`}>
+            <Info className="mt-0.5 h-5 w-5 flex-none text-paper/85" strokeWidth={2} aria-hidden="true" />
+            <p>{keepKeys(guide.limits[lang])}</p>
+          </div>
         </Container>
       </section>
       <section className={styles.further}>
-        <Container className={styles.furtherGrid}>
+        {/* Without sources the next steps have the row to themselves and lie
+            across it; they stood in the left quarter of a wide screen with
+            the rest of the band empty (5 December 2026). */}
+        <Container
+          className={`${styles.furtherGrid} ${guide.sourceIds.length > 0 ? "" : styles.furtherSolo}`}
+        >
           <div>
             <h2 className="font-display t-h3 font-bold text-paper">{c.related}</h2>
             <ul className={styles.relatedList}>
