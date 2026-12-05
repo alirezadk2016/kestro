@@ -224,11 +224,14 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
             wide
           />
 
-          <div className="quality-grading-heading mt-12 max-w-3xl">
+          {/* Heading left, lead right from lg, as the page header above it
+              (5 December 2026): the lead sat under the heading in the left
+              half, with the right half empty above the full-width grades. */}
+          <div className="quality-grading-heading mt-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {c.gradingTitle}
             </h2>
-            <p className="mt-3 text-base leading-[1.75] text-paper/75">{c.gradingBody}</p>
+            <p className="mt-3 max-w-2xl text-base leading-[1.75] text-paper/75 lg:mt-1">{c.gradingBody}</p>
           </div>
 
           {/* Three grades are three parallel things: a row of plates from lg,

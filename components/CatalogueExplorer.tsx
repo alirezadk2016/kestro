@@ -748,7 +748,9 @@ export default function CatalogueExplorer({
                     shown: PAGE_SIZE,
                   }))
                 }
-                className={`${control} w-28 max-w-full text-xs sm:w-auto`}
+                /* Wide enough for the default label beside the native arrow: 112px cut
+                   "Modelserier" and "Model families" off on a phone. */
+                className={`${control} ${da ? "w-[7.25rem]" : "w-32"} max-w-full text-xs sm:w-auto`}
               >
                 <option value="default">
                   {budget ? (da ? "Standard" : "Default") : da ? "Modelserier" : "Model families"}

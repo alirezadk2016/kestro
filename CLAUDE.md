@@ -545,6 +545,13 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   empty, page after page; give it `split` (globals.css: heading left, the rest
   right, from lg) or a real second column. Text inside a card is not capped
   at 34em — the card is the measure.
+- **Two header rhythms, and no third** (5 December 2026, when eleven pages
+  had eleven different gaps). The catalogue pages (`/produkter`, a
+  category, `/modeller`, a model page, `/priser`) put the breadcrumb 16px
+  under the site header on a phone and 32 from sm, and the title 12 under
+  it, so the products come early; every other interior page puts it 40
+  and 80 under the header (`py-10 sm:py-20` round `PageHeader`) and
+  the title 20 under it. The fleet page's photo hero is the one exception.
 - **An interior header is split.** `PageHeader wide` puts the heading left
   and the lead right from lg, as /priser and /produkter do; only a header
   that shares its row with a picture stays one column. The legal pages carry
@@ -574,8 +581,11 @@ page's header is the second exception** (2 December 2026): the owner called
 the real photographs there amateur and then ugly, and chose a generated
 picture, `public/cards/fleet-scene.webp`, the fleet room that stood there
 before 28 November. It fills the right of the header from lg and fades into
-the navy, so no text sits on it. No other interior page takes a generated
-machine on the strength of this. The interactive 3D
+the navy, so no text sits on it. **The sell page's four process pictures
+are the third** (`components/BuybackJourney.tsx`): the owner approved them
+on 29 November 2026, and they say under them that they are AI-generated
+(`docs/media-licenses.md`). No other interior page takes a generated
+machine on the strength of these. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
 rollout's 3D laptop went on 2 December 2026 (the owner called it
 ridiculous) and the rollout is a spine of five steps (`FleetRollout`).

@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { buttonClass } from "@/components/Button";
 import CtaSection from "@/components/CtaSection";
 import { guides, clusters } from "@/lib/guides";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
@@ -137,35 +138,41 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
         }}
       />
 
-      <section className="border-b border-white/10 bg-brand-950 py-8 sm:py-12">
+      {/* The hub's header on the shared rhythm and split like every other
+          hub's from lg (5 December 2026): it was one column at 48px from the
+          header, with the right half of a 1440 screen empty, and its two
+          buttons were drawn by hand at their own size. */}
+      <section className="border-b border-white/10 bg-brand-950 pb-10 pt-10 sm:pb-16 sm:pt-20">
         <Container>
-          <Breadcrumbs lang={lang} trail={[{ name: c.crumb, href: "/vejledninger" }]} />
-          <p className="eyebrow mt-6 text-brand-300">{c.eyebrow}</p>
-          <h1 className="mt-4 max-w-4xl font-display t-h1 font-extrabold tracking-display text-paper">
-            {c.title}
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-paper/85">
-            {lang === "da"
-              ? "Find et svar, forstå din computer, og vælg dit næste skridt."
-              : "Find a practical answer, understand your computer and choose your next step."}
-          </p>
-          <nav
-            aria-label={lang === "da" ? "Vælg indhold" : "Choose content"}
-            className="mt-6 flex flex-wrap gap-3"
-          >
-            <a
-              href="#praktiske-guides"
-              className="inline-flex min-h-[44px] items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
-            >
-              {lang === "da" ? "Praktiske guides" : "Practical guides"}
-            </a>
-            <a
-              href="#artikler"
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-white/25 px-5 text-sm font-semibold text-paper hover:bg-white/10"
-            >
-              {lang === "da" ? "Artikler og emner" : "Articles and topics"}
-            </a>
-          </nav>
+          <Breadcrumbs lang={lang} trail={[{ name: c.crumb, href: "/vejledninger" }]} className="mb-5" />
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+            <div>
+              <p className="eyebrow text-brand-300">{c.eyebrow}</p>
+              <h1 className="mt-4 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
+                {c.title}
+              </h1>
+            </div>
+            {/* Level with the heading, under the eyebrow, as the lead of every
+                split header sits level with its h1. */}
+            <div className="mt-5 lg:mt-0 lg:pt-[2.65rem]">
+              <p className="max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg">
+                {lang === "da"
+                  ? "Find et svar, forstå din computer, og vælg dit næste skridt."
+                  : "Find a practical answer, understand your computer and choose your next step."}
+              </p>
+              <nav
+                aria-label={lang === "da" ? "Vælg indhold" : "Choose content"}
+                className="mt-6 flex flex-wrap gap-3"
+              >
+                <a href="#praktiske-guides" className={buttonClass("primary")}>
+                  {lang === "da" ? "Praktiske guides" : "Practical guides"}
+                </a>
+                <a href="#artikler" className={buttonClass("secondary")}>
+                  {lang === "da" ? "Artikler og emner" : "Articles and topics"}
+                </a>
+              </nav>
+            </div>
+          </div>
         </Container>
       </section>
       <PracticalGuides lang={lang} />

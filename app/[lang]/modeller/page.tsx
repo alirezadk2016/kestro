@@ -101,40 +101,47 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
         description={c.description}
       />
 
-      <section className="py-6 sm:py-12">
+      <section className="pb-6 pt-4 sm:pb-12 sm:pt-8">
         <Container>
           <Breadcrumbs
             lang={lang}
             trail={[{ name: lang === "da" ? "Modeller" : "Models", href: "/modeller" }]}
             className="mb-3"
           />
-          <div className="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-12">
-            <h1 className="t-h2 text-balance font-display font-extrabold tracking-display text-paper">
+          {/* The heading and the lead at the size of every other hub (5 December
+              2026): the h1 was set in the h2 size and the lead at 14px, so
+              /modeller read as a section of a page rather than a page. */}
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-12">
+            <h1 className="t-h1 text-balance font-display font-extrabold tracking-display text-paper lg:col-span-6">
               {c.title}
             </h1>
-            <div>
-              <p className="text-sm leading-6 text-paper/85">{introduction}</p>
+            <div className="lg:col-span-6 lg:pt-1">
+              <p className="text-base leading-[1.65] text-paper/85 sm:text-lg">{introduction}</p>
+              {/* One line, where there was a panel. The panel's two paragraphs
+                  were also the answers to two of the questions at the foot of
+                  this page, so they were on it twice; the full reasoning lives
+                  on /priser and in those answers. */}
+              <p className="mt-4 text-sm leading-6 text-paper/65">
+                {c.noStockLine}{" "}
+                <Link
+                  href={localePath("/priser", lang)}
+                  className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
+                >
+                  {c.noStockLink}
+                </Link>
+              </p>
             </div>
           </div>
-
-          {/* One line, where there was a panel. The panel's two paragraphs
-              were also the answers to two of the questions at the foot of
-              this page, so they were on it twice; the full reasoning lives
-              on /priser and in those answers. */}
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-paper/65">
-            {c.noStockLine}{" "}
-            <Link
-              href={localePath("/priser", lang)}
-              className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
-            >
-              {c.noStockLink}
-            </Link>
-          </p>
-          <ModelCatalogue
-            models={lines}
-            lang={lang}
-            heading={lang === "da" ? "Find og sammenlign modeller" : "Find and compare models"}
-          />
+          {/* The catalogue's own top margin is the 8-12px it needs under the
+              category band; under a header with its lead beside it, it needs
+              the gap the products hub leaves before its grid. */}
+          <div className="mt-6 sm:mt-8">
+            <ModelCatalogue
+              models={lines}
+              lang={lang}
+              heading={lang === "da" ? "Find og sammenlign modeller" : "Find and compare models"}
+            />
+          </div>
 
           <p className="mt-5 max-w-3xl text-sm leading-6 text-paper/65">
             {c.generationsLine}{" "}

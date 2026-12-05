@@ -323,7 +323,7 @@ export default async function CategoryPage(props: {
         primaryEntityId={collectionJsonLd ? collectionId : undefined}
       />
 
-      <section className="border-b border-white/10 bg-brand-950 pb-3 pt-3 sm:pb-5 sm:pt-4">
+      <section className="border-b border-white/10 bg-brand-950 pb-2 pt-4 sm:pb-5 sm:pt-8">
         <Container>
           <Breadcrumbs
             lang={lang}
@@ -340,7 +340,7 @@ export default async function CategoryPage(props: {
               }}
             />
           )}
-          <div className="mt-2 grid gap-2 sm:mt-3 sm:gap-3 lg:grid-cols-12 lg:items-start lg:gap-12">
+          <div className="mt-3 grid gap-2 sm:gap-3 lg:grid-cols-12 lg:items-start lg:gap-12">
             <h1 className="t-h1 font-display font-extrabold tracking-display text-paper lg:col-span-6">
               {(category.h1 ?? category.name)[lang]}
             </h1>
@@ -363,6 +363,11 @@ export default async function CategoryPage(props: {
                     : "Tell us your quantity, apps and budget. We clarify the options in a written quote."}
                 </p>
               )}
+              {/* No top margin on a phone: the 44px tap area already spaces it,
+                  and the shared header rhythm (16px over the breadcrumb, 12
+                  under it) costs 8px that the first model, within 600px of a
+                  phone's document (scripts/verify/external-laptops.mjs), gets
+                  back here and in the band's foot. */}
               {/* The way to the external retailers, named as the section it
                   opens is named, so the action keeps one name. It sat above
                   the range as "Køb hos andre"; now it is a quiet line after
@@ -370,7 +375,7 @@ export default async function CategoryPage(props: {
               {isLaptops && (
                 <a
                   href="#external-laptop-recommendations"
-                  className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 hover:text-paper"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 hover:text-paper sm:mt-1"
                 >
                   {lang === "da"
                     ? "Brug for en nu? Se eksterne forhandlere"

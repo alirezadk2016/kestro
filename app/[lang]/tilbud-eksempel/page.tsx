@@ -231,20 +231,23 @@ export default async function SampleQuotePage(props: { params: Promise<{ lang: L
     <>
       <PageSchema lang={lang} route="/tilbud-eksempel" name={c.title} description={c.description} />
 
-      {/* In the shared Container like every other page's header. Without it
-          the breadcrumb and the h1 started at x=0 while the rest of the site
-          sat on the container inset. */}
-      <Container>
-        <PageHeader
-          title={c.title}
-          description={c.description}
-          lang={lang}
-          href="/tilbud-eksempel"
-          crumb={lang === "da" ? "Sådan ser et tilbud ud" : "A sample quote"}
-
-          updated="/tilbud-eksempel"
-        />
-      </Container>
+      {/* In the shared Container and section like every other page's header,
+          and split from lg (5 December 2026). Without the section the
+          breadcrumb sat flush under the site header, 0px where every other
+          page has 40 on a phone and 80 on a desktop. */}
+      <section className="py-10 sm:py-20">
+        <Container>
+          <PageHeader
+            title={c.title}
+            description={c.description}
+            lang={lang}
+            href="/tilbud-eksempel"
+            crumb={lang === "da" ? "Sådan ser et tilbud ud" : "A sample quote"}
+            updated="/tilbud-eksempel"
+            wide
+          />
+        </Container>
+      </section>
 
       <section className="lit bg-brand-950 py-10 sm:py-20">
         <Container>

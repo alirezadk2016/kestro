@@ -53,7 +53,7 @@ export default function NotFoundPanel() {
                 404
               </p>
 
-              <h1 className="mt-5 font-display text-3xl font-extrabold tracking-display text-paper sm:text-4xl">
+              <h1 className="mt-5 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 Siden blev ikke fundet
               </h1>
               <p className="mx-auto mt-4 text-base leading-[1.75] text-paper/75">

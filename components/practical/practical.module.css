@@ -126,7 +126,9 @@
   outline-offset: 5px;
 }
 .pageHero {
-  padding-block: 36px 48px;
+  /* 80px over the breadcrumb, 40 on a phone: the shared interior rhythm
+     (5 December 2026). It was 36 and 22. */
+  padding-block: 80px 48px;
   border-bottom: 1px solid #ffffff26;
 }
 .pageHeroGrid {
@@ -379,7 +381,7 @@
     display: block;
   }
   .pageHero {
-    padding-block: 22px 32px;
+    padding-block: 40px 32px;
   }
   .pageHeroGrid {
     grid-template-columns: minmax(0, 1fr);

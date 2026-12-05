@@ -181,10 +181,14 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
-          <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+          {/* Heading left, lead right from lg, as the fleet page's bands
+              (5 December 2026): the lead sat under the heading in the left
+              half, the right half empty above a full-width grid. */}
+          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
+          <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper lg:col-span-5">
             {c.whatWeDo}
           </h2>
-          <div className="mt-4 max-w-3xl">
+          <div className="mt-4 max-w-3xl lg:col-span-7 lg:mt-0">
             <p className="text-base leading-[1.75] text-paper/75">{c.intro}</p>
             <Link
               href={`${localePath("/vejledninger", lang)}#praktiske-guides`}
@@ -194,6 +198,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
                 ? "Vil du tjekke noget selv? Se vores praktiske guides"
                 : "Want to check something yourself? Explore our practical guides"}
             </Link>
+          </div>
           </div>
 
           {/* One column on a phone. At 390px two columns give a 170px card, and

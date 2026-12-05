@@ -2,7 +2,9 @@
   position: relative;
   overflow: clip;
   isolation: isolate;
-  padding-block: 24px 32px;
+  /* The breadcrumb 40px under the site header on a phone and 80px from
+     sm, as on every interior page (5 December 2026); it was 24 and 40. */
+  padding-block: 40px 32px;
   background: #080f1d;
   border-bottom: 1px solid rgb(255 255 255 / 10%);
 }
@@ -177,7 +179,7 @@
 }
 @media (min-width: 640px) {
   .root {
-    padding-block: 36px 40px;
+    padding-block: 80px 40px;
   }
   .caption {
     min-height: 0;
@@ -194,7 +196,7 @@
 }
 @media (min-width: 1024px) {
   .root {
-    padding-block: 40px 44px;
+    padding-block: 80px 44px;
   }
   .layout {
     grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);

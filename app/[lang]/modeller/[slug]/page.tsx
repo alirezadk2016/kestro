@@ -245,7 +245,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
           __html: JSON.stringify(modelJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <section className={`${styles.hero} py-6 text-paper sm:py-8`}>
+      <section className={`${styles.hero} pb-6 pt-4 text-paper sm:pb-8 sm:pt-8`}>
         <Container>
           <Breadcrumbs
             lang={lang}

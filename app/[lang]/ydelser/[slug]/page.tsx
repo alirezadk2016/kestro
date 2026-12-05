@@ -200,15 +200,18 @@ export default async function ServicePage(props: {
           the date and the first paragraph of the body were 96px apart on a
           phone, which read as the page ending. The header now closes short
           and the body opens without its own top padding. */}
-      <section className="lit bg-brand-950 pb-8 pt-14 text-paper sm:pb-12 sm:pt-20">
+      {/* Split from lg like every interior header (5 December 2026): the
+          heading with its tile on the left, the answer and the date on the
+          right. It was a 768px column that left the right half of a 1440
+          screen empty above the body. */}
+      <section className="lit bg-brand-950 pb-8 pt-10 text-paper sm:pb-12 sm:pt-20">
         <Container>
-          <div className="max-w-3xl">
-            <Breadcrumbs lang={lang} trail={trail} />
-
+          <Breadcrumbs lang={lang} trail={trail} className="mb-5" />
+          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
             {/* The tile above the heading on a phone, beside it from sm: the
                 service headings run to sixty characters, and beside a tile
                 they took five lines at 390px. */}
-            <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5 lg:col-span-6">
               {serviceMarks[service.slug] && (
                 <MarkTile name={serviceMarks[service.slug]} size="lg" className="flex-none" />
               )}
@@ -216,17 +219,19 @@ export default async function ServicePage(props: {
                 {(service.h1 ?? service.name)[lang]}
               </h1>
             </div>
-            {/* The answer first. The card one-liner is `summary`; the page opens
-                with what the service is, with the figure in it. */}
-            <p className="mt-5 text-base leading-[1.65] sm:text-lg sm:leading-[1.65] text-paper/85">
-              {(answers?.lead ?? service.summary)[lang]}
-            </p>
-            <p className="mt-6 text-xs leading-5 text-paper/65">
-              {c.updated}{" "}
-              <time dateTime={updated} className="tabular-nums text-paper/85">
-                {formatDate(updated, lang)}
-              </time>
-            </p>
+            <div className="max-w-3xl lg:col-span-6 lg:pt-1.5">
+              {/* The answer first. The card one-liner is `summary`; the page opens
+                  with what the service is, with the figure in it. */}
+              <p className="mt-5 text-base leading-[1.65] text-paper/85 sm:text-lg sm:leading-[1.65] lg:mt-0">
+                {(answers?.lead ?? service.summary)[lang]}
+              </p>
+              <p className="mt-6 text-xs leading-5 text-paper/65">
+                {c.updated}{" "}
+                <time dateTime={updated} className="tabular-nums text-paper/85">
+                  {formatDate(updated, lang)}
+                </time>
+              </p>
+            </div>
           </div>
         </Container>
       </section>

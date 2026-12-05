@@ -153,11 +153,11 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
       {/* In the shared Container like every other page's header. Without it
           the breadcrumb and the h1 started at x=0 while the rest of the site
           sat on the container inset. */}
-      <Container className="pb-6 pt-4">
+      <Container className="pb-6 pt-4 sm:pt-8">
         <Breadcrumbs
           lang={lang}
           trail={[{ name: lang === "da" ? "Priser" : "Pricing", href: "/priser" }]}
-          className="mb-4"
+          className="mb-3"
         />
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-12">
           <h1 className="t-h1 text-balance font-display font-extrabold tracking-display text-paper">

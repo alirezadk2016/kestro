@@ -1956,6 +1956,12 @@ html[data-lang-hint="on"] .lang-hint {
 .quality-grading-heading {
   max-width: 800px;
 }
+@media (min-width: 1024px) {
+  /* Split from lg (heading left, lead right): the full width. */
+  .quality-grading-heading {
+    max-width: none;
+  }
+}
 .grade-comparison {
   margin-top: 32px;
 }

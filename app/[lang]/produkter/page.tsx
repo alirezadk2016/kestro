@@ -195,7 +195,7 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
         description={c.description}
       />
 
-      <section className="pb-8 pt-3 sm:py-8">
+      <section className="pb-8 pt-4 sm:pb-8 sm:pt-8">
         <Container>
           <Breadcrumbs
             lang={lang}

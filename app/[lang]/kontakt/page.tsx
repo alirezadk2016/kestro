@@ -185,8 +185,11 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
             wide
           />
 
-          <div className="mt-14 grid max-w-5xl grid-cols-1 gap-10 lg:grid-cols-5 lg:gap-16 xl:max-w-none">
-            <div className="lg:col-span-3">
+          {/* The form and the people on the same two columns as the header
+              above them (5 December 2026): at 3/5 and 2/5 the right column
+              began 130px right of the lead it sits under. */}
+          <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
+            <div>
               {/* Two forms on the site, and a buyer on this page should not
                   have to guess which one asks the right questions. */}
               <p className="mb-4 text-sm leading-[1.6] text-paper/75">
@@ -203,7 +206,7 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
               </div>
             </div>
 
-            <div className="space-y-6 lg:col-span-2">
+            <div className="space-y-6">
               <ContactFlipCard lang={lang} />
 
               <div className="plate p-6 sm:p-8">
