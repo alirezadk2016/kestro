@@ -49,7 +49,9 @@ const copy = {
  * neither costs anything in the bundle.
  */
 type Laptop = {
-  draw: (seconds: number) => void;
+  /** Renders a frame if one is owed; returns whether it did. */
+  draw: (seconds: number) => boolean;
+  invalidate: () => void;
   setSpinning: (spinning: boolean, seconds?: number) => void;
   setTarget: (
     pose: Partial<{ yaw: number; pitch: number; distance: number; lid: number; lookY: number }>,
@@ -190,6 +192,8 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
         renderer.setSize(box.width, box.height, false);
         scene.camera.aspect = box.width / box.height;
         scene.camera.updateProjectionMatrix();
+        /* setSize clears the canvas, and the scene draws only when owed. */
+        scene.invalidate();
       }
 
       resize();
@@ -199,9 +203,18 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
       let frame = 0;
       const started = performance.now();
 
+      /* Nothing to draw while the canvas is off the screen (6 December 2026):
+         the loop ran for as long as the page was open, wherever the reader
+         had scrolled to. The canvas keeps its last frame meanwhile. */
+      let inView = true;
+      const sight = new IntersectionObserver((entries) => {
+        inView = entries.some((entry) => entry.isIntersecting);
+      });
+      sight.observe(element);
+
       function draw(now: number) {
         frame = requestAnimationFrame(draw);
-        if (document.hidden) return;
+        if (document.hidden || !inView) return;
         scene.draw((now - started) / 1000);
       }
 
@@ -211,6 +224,7 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
       cleanup = () => {
         cancelAnimationFrame(frame);
         observer.disconnect();
+        sight.disconnect();
         scene.dispose();
         renderer.dispose();
         laptop.current = null;

@@ -175,7 +175,12 @@ export default function BuybackJourney({
                       priority={index === 0}
                       loading="eager"
                       fetchPriority={index === 0 ? "high" : "low"}
-                      unoptimized
+                      /* Sized for the box it fills (6 December 2026): served
+                         unoptimised, every phone fetched four 1448px files,
+                         480kB before the first could be counted as painted.
+                         Still eager, so a tap shows the next at once. */
+                      sizes="(min-width: 1024px) 48vw, calc(100vw - 2rem)"
+                      quality={80}
                       placeholder="blur"
                       blurDataURL={photograph.blurDataURL}
                       className={styles.photo}

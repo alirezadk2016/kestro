@@ -70,8 +70,11 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
     inLanguage: htmlLang[lang],
     datePublished: dates.published,
     dateModified: dates.modified,
-    author: { "@type": "Organization", name: "Kestro", url: SITE_ORIGIN },
-    publisher: { "@type": "Organization", name: "Kestro", url: SITE_ORIGIN },
+    /* The site's one Organization node (app/[lang]/layout.tsx), by reference
+       as every other page's schema names it: a second, bare Kestro here was a
+       separate entity with no logo, address or sameAs (6 December 2026). */
+    author: { "@id": `${SITE_ORIGIN}/#organization` },
+    publisher: { "@id": `${SITE_ORIGIN}/#organization` },
     /* An article claims only a picture the reader can see, and a guide
        shows none: no image in its markup. The share image is a preview,
        not part of the article. */

@@ -1,4 +1,5 @@
 import { guides } from "@/lib/guides";
+import { practicalDates, practicalGuides } from "@/lib/practical-guides";
 import { teamMember } from "@/lib/company";
 import { company } from "@/lib/company";
 import { localePath } from "@/lib/i18n";
@@ -43,28 +44,50 @@ export function GET() {
   const self = `${SITE_ORIGIN}/vejledninger/feed.xml`;
   const index = `${SITE_ORIGIN}${localePath("/vejledninger", "da")}`;
 
-  /* The feed's own timestamp is the newest article's, not the build's. A feed
+  /* Every page under /vejledninger, the articles and the practical guides
+     (6 December 2026): the feed is titled "Artikler og guides" and carried
+     the fifteen articles only, so the eight guides never reached a reader or
+     an aggregator. A guide's author is Kestro, as its schema says. */
+  const items = [
+    ...guides.map((guide) => ({
+      slug: guide.slug,
+      title: guide.title.da,
+      updated: guide.updated,
+      published: guide.published ?? guide.updated,
+      author: teamMember(guide.author).name,
+      summary: guide.metaDescription.da,
+    })),
+    ...practicalGuides.map((guide) => ({
+      slug: guide.slug,
+      title: guide.title.da,
+      updated: practicalDates(guide).modified,
+      published: practicalDates(guide).published,
+      author: company.name,
+      summary: guide.metaDescription.da,
+    })),
+  ];
+
+  /* The feed's own timestamp is the newest entry's, not the build's. A feed
      that changes its updated stamp on every deploy tells every aggregator that
      everything is new, every time. */
-  const newest = guides.reduce(
-    (latest, guide) => (guide.updated > latest ? guide.updated : latest),
-    guides[0].updated,
+  const newest = items.reduce(
+    (latest, item) => (item.updated > latest ? item.updated : latest),
+    items[0].updated,
   );
 
-  const entries = guides
+  const entries = items
     .slice()
     .sort((a, b) => (a.updated < b.updated ? 1 : -1))
-    .map((guide) => {
-      const url = `${SITE_ORIGIN}${localePath(`/vejledninger/${guide.slug}`, "da")}`;
-      const author = teamMember(guide.author);
+    .map((item) => {
+      const url = `${SITE_ORIGIN}${localePath(`/vejledninger/${item.slug}`, "da")}`;
       return `  <entry>
-    <title>${xml(guide.title.da)}</title>
+    <title>${xml(item.title)}</title>
     <link rel="alternate" type="text/html" href="${xml(url)}"/>
     <id>${xml(url)}</id>
-    <updated>${stamp(guide.updated)}</updated>
-    <published>${stamp(guide.published ?? guide.updated)}</published>
-    <author><name>${xml(author.name)}</name></author>
-    <summary type="text">${xml(guide.metaDescription.da)}</summary>
+    <updated>${stamp(item.updated)}</updated>
+    <published>${stamp(item.published)}</published>
+    <author><name>${xml(item.author)}</name></author>
+    <summary type="text">${xml(item.summary)}</summary>
   </entry>`;
     })
     .join("\n");

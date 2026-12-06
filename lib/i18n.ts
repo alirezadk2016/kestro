@@ -5,6 +5,7 @@
  * changes address.
  */
 
+import { ogAlt } from "@/lib/og-copy";
 import { toDanishPath, toEnglishPath } from "./routes";
 import { absoluteUrl, SITE_ORIGIN } from "./site";
 
@@ -120,12 +121,16 @@ export function alternatesFor(path: string, lang: Lang) {
  * No title or description: Next fills those from the page's own metadata, and
  * repeating them would be two places to edit for one change.
  */
-const OG_IMAGE = {
-  url: absoluteUrl("/opengraph-image"),
+const ogImage = (lang: Lang) => ({
+  /* One card per language (6 December 2026): the English pages shared the
+     Danish one. alt, because a share card with no text alternative is read
+     as nothing by a screen reader and flagged by every social-tag checker. */
+  url: absoluteUrl(lang === "en" ? "/opengraph-image/en" : "/opengraph-image"),
   width: 1200,
   height: 630,
   type: "image/png",
-};
+  alt: ogAlt(lang),
+});
 
 export function openGraphFor(path: string, lang: Lang) {
   return {
@@ -134,7 +139,7 @@ export function openGraphFor(path: string, lang: Lang) {
     url: absoluteUrl(localePath(path, lang)),
     locale: lang === "da" ? "da_DK" : "en_GB",
     alternateLocale: lang === "da" ? "en_GB" : "da_DK",
-    images: [OG_IMAGE],
+    images: [ogImage(lang)],
   };
 }
 
@@ -146,7 +151,7 @@ export function metaFor(path: string, lang: Lang) {
     openGraph: openGraphFor(path, lang),
     twitter: {
       card: "summary_large_image" as const,
-      images: [OG_IMAGE],
+      images: [ogImage(lang)],
     },
   };
 }

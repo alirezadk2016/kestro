@@ -101,6 +101,10 @@ playbook are checked against it in the same change.
   The rel alone did not satisfy the AITDK audit, so the Danish footer also
   links the real English versions ("På engelsk: Privacy policy · Terms of
   sale" in `components/Footer.tsx`). Keep that line.
+- **The share card is per language** (6 December 2026): `/opengraph-image`
+  for Danish, `/opengraph-image/en` for English (`lib/og-card.tsx`, its words
+  in `lib/og-copy.ts`), each with `og:image:alt` and `twitter:image:alt` from
+  `metaFor()`. The English pages shared the Danish card until then.
 - **Preserve canonical, hreflang, sitemap and the internal link structure.**
   A new route goes into `app/sitemap.ts` in the same change that creates it.
 - `lib/routes.ts` and `next.config.mjs` must agree on every English path —

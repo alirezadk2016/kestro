@@ -1710,3 +1710,56 @@ are connected, so its reads stay paused until the owner disconnects four.
   the RAM price guide, last checked against the public reports on
   16 October, before it is offered to the press; CVR and address before the
   directory listings.
+
+## Technical audit with open-source tools — 6 December 2026
+
+The owner asked for the SEO bugs, checked against current practice from
+GitHub. The checklist came from three sources read on the day:
+marcobiedermann/search-engine-optimization, thedaviddias/Front-End-Checklist
+(its SEO and head sections) and the audit list of Lighthouse
+(GoogleChrome/lighthouse, core/audits/seo: canonical, crawlable anchors,
+hreflang, HTTP status, crawlability, link text, meta description,
+robots.txt, structured data as a manual check). Outdated items in those
+lists (meta keywords, rel=prev/next, Flash) were left out.
+
+Run against a local build:
+
+- **Lighthouse 12** on 29 page types, mobile: SEO 100, accessibility 100 and
+  best practices 100 on every one.
+- **Every sitemap page, as Googlebot and as an AI crawler:** one title and
+  one description in the head, none in the body; canonical = the page and
+  = og:url; da, en and x-default hreflang on every page and reciprocal;
+  complete Open Graph and Twitter tags; viewport, favicon and doctype; no
+  img without alt or width; no http:// or trailing-slash internal links; no
+  nofollow on an internal link; every JSON-LD block parses; every lastmod
+  a date; every og:image answers 200 as an image.
+- **All 108 fixed redirects** reach a 200 in one permanent hop.
+- **llms.txt and the Atom feed** link only to pages that answer 200.
+- **structured-data-testing-tool** (Google and social presets): every
+  schema valid. Its Article check does not follow `@id` references, so a
+  publisher given as the site's Organization node reads as missing there;
+  Google resolves it. An article claims an image only where it shows one,
+  as before.
+
+Fixed:
+
+- **The share card was Danish on the English pages.** There is now one per
+  language, and every page names its card's text in og:image:alt and
+  twitter:image:alt.
+- **The feed left out the eight practical guides.** It is titled "Artikler
+  og guides" and carried the fourteen articles only; it now has all 22.
+- **The practical guides' schema named a second, bare Kestro** as author and
+  publisher; they now point at the site's one Organization node, as every
+  other page does.
+- **Core Web Vitals.** /saelg-til-os served four 1448px images unoptimised
+  to every phone; they are sized for their box now (LCP 3.8 → 2.9 s in
+  Lighthouse's mobile run, score 88 → 95). The 3D viewer on /maskinen drew
+  sixty frames a second for as long as the page was open; it now draws
+  only while something moves and not at all off screen (blocking time
+  145 s → 7 s under Lighthouse's software GL; the rest is the scene's
+  one-time setup, which a phone's GPU carries).
+
+Not checked: the 110 links to other sites. This environment reaches no
+outside host, so their status is for Search Console or a crawler run from
+elsewhere. Still waiting on the owner: CVR and a full address for the
+Organization node.
