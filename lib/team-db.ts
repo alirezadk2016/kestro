@@ -140,6 +140,11 @@ async function createTeamSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (member_id, version)
     )`;
+  /* When a photograph stopped being the one shown: its day of grace runs
+     from here, not from its upload. Counted from the upload, a photograph
+     two days old was deleted the moment it was replaced, under pages that
+     still named it. */
+  await db`ALTER TABLE team_photos ADD COLUMN IF NOT EXISTS replaced_at TIMESTAMPTZ`;
   await db`CREATE TABLE IF NOT EXISTS team_meta (key TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now())`;
 
   /*
@@ -337,18 +342,17 @@ export async function setTeamPhoto(id: string, webp: Buffer): Promise<TeamWrite>
         INSERT INTO team_photos (member_id, version, data)
         SELECT id, ${version}, ${webp.toString("base64")} FROM team_members WHERE id = ${id}`,
       sql`
+        UPDATE team_photos SET replaced_at = now()
+        WHERE member_id = ${id} AND version <> ${version} AND replaced_at IS NULL`,
+      sql`
         UPDATE team_members SET photo_version = ${version}, photo_static = NULL, updated_at = now()
         WHERE id = ${id}
         RETURNING id`,
-      /* Replaced photographs go after a day, when no cached page names them. */
-      sql`
-        DELETE FROM team_photos p
-        WHERE p.created_at < now() - interval '1 day'
-          AND NOT EXISTS (
-            SELECT 1 FROM team_members m WHERE m.id = p.member_id AND m.photo_version = p.version
-          )`,
+      /* A replaced photograph goes a day after it was replaced, when no
+         cached page names it any more. */
+      sql`DELETE FROM team_photos WHERE replaced_at < now() - interval '1 day'`,
     ])) as unknown[][];
-    if (!results[1]?.length) return { ok: false, error: "missing" };
+    if (!results[2]?.length) return { ok: false, error: "missing" };
     return { ok: true, value: `/team-foto/${id}/${version}.webp` };
   } catch (error) {
     console.error("team: could not store a photo", error);
@@ -362,11 +366,16 @@ export async function removeTeamPhoto(id: string): Promise<TeamWrite> {
   if (!sql || !TEAM_ID.test(id)) return { ok: false, error: sql ? "missing" : "db" };
   try {
     await ensureTeamSchema();
-    const rows = (await sql`
-      UPDATE team_members SET photo_version = NULL, photo_static = NULL, updated_at = now()
-      WHERE id = ${id}
-      RETURNING id`) as { id: string }[];
-    return rows.length ? { ok: true, value: id } : { ok: false, error: "missing" };
+    const results = (await sql.transaction([
+      sql`
+        UPDATE team_photos SET replaced_at = now()
+        WHERE member_id = ${id} AND replaced_at IS NULL`,
+      sql`
+        UPDATE team_members SET photo_version = NULL, photo_static = NULL, updated_at = now()
+        WHERE id = ${id}
+        RETURNING id`,
+    ])) as unknown[][];
+    return results[1]?.length ? { ok: true, value: id } : { ok: false, error: "missing" };
   } catch (error) {
     console.error("team: could not remove a photo", error);
     return { ok: false, error: "db" };

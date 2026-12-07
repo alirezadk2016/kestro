@@ -44,7 +44,13 @@ export function teamMemberFromRow(row: PublicTeamRow): TeamMember {
    database showed a photograph cached by a local run against the fixture. */
 const stored = unstable_cache(
   async (): Promise<TeamMember[] | null> => {
-    const rows = await publicTeam();
+    /* Once more after a moment before giving up: a page built while the
+       database woke up would otherwise keep the built-in team until the
+       next save or deploy, since the pages are static. */
+    const rows = await publicTeam().catch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return publicTeam();
+    });
     return rows ? rows.map(teamMemberFromRow) : null;
   },
   ["team-v1", databaseIdentity],

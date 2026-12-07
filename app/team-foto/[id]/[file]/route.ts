@@ -37,7 +37,9 @@ export async function GET(
     headers: {
       "content-type": "image/webp",
       "content-length": String(data.length),
-      "cache-control": "public, max-age=31536000, immutable",
+      /* s-maxage as well: Vercel's CDN keeps a function's answer only when
+         told to, and without it every <img> in the panel read the database. */
+      "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable",
       "content-disposition": "inline",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",

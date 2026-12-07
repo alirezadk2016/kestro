@@ -71,6 +71,8 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
   const [side, setSide] = useState(320);
 
   const input = useRef<HTMLInputElement>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  const [announce, setAnnounce] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<number | null>(null);
@@ -249,8 +251,17 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
     } else if (event.key === "0") {
       event.preventDefault();
       reset(source);
+    } else if (event.key === "Escape" && !busy) {
+      event.preventDefault();
+      cancel();
     }
   }
+
+  /* The cropper is gone when a save ends, and with it the button the
+     keyboard was on: the focus goes to the line that says what happened. */
+  useEffect(() => {
+    if (announce) said.current?.focus();
+  }, [announce]);
 
   /** The chosen square, drawn at up to 800px, as a JPEG. */
   function render(): Promise<Blob | null> {
@@ -317,6 +328,7 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
       });
     } finally {
       setBusy(null);
+      setAnnounce((count) => count + 1);
     }
   }
 
@@ -357,6 +369,8 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
 
   const statusLine = status && (
     <p
+      ref={said}
+      tabIndex={-1}
       role={status.tone === "error" ? "alert" : "status"}
       className={`flex items-start gap-2 rounded-md px-3 py-2.5 text-sm leading-6 ${
         status.tone === "error"
@@ -530,7 +544,10 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
         event.preventDefault();
         setDragging(true);
       }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={(event) => {
+        /* Leaving for one of the panel's own children is not leaving. */
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
       onDrop={(event) => {
         if (!enhanced || busy) return;
         event.preventDefault();
@@ -580,7 +597,9 @@ export default function TeamPhotoEditor({ id, name, photo, onPhoto }: Props) {
             )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className={`${enhanced ? PRIMARY_BUTTON : BUTTON} cursor-pointer`}>
+            <label
+              className={`${enhanced ? PRIMARY_BUTTON : BUTTON} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-300`}
+            >
               {photo ? "Skift billede" : "Vælg billede"}
               <input
                 ref={input}

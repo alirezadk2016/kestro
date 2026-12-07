@@ -197,6 +197,15 @@ await step("a photograph is placed in the cropper, saved and served clean", asyn
     });
     const cropper = page.getByRole("group", { name: "Beskær billedet" });
     await cropper.waitFor();
+    /* Escape leaves the cropper without saving; the file is chosen again. */
+    await cropper.getByRole("application").press("Escape");
+    await cropper.waitFor({ state: "detached" });
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "portraet.jpg",
+      mimeType: "image/jpeg",
+      buffer: portrait,
+    });
+    await cropper.waitFor();
     const box = cropper.getByRole("application");
     await box.focus();
     await box.press("ArrowDown");
@@ -225,6 +234,10 @@ await step("a photograph is placed in the cropper, saved and served clean", asyn
     assert.match(answer.photo, /^\/team-foto\/mehdi\/[a-f0-9]{16}\.webp$/);
     servedPhoto = answer.photo;
     await page.getByText("Billedet er gemt.").first().waitFor();
+    assert.ok(
+      await page.evaluate(() => document.activeElement?.textContent?.includes("Billedet er gemt")),
+      "the keyboard lands on the line that says it was saved",
+    );
     await page.waitForFunction(
       (src) => [...document.images].some((image) => image.getAttribute("src") === src),
       answer.photo,
@@ -348,6 +361,29 @@ await step("a photograph posted as a plain form is answered with the page", asyn
     });
     assert.equal(saved.status(), 303);
     assert.equal(saved.headers().location, "/admin/team/ismail-masoumabadi?foto=gemt");
+    /* Replaced at once by another: the first is still served, because a
+       page cached a moment ago names it; it goes a day after it was
+       replaced, not a day after it was uploaded. */
+    const first = await page.request.get(`${base}/admin/team/ismail-masoumabadi`);
+    const firstPhoto = (await first.text()).match(
+      /\/team-foto\/ismail-masoumabadi\/[a-f0-9]{16}\.webp/,
+    )?.[0];
+    assert.ok(firstPhoto, "the first photograph is named on the page");
+    const again = await page.request.post(`${base}/api/admin/team/photo`, {
+      multipart: {
+        id: "ismail-masoumabadi",
+        photo: { name: "ismail.jpg", mimeType: "image/jpeg", buffer: portrait },
+      },
+      headers: { accept: "application/json" },
+    });
+    const replaced = await again.json();
+    assert.notEqual(replaced.photo, firstPhoto, "a new version");
+    assert.equal((await fetch(base + firstPhoto)).status, 200, "the replaced one is kept for now");
+    assert.match(
+      (await fetch(base + replaced.photo)).headers.get("cache-control") ?? "",
+      /s-maxage=31536000/,
+      "the CDN may keep it",
+    );
     await page.goto(base + saved.headers().location, { waitUntil: "networkidle" });
     assert.ok(await page.getByText("Billedet er gemt.").first().isVisible());
     assert.match(
@@ -408,7 +444,8 @@ await step("a new person is added, takes a market, moves, hides and is deleted",
 
     await page.goto(base + "/admin/team/soeren-aeroe-test", { waitUntil: "networkidle" });
     await page.getByLabel("Vis på siden").uncheck();
-    await page.getByLabel("Første kontakt").selectOption("");
+    /* Hidden is nobody's first contact: the choice closes with it. */
+    assert.ok(await page.getByLabel("Første kontakt").isDisabled());
     await Promise.all([
       page.waitForURL((url) => url.searchParams.get("gemt") === "1"),
       page.getByRole("button", { name: "Gem ændringer" }).click(),

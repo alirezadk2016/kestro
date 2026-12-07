@@ -149,7 +149,16 @@ export default function TeamMemberEditor({
       if (event.persisted) setSending(false);
     };
     window.addEventListener("pageshow", restored);
-    return () => window.removeEventListener("pageshow", restored);
+    /* Any form on the page that is really sent — the delete below the form
+       included — leaves on purpose: no "changes not saved" question. */
+    const leaving = (event: SubmitEvent) => {
+      if (!event.defaultPrevented) setSending(true);
+    };
+    document.addEventListener("submit", leaving);
+    return () => {
+      window.removeEventListener("pageshow", restored);
+      document.removeEventListener("submit", leaving);
+    };
   }, []);
 
   /* A textarea has no pattern attribute, so the angle brackets are refused
@@ -244,7 +253,7 @@ export default function TeamMemberEditor({
         <ul className="mt-4 space-y-1.5 text-sm leading-6 text-paper/75">
           {!fields.visible && <li>Skjult: kortet står ikke på siden.</li>}
           {fields.handles && <li>Står også ved kontaktformularen på forsiden.</li>}
-          {fields.primary_for && (
+          {fields.primary_for && (member?.author || fields.visible) && (
             <li>
               Første kontakt på det {fields.primary_for === "da" ? "danske" : "engelske"} site: står
               først på Om os og i kontaktkortet.
@@ -492,7 +501,8 @@ export default function TeamMemberEditor({
                   id="team-primary"
                   name="primary_for"
                   aria-describedby="team-primary-hint"
-                  value={fields.primary_for}
+                  disabled={!(member?.author || fields.visible)}
+                  value={member?.author || fields.visible ? fields.primary_for : ""}
                   onChange={(event) =>
                     set("primary_for", event.target.value as Fields["primary_for"])
                   }
@@ -504,7 +514,7 @@ export default function TeamMemberEditor({
                 </select>
                 <p id="team-primary-hint" className={HINT}>
                   Står først på Om os og i kontaktkortet for det marked. Der er én pr. marked; den,
-                  der har rollen nu, mister den.
+                  der har rollen nu, mister den. Kun for en person, der vises på siden.
                 </p>
               </div>
             </div>
