@@ -14,6 +14,7 @@ import Image from "next/image";
 import { guidePhoto } from "@/lib/guide-photos";
 import { guides, getGuide, getCluster } from "@/lib/guides";
 import { teamMember } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { localePath, metaFor, langs, htmlLang, type Lang } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema from "@/components/PageSchema";
@@ -179,7 +180,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
     label: section.heading,
   }));
 
-  const author = teamMember(guide.author);
+  const author = teamMember(guide.author, await getTeam());
   const pagePath = `/vejledninger/${guide.slug}`;
   const pageUrl = `${SITE_ORIGIN}${localePath(pagePath, lang)}`;
   const articleId = `${pageUrl}#article`;

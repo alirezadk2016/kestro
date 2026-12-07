@@ -112,6 +112,12 @@ export type TeamMember = {
    * deliveries.
    */
   handlesEnquiries?: boolean;
+  /**
+   * The market this person is the first contact for: Danish for the Nordic
+   * buyer, English for everyone writing in from abroad. One person per
+   * market at most; the panel's team section keeps it so (lib/team-db.ts).
+   */
+  primaryFor?: Lang;
 };
 
 /*
@@ -132,6 +138,7 @@ const people: TeamMember[] = [
       en: "He runs the sourcing abroad and the company's network security. He finds the batches with suppliers in Southern Europe, checks what is actually in them, and makes sure that what you send us through this site is handled properly.",
     },
     handlesEnquiries: true,
+    primaryFor: "en",
   },
   {
     id: "mehdi",
@@ -145,6 +152,7 @@ const people: TeamMember[] = [
       en: "He is the one you talk to about a delivery. He takes your requirements, gets the prices in and sends a written quote you can work with — with nothing committed.",
     },
     handlesEnquiries: true,
+    primaryFor: "da",
   },
   {
     id: "alireza",
@@ -165,47 +173,72 @@ const people: TeamMember[] = [
  * writes team-photos.json from whatever is in assets/team/, so dropping a
  * photograph in and running the script is the whole job: no edit here, and no
  * page left pointing at a file that 404s because it was named in advance.
+ *
+ * Since 7 December 2026 this is the built-in team, not the live one: the
+ * panel's Team section (app/admin/team) keeps the people, their words and
+ * their photographs in the database, and the pages read them through
+ * getTeam() in lib/team.ts. This list is what a site with no database shows,
+ * what the database is seeded with the first time the section opens, and
+ * what the pages fall back to if the database cannot be read.
  */
-export const team: TeamMember[] = people.map((person) => {
+export const defaultTeam: TeamMember[] = people.map((person) => {
   const photo = (teamPhotos as Record<string, string>)[person.id];
   return photo ? { ...person, photo } : person;
 });
 
-const byId = (id: string): TeamMember => team.find((member) => member.id === id) ?? team[0];
-
 /**
- * A named person, by id.
+ * A named person, by id, from the team the page was given.
  *
- * Exported so an article can carry an author id instead of a name typed into
- * content: the byline, the photograph and the Person schema then all come from
- * the one place the role is actually maintained.
+ * An article carries an author id instead of a name typed into content: the
+ * byline, the photograph and the Person schema then all come from the one
+ * place the role is actually maintained. A person the live list does not
+ * have falls back to the built-in one of that id before anybody else, so an
+ * article is never credited to the wrong name.
  */
-export const teamMember = byId;
+export function teamMember(id: string, team: TeamMember[]): TeamMember {
+  return (
+    team.find((member) => member.id === id) ??
+    defaultTeam.find((member) => member.id === id) ??
+    team[0] ??
+    defaultTeam[0]
+  );
+}
 
 /**
  * Who a buyer is put in front of, by market.
  *
- * A visitor reading the Danish site is in Scandinavia and should land on
- * Mehdi, who handles the Nordic sales; a visitor reading the English site is
- * writing in from outside it and should land on Ismail, whose job is the
- * international side. Both are real people with real roles — this only decides
- * which of them is named first.
+ * A visitor reading the Danish site is in Scandinavia and should land on the
+ * person who handles the Nordic sales; a visitor reading the English site is
+ * writing in from outside it and should land on the international side. Both
+ * are real people with real roles — this only decides which of them is named
+ * first. The panel marks who that is per market (primaryFor); without a mark
+ * it is the first person who answers enquiries.
  *
  * Keyed off the language rather than off the request's country, because the
  * language is what the reader actually sees, and it is settled once by the
  * middleware rather than re-derived on every page.
  */
-export function primaryContact(lang: Lang): TeamMember {
-  return lang === "da" ? byId("mehdi") : byId("ismail-masoumabadi");
+export function primaryContact(lang: Lang, team: TeamMember[]): TeamMember {
+  return (
+    team.find((member) => member.primaryFor === lang) ??
+    team.find((member) => member.handlesEnquiries) ??
+    team[0] ??
+    defaultTeam[0]
+  );
 }
 
 /** The team with the market's own contact first. */
-export function teamFor(lang: Lang): TeamMember[] {
-  const first = primaryContact(lang);
+export function teamFor(lang: Lang, team: TeamMember[]): TeamMember[] {
+  const first = primaryContact(lang, team);
   return [first, ...team.filter((member) => member.id !== first.id)];
 }
 
-/** Only the people an enquiry reaches, the market's own contact first. */
-export function enquiryContacts(lang: Lang): TeamMember[] {
-  return teamFor(lang).filter((member) => member.handlesEnquiries);
+/**
+ * Only the people an enquiry reaches, the market's own contact first. Nobody
+ * marked in the panel is the market's first contact alone, never an empty
+ * list under "dem, I kommer til at tale med".
+ */
+export function enquiryContacts(lang: Lang, team: TeamMember[]): TeamMember[] {
+  const answering = teamFor(lang, team).filter((member) => member.handlesEnquiries);
+  return answering.length ? answering : [primaryContact(lang, team)];
 }

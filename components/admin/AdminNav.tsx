@@ -19,6 +19,7 @@ import {
   SearchIcon,
   StaffIcon,
   LinkIcon,
+  TeamIcon,
 } from "@/components/admin/icons";
 import styles from "@/components/admin/admin-shell.module.css";
 
@@ -56,6 +57,7 @@ const groups = [
     items: [
       { href: "/admin/indhold", label: "Indhold", Icon: PagesIcon },
       { href: "/admin/medier", label: "Medier", Icon: MediaIcon },
+      { href: "/admin/team", label: "Team", Icon: TeamIcon },
     ],
   },
   {

@@ -187,6 +187,48 @@ Since 28 November 2026 the site installs as an app (the owner asked for it):
   ship one whose install handler unregisters it — `/sw.js` is served
   `no-store`, so every installed copy picks that up on its next launch.
 
+## The team (the panel's Team section)
+
+Since 7 December 2026 the people on the site are kept in the panel
+(`/admin/team`, the owner asked for it): name, role and presentation in
+Danish and English, an optional public email and phone, whether they answer
+enquiries, which market they are first contact for, the order, and a
+photograph. `lib/company.ts` keeps the built-in team: what a site with no
+database shows, what the section is seeded with once (`team_meta`), and what
+the pages fall back to if the database cannot be read.
+
+- **The pages read `getTeam()` (`lib/team.ts`)**, never the built-in list:
+  /om-os, the front page's closing band, /kontakt, the fleet page, every
+  article's byline and Person schema, the feed and llms.txt. It is cached
+  under the tag `team`, and every route under `/api/admin/team` calls
+  `revalidateTag` after a write, so a change is on the static pages at their
+  next visit. A new reader of the team goes through `getTeam()` too. The
+  /om-os "Opdateret" date still follows git: the panel changes a card, not
+  the page's text.
+- **`lib/team-db.ts`: every export opens with `adminOnly()`**, except
+  `publicTeam()` (visible rows, public columns) and `publicTeamPhoto()` (one
+  photograph by id and its random version). `attack.mjs` checks both from the
+  source, and that each team route checks the session and then
+  `crossSitePost()`.
+- **A photograph is never stored as sent.** The cropper in the panel draws
+  the chosen square at 800px and sends a JPEG; `lib/team-photo.ts` accepts
+  only bytes that begin as JPEG, PNG or WebP (not the name, not the claimed
+  type), at least 200px, at most 4 MB, and draws it again as a 640px WebP:
+  upright, sRGB, no EXIF. It is kept in `team_photos` and served at
+  `/team-foto/<id>/<version>.webp`, cached for a year; a replaced one stays a
+  day for pages cached before the change.
+- **An article's author cannot be hidden or deleted** (the byline and the
+  Person `@id` point at the card); a hidden person is nobody's first
+  contact; there is one first contact per market, held by a unique index.
+- **The id never changes**: it is `/om-os#<id>` and the Person `@id`.
+- **The editor shows the photograph from the server's answer**, not from a
+  refresh of the page: a `router.refresh()` that fetched the new photograph
+  was, about one time in four, never applied.
+- `npm run verify` runs `scripts/verify/team.mjs` on the time clock's real
+  Postgres, in a real browser: the seed, a presentation reaching /om-os, the
+  cropper end to end with EXIF gone, harmful files refused, a new person
+  taking a market, moving, hidden and deleted, and the author rule.
+
 ## The time clock (staff)
 
 Since 28 November 2026 the site has a time clock the owner asked for:

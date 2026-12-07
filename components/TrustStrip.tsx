@@ -4,6 +4,7 @@ import { ArrowRight, Check, FileText } from "lucide-react";
 import Container from "./Container";
 import TeamAvatar from "./TeamAvatar";
 import { enquiryContacts } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { localePath, type Lang } from "@/lib/i18n";
 
 /*
@@ -112,9 +113,9 @@ const quantities = ["1", "2–9", "10–49", "50+"] as const;
 const inputClass =
   "block min-h-[48px] w-full rounded-lg border border-ink-300 bg-white px-3.5 text-base text-ink-900 placeholder:text-ink-500 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25";
 
-export default function TrustStrip({ lang }: { lang: Lang }) {
+export default async function TrustStrip({ lang }: { lang: Lang }) {
   const c = copy[lang];
-  const team = enquiryContacts(lang);
+  const team = enquiryContacts(lang, await getTeam());
 
   return (
     <section className="border-y border-ink-200 bg-paper-dim py-14 text-ink-900 sm:py-24">

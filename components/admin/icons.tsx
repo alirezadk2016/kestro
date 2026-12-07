@@ -63,6 +63,15 @@ export const StaffIcon = (p: IconProps) => (
   </Svg>
 );
 
+/* A portrait in its frame: the people the site shows. */
+export const TeamIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+    <circle cx="12" cy="10" r="3" />
+    <path d="M7.5 20.5a4.5 4.5 0 0 1 9 0" />
+  </Svg>
+);
+
 export const PulseIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 12h3.5l2-6 3.5 12 2.5-8 1.5 2H21" />

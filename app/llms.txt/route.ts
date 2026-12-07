@@ -1,5 +1,6 @@
 import { guides, clusters } from "@/lib/guides";
 import { company, teamMember } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { localePath } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 
@@ -45,8 +46,8 @@ function entry(title: string, url: string, note: string) {
   return `- [${title}](${url}): ${note}`;
 }
 
-export function GET() {
-  const author = teamMember("alireza");
+export async function GET() {
+  const author = teamMember("alireza", await getTeam());
   const da = (path: string) => `${SITE_ORIGIN}${localePath(path, "da")}`;
   const en = (path: string) => `${SITE_ORIGIN}${localePath(path, "en")}`;
 

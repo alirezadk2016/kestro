@@ -284,6 +284,20 @@ try {
     },
   });
   [staffCode] = await once(staffChecks, "exit");
+  /* The panel's Team section (7 December 2026), on the same real Postgres:
+     the seed, the first contact per market, the photographs and the pages
+     that read them. */
+  console.log("verify: team section with a local Postgres");
+  const teamChecks = run("node", ["scripts/verify/team.mjs"], {
+    env: {
+      ...process.env,
+      VERIFY_BASE: staffBase,
+      VERIFY_ADMIN_SECRET: ADMIN_PASSWORD,
+      VERIFY_STAFF_FIXTURE: "local-only",
+    },
+  });
+  const [teamCode] = await once(teamChecks, "exit");
+  staffCode = staffCode || teamCode;
 } catch (error) {
   console.error(`verify: ${error.message}`);
 } finally {

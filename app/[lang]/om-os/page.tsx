@@ -7,6 +7,7 @@ import CtaSection from "@/components/CtaSection";
 import WhyUs from "@/components/WhyUs";
 import TeamSection from "@/components/TeamSection";
 import { company, primaryContact } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { metaFor, type Lang } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import Faq, { type FaqItem } from "@/components/Faq";
@@ -111,7 +112,7 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
   const params = await props.params;
   const { lang } = params;
   const c = copy[lang];
-  const salesContact = primaryContact(lang);
+  const salesContact = primaryContact(lang, await getTeam());
   return (
     <>
       <PageSchema

@@ -2,6 +2,7 @@ import { Phone, Mail } from "lucide-react";
 import Container from "./Container";
 import TeamAvatar from "./TeamAvatar";
 import { teamFor, company } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import type { Lang } from "@/lib/i18n";
 import { buttonClass } from "./Button";
 
@@ -20,9 +21,9 @@ const copy = {
   },
 } satisfies Record<Lang, Record<string, string>>;
 
-export default function TeamSection({ lang }: { lang: Lang }) {
+export default async function TeamSection({ lang }: { lang: Lang }) {
   const c = copy[lang];
-  const team = teamFor(lang);
+  const team = teamFor(lang, await getTeam());
   return (
     <section className="border-y border-white/10 bg-ink-900 py-12 sm:py-20">
       <Container>
@@ -47,7 +48,7 @@ export default function TeamSection({ lang }: { lang: Lang }) {
         <ul className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 md:grid-cols-2 lg:grid-cols-3">
           {team.map((member) => (
             /* id is the anchor target: an article byline links to the real bio. */
-            <li key={member.name} id={member.id} className="plate flex flex-col p-6 sm:p-7">
+            <li key={member.id} id={member.id} className="plate flex flex-col p-6 sm:p-7">
               <div className="flex items-center gap-4">
                 <TeamAvatar
                   member={member}

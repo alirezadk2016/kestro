@@ -377,6 +377,7 @@ export async function verifyAdmin(browser, base, fail) {
       ["/admin/indhold", "Indhold"],
       ["/admin/indhold/tjek-batterikapacitet", "Tjek batterikapacitet i Windows"],
       ["/admin/medier", "Medier"],
+      ["/admin/team", "Team"],
       ["/admin/trafik", "Trafik"],
       ["/admin/seo", "Google & SEO"],
       ["/admin/kampagner", "Kampagnelinks"],

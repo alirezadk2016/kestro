@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TeamAvatar from "./TeamAvatar";
 import { teamMember } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { formatDate, localePath, type Lang } from "@/lib/i18n";
 
 /*
@@ -21,7 +22,7 @@ const copy = {
   en: { by: "Written by", updated: "Updated", reading: "min read" },
 } satisfies Record<Lang, Record<string, string>>;
 
-export default function AuthorByline({
+export default async function AuthorByline({
   authorId,
   updated,
   readingMinutes,
@@ -32,7 +33,7 @@ export default function AuthorByline({
   readingMinutes: number;
   lang: Lang;
 }) {
-  const author = teamMember(authorId);
+  const author = teamMember(authorId, await getTeam());
   const c = copy[lang];
 
   return (

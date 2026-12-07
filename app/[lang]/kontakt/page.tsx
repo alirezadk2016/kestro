@@ -6,7 +6,8 @@ import ContactFlipCard from "@/components/ContactFlipCard";
 import ContactForm from "@/components/ContactForm";
 import CopyEmailButton from "@/components/CopyEmailButton";
 import PageHeader from "@/components/PageHeader";
-import { company, postalAddress } from "@/lib/company";
+import { company, postalAddress, primaryContact } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import Faq, { type FaqItem } from "@/components/Faq";
@@ -162,6 +163,7 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
   const params = await props.params;
   const { lang } = params;
   const c = copy[lang];
+  const team = await getTeam();
   return (
     <>
       <PageSchema
@@ -207,7 +209,11 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
             </div>
 
             <div className="space-y-6">
-              <ContactFlipCard lang={lang} />
+              <ContactFlipCard
+                lang={lang}
+                nordicContact={primaryContact("da", team)}
+                intlContact={primaryContact("en", team)}
+              />
 
               <div className="plate p-6 sm:p-8">
                 <h2 className="font-display t-h3 font-bold tracking-tight text-paper">

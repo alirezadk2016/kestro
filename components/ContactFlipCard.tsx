@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Mail, Phone, MapPin, Globe2 } from "lucide-react";
 import TeamAvatar from "./TeamAvatar";
-import { team, company, type TeamMember } from "@/lib/company";
+import { company, type TeamMember } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 import { buttonClass } from "./Button";
 
@@ -31,22 +31,38 @@ const copy = {
 } satisfies Record<Lang, Record<string, string>>;
 
 /*
- * Two contacts, two markets: Mehdi for Denmark and the Nordics, Ismail for
- * everyone reaching in from abroad. A flip rather than a plain toggle,
+ * Two contacts, two markets: one for Denmark and the Nordics, one for
+ * everyone reaching in from abroad — the people the panel marks as each
+ * market's first contact, handed in by the page (lib/team.ts). A flip rather than a plain toggle,
  * because the two are not variations on one card — they are two different
  * people to call, and the card should feel like it is turning to reveal one
  * or the other rather than merely relabelling itself.
  */
-export default function ContactFlipCard({ lang }: { lang: Lang }) {
+export default function ContactFlipCard({
+  lang,
+  nordicContact,
+  intlContact,
+}: {
+  lang: Lang;
+  nordicContact: TeamMember;
+  intlContact: TeamMember;
+}) {
   /* Opens on the side the reader's own market belongs to: the Danish site is
-     read from Scandinavia, so it starts on Mehdi; the English site is read
-     from outside it, so it starts on Ismail. Either side is still one tap
-     away — this only decides which is face up. */
+     read from Scandinavia, so it starts on the Nordic contact; the English
+     site is read from outside it, so it starts on the international one.
+     Either side is still one tap away — this only decides which is face up. */
   const [showIntl, setShowIntl] = useState(lang !== "da");
   const c = copy[lang];
 
-  const nordicContact = team.find((member) => member.id === "mehdi") ?? team[0];
-  const intlContact = team.find((member) => member.id === "ismail-masoumabadi") ?? team[0];
+  /* One person for both markets is one card: a toggle between two copies of
+     the same face would be a control that does nothing. */
+  if (nordicContact.id === intlContact.id) {
+    return (
+      <div className="grid">
+        <Face lang={lang} c={c} member={nordicContact} hidden={false} />
+      </div>
+    );
+  }
 
   return (
     <div>

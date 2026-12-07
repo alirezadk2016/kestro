@@ -143,6 +143,31 @@ export const dbConfigured = sql !== null;
  */
 export const staffDatabase = sql;
 
+/*
+ * And for lib/team-db.ts (7 December 2026), the panel's Team section: the
+ * people on /om-os, their words and their photographs. Its writes open with
+ * adminOnly(); its two public reads return only what a page already shows,
+ * and attack.mjs checks the file for both.
+ */
+export const teamDatabase = sql;
+
+/**
+ * Which database this is, for a cache key: the host and the database name,
+ * never the user or the password. lib/team.ts keys the cached team by it,
+ * because the data cache outlives a build and can be shared between
+ * deployments: a preview on its own database branch, or a local run against
+ * the verification's Postgres, must not fill the entry production reads.
+ */
+export const databaseIdentity = (() => {
+  if (!CONNECTION) return "none";
+  try {
+    const url = new URL(CONNECTION);
+    return `${url.hostname}${url.pathname}`;
+  } catch {
+    return "unparsed";
+  }
+})();
+
 /**
  * A connection string that exists and does not work.
  *

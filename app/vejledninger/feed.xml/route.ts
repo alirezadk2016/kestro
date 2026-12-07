@@ -1,6 +1,7 @@
 import { guides } from "@/lib/guides";
 import { practicalDates, practicalGuides } from "@/lib/practical-guides";
 import { teamMember } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { company } from "@/lib/company";
 import { localePath } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
@@ -40,7 +41,8 @@ const xml = (value: string) =>
 /** A date-only string as the instant Atom requires. */
 const stamp = (day: string) => `${day}T00:00:00Z`;
 
-export function GET() {
+export async function GET() {
+  const team = await getTeam();
   const self = `${SITE_ORIGIN}/vejledninger/feed.xml`;
   const index = `${SITE_ORIGIN}${localePath("/vejledninger", "da")}`;
 
@@ -54,7 +56,7 @@ export function GET() {
       title: guide.title.da,
       updated: guide.updated,
       published: guide.published ?? guide.updated,
-      author: teamMember(guide.author).name,
+      author: teamMember(guide.author, team).name,
       summary: guide.metaDescription.da,
     })),
     ...practicalGuides.map((guide) => ({

@@ -11,6 +11,7 @@ import RelatedLinks from "@/components/RelatedLinks";
 import TeamAvatar from "@/components/TeamAvatar";
 import Faq from "@/components/Faq";
 import { company, primaryContact } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 import { localePath, metaFor, type Lang, type Localized } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
@@ -385,7 +386,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
   const params = await props.params;
   const { lang } = params;
   const c = copy[lang];
-  const salesContact = primaryContact(lang);
+  const salesContact = primaryContact(lang, await getTeam());
 
   /* Marked up from the same array <Faq> renders, so the answers Google reads
      and the answers on the page are the same text by construction. Same

@@ -153,6 +153,9 @@ async function main() {
     ["staff requests", "/admin/medarbejdere?vis=fravaer"],
     ["staff messages", "/admin/medarbejdere?vis=beskeder"],
     ["employee record", "/admin/medarbejdere/00000000-0000-4000-8000-000000000001"],
+    ["team", "/admin/team"],
+    ["new team member", "/admin/team/ny"],
+    ["team member", "/admin/team/mehdi"],
   ]) {
     await shutOut("L1", `${name}, plain GET`, path, {}, [404]);
     await shutOut("L1", `${name}, RSC segment request`, path, { headers: RSC }, [404]);
@@ -415,6 +418,10 @@ async function main() {
     ["staff department", "/api/admin/medarbejdere/department", "op=lead&department=any-id"],
     ["staff payroll lock", "/api/admin/medarbejdere/lock", "op=lock&month=2026-11"],
     ["staff report", "/api/admin/medarbejdere/report", "report=any-id&status=done"],
+    ["team save", "/api/admin/team/save", "id=mehdi&name=Evil"],
+    ["team photo", "/api/admin/team/photo", "id=mehdi&remove=1"],
+    ["team order", "/api/admin/team/move", "id=mehdi&dir=up"],
+    ["team delete", "/api/admin/team/delete", "id=mehdi&confirm=on"],
   ]) {
     const { status, headers } = await ask(path, {
       method: "POST",
@@ -605,6 +612,7 @@ async function main() {
     "/admin/kontakter",
     "/admin/indhold",
     "/admin/medier",
+    "/admin/team",
   ]) {
     const { status, headers, text } = await ask(path, { cookie: `${COOKIE}=${VALID}` });
     record("open", `a real session reaches ${path}`, status === 200, String(status));
@@ -621,6 +629,89 @@ async function main() {
       `${path} never prints the authentication secret`,
       !text.includes(PASSWORD) && !text.includes(SECRET),
       "redacted values",
+    );
+  }
+
+  /* The team's photographs (7 December 2026): the bytes decide, not the name
+     or the type the browser claims, and the size is refused before the body
+     is read. Checked here without a database: each is refused before one. */
+  for (const [name, file, type, expected] of [
+    [
+      "an SVG named .jpg is refused",
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      "image/jpeg",
+      415,
+    ],
+    [
+      "an HTML page named .png is refused",
+      "<html><script>alert(1)</script></html>",
+      "image/png",
+      415,
+    ],
+    ["a GIF is refused", "GIF89a\u0001\u0000\u0001\u0000", "image/gif", 415],
+  ]) {
+    const form = new FormData();
+    form.set("id", "mehdi");
+    form.set("photo", new Blob([file], { type }), "portrait.jpg");
+    const response = await ask("/api/admin/team/photo", {
+      method: "POST",
+      headers: { accept: "application/json", "sec-fetch-site": "same-origin", origin: ORIGIN },
+      body: form,
+      cookie: `${COOKIE}=${VALID}`,
+    });
+    record("input", `team photo: ${name}`, response.status === expected, String(response.status));
+  }
+  {
+    const form = new FormData();
+    form.set("id", "mehdi");
+    form.set(
+      "photo",
+      new Blob([new Uint8Array([0xff, 0xd8, 0xff]), new Uint8Array(4 * 1024 * 1024 + 70 * 1024)], {
+        type: "image/jpeg",
+      }),
+      "big.jpg",
+    );
+    const response = await ask("/api/admin/team/photo", {
+      method: "POST",
+      headers: { accept: "application/json", "sec-fetch-site": "same-origin", origin: ORIGIN },
+      body: form,
+      cookie: `${COOKIE}=${VALID}`,
+    });
+    record(
+      "input",
+      "team photo: over 4 MB is refused",
+      response.status === 413,
+      String(response.status),
+    );
+  }
+  for (const [name, body] of [
+    ["a path in the id", "id=..%2F..%2Fetc&name=x"],
+    ["an id with capitals", "id=Mehdi&name=x"],
+  ]) {
+    const response = await ask("/api/admin/team/save", {
+      method: "POST",
+      cookie: `${COOKIE}=${VALID}`,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+      },
+      body,
+    });
+    record("input", `team save: ${name}`, response.status === 422, String(response.status));
+  }
+  for (const path of [
+    "/team-foto/mehdi/0123456789abcdef.webp",
+    "/team-foto/mehdi/0123456789abcdef.svg",
+    "/team-foto/..%2F..%2Flib/0123456789abcdef.webp",
+    "/team-foto/mehdi/%2e%2e%2f%2e%2e%2fpackage.json",
+    "/team-foto/MEHDI/0123456789abcdef.webp",
+  ]) {
+    const { status, headers } = await ask(path);
+    record(
+      "input",
+      `team photo address ${path} is not found`,
+      status === 404 && !(headers.get("content-type") ?? "").startsWith("image/"),
+      `${status} ${headers.get("content-type") ?? ""}`,
     );
   }
 
@@ -953,6 +1044,9 @@ async function main() {
       "app/admin/medarbejdere/page.tsx",
       "app/admin/medarbejdere/ny/page.tsx",
       "app/admin/medarbejdere/[id]/page.tsx",
+      "app/admin/team/page.tsx",
+      "app/admin/team/ny/page.tsx",
+      "app/admin/team/[id]/page.tsx",
     ]) {
       const source = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
       const tree = ts.createSourceFile(
@@ -1617,6 +1711,58 @@ async function main() {
                   first,
                 );
       record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");
+    }
+    /* L3 for the team (7 December 2026): every exported function of
+       lib/team-db.ts opens with adminOnly(), except the two public reads,
+       which may return only what a page already prints. */
+    {
+      const teamSource = await readFile(new URL("../../lib/team-db.ts", import.meta.url), "utf8");
+      const teamTree = ts.createSourceFile("team-db.ts", teamSource, ts.ScriptTarget.Latest, true);
+      const teamExports = teamTree.statements.filter(
+        (node) =>
+          ts.isFunctionDeclaration(node) &&
+          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+          node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword),
+      );
+      record(
+        "team",
+        "lib/team-db.ts exports gated functions",
+        teamExports.length >= 9,
+        `${teamExports.length} functions`,
+      );
+      for (const node of teamExports) {
+        const name = node.name?.text ?? "?";
+        const first = node.body?.statements[0]?.getText(teamTree) ?? "";
+        const body = node.body?.getText(teamTree) ?? "";
+        const gated =
+          name === "publicTeam"
+            ? /WHERE visible/.test(body) &&
+              !/position, updated_at|\*/.test(body.replace(/\/\*[\s\S]*?\*\//g, ""))
+            : name === "publicTeamPhoto"
+              ? /SELECT data FROM team_photos WHERE member_id = \$\{id\} AND version = \$\{version\}/.test(
+                  body,
+                )
+              : /^await adminOnly\(/.test(first);
+        record("team", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");
+      }
+      for (const route of ["save", "photo", "move", "delete"]) {
+        const path = `app/api/admin/team/${route}/route.ts`;
+        const routeSource = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
+        const routeTree = ts.createSourceFile(path, routeSource, ts.ScriptTarget.Latest, true);
+        const post = routeTree.statements.find(
+          (node) => ts.isFunctionDeclaration(node) && node.name?.text === "POST",
+        );
+        const [one, two] = (post?.body?.statements ?? []).map((statement) =>
+          statement.getText(routeTree),
+        );
+        record(
+          "team",
+          `${path} checks the session, then the origin`,
+          /^if \(!\(await adminAuthed\(\)\)\)/.test(one ?? "") &&
+            /^if \(crossSitePost\(request\)\)/.test(two ?? ""),
+          (one ?? "").slice(0, 50),
+        );
+      }
     }
     for (const path of ["app/medarbejder/page.tsx", "app/medarbejder/terminal/page.tsx"]) {
       const page = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
