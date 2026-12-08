@@ -200,7 +200,7 @@ export default function TeamMemberEditor({
           Kortet, som det står på {lang === "da" ? "Om os" : "About us"}.
         </p>
         <div className="mt-4 rounded-lg bg-ink-900 p-3 sm:p-4">
-          <div className={`plate flex flex-col p-6 ${fields.visible ? "" : "opacity-60"}`}>
+          <div className={`plate flex flex-col p-6 ${fields.visible ? "" : "opacity-80"}`}>
             <div className="flex items-center gap-4">
               <div className="h-[72px] w-[72px] flex-none overflow-hidden rounded-xl ring-1 ring-white/10">
                 {photo ? (

@@ -1722,7 +1722,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                             <li
                               key={day.date}
                               data-plan-day={day.date}
-                              className={`flex gap-3 ${day.past && !day.today ? "opacity-70" : ""}`}
+                              /* Faded, not washed out: at 70% the grey under a past
+                                 day fell to 3.6:1 (axe, 8 December 2026); at 85% the
+                                 lightest text there, ink-600, keeps 5.2:1. */
+                              className={`flex gap-3 ${day.past && !day.today ? "opacity-[0.85]" : ""}`}
                             >
                               <DateBadge
                                 weekday={day.weekdayShort}

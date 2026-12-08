@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { verifyStaffRules } from "./staff-rules.mjs";
@@ -2515,6 +2516,78 @@ await step(
     await phone.ctx.close();
   },
 );
+
+/*
+ * Contrast on the clock's own screens (8 December 2026). The clock moved to a
+ * light look on 30 November and two lines kept the dark one's colours: the
+ * tablet's setup sentence in white on the grey page (1.07:1), and a past day
+ * faded to 70% (3.6:1), as was a past day in the panel's plan at 60%. The
+ * site's gate measured every public template and none of these, so axe now
+ * reads each screen an employee and the manager reach, as it finds them.
+ */
+await step("the clock's screens keep their contrast", async () => {
+  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core"), "utf8");
+  const scan = async (page, label) => {
+    /* Measured at rest: a segment's colour fading in after a tap is a
+       transition, not the colour it settles on. */
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== "running" ||
+            animation.effect?.getTiming().iterations === Infinity,
+        ),
+    );
+    await page.addScriptTag({ content: axeSource });
+    const found = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+        })
+      ).violations.flatMap((violation) =>
+        violation.nodes.map((node) => `${violation.id}: ${node.html.slice(0, 120)}`),
+      ),
+    );
+    assert.deepEqual(found, [], `${label}: ${found.join(" | ")}`);
+  };
+  const eva = await createEmployee("Eva Lys", "37");
+  const stranger = await context();
+  try {
+    await stranger.page.goto(base + "/medarbejder");
+    await scan(stranger.page, "the sign-in screen");
+    await stranger.page.goto(base + "/medarbejder/terminal");
+    await scan(stranger.page, "a tablet that is not set up");
+  } finally {
+    await stranger.ctx.close();
+  }
+  const phone = await context();
+  try {
+    await signIn(phone.page, eva);
+    await scan(phone.page, "Stempl");
+    for (const tab of ["vagter", "anmod", "beskeder"]) {
+      await openTab(phone.page, tab);
+      await scan(phone.page, tab);
+      if (tab !== "vagter") continue;
+      for (const segment of ["open", "team"]) {
+        await phone.page.click(`[data-segment=${segment}]`);
+        await scan(phone.page, `vagter, ${segment}`);
+      }
+    }
+    for (const item of ["timer", "mig", "kolleger", "hjaelp"]) {
+      await phone.page.click("[data-menu-open]");
+      await phone.page.waitForSelector("[data-staff-menu]");
+      if (item === "timer") await scan(phone.page, "the menu");
+      await phone.page.click(`[data-menu-item=${item}]`);
+      await phone.page.waitForSelector(`#panel-${item}:not([hidden])`);
+      await scan(phone.page, item);
+    }
+  } finally {
+    await phone.ctx.close();
+  }
+  await manager.page.goto(base + "/admin/medarbejdere?vis=vagtplan");
+  await scan(manager.page, "the panel's shift plan");
+});
 
 await step("an overnight shift is exported once across the payroll month boundary", async () => {
   const secondMonth = plusDays(`${cphDate().slice(0, 7)}-01`, -1).slice(0, 7);

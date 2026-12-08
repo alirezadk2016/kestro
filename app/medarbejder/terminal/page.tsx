@@ -29,7 +29,9 @@ export default async function TerminalPage() {
         <h1 className="font-display text-2xl font-extrabold tracking-tight">
           {t.terminalNotSetUp}
         </h1>
-        <p className="mt-3 text-paper/75">{t.terminalNotSetUpLead}</p>
+        {/* The tablet moved to the light look on 30 November 2026 and this line
+            kept the dark one's white: 1.07:1 on the grey page, unreadable. */}
+        <p className="mt-3 leading-7 text-ink-600">{t.terminalNotSetUpLead}</p>
       </main>
     );
   }

@@ -563,6 +563,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   any day: a step opens the month its date is in and reckons from what is
   already earned, never from today being in November (three steps failed
   on 1 December 2026 for that alone).
+- **The clock's screens are measured for contrast** (8 December 2026): axe
+  reads the sign-in, the tablet, every tab, segment and menu screen and the
+  panel's plan in `staff.mjs`. The light look kept two of the dark one's
+  colours unnoticed (the tablet's setup line at 1.07:1, a past day faded to
+  3.6:1); a past day is faded to 85% on the phone and 80% in the plan, no
+  further.
 
 ## Design
 

@@ -457,8 +457,10 @@ function Cell({
     : cell.unavailable
       ? "bg-rose-400/[0.06]"
       : "bg-[var(--admin-inset)]";
+  /* A past day is faded, not washed out: at 60% its paper/75 lines fell to
+     4.46:1 on the panel (8 December 2026); at 80% they keep 6.9:1. */
   const className = `relative block min-h-[60px] w-full rounded-lg px-2 py-1.5 text-left ${surface} ${
-    cell.past ? "opacity-60" : ""
+    cell.past ? "opacity-80" : ""
   }`;
   if (locked) return <div className={className}>{body}</div>;
   return (
