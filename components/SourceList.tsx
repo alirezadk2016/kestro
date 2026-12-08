@@ -51,7 +51,10 @@ export default function SourceList({
                 href={source.url}
                 rel="noopener nofollow"
                 target="_blank"
-                className="font-semibold text-brand-300 underline decoration-brand-400/50 decoration-1 underline-offset-4 transition hover:text-paper"
+                /* A block with 12px of padding taken back by the margin: the
+                   tap target is 48px tall while the list keeps its rhythm. The
+                   title alone was an 18px target on a phone (8 December 2026). */
+                className="-my-3 block py-3 font-semibold text-brand-300 underline decoration-brand-400/50 decoration-1 underline-offset-4 transition hover:text-paper"
               >
                 <cite className="not-italic">{source.title[lang]}</cite>
               </a>
