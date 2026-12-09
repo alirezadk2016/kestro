@@ -1763,3 +1763,48 @@ Not checked: the 110 links to other sites. This environment reaches no
 outside host, so their status is for Search Console or a crawler run from
 elsewhere. Still waiting on the owner: CVR and a full address for the
 Organization node.
+
+## Search Console, week of 30 November — read 9 December 2026
+
+Read through Windsor again: the owner kept `sc-domain:kestro.dk` as the one
+account the free plan reads, and the four other properties were deselected
+there (nothing changed in Search Console itself). The last complete week,
+30 November to 6 December, was set against the week before. As before, the
+figures stay out of this public file; what follows is what they led to.
+
+**What moved.** Impressions rose and clicks held; Denmark's share of
+impressions fell, because the English guides drew searches from abroad. The
+P16 Gen 2 pages, back in the index since 2 December, now take impressions
+and clicks in both languages. The Danish X13 Gen 2 page dropped out of the
+results on 30 November: Google crawled it during its week under `noindex`
+and has not crawled it since it came back.
+
+**Rule 5, the English HDD or SSD guide.** It took hundreds of impressions a
+week at positions 7–9 with almost no clicks, and nearly every query was a
+variant of one question: how to check, know or tell whether a drive is an
+SSD or an HDD. The title now leads with that question ("How to check if you
+have an SSD or HDD in Windows"), and the description answers it first (Task
+Manager, Performance, then Disk) before the M.2, SATA and NVMe part (551px
+and 912px, measured). The keyword map's English row takes the question as
+its primary. The Danish page keeps its title: its searches are few and ask
+"hdd eller ssd", not how to check.
+
+**Rule 9, the crash guide.** "Computer keeps crashing" went from a handful
+of impressions to well over a hundred, at positions around 7 to 11 for its
+own questions, with three links in against a site median of six. The two
+guides whose limits already send a crashing machine to troubleshooting now
+link to it: the slow computer guide ("Hvis computeren går ned eller
+fryser") and the RAM usage guide ("Blå skærm? Find mønsteret i
+nedbruddene").
+
+**Checked, nothing to do.** The English addresses with a Danish slug that
+Google still reports (`/en/produkter/…`, `/en/services/klargoering-og-test`)
+each redirect once to the right page. The sitemap was read on 8 December
+with no errors; Google's own count differs from the 194 addresses the file
+lists, which is Google's processing, not the file. No query with more than
+a few impressions landed on two URLs.
+
+**Waits on the owner, in Search Console:** URL Inspection and "request
+indexing" for `/modeller/lenovo-thinkpad-x13-gen-2`, and for
+`/produkter/baerbare-computere` and `/produkter/skaerme`, which still have
+no impressions at all while the English categories have some.

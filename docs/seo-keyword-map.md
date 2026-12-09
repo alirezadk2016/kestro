@@ -76,7 +76,7 @@ og opretter ikke ekstra sider med samme søgeintention.
 | ------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `/vejledninger/tjek-batterikapacitet` · tjek batterikapacitet | `/en/knowledge/check-battery-capacity` · check battery capacity | Find rapporten, og beregn rapporteret kapacitet fra to værdier. Batteriskift er fortsat en reparationsydelse.     |
 | `/vejledninger/tjek-ram-forbrug` · tjek ram-forbrug           | `/en/knowledge/check-memory-usage` · check ram usage            | Observer RAM-forbrug før en beslutning; montering og modelgrænser forklares i de eksisterende opgraderingsguider. |
-| `/vejledninger/hdd-eller-ssd` · hdd eller ssd                 | `/en/knowledge/hdd-or-ssd` · hdd or ssd                         | Identificér drev og format; ingen tilstandsdiagnose eller universelt løfte om kompatibilitet.                     |
+| `/vejledninger/hdd-eller-ssd` · hdd eller ssd                 | `/en/knowledge/hdd-or-ssd` · how to check if you have an ssd or hdd | Identificér drev og format; ingen tilstandsdiagnose eller universelt løfte om kompatibilitet.                     |
 | `/vejledninger/langsom-computer` · langsom computer           | `/en/knowledge/slow-computer` · slow computer                   | Undersøg CPU, RAM og disk under opgaven; økonomien i reparation eller køb tilhører fortsat beslutningsguiden.     |
 
 Den sekundære »langsom computer på arbejdet« følger nu diagnoseguiden frem

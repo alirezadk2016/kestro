@@ -250,6 +250,13 @@ export const practicalGuides: PracticalGuide[] = [
         label: { da: "Hvorfor er RAM blevet så dyrt?", en: "Why has RAM become so expensive?" },
       },
       {
+        href: "/vejledninger/computer-gaar-ned",
+        label: {
+          da: "Blå skærm? Find mønsteret i nedbruddene",
+          en: "Blue screens? Find the pattern in the crashes",
+        },
+      },
+      {
         href: "/vejledninger/hdd-eller-ssd",
         label: {
           da: "Sådan ser du, om drevet er en SSD",
@@ -266,11 +273,11 @@ export const practicalGuides: PracticalGuide[] = [
     },
     metaTitle: {
       da: "HDD eller SSD: find dit drev og det rette format | Kestro",
-      en: "SSD or HDD? How to tell which drive you have | Kestro",
+      en: "How to check if you have an SSD or HDD in Windows | Kestro",
     },
     metaDescription: {
       da: "HDD eller SSD? Find dit drev i Windows og lær om M.2, SATA og NVMe. Tjek format, stik og filer før et nyt drev. Læs vores vejledning trin for trin.",
-      en: "SSD or HDD? Find the drive type in Windows, learn what M.2, SATA and NVMe mean, and check the format and your files before fitting a new one.",
+      en: "Check if you have an SSD or HDD in Task Manager: Performance, then Disk, and see what M.2, SATA and NVMe mean before buying a new drive.",
     },
     summary: {
       da: "Find drevtypen, og se, hvad en ny SSD skal passe til.",
@@ -440,6 +447,13 @@ export const practicalGuides: PracticalGuide[] = [
       {
         href: "/vejledninger/tjek-ram-forbrug",
         label: { da: "Tjek RAM-forbruget trin for trin", en: "Check RAM usage step by step" },
+      },
+      {
+        href: "/vejledninger/computer-gaar-ned",
+        label: {
+          da: "Hvis computeren går ned eller fryser",
+          en: "If the computer keeps crashing or freezes",
+        },
       },
       {
         href: "/vejledninger/hdd-eller-ssd",
