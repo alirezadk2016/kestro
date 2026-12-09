@@ -513,7 +513,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                         />
                         {reason.title[lang]}
                       </dt>
-                      <dd className="mt-1.5 pl-8 text-sm leading-6 text-paper/75">
+                      <dd className="mt-1.5 max-w-[38em] pl-8 text-sm leading-6 text-paper/75">
                         {reason.description[lang]}
                       </dd>
                     </div>

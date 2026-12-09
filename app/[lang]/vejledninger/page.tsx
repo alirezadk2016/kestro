@@ -203,7 +203,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
         </Container>
       </section>
 
-      {groups.map(({ cluster, articles }, groupIndex) => (
+      {groups.map(({ cluster, articles }) => (
         <section
           key={cluster.id}
           id={cluster.anchor}
@@ -244,20 +244,10 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              */}
             <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
             <header className="border-b border-white/20 pb-7 lg:sticky lg:top-28 lg:col-span-4 lg:border-b-0 lg:pb-0">
-              {/* Position in the folder, not the name of the folder. It read
-                  "01 / EMNER" on every section — the label of the index above,
-                  repeated four times, saying the same thing about four
-                  different topics. A chapter marker says something. */}
-              <p className="eyebrow text-paper/65">
-                <span className="tabular-nums text-brand-300">
-                  {String(groupIndex + 1).padStart(2, "0")}
-                </span>
-                <span aria-hidden="true" className="mx-2.5 text-paper/25">
-                  /
-                </span>
-                <span className="tabular-nums">{String(groups.length).padStart(2, "0")}</span>
-              </p>
-              <h2 className="mt-3 text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+              {/* The topics are not a sequence, so the heading stands alone:
+                  a "01 / 04" marker over each one numbered what has no order
+                  (frontend-design, 9 December 2026). */}
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {cluster.name[lang]}
               </h2>
               <p className="mt-3 max-w-2xl text-base leading-7 text-paper/75">

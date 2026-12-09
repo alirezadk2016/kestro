@@ -364,7 +364,7 @@ export default async function TermsPage(props: { params: Promise<{ lang: Lang }>
                 {clause.body.map((paragraph) => (
                   <p
                     key={paragraph.da}
-                    className="mt-4 max-w-[40em] text-base leading-[1.75] text-ink-700 sm:leading-[1.75]"
+                    className="mt-4 max-w-[36em] text-base leading-[1.75] text-ink-700 sm:leading-[1.75]"
                   >
                     {paragraph[lang]}
                   </p>

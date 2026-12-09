@@ -10,6 +10,31 @@ ships without it passing.
 
 ---
 
+## Skills beside mak and atelier
+
+Installed 9 December 2026 at the owner's request, each as published, with
+its licence. Use them whenever the work is theirs. To update one, copy the
+newer published version over it; do not edit them here.
+
+- **`frontend-design`** (Anthropic, github.com/anthropics/skills): colour,
+  type, spacing and layout choices, together with `atelier`. Its list of
+  generated-page tells is measured by atelier's `scripts/tells.mjs`.
+- **`copywriting`** (Corey Haines, github.com/coreyhaines31/marketingskills,
+  2.4.1, MIT): any headline, lead, button label or section text, Danish and
+  English. Where it differs from this file, this file wins: its social-proof,
+  statistics, testimonial and guarantee sections wait until Kestro has
+  something real to show.
+- **`webapp-testing`** (Anthropic): a change checked in a real browser. Its
+  scripts are Python: install `playwright==1.63.0` (the browser in
+  `/opt/pw-browsers` is that version's) in a virtual environment outside the
+  repository, set `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`, start the
+  server with `-H localhost` (with `127.0.0.1` the rewrite to `/da` loops)
+  and with `exec`, so the helper stops the server it started.
+  `.claude/skills/atelier/scripts/webapp_check.py` is the run over every
+  template.
+
+---
+
 ## SEO is part of every change, not a pass afterwards
 
 This is a standing rule, not a task. Any change that touches a page, a

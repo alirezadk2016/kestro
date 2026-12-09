@@ -138,3 +138,5 @@ everything, italic serif emphasis, badges, or more decoration. In order:
 | `scripts/shoot.mjs` | Screenshots and the desktop-beside-phone sheet per template. |
 | `scripts/inspect.mjs` | Measured findings: edges, orphans, measure, rhythm, lonely cards, empty halves, images, taps. |
 | `scripts/templates.json` | One URL per template. A new template is added here the day it is made. |
+| `scripts/tells.mjs` | The generated-page tells from `frontend-design` (measure over 80, an accented word in a heading, capital labels, appended arrows, middle dots, monospace labels, numbers on what has no order, entrances, palette, one shadow) and the copy tells from `copywriting` (contrast reveals, negation lists, question and colon reveals, em dashes in short copy, banned words), Danish and English. Every round, beside `inspect.mjs`. |
+| `scripts/webapp_check.py` | The `webapp-testing` run: every template in both languages at 390 and 1440, console errors, failed requests, the language switch, both menus and the contact form's validation. How to run it is in its first lines and in CLAUDE.md. |
