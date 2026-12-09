@@ -19,7 +19,37 @@ import styles from "@/components/admin/growth.module.css";
 
 export const dynamic = "force-dynamic";
 
-type Params = { q?: string; kind?: string; sort?: string; page?: string };
+type Params = {
+  q?: string;
+  kind?: string;
+  sort?: string;
+  page?: string;
+  indexnow?: string;
+  indexnow_count?: string;
+};
+
+/* IndexNow's own answer, said in words (the route passes its status on). */
+function indexNowLine(status: string | undefined, count: string | undefined) {
+  if (status === undefined) return null;
+  const pages = /^\d+$/.test(count ?? "") ? `${count} adresser` : "Adresserne";
+  if (status === "200" || status === "202")
+    return {
+      ok: true,
+      text: `${pages} er sendt. Bing, Yandex, Seznam og Naver får dem gennem IndexNow.`,
+    };
+  if (status === "403")
+    return {
+      ok: false,
+      text: "IndexNow kunne ikke læse nøglefilen på sitet. Prøv igen, når den nye version er udrullet.",
+    };
+  if (status === "422")
+    return { ok: false, text: "IndexNow afviste en adresse uden for kestro.dk. Intet blev sendt." };
+  if (status === "429")
+    return { ok: false, text: "IndexNow beder om en pause. Prøv igen i morgen." };
+  if (status === "0")
+    return { ok: false, text: "Serveren fik ingen forbindelse til IndexNow. Prøv igen om lidt." };
+  return { ok: false, text: `IndexNow svarede ${status.slice(0, 3)}. Intet er bekræftet sendt.` };
+}
 const fraction = (value: number) =>
   new Intl.NumberFormat("da-DK", { maximumFractionDigits: 1 }).format(value);
 const ctr = (row: SearchMetric) => {
@@ -42,6 +72,7 @@ export default async function SearchConsolePage({
   await requireAdmin();
   const [stored, params] = await Promise.all([getSearchConsoleReport(), searchParams]);
   const report = stored.report;
+  const indexNow = indexNowLine(params.indexnow, params.indexnow_count);
   const syncConfigured = searchConsoleSyncConfigured();
   const today = pacificToday();
   const day = new Date(`${today}T00:00:00Z`);
@@ -423,6 +454,28 @@ export default async function SearchConsolePage({
           dateTo={report?.dateTo ?? defaultTo}
           syncConfigured={syncConfigured}
         />
+      </details>
+      <details className={styles.details} id="indexnow" open={params.indexnow !== undefined}>
+        <summary>
+          <h2 className="inline text-sm font-semibold">Send sitet til Bing og IndexNow</h2>
+        </summary>
+        <div className={styles.panelBody}>
+          <p className={styles.note}>
+            Sender alle adresser i sitemap til IndexNow, som Bing og flere andre søgemaskiner læser.
+            Brug den efter en større ændring, højst en gang om dagen. Google læser ikke IndexNow;
+            det gør Search Console.
+          </p>
+          <form method="post" action="/api/admin/indexnow" className="mt-4">
+            <button type="submit" className={`${styles.button} ${styles.primaryButton}`}>
+              Send alle sider
+            </button>
+          </form>
+          {indexNow ? (
+            <p role="status" className={`${indexNow.ok ? styles.status : styles.error} mt-4`}>
+              {indexNow.text}
+            </p>
+          ) : null}
+        </div>
       </details>
       <p className={styles.footerNote}>
         Search Console måler synlighed og klik i Google. Sitets egne besøgstal og samtykkebaserede

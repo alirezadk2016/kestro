@@ -1825,3 +1825,20 @@ less clearly; they come back the same way when the evidence holds.
 indexing" for `/modeller/lenovo-thinkpad-x13-gen-2`, the four generations
 above, and `/produkter/baerbare-computere` and `/produkter/skaerme`, which
 still have no impressions at all while the English categories have some.
+
+## IndexNow (9 December 2026)
+
+The ai-seo run found that Bing, and through it ChatGPT's and Copilot's
+search, learns about new pages only by crawling. IndexNow now tells it:
+the key file is `public/9a71b33ebd776f9ee2da46633a8ac455.txt` (public by
+design, it only proves the site owns the key), `lib/indexnow.ts` sends
+every address in the sitemap, and the panel's SEO page has "Send alle
+sider" under "Send sitet til Bing og IndexNow", which says IndexNow's own
+answer in words. The post goes from Vercel, never from a work session,
+whose network cannot reach `api.indexnow.org`. Press it after a change
+that adds or returns pages, at most once a day. Google does not read
+IndexNow; "request indexing" in Search Console stays the way there.
+
+**Waits on the owner:** Bing Webmaster Tools, importing the property from
+Search Console (it needs the owner's sign-in), and Brave's own
+`search.brave.com/submit-url`, which Claude's web search reads.

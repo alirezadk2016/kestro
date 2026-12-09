@@ -158,6 +158,10 @@ playbook are checked against it in the same change.
   for Danish, `/opengraph-image/en` for English (`lib/og-card.tsx`, its words
   in `lib/og-copy.ts`), each with `og:image:alt` and `twitter:image:alt` from
   `metaFor()`. The English pages shared the Danish card until then.
+- **IndexNow** (9 December 2026): the panel's SEO page sends every sitemap
+  address to Bing and the other IndexNow engines (`lib/indexnow.ts`, key
+  file `public/9a71b33ebd776f9ee2da46633a8ac455.txt`). The key is public
+  by design; do not rename the file without changing `INDEXNOW_KEY`.
 - **Preserve canonical, hreflang, sitemap and the internal link structure.**
   A new route goes into `app/sitemap.ts` in the same change that creates it.
 - `lib/routes.ts` and `next.config.mjs` must agree on every English path —
