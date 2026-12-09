@@ -32,6 +32,22 @@ newer published version over it; do not edit them here.
   and with `exec`, so the helper stops the server it started.
   `.claude/skills/atelier/scripts/webapp_check.py` is the run over every
   template.
+- **Remotion** (the 14 `remotion-*` skills, `remotion-best-practices` the
+  router; remotion-dev/remotion `packages/skills`, 4.0.549, installed 9
+  December 2026): making a video with React, for the site or social media.
+  Remotion's own licence (`remotion-best-practices/LICENSE.md`) is free for
+  individuals and small companies and asks a company licence of larger
+  ones: read it before a video is rendered for Kestro.
+- **ECC** (affaan-m/ECC 2.2.3, MIT, installed 9 December 2026 with
+  `npx ecc-universal install --guided`): the `ecc@ecc` plugin in project
+  scope (`.claude/settings.json`), so its agents, skills and commands load
+  in every session as `ecc:…`. **Its hooks are off** (`ECC_HOOKS_ENABLED`
+  in the same file's `env`): even the minimal profile can deny or change
+  edits and commands and runs `claude -p` on the conversation; the standard
+  one refuses the first edit of every file (GateGuard), reformats every
+  edited file with Prettier at each turn end and blocks config edits. This
+  project's gate is `npm run verify`. Turn them on only by the owner's
+  choice, and with a profile, never by removing the switch.
 
 ---
 
