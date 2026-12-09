@@ -338,7 +338,7 @@ export function DayActions({
           </div>
         )}
         {problem && (
-          <p role="alert" className="text-xs text-amber-800">
+          <p role="alert" className="text-[13px] leading-5 text-amber-800">
             {problem}
           </p>
         )}
@@ -522,7 +522,7 @@ export function DayActions({
               <Icon name="release" className="h-5 w-5" />
               {t.sheetRelease}
             </button>
-            <p className="mt-1 flex gap-2.5 text-xs leading-[1.55] text-ink-600">
+            <p className="mt-1 flex gap-2.5 text-[13px] leading-[1.55] text-ink-600">
               <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
               {t.releaseInfo}
             </p>
@@ -551,7 +551,7 @@ export function DayActions({
                 className={`${field} mt-1`}
               />
             </div>
-            <p className="flex gap-2.5 text-xs leading-[1.55] text-ink-600">
+            <p className="flex gap-2.5 text-[13px] leading-[1.55] text-ink-600">
               <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
               {t.releaseInfo}
             </p>
@@ -597,7 +597,7 @@ export function DayActions({
             data-swap-form
           >
             <p className="text-sm font-semibold text-ink-900">{t.swapTitle}</p>
-            <p className="text-xs text-ink-600">{t.swapLead}</p>
+            <p className="text-[13px] leading-5 text-ink-600">{t.swapLead}</p>
             <div>
               <label htmlFor={`swap-to-${date}`} className={fieldLabel}>
                 {t.swapColleague}
@@ -746,7 +746,9 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
                                 </span>
                               )}
                               {item.note && (
-                                <span className="block text-xs text-ink-600">{item.note}</span>
+                                <span className="block text-[13px] leading-5 text-ink-600">
+                                  {item.note}
+                                </span>
                               )}
                             </span>
                             <span className="flex-none text-sm font-semibold tabular-nums text-ink-900">
@@ -991,11 +993,14 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
       className={`${CARD} min-w-0 p-5 sm:p-6`}
       data-availability
     >
-      <h2 id="availability-title" className="font-display text-lg font-extrabold text-ink-900">
+      <h2
+        id="availability-title"
+        className="inline-block border-b-[3px] border-brand-600 pb-1 font-display text-lg font-extrabold tracking-tight text-ink-900"
+      >
         {t.availTitle}
       </h2>
-      <p className="mt-1 text-sm text-ink-700">{t.availLead}</p>
-      <p className="mt-1 text-xs text-ink-600" data-week-parity>
+      <p className="mt-2 text-sm leading-[1.6] text-ink-600">{t.availLead}</p>
+      <p className="mt-1 text-[13px] leading-5 text-ink-600" data-week-parity>
         {fill(t.availWeekNow, {
           week: String(a.weekNumber),
           parity: a.even ? t.parityEven : t.parityOdd,

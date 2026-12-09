@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
@@ -165,8 +166,11 @@ export default async function AdminContent({
                       className="object-contain"
                     />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-xs text-paper/70">
-                      Grafik
+                    /* A page with no picture shows a quiet page mark, not the
+                       word "Grafik" in an empty frame, which read as a picture
+                       that had failed to load (9 December 2026). */
+                    <span className="flex h-full items-center justify-center bg-gradient-to-b from-white/[0.04] to-transparent">
+                      <FileText aria-hidden="true" className="h-6 w-6 text-paper/40" strokeWidth={1.5} />
                     </span>
                   )}
                 </Link>

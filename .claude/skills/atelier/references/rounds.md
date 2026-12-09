@@ -181,3 +181,51 @@ Measured after: home, about, fleet and the legal pages have one padding per
 surface; the catalogue and prices keep the catalogue header rhythm by rule.
 Shot in English for the first time: the product menu, the footer and the
 promise row fit; nothing overflows.
+
+## Round 5 — 9 December 2026
+
+**What is wrong with these screens?** Rounds 1 to 4 looked only at the
+public site; the panel and the time clock are used every day and had never
+been through the loop. Shot with the panel's fixture and a signed session,
+and the clock's own database seeded with three employees and two weeks of
+sent shifts, at 390 and 1440. The phone screens held up; the desktop
+screens of the employee app were phone layouts stretched into two columns
+with holes beside them, and the panel had one real bug.
+
+Ten reasons, worst first:
+
+1. **The plan's shift-type colours were invisible** (the legend and the
+   type list). The page imported the colour map from the planner, a client
+   component, and got a reference, so every dot had the class `undefined`.
+   The map lives in `components/staff/shift-colors.ts` now.
+2. **The panel's checkboxes looked switched off** (inbox, an employee's
+   profile and fixed week, the team editor, the plan's week box): the
+   browser's grey square on navy. All `.check`; the team's delete
+   confirmation `.check-danger`.
+3. **The employee app's Vagter tab on a wide screen:** one card on the left
+   and 1,300px of empty grey under it. The calendar, "Når du ikke kan" and
+   the working time now sit under the next shift; the week keeps the right
+   column, and a phone's order is unchanged.
+4. **The Stempl tab's hole beside the clock:** "I dag" was half the clock's
+   height and the team took the whole row under both. Today and who works
+   today stack on the right.
+5. **The app's header was 24px wider than its cards** on a wide screen (the
+   mark and the person stood outside the cards' edges). The header's row
+   now has the main column's width and padding.
+6. **Form submits looked like secondary chips** (leave, correction, new
+   PIN): small white pills for the one thing the card is for. The blue
+   primary pill.
+7. **"Når du ikke kan" had no underline** where every other card title has
+   the blue rule. The same title as the rest.
+8. **Sentences at 12px in the clock** (notes, "Også på vagt", the swap and
+   availability hints, a warning). 13px; labels such as "Start" and
+   "pause 30 min." stay 12.
+9. **The manager's overview cut its labels** at 1440 with six tiles in a
+   row ("Anmodninger og besk…"). Two lines at 13px.
+10. **A content entry without a picture showed the word "Grafik"** in an
+    empty frame (`/admin/indhold`). A quiet document mark.
+
+Measured after: the colour dots compute to emerald, sky and violet; the
+Vagter and Stempl columns end within a card of each other at 1440; the
+header's mark and the cards' edges share x=296.
+

@@ -1015,8 +1015,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
     <div className="pb-36">
       {/* The screen's name in the middle, as a staff app says where you are;
           the mark on the left, the person on the right opens Mig. */}
-      <header className="sticky top-0 z-30 bg-white/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-[0_1px_0_rgba(11,20,38,0.07),0_8px_20px_-18px_rgba(11,20,38,0.5)] backdrop-blur-md sm:px-6">
-        <div className="mx-auto grid max-w-4xl grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3">
+      {/* The header's row has the main column's width and padding, so the mark
+          and the person stand over the cards' edges, not 24px outside them. */}
+      <header className="sticky top-0 z-30 bg-white/95 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-[0_1px_0_rgba(11,20,38,0.07),0_8px_20px_-18px_rgba(11,20,38,0.5)] backdrop-blur-md">
+        <div className="mx-auto grid max-w-4xl grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3 px-4 sm:px-6">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-600 shadow-[0_6px_14px_-8px_rgba(30,64,255,0.9)]">
             <Logo tone="light" className="h-6 w-auto" idPrefix="staff" />
             <span className="sr-only">Kestro {t.title}</span>
@@ -1175,9 +1177,16 @@ export default function StaffClock({ view }: { view: StaffView }) {
           aria-labelledby="tab-stempl"
           hidden={tab !== "stempl"}
         >
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+          {/* On a wide screen the clock holds the left column and today, then
+              who works today, stack on the right; the team had the whole row
+              under both, and the short "I dag" card left a hole beside the
+              clock. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
             {/* The clock: what the employee came for, first and largest. */}
-            <section aria-labelledby="clock-title" className={`${CARD} min-w-0 p-5 sm:p-7`}>
+            <section
+              aria-labelledby="clock-title"
+              className={`${CARD} min-w-0 p-5 sm:p-7 lg:row-span-2`}
+            >
               <h2 id="clock-title" className="text-sm font-semibold text-ink-700">
                 {view.name}
                 <span className="font-normal text-ink-600">
@@ -1448,7 +1457,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                         {SOURCE_LABEL[view.lang][event.source]}
                       </span>
                       {event.note && (
-                        <span className="block text-xs text-ink-600">{event.note}</span>
+                        <span className="block text-[13px] leading-5 text-ink-600">
+                          {event.note}
+                        </span>
                       )}
                       {event.voided && (
                         <span className="block text-xs text-ink-600">
@@ -1464,7 +1475,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
             </Section>
             {/* Who works today and what each does: part of today, so here. */}
             {(view.todayTeam.mine || view.todayTeam.crew.length > 0) && (
-              <div className="min-w-0 lg:col-span-2">
+              <div className="min-w-0">
                 <TodayTeam lang={view.lang} team={view.todayTeam} />
               </div>
             )}
@@ -1499,7 +1510,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
           {/* `hidden` alone loses to the grid class's display, so the class decides. */}
           <div
             hidden={shiftsView !== "mine"}
-            className={`${shiftsView === "mine" ? "grid" : "hidden"} grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}
+            className={`${shiftsView === "mine" ? "grid" : "hidden"} grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]`}
           >
             <div className="min-w-0 space-y-5">
               <section
@@ -1578,7 +1589,11 @@ export default function StaffClock({ view }: { view: StaffView }) {
               <PlanNotices lang={view.lang} tools={view.planTools} />
             </div>
 
-            <div className="min-w-0 space-y-5">
+            {/* The week takes the right column on a wide screen; the cards
+                about the plan (calendar, "Kan ikke", working time) sit under
+                the next shift on the left, where a column of empty grey stood
+                below one card. On a phone the order is unchanged. */}
+            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <Section id="plan" title={t.shiftsTitle} lead={t.shiftsLead} flat>
                 {/* One week at a time, as a staff app shows it: the week, its
                   hours, and a step either way. Four weeks in one list was a
@@ -1693,10 +1708,15 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                     </span>
                                   )}
                                   {!day.time && day.note && (
-                                    <span className="block text-xs text-ink-600">{day.note}</span>
+                                    <span className="block text-[13px] leading-5 text-ink-600">
+                                      {day.note}
+                                    </span>
                                   )}
                                   {day.coworkers && (
-                                    <span className="block text-xs text-ink-600" data-coworkers>
+                                    <span
+                                      className="block text-[13px] leading-5 text-ink-600"
+                                      data-coworkers
+                                    >
                                       {t.coworkers} {day.coworkers}
                                     </span>
                                   )}
@@ -1757,6 +1777,9 @@ export default function StaffClock({ view }: { view: StaffView }) {
                   );
                 })()}
               </Section>
+            </div>
+
+            <div className="min-w-0 space-y-5 lg:col-start-1">
               <Section id="calendar-sync" title={t.calSyncTitle} lead={t.calSyncLead}>
                 <CalendarSync lang={view.lang} feed={view.calendarFeed} />
               </Section>
@@ -2597,7 +2620,7 @@ function CorrectionSection({
             />
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button type="submit" disabled={busy} className={smallButton}>
+            <button type="submit" disabled={busy} className={primaryButton}>
               {t.correctionSend}
             </button>
             <p aria-live="polite" className="text-sm text-ink-900" data-correction-message>
@@ -2872,7 +2895,7 @@ function AbsenceSection({ view }: { view: StaffView }) {
           <input id="absence-note" name="note" maxLength={500} className={`${field} mt-1.5`} />
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button type="submit" disabled={busy} className={smallButton}>
+          <button type="submit" disabled={busy} className={primaryButton}>
             {t.send}
           </button>
           <p aria-live="polite" className="text-sm text-ink-900">
@@ -3006,7 +3029,7 @@ function PinSection({ lang }: { lang: StaffLang }) {
           />
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button type="submit" className={smallButton}>
+          <button type="submit" className={primaryButton}>
             {t.pinTitle}
           </button>
           <p aria-live="polite" className="text-sm text-ink-900">

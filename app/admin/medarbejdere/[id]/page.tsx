@@ -1057,7 +1057,7 @@ export default async function StaffDetailPage({
             <input id="abs-to" name="to" type="date" className={`${INPUT} mt-1 block w-full`} />
           </div>
           <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-            <input type="checkbox" name="half" className="h-5 w-5 accent-brand-500" /> Halv dag
+            <input type="checkbox" name="half" className="check" /> Halv dag
           </label>
           <div className="sm:col-span-2 lg:col-span-3">
             <label htmlFor="abs-note" className={EYEBROW}>
@@ -1093,7 +1093,7 @@ export default async function StaffDetailPage({
               type="checkbox"
               name="active"
               defaultChecked={staff.active}
-              className="h-5 w-5 accent-brand-500"
+              className="check"
             />{" "}
             Aktiv (kan stemple)
           </label>
@@ -1244,7 +1244,7 @@ export default async function StaffDetailPage({
                           type="checkbox"
                           name={`d${key}`}
                           defaultChecked={Boolean(plan)}
-                          className="h-5 w-5 accent-brand-500"
+                          className="check"
                         />
                         {name}
                       </label>

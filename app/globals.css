@@ -264,6 +264,12 @@ body {
   opacity: 0.5;
 }
 
+/* A confirmation that deletes something: the same box, red when ticked. */
+.check-danger:checked {
+  border-color: #ef4444;
+  background: #ef4444;
+}
+
 .check:focus-visible {
   outline: 2px solid #93aefb;
   outline-offset: 3px;

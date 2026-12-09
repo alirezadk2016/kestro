@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { BUTTON, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
+import { SWATCH, type PlannerColor } from "@/components/staff/shift-colors";
 
 /*
  * The manager's week as one table (29 November 2026): a row per employee, a
@@ -17,7 +18,7 @@ import { BUTTON, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
  * that matters; it only decides which day the dialog is about.
  */
 
-export type PlannerColor = "blue" | "green" | "amber" | "violet" | "rose" | "teal";
+export type { PlannerColor };
 
 export type PlannerType = {
   id: string;
@@ -100,14 +101,6 @@ const TINT: Record<PlannerColor | "none", string> = {
   rose: "bg-rose-400/15 ring-rose-300/45",
   teal: "bg-teal-400/15 ring-teal-300/45",
   none: "bg-brand-500/15 ring-brand-400/40",
-};
-export const SWATCH: Record<PlannerColor, string> = {
-  blue: "bg-sky-300",
-  green: "bg-emerald-300",
-  amber: "bg-amber-300",
-  violet: "bg-violet-300",
-  rose: "bg-rose-300",
-  teal: "bg-teal-300",
 };
 
 const ENDPOINT = "/api/admin/medarbejdere/shift";
@@ -644,7 +637,7 @@ function DayEditor({
               type="checkbox"
               checked={wholeWeek}
               onChange={(event) => onWholeWeek(event.target.checked)}
-              className="h-5 w-5 accent-brand-500"
+              className="check"
               data-whole-week
             />
             Læg vagttypen mandag til fredag i hele ugen

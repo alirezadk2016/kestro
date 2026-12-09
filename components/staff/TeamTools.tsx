@@ -309,7 +309,7 @@ export function TodayTeam({ lang, team }: { lang: StaffLang; team: TodayTeamData
       {team.crew.length === 0 ? (
         <p className="text-sm text-ink-600">{t.todayTeamNone}</p>
       ) : (
-        <ul className="grid gap-2 lg:grid-cols-2" data-today-crew>
+        <ul className="grid gap-2" data-today-crew>
           {team.crew.map((person) => (
             <li
               key={person.id}

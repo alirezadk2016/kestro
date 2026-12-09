@@ -96,6 +96,16 @@ because the search was for "failed".
 - **Check the open states:** menus, disclosures, focus, the phone drawer.
   The plainest surface on the site was the product menu, which no sheet
   shows because it is closed when the page is photographed.
+- **The panel and the time clock are pages too.** They need their test
+  servers and data to be seen: the panel's fixture with a signed session
+  (`shoot.mjs --cookie`), the clock's PGlite fixture seeded through the
+  panel's own forms, then `--urls` or a script that signs an employee in.
+  An empty fixture shows empty states and hides every layout question.
+- **A class that renders as `undefined` is a bug, not a style.** An object
+  imported from a `"use client"` module into a server component arrives as
+  a reference, not the object; the plan's colour dots were invisible for
+  that. Probe the computed style of anything that looks missing before
+  drawing it again.
 
 ## What luxury means here
 

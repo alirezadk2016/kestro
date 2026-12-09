@@ -48,13 +48,8 @@ export function InboxRow({
       className={`border-b border-white/[0.07] last:border-b-0 ${selectable ? "grid grid-cols-[2.75rem_minmax(0,1fr)] items-center" : ""}`}
     >
       {selectable && (
-        <label className="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-md focus-within:outline focus-within:outline-2 focus-within:outline-brand-300">
-          <input
-            type="checkbox"
-            name="ids"
-            value={enquiry.id}
-            className="h-4 w-4 accent-brand-400"
-          />
+        <label className="ml-1 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md">
+          <input type="checkbox" name="ids" value={enquiry.id} className="check" />
           <span className="sr-only">Vælg besked fra {enquiry.name}</span>
         </label>
       )}

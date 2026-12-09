@@ -454,6 +454,11 @@ await step("the manager approves, corrects and voids, and the employee sees why"
   const annaWaiting = await manager.page.locator("#fravaer li", { hasText: "Anna Jensen" }).count();
   assert.ok(annaWaiting >= 1);
   await manager.page.goto(people.anna.url);
+  /* The panel streams through a Suspense boundary, and React can reveal it
+     a moment after the load event; read before that and the link is still
+     in the hidden container, where innerText is the bare text ("Fravær2",
+     9 December 2026). Wait until it is shown. */
+  await manager.page.locator("[data-jump=fravaer]").waitFor({ state: "visible" });
   assert.match(
     await manager.page.innerText("[data-jump=fravaer]"),
     new RegExp(`^Fravær\\s+${annaWaiting}\\s+venter på dig$`),

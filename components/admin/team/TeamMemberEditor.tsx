@@ -466,7 +466,7 @@ export default function TeamMemberEditor({
                     disabled={member?.author}
                     aria-describedby="team-visible-hint"
                     onChange={(event) => set("visible", event.target.checked)}
-                    className="h-5 w-5 flex-none accent-brand-500"
+                    className="check mt-px"
                   />
                   Vis på siden
                 </label>
@@ -485,7 +485,7 @@ export default function TeamMemberEditor({
                     checked={fields.handles}
                     aria-describedby="team-handles-hint"
                     onChange={(event) => set("handles", event.target.checked)}
-                    className="h-5 w-5 flex-none accent-brand-500"
+                    className="check mt-px"
                   />
                   Svarer på henvendelser
                 </label>

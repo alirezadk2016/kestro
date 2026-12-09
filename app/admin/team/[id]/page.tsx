@@ -119,7 +119,7 @@ export default async function AdminTeamMember({
                     type="checkbox"
                     name="confirm"
                     required
-                    className="mt-1 h-5 w-5 flex-none accent-red-500"
+                    className="check check-danger mt-[3px]"
                   />
                   Ja, slet {member.name} fra siden
                 </label>

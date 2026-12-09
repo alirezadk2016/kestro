@@ -15,8 +15,8 @@ import {
 } from "@/components/admin/tokens";
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
 import { Initials } from "@/components/staff/look";
+import { SWATCH } from "@/components/staff/shift-colors";
 import ShiftPlanner, {
-  SWATCH,
   type PlannerCell,
   type PlannerDay,
   type PlannerGroup,
@@ -528,7 +528,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     {counts[key]}
                   </dd>
                   {key !== "out" && (
-                    <dd className="mt-1 truncate text-xs text-paper/75">
+                    <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                       {names(active.filter((person) => person.state.state === key))}
                     </dd>
                   )}
@@ -549,7 +549,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   {missingToday.length}
                 </dd>
-                <dd className="mt-1 truncate text-xs text-paper/75">
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {missingToday.length
                     ? names(missingToday)
                     : lateToday.length
@@ -569,7 +569,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
                   {offToday.length}
                 </dd>
-                <dd className="mt-1 truncate text-xs text-paper/75">{names(offToday)}</dd>
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">{names(offToday)}</dd>
               </div>
               <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
                 <dt className={EYEBROW}>
@@ -586,7 +586,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   {waitingTotal}
                 </dd>
-                <dd className="mt-1 truncate text-xs text-paper/75">
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {forgot.length
                     ? `Glemt udstempling: ${names(forgot, 2)}`
                     : "Anmodninger og beskeder"}

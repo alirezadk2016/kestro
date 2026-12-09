@@ -7,6 +7,8 @@
  *   --pages home,guide      only these templates (names from templates.json)
  *   --vp 390,1440           viewport widths (default 390 and 1440; add 1920)
  *   --lang en               the English mirror (/en + the Danish path)
+ *   --urls name=/path,...   other pages, e.g. the panel (not in templates.json)
+ *   --cookie name=value     a session cookie, e.g. the panel's, for --urls
  *
  * For each template and width it writes, under <outDir>/<template>/:
  *   <w>-full.png   the whole page, settled (motion reduced, lazy images in)
@@ -41,7 +43,13 @@ const opt = (name) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const { pages: all } = JSON.parse(readFileSync(join(here, "templates.json"), "utf8"));
+const { pages: templates } = JSON.parse(readFileSync(join(here, "templates.json"), "utf8"));
+/* --urls replaces the template list: the panel and the staff app are pages
+   too, behind a session, so they are shot by name and path. */
+const all = opt("urls")
+  ? Object.fromEntries(opt("urls").split(",").map((pair) => pair.split("=")))
+  : templates;
+const cookieArg = opt("cookie");
 const only = opt("pages")?.split(",");
 const widths = (opt("vp") || "390,1440").split(",").map(Number);
 const lang = opt("lang") || "da";
@@ -66,8 +74,17 @@ for (const [name, path] of Object.entries(all)) {
     await ctx.addInitScript(() => {
       try {
         localStorage.setItem("kestro-consent", "denied");
+        localStorage.setItem("kestro-lang-hint", "dismissed");
       } catch {}
     });
+    if (cookieArg) {
+      const [cname, ...rest] = cookieArg.split("=");
+      const secureUrl = new URL(base);
+      secureUrl.protocol = "https:";
+      await ctx.addCookies([
+        { name: cname, value: rest.join("="), url: secureUrl.href, secure: true, httpOnly: true, sameSite: "Lax" },
+      ]);
+    }
     const page = await ctx.newPage();
     try {
       await page.goto(url, { waitUntil: "networkidle", timeout: 45000 });
