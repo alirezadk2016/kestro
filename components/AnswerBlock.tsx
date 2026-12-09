@@ -64,7 +64,7 @@ const faqs: FaqEntry[] = [
   {
     question: {
       da: "Hvem køber vi af – Kestro eller en leverandør?",
-      en: "Who are we buying from — Kestro or a supplier?",
+      en: "Who are we buying from: Kestro or a supplier?",
     },
     /* The question asks who the counterparty is, so the answer says that
        first; the project's status, which is on the hero, follows in one

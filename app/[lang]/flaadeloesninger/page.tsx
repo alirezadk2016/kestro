@@ -77,7 +77,7 @@ const copy = {
     rolloutTitle: "How a fleet delivery runs, week by week",
     rolloutLead:
       "The order is the same every time. The weeks are indicative, because they depend on quantity, specification and what the supplier network has.",
-    tradeTitle: "Old out, new in — in one agreement",
+    tradeTitle: "Old out and new in under one agreement",
     tradeBody:
       "We can buy your old equipment and offset its value against the new purchase — one agreement instead of two processes.",
     tradeLink: "Read more about what we buy",

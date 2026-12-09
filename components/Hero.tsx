@@ -255,7 +255,12 @@ export default function Hero({ lang }: { lang: Lang }) {
                       {tuckStop(line)}{" "}
                     </span>
                   ))}
-                  <span className="block w-fit text-brand-500">{tuckStop(c.headlineAccent)}</span>
+                  {/* One colour for the whole headline (9 December 2026, the
+                    owner's go-ahead): the second line in brand blue was the
+                    one-phrase accent frontend-design lists among the commonest
+                    tells of a generated page. The line break stays; the photo
+                    is the hero's one bold thing. */}
+                  <span className="block w-fit text-paper">{tuckStop(c.headlineAccent)}</span>
                 </h1>
 
                 {/* One sentence in one colour at every width. From md it was

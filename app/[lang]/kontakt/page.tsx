@@ -108,7 +108,7 @@ const contactFaqs: FaqItem[] = [
   {
     question: {
       da: "Vi kører stadig Windows 10 – hvad skal vi skrive?",
-      en: "We still run Windows 10 — what should we write?",
+      en: "We still run Windows 10: what should we write?",
     },
     answer: {
       da: "Skriv antal, modelnavne og den præcise konfiguration, hvis I kender den. Windows 11-egnethed skal kontrolleres pr. maskine; modelnavnet alene er ikke nok. Vi kan gennemgå mulighederne med jer. Ved et fremtidigt køb skal Windows-version, udgave og licens aftales skriftligt.",
@@ -118,7 +118,7 @@ const contactFaqs: FaqItem[] = [
   {
     question: {
       da: "Vi skal af med gamle maskiner – hvad sker der med data?",
-      en: "We have old machines to move on — what happens to the data?",
+      en: "We have old machines to move on: what happens to the data?",
     },
     answer: {
       da: "Lagermedierne slettes, før enhederne klargøres til videresalg. Skal I bruge dokumentation for sletningen til jeres egne GDPR-procedurer, så skriv det i beskeden. NIST, den amerikanske standardiseringsmyndighed, skelner mellem tre niveauer: Clear (overskrivning), Purge (sletning, så data heller ikke kan gendannes i et laboratorium) og Destroy (fysisk destruktion). Det er en god idé at aftale, hvilket I har brug for.",

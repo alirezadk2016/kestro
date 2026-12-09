@@ -961,7 +961,7 @@ export const guides: Guide[] = [
     author: "alireza",
     title: {
       da: "Windows 10: supporten er slut – hvad gør virksomheden nu?",
-      en: "Windows 10 support has ended — what now for your company?",
+      en: "Windows 10 support has ended: what now for your company?",
     },
     metaTitle: {
       da: "Windows 10-support slut: hvad gør virksomheden nu? | Kestro",

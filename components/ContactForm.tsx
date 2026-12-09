@@ -144,7 +144,7 @@ const copy = {
     quoteMessagePlaceholder:
       "E.g. docking stations for every desk, we also need to get rid of 30 older machines, delivery to two addresses.",
     quoteSubmit: "Send an enquiry",
-    quoteThanksTitle: "Thank you — your request is on its way.",
+    quoteThanksTitle: "Thank you, your request is on its way.",
     quoteThanksBody:
       "We will read the enquiry and discuss the options with you. It is not an order or reservation.",
     nextTitle: "What happens now?",

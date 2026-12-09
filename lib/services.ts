@@ -53,7 +53,7 @@ export const services: Service[] = [
     },
     summary: {
       da: "Vi finder det rigtige IT-udstyr til jer – og køber først ind, når I ved, hvad I skal bruge.",
-      en: "We find the right IT equipment for you — and buy only once you know what you need.",
+      en: "We find the right IT equipment for you and buy only once you know what you need.",
     },
     intro: {
       da: "Kestro holder ikke lager. Som jeres indkøbspartner finder vi brugte erhvervsbærbare og -stationære hos leverandører i Sydeuropa, når der ligger en ordre. Det lyder som en mangel, men det er hele pointen: vi er ikke bundet af, hvad vi tilfældigvis har købt hjem.",
@@ -270,7 +270,7 @@ export const services: Service[] = [
     },
     summary: {
       da: "Æ, ø og å, hvor de skal være – og et styresystem, der taler dansk.",
-      en: "Æ, ø and å where they belong — and an operating system that speaks the language.",
+      en: "Æ, ø and å where they belong, and an operating system that speaks the language.",
     },
     intro: {
       da: "Ved køb af en bærbar med dansk tastatur skal både de trykte tegn og den valgte indtastning passe. Det samme gælder norsk tastatur. Angiv land, ønsket fysisk layout og eventuelt baggrundslys; mulighederne afhænger af maskinen og det tastatur, der kan skaffes.",
