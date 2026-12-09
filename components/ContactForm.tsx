@@ -730,7 +730,10 @@ export default function ContactForm({
 
           <div>
             <label htmlFor="telefon" className="mb-1.5 block text-sm font-medium text-paper/85">
-              {c.phone}
+              {/* Optional, and said so, as the company field says it: a field
+                  with neither a star nor "(valgfrit)" left the reader to work
+                  it out (cro, 9 December 2026). */}
+              {c.phone} <span className="text-paper/65">{c.optional}</span>
             </label>
             <input
               id="telefon"

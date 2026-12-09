@@ -24,6 +24,18 @@ newer published version over it; do not edit them here.
   English. Where it differs from this file, this file wins: its social-proof,
   statistics, testimonial and guarantee sections wait until Kestro has
   something real to show.
+- **The rest of that repository** (52 skills, same licence, installed 9
+  December 2026 at the owner's request): `seo-audit`, `ai-seo`, `schema`,
+  `site-architecture`, `cro`, `copy-editing`, `analytics`,
+  `conversion-tracking` and the others. The SEO ones work under `mak`, never
+  over it: the owner's method decides. None of them is a reason to invent a
+  number, a response time, a customer or a review.
+- **Anthropic's other published skills** (`algorithmic-art`,
+  `doc-coauthoring`, `internal-comms`, `mcp-builder`, `slack-gif-creator`,
+  `web-artifacts-builder`, Apache 2.0). Left out on purpose:
+  `brand-guidelines` (Anthropic's own colours and type, wrong for Kestro),
+  `academy-guide` and `discernment-nudge` (they change how every reply ends,
+  not the site).
 - **`webapp-testing`** (Anthropic): a change checked in a real browser. Its
   scripts are Python: install `playwright==1.63.0` (the browser in
   `/opt/pw-browsers` is that version's) in a virtual environment outside the
