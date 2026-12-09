@@ -312,7 +312,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
             <p className={styles.metricNote}>
               *Historiske besøg indgår i tallene ovenfor. Kildemetoden blev ikke gemt dengang.
             </p>
-            <p className={`${styles.note} mt-6`}>
+            <p className={`${styles.note} mt-6 max-w-[46em]`}>
               Manglende henviser kan være en app, en privat deling eller en indtastet adresse.
               Instagram alene beviser ikke Explore, story eller profil.
             </p>
@@ -517,7 +517,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
           <LivePanel initial={visits} />
         </div>
       </details>
-      <p className={styles.footerNote}>
+      <p className={`${styles.footerNote} max-w-[44em]`}>
         Perioder følger UTC og inkluderer i dag. Et nyt besøg begynder efter 30 minutters
         inaktivitet. Sammenligningen viser den foregående periode med samme antal kalenderdage; i
         dag er endnu ikke afsluttet. Besøgsmålingen kan afvige fra samtykkebaserede

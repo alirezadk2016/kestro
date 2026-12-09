@@ -51,7 +51,7 @@ export default async function CampaignPage() {
         </GrowthPanel>
       </div>
       <noscript>
-        <p className={styles.footerNote}>
+        <p className={`${styles.footerNote} max-w-[44em]`}>
           Linkbyggeren kræver JavaScript. De øvrige rapporter kan bruges uden.
         </p>
       </noscript>

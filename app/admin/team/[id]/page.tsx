@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeftIcon } from "@/components/admin/icons";
 import { notFound } from "next/navigation";
 
 import TeamMemberEditor from "@/components/admin/team/TeamMemberEditor";
@@ -53,8 +54,9 @@ export default async function AdminTeamMember({
       <nav aria-label="Brødkrumme" className="text-sm">
         <Link
           href="/admin/team"
-          className="inline-flex min-h-11 items-center text-paper/75 underline decoration-white/20 underline-offset-4 hover:text-paper"
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm text-paper/75 hover:text-paper"
         >
+          <ArrowLeftIcon />
           Team
         </Link>
       </nav>

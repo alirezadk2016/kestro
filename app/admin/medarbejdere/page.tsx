@@ -569,7 +569,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
                   {offToday.length}
                 </dd>
-                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">{names(offToday)}</dd>
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
+                  {names(offToday)}
+                </dd>
               </div>
               <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
                 <dt className={EYEBROW}>
@@ -859,7 +861,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         Fyld ud fra fast arbejdstid
                       </button>
                     </form>
-                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
                       Den faste uge for hver, der har en, uden helligdage.
                     </p>
                   </li>
@@ -874,7 +876,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         Kopiér forrige uge
                       </button>
                     </form>
-                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
                       Vagterne fra uge {isoWeek(addDays(week, -7))}, på de samme ugedage.
                     </p>
                   </li>
@@ -907,7 +909,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         Gentag ugen
                       </button>
                     </form>
-                    <p className="mt-2 text-xs leading-5 text-paper/75">
+                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
                       Vagterne fra uge {isoWeek(week)} i de næste uger.
                     </p>
                   </li>
@@ -937,7 +939,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         </button>
                       </form>
                     </details>
-                    <p className="mt-2 text-xs leading-5 text-paper/75">Tømmer ugen for vagter.</p>
+                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
+                      Tømmer ugen for vagter.
+                    </p>
                   </li>
                 </ul>
               </details>

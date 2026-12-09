@@ -106,19 +106,21 @@ export default async function ContactPage({
             <time dateTime={contact.lastSeen}>{when}</time>
           </p>
         </div>
+        {/* The two counts belong to the card: they stood bare on the navy
+            under it, the one block on the page without a surface (round 6). */}
+        <dl className="flex flex-wrap gap-x-10 gap-y-4 border-t border-white/10 pt-5 md:col-span-2 xl:col-span-3">
+          <div>
+            <dt className="text-xs text-paper/70">Gemte henvendelser</dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums">{contact.enquiryCount}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-paper/70">Afventer svar</dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-brand-200">
+              {contact.pendingCount}
+            </dd>
+          </div>
+        </dl>
       </section>
-      <dl className="flex flex-wrap gap-x-8 gap-y-4">
-        <div>
-          <dt className="text-xs text-paper/70">Gemte henvendelser</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{contact.enquiryCount}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-paper/70">Afventer svar</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums text-brand-200">
-            {contact.pendingCount}
-          </dd>
-        </div>
-      </dl>
       <section aria-labelledby="contact-messages">
         <h2 id="contact-messages" className="text-lg font-semibold">
           Henvendelser
@@ -156,7 +158,7 @@ export default async function ContactPage({
           )}
         </nav>
       )}
-      <p className="text-xs leading-6 text-paper/65">
+      <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
         Samlet efter samme e-mailadresse. Navn, virksomhed og telefon viser de senest indsendte,
         udfyldte oplysninger; de er ikke verificeret særskilt.
       </p>

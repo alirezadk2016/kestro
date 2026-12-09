@@ -3,6 +3,7 @@
  * Atelier: measure what the eye notices before it can say why.
  *
  *   node .claude/skills/atelier/scripts/inspect.mjs <base> [--pages a,b] [--vp 390,1440,1920] [--json out.json]
+ *     [--urls name=/path,...] [--cookie name=value]   the panel, as shoot.mjs takes it
  *
  * Each finding names a lens from references/lens.md. The checks are the
  * ones a screenshot hides or a tired eye forgives:
@@ -38,7 +39,13 @@ const opt = (name) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const { pages: all } = JSON.parse(readFileSync(join(here, "templates.json"), "utf8"));
+const { pages: templates } = JSON.parse(readFileSync(join(here, "templates.json"), "utf8"));
+/* --urls and --cookie as in shoot.mjs: the panel and the staff app are
+   measured by name and path, behind their session (round 6). */
+const all = opt("urls")
+  ? Object.fromEntries(opt("urls").split(",").map((pair) => pair.split("=")))
+  : templates;
+const cookieArg = opt("cookie");
 const only = opt("pages")?.split(",");
 const widths = (opt("vp") || "390,1440,1920").split(",").map(Number);
 const lang = opt("lang") || "da";
@@ -271,6 +278,14 @@ for (const [name, path] of Object.entries(all)) {
         localStorage.setItem("kestro-consent", "denied");
       } catch {}
     });
+    if (cookieArg) {
+      const [cname, ...rest] = cookieArg.split("=");
+      const secureUrl = new URL(base);
+      secureUrl.protocol = "https:";
+      await ctx.addCookies([
+        { name: cname, value: rest.join("="), url: secureUrl.href, secure: true, httpOnly: true, sameSite: "Lax" },
+      ]);
+    }
     const page = await ctx.newPage();
     try {
       await page.goto(url, { waitUntil: "networkidle", timeout: 45000 });

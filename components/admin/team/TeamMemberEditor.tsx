@@ -66,7 +66,7 @@ const PHONE_PATTERN = "\\+?[0-9][0-9 \\(\\)\\-]{4,22}[0-9]";
 const PLAIN_PATTERN = "[^<>]*";
 
 const LABEL = "block text-sm font-medium text-paper/85";
-const HINT = "mt-1.5 text-xs leading-5 text-paper/70";
+const HINT = "mt-1.5 text-[13px] leading-5 text-paper/70";
 const SECTION = `${CARD} p-5 sm:p-6`;
 const SECTION_TITLE = "font-display text-lg font-bold tracking-tight text-paper";
 
@@ -470,7 +470,7 @@ export default function TeamMemberEditor({
                   />
                   Vis på siden
                 </label>
-                <p id="team-visible-hint" className="pl-8 text-xs leading-5 text-paper/70">
+                <p id="team-visible-hint" className="pl-8 text-[13px] leading-5 text-paper/70">
                   {member?.author
                     ? "Står som forfatter på artikler, så kortet bliver på siden."
                     : "Uden flueben er personen gemt her, men står ikke på siden og er ingen markeds første kontakt."}
@@ -489,7 +489,7 @@ export default function TeamMemberEditor({
                   />
                   Svarer på henvendelser
                 </label>
-                <p id="team-handles-hint" className="pl-8 text-xs leading-5 text-paper/70">
+                <p id="team-handles-hint" className="pl-8 text-[13px] leading-5 text-paper/70">
                   Står ved kontaktformularen på forsiden som en af dem, kunden taler med.
                 </p>
               </div>

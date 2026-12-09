@@ -368,6 +368,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* A row whose first cell opens with a 44px link: the link's text stands in
+   the middle of its 44px, so the figures take the same line instead of
+   sitting 12px above the name they belong to (round 6). */
+.table tr:has(td:first-child > .tableLink:first-child) > td.numeric {
+  line-height: 44px;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -545,7 +551,7 @@
 }
 .footerNote {
   color: var(--admin-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.65;
 }
 .builder {

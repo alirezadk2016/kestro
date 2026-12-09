@@ -125,7 +125,7 @@ export function Figure({
         {label}
       </div>
       <p className={`mt-3.5 text-[2rem] leading-none ${FIGURE}`}>{value}</p>
-      {note && <p className="mt-2 text-xs leading-[1.45] text-paper/65">{note}</p>}
+      {note && <p className="mt-2 text-[13px] leading-[1.45] text-paper/65">{note}</p>}
     </div>
   );
 }

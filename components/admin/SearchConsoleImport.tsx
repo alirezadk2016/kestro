@@ -112,7 +112,7 @@ export default function SearchConsoleImport({
   return (
     <fieldset className={`${styles.panelBody} min-w-0`} disabled={busy !== null}>
       <legend className="sr-only">Importér eller opdatér Search Console-rapport</legend>
-      <p className={styles.sectionCopy}>
+      <p className={`${styles.sectionCopy} max-w-[46em]`}>
         Importér én officiel CSV-tabel eller en samlet Kestro JSON-rapport. Filen vises og
         kontrolleres før lagring; samme ejendom, periode og søgetype erstattes, så tallene ikke
         lægges sammen to gange.
@@ -230,7 +230,7 @@ export default function SearchConsoleImport({
             />
           </div>
         )}
-        <p className={styles.note}>
+        <p className={`${styles.note} max-w-[46em]`}>
           CSV: vælg samme periode og søgetype som i Search Console. Eksportér uden land-, enheds-,
           side- eller forespørgselsfiltre. JSON bruger sine egne datoer. En enkelt tabel erstatter
           rapporten med den tabel; den flettes ikke med ældre filer.
@@ -281,7 +281,7 @@ export default function SearchConsoleImport({
               ? `${preview.totals.clicks.toLocaleString("da-DK")} samlede klik.`
               : "Samlet ejendomstal mangler og vises som —."}
           </p>
-          <p className={`${styles.note} mt-4`}>
+          <p className={`${styles.note} mt-4 max-w-[46em]`}>
             {preview.partial
               ? "Rapporten er markeret som delvis. En tabelsum vises aldrig som ejendommens samlede resultat."
               : "Synlige søgefraser kan stadig mangle anonymiserede forespørgsler, også når rapporten ikke er markeret delvis."}

@@ -115,7 +115,7 @@ export default function MessageFollowUpForm({
           aria-describedby="followup-help"
         />
       </div>
-      <p id="followup-help" className="text-xs leading-5 text-paper/70">
+      <p id="followup-help" className="text-[13px] leading-5 text-paper/70">
         Intern planlægning efter dato i København. Der sendes ingen påmindelsesmail.
       </p>
       {date && (

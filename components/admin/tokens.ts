@@ -42,16 +42,28 @@ export const PRIMARY_BUTTON =
  * The top of a list page, shared since 2026-11-21: a tab row for the list's
  * views and one search line. On a phone the tabs scroll sideways in one row
  * rather than wrapping into three, and the search label is for screen
- * readers, so the first result is near the top of the screen.
+ * readers, so the first result is near the top of the screen. The row fades
+ * at the screen's right edge on a phone (round 6): "Planlagt 12" was cut in
+ * half there with nothing saying the row goes on.
  */
 export const TAB_BAR =
-  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 px-4 [scrollbar-width:none] sm:mx-0 sm:px-0";
+  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]";
 
 export const tabClass = (active: boolean) =>
   `-mb-px inline-flex min-h-[44px] flex-none items-center gap-2 border-b-2 px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${active ? "border-brand-400 font-semibold text-paper" : "border-transparent text-paper/70 hover:text-paper"}`;
 
 export const tabCount = (active: boolean) =>
   `tabular-nums text-xs ${active ? "text-brand-200" : "text-paper/65"}`;
+
+/*
+ * A list's filters under its search line (round 6, 9 December 2026): the
+ * summary read as a stray label ("Prioritet" alone under the field) until it
+ * carried a chevron that turns when it opens. Put `group` on the <details>.
+ */
+export const FILTER_SUMMARY =
+  "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-sm text-[13px] font-medium text-paper/80 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300 [&::-webkit-details-marker]:hidden";
+export const FILTER_CHEVRON =
+  "h-4 w-4 flex-none text-brand-200 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none";
 
 /** The search line: the field takes the row, the button sits beside it. */
 export const SEARCH_ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2";

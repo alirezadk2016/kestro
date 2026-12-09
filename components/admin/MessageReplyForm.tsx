@@ -99,7 +99,7 @@ export default function MessageReplyForm({
       <label htmlFor="reply-body" className="block text-sm font-medium text-paper">
         Svar til {name}
       </label>
-      <p id="reply-recipient" className="mt-1 break-words text-xs leading-5 text-paper/70">
+      <p id="reply-recipient" className="mt-1 break-words text-[13px] leading-5 text-paper/70">
         Sendes som e-mail til {email}.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -146,7 +146,7 @@ export default function MessageReplyForm({
       />
       <div
         id="reply-help"
-        className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs leading-5 text-paper/65"
+        className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[13px] leading-5 text-paper/65"
       >
         <p>Tilpas teksten, før du sender. Kladder gemmes ikke.</p>
         <p className="tabular-nums">{body.length.toLocaleString("da-DK")} / 10.000 tegn</p>

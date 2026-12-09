@@ -108,7 +108,7 @@ export default function MessageNoteForm({
       <button disabled={pending} className={`${BUTTON} mt-3 w-full`}>
         {pending ? "Gemmer…" : "Gem note"}
       </button>
-      <p id="note-limit" className="mt-3 text-xs leading-5 text-paper/65">
+      <p id="note-limit" className="mt-3 text-[13px] leading-5 text-paper/65">
         Op til 5.000 tegn. Gem en tom note for at fjerne den.
       </p>
     </form>

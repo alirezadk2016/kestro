@@ -229,3 +229,56 @@ Measured after: the colour dots compute to emerald, sky and violet; the
 Vagter and Stempl columns end within a card of each other at 1440; the
 header's mark and the cards' edges share x=296.
 
+
+## Round 6 — 9 December 2026
+
+**What is wrong with these screens?** Round 5 shot the clock and the plan;
+the rest of the panel (overview, inbox, an enquiry, a contact, follow-up,
+traffic, campaigns, Google & SEO with the new IndexNow section, content,
+media, system, an employee's page, the team and its editor) had never
+been through the loop. Shot with both fixtures and a signed session, three
+employees with two weeks of sent shifts, messages and a holiday, at 390,
+1440 and 1920; measured with `inspect.mjs`, which now takes `--urls` and
+`--cookie` as `shoot.mjs` does. The overview, the enquiry and the system
+page held up. The faults were the small kind that make a tool feel unfinished.
+
+Ten reasons, worst first:
+
+1. **A filter read as a stray label** (follow-up, inbox, content): the
+   word "Prioritet" alone under the search field, with nothing to say it
+   opens. One `FILTER_SUMMARY` with a chevron that turns
+   (`components/admin/tokens.ts`, `ChevronDownIcon`).
+2. **Help sentences at 12px across the panel** (94 measured: the reply,
+   follow-up and note help, the planner's week tools, the team editor's
+   hints, every footnote). 13px; dates, sizes and timestamps stay 12.
+3. **The employee's messages card:** beside the requests and the next 14
+   days it is as tall as they are, and the reply box floated halfway down
+   above an empty card. From xl the box sits at the card's foot, as in a
+   chat.
+4. **The team editor's back link** was underlined text without the arrow
+   every other detail page has. The same arrow and size.
+5. **The team list's names were 21px tall** to a thumb. Inline padding
+   makes the tap 45px without moving a line.
+6. **The traffic table's figures stood 12px above their source** (the
+   name's link is 44px with its text in the middle). The figures take the
+   link's line (`growth.module.css`, `:has`).
+7. **The SEO page explained the import twice** when no report is loaded,
+   with a hole between the two sentences. The empty state names the step
+   and points to the open panel below.
+8. **A contact's two counts stood bare on the navy** under the contact
+   card. Inside it, under a hairline.
+9. **Footnotes and notes ran 103 to 133 characters a line** at 1440
+   (follow-up, traffic, SEO, campaigns). 44em for a footnote, 46em for a
+   note.
+10. **The list tabs were cut at a phone's edge** ("Planlagt 1…") with
+    nothing saying the row goes on. The row fades over its last 28px.
+
+Found while proving 3: the time sheet's "Forrige" stood alone in the
+middle of its header (three items spread apart); it sits beside the month
+field now.
+
+**Lesson:** the panel shell clears `max-width` on every paragraph whose
+class does not contain `max-w-` (so public measures never narrow a work
+queue). A cap written in a CSS module is silently `none`; put a `max-w-`
+class on the paragraph. Measured after: the CSV note 598px, the footnote
+572px, the team page with no findings.

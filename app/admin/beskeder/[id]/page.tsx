@@ -256,7 +256,7 @@ export default async function EnquiryPage(props: {
               email={enquiry.email}
               mailReady={mailReady}
             />
-            <p className="mt-4 break-words text-xs leading-5 text-paper/65">
+            <p className="mt-4 break-words text-[13px] leading-5 text-paper/65">
               Kundens svar på din e-mail lander i {replyTo}. Panelet viser det senest sendte svar.
             </p>
           </section>
@@ -298,7 +298,7 @@ export default async function EnquiryPage(props: {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-4 text-xs leading-5 text-paper/65">
+                <p className="mt-4 text-[13px] leading-5 text-paper/65">
                   Op til 20 registrerede ændringer. Tidligere handlinger er ikke rekonstrueret.
                 </p>
               </details>
@@ -375,7 +375,7 @@ export default async function EnquiryPage(props: {
           <section className="p-5">
             <h2 className="text-base font-semibold">Opfølgning</h2>
             {status === "archived" && (
-              <p className="mt-2 text-xs leading-5 text-paper/70">
+              <p className="mt-2 text-[13px] leading-5 text-paper/70">
                 Beskeden er i arkiv og er udeladt af opfølgningskøen. Dato og prioritet bevares ved
                 genåbning.
               </p>
@@ -399,7 +399,7 @@ export default async function EnquiryPage(props: {
                 <input type="hidden" name="id" value={enquiry.id} />
                 <input type="hidden" name="status" value="read" />
                 <button className={secondaryButton}>Flyt til aktive</button>
-                <p className="mt-3 text-xs leading-5 text-paper/65">
+                <p className="mt-3 text-[13px] leading-5 text-paper/65">
                   Beskeden og det seneste svar bevares.
                 </p>
               </form>
@@ -417,7 +417,7 @@ export default async function EnquiryPage(props: {
                     Arkivér besked
                   </button>
                 </form>
-                <p className="pt-1 text-xs leading-5 text-paper/65">
+                <p className="pt-1 text-[13px] leading-5 text-paper/65">
                   Arkiverede beskeder kan altid findes og genåbnes fra indbakken.
                 </p>
               </div>
@@ -426,7 +426,7 @@ export default async function EnquiryPage(props: {
 
           <section className="p-5">
             <h2 className="text-base font-semibold">Intern note</h2>
-            <p id="note-help" className="mt-2 text-xs leading-5 text-paper/70">
+            <p id="note-help" className="mt-2 text-[13px] leading-5 text-paper/70">
               Kun til administrationen. Noten sendes ikke til kunden.
             </p>
             <MessageNoteForm

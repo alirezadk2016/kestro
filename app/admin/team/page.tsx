@@ -140,7 +140,9 @@ export default async function AdminTeam({
                     <h3 className="break-words font-semibold text-paper">
                       <Link
                         href={`/admin/team/${row.id}`}
-                        className="underline decoration-white/20 underline-offset-4 hover:decoration-brand-300"
+                        /* Inline padding widens the tap to 45px without moving the
+                           line: the name alone was 21px tall on a phone (round 6). */
+                        className="py-3 underline decoration-white/20 underline-offset-4 hover:decoration-brand-300"
                       >
                         {row.name}
                       </Link>

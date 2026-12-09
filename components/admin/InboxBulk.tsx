@@ -68,7 +68,7 @@ export default function InboxBulk({
           <span className="text-xs tabular-nums text-paper/70">{selected} valgt</span>
         </summary>
         <div className="border-t border-white/10 pb-4 pt-3">
-          <p className="text-xs leading-5 text-paper/70">
+          <p className="text-[13px] leading-5 text-paper/70">
             Kun markerede beskeder på denne side ændres. Der sendes ingen e-mail.
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">

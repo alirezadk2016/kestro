@@ -429,7 +429,7 @@ export default async function AdminHome() {
               ))}
             </ul>
             {problems > 0 && (
-              <p className="border-t border-white/[0.07] px-5 py-3 text-xs leading-5 text-amber-100">
+              <p className="border-t border-white/[0.07] px-5 py-3 text-[13px] leading-5 text-amber-100">
                 {problems === 1 ? "Ét punkt" : `${problems} punkter`} mangler. Systemstatus
                 fortæller, hvad der skal gøres.
               </p>

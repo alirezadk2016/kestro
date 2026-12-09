@@ -12,7 +12,15 @@ import {
 import { formatDate } from "@/lib/i18n";
 import { AdminPageHeader, EmptyState } from "@/components/admin/parts";
 import { CatalogueStats } from "@/components/admin/CatalogueParts";
-import { BUTTON, CARD, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
+import { ChevronDownIcon } from "@/components/admin/icons";
+import {
+  BUTTON,
+  CARD,
+  FILTER_CHEVRON,
+  FILTER_SUMMARY,
+  INPUT,
+  PRIMARY_BUTTON,
+} from "@/components/admin/tokens";
 
 export const dynamic = "force-dynamic";
 
@@ -89,9 +97,10 @@ export default async function AdminContent({
             Find indhold
           </button>
         </div>
-        <details open={Boolean(kind || category)} className="mt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center rounded-sm text-xs font-medium text-paper/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300">
+        <details open={Boolean(kind || category)} className="group mt-2">
+          <summary className={FILTER_SUMMARY}>
             Type og emne{kind || category ? ", filtre valgt" : ""}
+            <ChevronDownIcon className={FILTER_CHEVRON} />
           </summary>
           <div className="grid gap-4 border-t border-white/10 pt-3 sm:grid-cols-2">
             <div className="min-w-0">
@@ -170,7 +179,11 @@ export default async function AdminContent({
                        word "Grafik" in an empty frame, which read as a picture
                        that had failed to load (9 December 2026). */
                     <span className="flex h-full items-center justify-center bg-gradient-to-b from-white/[0.04] to-transparent">
-                      <FileText aria-hidden="true" className="h-6 w-6 text-paper/40" strokeWidth={1.5} />
+                      <FileText
+                        aria-hidden="true"
+                        className="h-6 w-6 text-paper/40"
+                        strokeWidth={1.5}
+                      />
                     </span>
                   )}
                 </Link>
@@ -227,7 +240,7 @@ export default async function AdminContent({
           }
         />
       )}
-      <p className="text-xs leading-6 text-paper/65">
+      <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
         Biblioteket viser den publicerede indholdskilde. Tekstændringer og publicering foretages via
         GitHub; brug »Gennemse« til at finde den rigtige kilde og se begge sprog.
       </p>

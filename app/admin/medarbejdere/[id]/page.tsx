@@ -425,7 +425,14 @@ export default async function StaffDetailPage({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
-        <section id="beskeder" aria-labelledby="messages-title" className={`${CARD} min-w-0 p-5`}>
+        {/* From xl the card stands beside the requests and the next 14 days and is
+            as tall as they are; the reply box sits at its foot, as in a chat,
+            instead of floating halfway down above an empty card (round 6). */}
+        <section
+          id="beskeder"
+          aria-labelledby="messages-title"
+          className={`${CARD} min-w-0 p-5 xl:flex xl:flex-col`}
+        >
           <h2 id="messages-title" className="font-semibold">
             Beskeder
           </h2>
@@ -487,7 +494,11 @@ export default async function StaffDetailPage({
               <button className={BUTTON}>Markér viste beskeder som læst</button>
             </form>
           )}
-          <form method="post" action="/api/admin/medarbejdere/message" className="mt-4 grid gap-2">
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/message"
+            className="mt-4 grid gap-2 xl:mt-auto xl:pt-4"
+          >
             <input type="hidden" name="id" value={id} />
             <label htmlFor="reply-body" className={EYEBROW}>
               Skriv til {staff.name.split(/\s+/)[0]}
@@ -594,7 +605,7 @@ export default async function StaffDetailPage({
               <h2 id="shifts-title" className="font-semibold">
                 Vagter de næste 14 dage
               </h2>
-              <p className="w-full text-xs text-paper/75">
+              <p className="w-full text-[13px] text-paper/75">
                 Som medarbejderen har dem. Ændringer, der ikke er sendt, står kun i vagtplanen.
               </p>
               <Link
@@ -682,7 +693,10 @@ export default async function StaffDetailPage({
           <h2 id="sheet-title" className="font-semibold">
             Tidsregistrering, {monthName(month, "da")}
           </h2>
-          <nav aria-label="Måned" className="flex flex-wrap gap-2">
+          {/* ml-auto keeps the month buttons beside the month field on the
+              right; with three items spread apart, "Forrige" stood alone in
+              the middle of the header (round 6). */}
+          <nav aria-label="Måned" className="ml-auto flex flex-wrap gap-2">
             <Link
               href={`/admin/medarbejdere/${id}?maaned=${previous}#tidsregistrering`}
               className={BUTTON}
@@ -1089,12 +1103,7 @@ export default async function StaffDetailPage({
           <input type="hidden" name="id" value={id} />
           <StaffFields today={today} departments={departments} values={staff} />
           <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-            <input
-              type="checkbox"
-              name="active"
-              defaultChecked={staff.active}
-              className="check"
-            />{" "}
+            <input type="checkbox" name="active" defaultChecked={staff.active} className="check" />{" "}
             Aktiv (kan stemple)
           </label>
           <div className="sm:col-span-2">
@@ -1170,7 +1179,7 @@ export default async function StaffDetailPage({
               />
             </div>
             <button className={BUTTON}>Gem brugernavn</button>
-            <p id="access-username-rule" className="basis-full text-xs text-paper/75">
+            <p id="access-username-rule" className="basis-full text-[13px] text-paper/75">
               2 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små
               bogstaver.
             </p>

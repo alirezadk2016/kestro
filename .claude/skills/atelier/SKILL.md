@@ -100,7 +100,11 @@ because the search was for "failed".
   servers and data to be seen: the panel's fixture with a signed session
   (`shoot.mjs --cookie`), the clock's PGlite fixture seeded through the
   panel's own forms, then `--urls` or a script that signs an employee in.
-  An empty fixture shows empty states and hides every layout question.
+  `inspect.mjs` takes the same `--urls` and `--cookie`. An empty fixture
+  shows empty states and hides every layout question.
+- **In the panel, cap a paragraph with a `max-w-` class.** The shell sets
+  `max-width: none` on every `<p>` whose class has no `max-w-`, so a cap
+  in a CSS module computes to `none` and the line runs on (round 6).
 - **A class that renders as `undefined` is a bug, not a style.** An object
   imported from a `"use client"` module into a server component arrives as
   a reference, not the object; the plan's colour dots were invisible for

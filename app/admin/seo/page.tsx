@@ -198,7 +198,7 @@ export default async function SearchConsolePage({
                     Hent rapport ↓
                   </a>
                 </div>
-                <p className={styles.note}>
+                <p className={`${styles.note} max-w-[46em]`}>
                   Datoerne i målingen følger Pacific-tid.{" "}
                   {report.daily.length
                     ? `Seneste rapporterede dag er ${date(report.daily[report.daily.length - 1].date)}.`
@@ -380,7 +380,7 @@ export default async function SearchConsolePage({
                     </dd>
                   </div>
                 </dl>
-                <p className={`${styles.note} mt-6`}>
+                <p className={`${styles.note} mt-6 max-w-[46em]`}>
                   Google skjuler bl.a. sjældne forespørgsler af hensyn til privatliv.
                   Rækkebegrænsning og gruppering kan også skabe forskelle. Differencen er ikke et
                   præcist mål for anonymiserede søgninger. Sidevisninger i Google er ikke
@@ -434,14 +434,13 @@ export default async function SearchConsolePage({
         </>
       ) : (
         stored.available && (
+          /* Said once (round 6): how to export and import is the open panel
+             below, so the empty state names the step and why, and points to it. */
           <GrowthPanel
             title="Indlæs den første søgerapport"
-            description="Siden viser kun tal fra en rigtig Search Console-rapport, aldrig prøvetal."
+            description="Siden viser kun tal fra en rigtig Search Console-rapport, aldrig prøvetal. Indlæs den herunder."
           >
-            <GrowthEmpty>
-              Eksportér søgefraser eller sider fra Search Console som CSV, og indlæs filen herunder.
-              En samlet Kestro JSON-rapport kan også indeholde datoer og de samlede tal.
-            </GrowthEmpty>
+            {null}
           </GrowthPanel>
         )
       )}
@@ -460,7 +459,7 @@ export default async function SearchConsolePage({
           <h2 className="inline text-sm font-semibold">Send sitet til Bing og IndexNow</h2>
         </summary>
         <div className={styles.panelBody}>
-          <p className={styles.note}>
+          <p className={`${styles.note} max-w-[46em]`}>
             Sender alle adresser i sitemap til IndexNow, som Bing og flere andre søgemaskiner læser.
             Brug den efter en større ændring, højst en gang om dagen. Google læser ikke IndexNow;
             det gør Search Console.
@@ -477,7 +476,7 @@ export default async function SearchConsolePage({
           ) : null}
         </div>
       </details>
-      <p className={styles.footerNote}>
+      <p className={`${styles.footerNote} max-w-[44em]`}>
         Search Console måler synlighed og klik i Google. Sitets egne besøgstal og samtykkebaserede
         GA4-tal har andre definitioner og kan ikke lægges sammen. Søgetype, datoperiode og datakilde
         følger den importerede rapport.

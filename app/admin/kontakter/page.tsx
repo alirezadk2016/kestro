@@ -174,7 +174,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               )}
             </nav>
           )}
-          <p className="text-xs leading-6 text-paper/65">
+          <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
             Oplysningerne er indsendt gennem formularerne og er ikke et register over bekræftede
             kunder. Forskellige e-mailadresser vises hver for sig; en delt postkasse vises samlet.
           </p>

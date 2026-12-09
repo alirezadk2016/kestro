@@ -230,7 +230,7 @@ export default function CampaignBuilder({ modelPaths = [] }: { modelPaths?: stri
         <p role="status" aria-live="polite" aria-atomic="true" className={`${styles.status} mt-4`}>
           {status}
         </p>
-        <p className={`${styles.note} mt-6`}>
+        <p className={`${styles.note} mt-6 max-w-[46em]`}>
           Placeringer som bio, story og reel er dine egne mærker. De beviser ikke, at besøget kom
           fra Instagram Explore. Brug ikke navne, e-mails eller andre kundedata i mærkerne.
         </p>

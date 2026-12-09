@@ -182,7 +182,7 @@ export default async function AdminMedia({
                       ))}
                     </ul>
                   ) : (
-                    <p className="pb-3 text-xs leading-6 text-paper/70">
+                    <p className="pb-3 text-[13px] leading-6 text-paper/70">
                       Ingen sidehenvisning er registreret i Viden. Filen kan bruges andre steder på
                       sitet; dette er ikke en liste over ubrugte billeder.
                     </p>
@@ -209,7 +209,7 @@ export default async function AdminMedia({
         previous={pageUrl(page - 1)}
         next={pageUrl(page + 1)}
       />
-      <p className="text-xs leading-6 text-paper/65">
+      <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
         Mål og filstørrelser kommer fra originalfilerne i den aktuelle udgivelse. Billedfiler
         administreres via kodebasen; kopiering og download ændrer ikke sitet.
       </p>

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { InboxRow, followUpDate } from "@/components/admin/InboxRow";
+import { ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
   CARD,
+  FILTER_CHEVRON,
+  FILTER_SUMMARY,
   INPUT,
   PAGE_TITLE,
   SEARCH_ROW,
@@ -104,9 +107,10 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
           </div>
           <button className={BUTTON}>Søg</button>
         </div>
-        <details open={priority === "high"} className="mt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-paper/80">
+        <details open={priority === "high"} className="group mt-2">
+          <summary className={FILTER_SUMMARY}>
             Prioritet{priority === "high" ? ", høj valgt" : ""}
+            <ChevronDownIcon className={FILTER_CHEVRON} />
           </summary>
           <div className="border-t border-white/10 pt-3">
             <label htmlFor="followup-priority-filter" className="mb-2 block text-xs text-paper/75">
@@ -191,7 +195,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
               )}
             </nav>
           )}
-          <p className="text-xs leading-6 text-paper/65">
+          <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
             Status-tallene viser hele den aktive kø. Listen følger dine filtre. Arkiverede beskeder
             er udeladt; genåbning bevarer deres opfølgningsdato. Datoen er en intern aftale, og der
             sendes ingen påmindelsesmail.

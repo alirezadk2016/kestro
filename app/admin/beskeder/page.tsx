@@ -1,9 +1,11 @@
 import Link from "next/link";
 
-import { AlertIcon, InboxIcon } from "@/components/admin/icons";
+import { AlertIcon, ChevronDownIcon, InboxIcon } from "@/components/admin/icons";
 import { InboxRow } from "@/components/admin/InboxRow";
 import InboxBulk from "@/components/admin/InboxBulk";
 import {
+  FILTER_CHEVRON,
+  FILTER_SUMMARY,
   INPUT,
   PAGE_TITLE,
   SEARCH_ROW,
@@ -155,9 +157,10 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
             Søg og filtrér
           </button>
         </div>
-        <details open={Boolean(source || sort !== "newest")} className="mt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-paper/80">
+        <details open={Boolean(source || sort !== "newest")} className="group mt-2">
+          <summary className={FILTER_SUMMARY}>
             Type og sortering{source || sort !== "newest" ? ", aktive filtre" : ""}
+            <ChevronDownIcon className={FILTER_CHEVRON} />
           </summary>
           <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
             <div>
