@@ -4,7 +4,11 @@
   "returned": {
     "note": "Generations back in the index beside their line's lead. They are indexed and in the sitemap, but /modeller still shows one page per line (the lead).",
     "lenovo-thinkpad-x13-gen-2": "2026-12-02: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 3 to 5 written up on the page.",
-    "lenovo-thinkpad-p16-gen-2": "2026-12-02: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 1 written up on the page."
+    "lenovo-thinkpad-p16-gen-2": "2026-12-02: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 1 written up on the page.",
+    "lenovo-thinkpad-x1-nano-gen-3": "2026-12-09: Search Console had the English page on Google's page one for its own name while held out; back with what sets it apart from the Gen 1 and 2 written up on the page.",
+    "lenovo-thinkpad-x1-carbon-gen-9": "2026-12-09: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 6–8 and the Gen 10 written up on the page.",
+    "lenovo-thinkpad-x1-carbon-gen-10": "2026-12-09: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 9 and 11 written up on the page.",
+    "lenovo-thinkpad-p1-gen-7": "2026-12-09: Search Console had it on Google's page one for its own name while held out; back with what sets it apart from the Gen 5 and 6 written up on the page."
   },
   "families": {
     "Lenovo ThinkPad T14": {
@@ -17,12 +21,7 @@
     },
     "Lenovo ThinkPad X1 Carbon": {
       "lead": "lenovo-thinkpad-x1-carbon",
-      "heldOut": [
-        "lenovo-thinkpad-x1-carbon-gen-9",
-        "lenovo-thinkpad-x1-carbon-gen-10",
-        "lenovo-thinkpad-x1-carbon-gen-11",
-        "lenovo-thinkpad-x1-carbon-gen-12"
-      ]
+      "heldOut": ["lenovo-thinkpad-x1-carbon-gen-11", "lenovo-thinkpad-x1-carbon-gen-12"]
     },
     "Lenovo ThinkPad L14": {
       "lead": "lenovo-thinkpad-l14",
@@ -50,7 +49,7 @@
     },
     "Lenovo ThinkPad X1 Nano": {
       "lead": "lenovo-thinkpad-x1-nano-gen-1",
-      "heldOut": ["lenovo-thinkpad-x1-nano-gen-2", "lenovo-thinkpad-x1-nano-gen-3"]
+      "heldOut": ["lenovo-thinkpad-x1-nano-gen-2"]
     },
     "Lenovo ThinkPad X13": {
       "lead": "lenovo-thinkpad-x13-gen-4",
@@ -82,7 +81,7 @@
     },
     "Lenovo ThinkPad P1": {
       "lead": "lenovo-thinkpad-p1-gen-6",
-      "heldOut": ["lenovo-thinkpad-p1-gen-5", "lenovo-thinkpad-p1-gen-7"]
+      "heldOut": ["lenovo-thinkpad-p1-gen-5"]
     },
     "Lenovo ThinkPad P16": {
       "lead": "lenovo-thinkpad-p16-gen-1",

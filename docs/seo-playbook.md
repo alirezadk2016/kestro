@@ -1804,7 +1804,24 @@ with no errors; Google's own count differs from the 194 addresses the file
 lists, which is Google's processing, not the file. No query with more than
 a few impressions landed on two URLs.
 
+**Four more held-out generations were on page one for their own names**
+(rule 1, as on 2 December): the ThinkPad X1 Nano Gen 3, whose English page
+had clicks while it carried `noindex`, the X1 Carbon Gen 9 and Gen 10, and
+the P1 Gen 7. Each now has its "Hvad adskiller …" section, four points
+taken from the specs already on the site (X1 Nano Gen 3: the newest
+processor, 16 GB only, PCIe 4.0 against the Gen 1's 3.0, the same display;
+X1 Carbon Gen 9: 16:10 against the Gen 6–8's 16:9, Thunderbolt 4 with HDMI
+2.0, 11th generation with LPDDR4x, an SSD up to 2 TB; Gen 10: the most
+display choices, 12th generation with LPDDR5, 8 to 32 GB, HDMI 2.1; P1 Gen
+7: one LPCAMM2 module against two DDR5 sockets, Core Ultra up to 16 cores,
+a lower graphics ceiling than the Gen 6, one USB-A). They are under
+`returned` in `lib/model-index.json`, back in the sitemap, and the
+keyword map's four "… brugt" rows point at them as primaries. 29
+generations stay held out. Still to watch: the X1 Yoga Gen 7, T14 Gen 4,
+E16 Gen 2, L14 Gen 3 and X13 Yoga Gen 3 and 4 showed for their names too,
+less clearly; they come back the same way when the evidence holds.
+
 **Waits on the owner, in Search Console:** URL Inspection and "request
-indexing" for `/modeller/lenovo-thinkpad-x13-gen-2`, and for
-`/produkter/baerbare-computere` and `/produkter/skaerme`, which still have
-no impressions at all while the English categories have some.
+indexing" for `/modeller/lenovo-thinkpad-x13-gen-2`, the four generations
+above, and `/produkter/baerbare-computere` and `/produkter/skaerme`, which
+still have no impressions at all while the English categories have some.

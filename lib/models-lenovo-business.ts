@@ -878,6 +878,54 @@ export const lenovoBusinessModels: Model[] = [
         en: "No Ethernet port. Wired networking needs an adapter or a dock.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller X1 Carbon Gen 9 fra de andre generationer?",
+        en: "How does the X1 Carbon Gen 9 differ from the other generations?",
+      },
+      points: [
+        {
+          title: {
+            da: "16:10-skærm frem for 16:9",
+            en: "A 16:10 display rather than 16:9",
+          },
+          description: {
+            da: 'Gen 9 har 14" 16:10-skærm i WUXGA eller WQUXGA, hvor Gen 6–8 har Full HD eller WQHD i 16:9.',
+            en: 'The Gen 9 has a 14" 16:10 display in WUXGA or WQUXGA, where the Gen 6–8 have Full HD or WQHD in 16:9.',
+          },
+        },
+        {
+          title: {
+            da: "11. generation og LPDDR4x",
+            en: "11th generation and LPDDR4x",
+          },
+          description: {
+            da: "Gen 9 har Intel Core 11. generation og 8–32 GB LPDDR4x, hvor Gen 10 har 12. generation og LPDDR5, og Gen 6–8 har 8.–10. generation med 8 eller 16 GB.",
+            en: "The Gen 9 has 11th-generation Intel Core with 8–32 GB of LPDDR4x, where the Gen 10 has 12th generation with LPDDR5, and the Gen 6–8 have 8th–10th generation with 8 or 16 GB.",
+          },
+        },
+        {
+          title: {
+            da: "Thunderbolt 4 og HDMI 2.0",
+            en: "Thunderbolt 4 and HDMI 2.0",
+          },
+          description: {
+            da: "Gen 9 har 2× Thunderbolt 4 og HDMI 2.0, hvor Gen 6–8 har Thunderbolt 3, og fra Gen 10 er det HDMI 2.1.",
+            en: "The Gen 9 has 2× Thunderbolt 4 and HDMI 2.0, where the Gen 6–8 have Thunderbolt 3, and from the Gen 10 on it is HDMI 2.1.",
+          },
+        },
+        {
+          title: {
+            da: "Op til 2 TB SSD",
+            en: "Up to a 2 TB SSD",
+          },
+          description: {
+            da: "Gen 9 til 12 tager en M.2 2280-SSD op til 2 TB, hvor Gen 6–8 har 256 GB til 1 TB, og batteriet er 57 Wh i Gen 9 til 12.",
+            en: "The Gen 9 to 12 take an M.2 2280 SSD up to 2 TB, where the Gen 6–8 have 256 GB to 1 TB, and the battery is 57 Wh in the Gen 9 to 12.",
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad X1 Carbon Gen 9 – 14" ultralet erhvervsbærbar',
@@ -949,6 +997,54 @@ export const lenovoBusinessModels: Model[] = [
         en: "USB-C, USB-A and HDMI only — no Ethernet port. Order an adapter or dock for wired networking.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller X1 Carbon Gen 10 fra Gen 9 og 11?",
+        en: "How does the X1 Carbon Gen 10 differ from the Gen 9 and 11?",
+      },
+      points: [
+        {
+          title: {
+            da: "Flest skærmvalg",
+            en: "The most display choices",
+          },
+          description: {
+            da: "Gen 10 fås med WUXGA, 2,2K, 2,8K OLED eller WQUXGA; Gen 9 har WUXGA eller WQUXGA, og Gen 11 har ikke WQUXGA.",
+            en: "The Gen 10 comes with WUXGA, 2.2K, 2.8K OLED or WQUXGA; the Gen 9 has WUXGA or WQUXGA, and the Gen 11 has no WQUXGA.",
+          },
+        },
+        {
+          title: {
+            da: "12. generation og LPDDR5",
+            en: "12th generation and LPDDR5",
+          },
+          description: {
+            da: "Gen 10 har Intel Core 12. generation i U- og P-serien med LPDDR5, hvor Gen 9 har 11. generation i lavstrømsserien med LPDDR4x.",
+            en: "The Gen 10 has 12th-generation Intel Core in the U and P series with LPDDR5, where the Gen 9 has 11th generation in the low-power series with LPDDR4x.",
+          },
+        },
+        {
+          title: {
+            da: "8 til 32 GB, ikke 64",
+            en: "8 to 32 GB, not 64",
+          },
+          description: {
+            da: "Gen 10 fås med 8 til 32 GB, mens Gen 11 og 12 starter ved 16 GB og går op til 64 GB.",
+            en: "The Gen 10 comes with 8 to 32 GB, while the Gen 11 and 12 start at 16 GB and go up to 64 GB.",
+          },
+        },
+        {
+          title: {
+            da: "HDMI 2.1 og samme vægt som Gen 11",
+            en: "HDMI 2.1 and the Gen 11's weight",
+          },
+          description: {
+            da: "Gen 10 har HDMI 2.1 frem for Gen 9's 2.0 og vejer fra 1,12 kg som Gen 11, med et 57 Wh-batteri i Gen 9 til 12.",
+            en: "The Gen 10 has HDMI 2.1 rather than the Gen 9's 2.0 and weighs from 1.12 kg like the Gen 11, with a 57 Wh battery in the Gen 9 to 12.",
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad X1 Carbon Gen 10 – 14" ultralet erhvervsbærbar',
@@ -1591,6 +1687,54 @@ export const lenovoBusinessModels: Model[] = [
         en: "No USB-A, HDMI or Ethernet. Budget a USB-C dock or hub per user.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller X1 Nano Gen 3 fra Gen 1 og 2?",
+        en: "How does the X1 Nano Gen 3 differ from the Gen 1 and 2?",
+      },
+      points: [
+        {
+          title: {
+            da: "Den nyeste processor i serien",
+            en: "The newest processor in the line",
+          },
+          description: {
+            da: "Gen 3 har Intel Core 13. generation i P-serien, hvor Gen 2 har 12. generation og Gen 1 11. generation i lavstrømsserien.",
+            en: "The Gen 3 has 13th-generation Intel Core in the P series, where the Gen 2 has 12th generation and the Gen 1 11th generation in the low-power series.",
+          },
+        },
+        {
+          title: {
+            da: "Kun 16 GB hukommelse",
+            en: "Only 16 GB of memory",
+          },
+          description: {
+            da: "Gen 3 fås kun med 16 GB LPDDR5x, Gen 2 med 16 eller 32 GB LPDDR5 og Gen 1 med 8 eller 16 GB LPDDR4x, loddet fast i alle tre.",
+            en: "The Gen 3 comes only with 16 GB of LPDDR5x, the Gen 2 with 16 or 32 GB of LPDDR5 and the Gen 1 with 8 or 16 GB of LPDDR4x, soldered in all three.",
+          },
+        },
+        {
+          title: {
+            da: "PCIe 4.0 frem for 3.0",
+            en: "PCIe 4.0 rather than 3.0",
+          },
+          description: {
+            da: "SSD'en sidder i en M.2 2242-plads med PCIe 4.0 i Gen 2 og 3 og PCIe 3.0 i Gen 1, op til 1 TB i alle tre.",
+            en: "The SSD sits in an M.2 2242 slot with PCIe 4.0 in the Gen 2 and 3 and PCIe 3.0 in the Gen 1, up to 1 TB in all three.",
+          },
+        },
+        {
+          title: {
+            da: "Samme skærm, lidt mere vægt end Gen 1",
+            en: "The same display, a little more weight than the Gen 1",
+          },
+          description: {
+            da: 'Alle tre har 13" 2K-skærm (2160×1350) og 2× Thunderbolt 4; Gen 2 og 3 vejer fra 966,5 g med 49,5 Wh, Gen 1 fra 907 g med 48 Wh.',
+            en: 'All three have a 13" 2K display (2160×1350) and 2× Thunderbolt 4; the Gen 2 and 3 weigh from 966.5 g with 49.5 Wh, the Gen 1 from 907 g with 48 Wh.',
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad X1 Nano Gen 3 – 13" ultralet erhvervsbærbar',
@@ -3643,6 +3787,54 @@ export const lenovoBusinessModels: Model[] = [
         en: "Only one USB-A port and no Ethernet. Plan a dock or adapters.",
       },
     ],
+    generation: {
+      title: {
+        da: "Hvad adskiller P1 Gen 7 fra Gen 5 og 6?",
+        en: "How does the P1 Gen 7 differ from the Gen 5 and 6?",
+      },
+      points: [
+        {
+          title: {
+            da: "Hukommelse i ét LPCAMM2-modul",
+            en: "Memory in one LPCAMM2 module",
+          },
+          description: {
+            da: "Gen 7 har op til 64 GB LPDDR5X i ét udskifteligt LPCAMM2-modul, hvor Gen 5 og 6 har to SO-DIMM-pladser med DDR5, op til 96 GB i Gen 6.",
+            en: "The Gen 7 has up to 64 GB of LPDDR5X in one replaceable LPCAMM2 module, where the Gen 5 and 6 have two SO-DIMM slots with DDR5, up to 96 GB in the Gen 6.",
+          },
+        },
+        {
+          title: {
+            da: "Core Ultra med op til 16 kerner",
+            en: "Core Ultra with up to 16 cores",
+          },
+          description: {
+            da: "Gen 7 har Intel Core Ultra i H-serien med op til 16 kerner, hvor Gen 6 og 5 har Core 13. og 12. generation med op til 14.",
+            en: "The Gen 7 has Intel Core Ultra in the H series with up to 16 cores, where the Gen 6 and 5 have 13th- and 12th-generation Core with up to 14.",
+          },
+        },
+        {
+          title: {
+            da: "Lavere grafikloft end Gen 6",
+            en: "A lower graphics ceiling than the Gen 6",
+          },
+          description: {
+            da: "Gen 7 går op til RTX 3000 Ada eller GeForce RTX 4070, hvor Gen 6 går op til RTX 5000 Ada eller RTX 4090.",
+            en: "The Gen 7 goes up to the RTX 3000 Ada or GeForce RTX 4070, where the Gen 6 goes up to the RTX 5000 Ada or RTX 4090.",
+          },
+        },
+        {
+          title: {
+            da: "Én USB-A i stedet for to",
+            en: "One USB-A instead of two",
+          },
+          description: {
+            da: "Gen 7 har én USB-A og én USB-C 3.2 ved siden af 2× Thunderbolt 4, hvor Gen 5 og 6 har to USB-A, og batteriet er 90 Wh i alle tre.",
+            en: "The Gen 7 has one USB-A and one USB-C 3.2 beside 2× Thunderbolt 4, where the Gen 5 and 6 have two USB-A, and the battery is 90 Wh in all three.",
+          },
+        },
+      ],
+    },
     facts: {
       model: {
         da: 'Lenovo ThinkPad P1 Gen 7 – 16" mobil workstation',
