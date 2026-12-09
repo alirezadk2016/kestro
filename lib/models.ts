@@ -116,8 +116,8 @@ export const models: Model[] = [
     group: "baerbare",
     category: "baerbare-computere",
     tagline: {
-      da: "Arbejdshesten i T-serien – robust, nem at reparere og nem at opgradere.",
-      en: "The workhorse of the T series — sturdy, repairable and easy to upgrade.",
+      da: "Arbejdshesten i T-serien, nem at reparere og med plads til 32 GB RAM.",
+      en: "The workhorse of the T series, easy to repair and with room for 32 GB of memory.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T480: specs, fordele og ulemper | Kestro",

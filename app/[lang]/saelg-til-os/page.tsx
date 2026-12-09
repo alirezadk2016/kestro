@@ -32,9 +32,9 @@ const copy = {
     fleetLink: "Se flådeløsninger",
     overstockTitle: "Også overskudslager og returvarer",
     overstockBody1:
-      "Det er ikke kun udtjente medarbejdermaskiner, vi køber. Ligger der udstyr, som aldrig nåede ud til en kunde – returvarer, demoenheder, varer fra en aflyst ordre eller modeller, der ikke blev solgt – så står det og taber værdi, hver måned der går.",
+      "Vi køber også udstyr, som aldrig nåede ud til en kunde: returvarer, demoenheder, varer fra en aflyst ordre eller modeller, der ikke blev solgt. Det står og taber værdi, hver måned der går.",
     overstockBody2:
-      "Fordi vi ikke selv skal have varerne på et lager, men finder køberen først, kan vi også tage partier, en almindelig opkøber ville sige nej til. Send os en liste med modeller, antal og stand, så siger vi ærligt, om vi kan afsætte det – og hvad det realistisk er værd.",
+      "Vi finder køberen først, så varerne aldrig skal stå på et lager hos os. Derfor kan vi også tage partier, en almindelig opkøber ville sige nej til. Send os en liste med modeller, antal og stand, så siger vi ærligt, om vi kan afsætte det – og hvad det realistisk er værd.",
     formTitle: "Fortæl os, hvad I har",
     formBody: "Udfyld formularen, så vender vi tilbage med en vurdering.",
   },
@@ -57,9 +57,9 @@ const copy = {
     fleetLink: "See fleet solutions",
     overstockTitle: "Overstock and returns as well",
     overstockBody1:
-      "It is not only worn-out staff machines we buy. If you are sitting on equipment that never reached a customer — returns, demo units, goods from a cancelled order or models that never sold — it loses value every month it stands still.",
+      "We also buy equipment that never reached a customer: returns, demo units, goods from a cancelled order or models that never sold. It loses value every month it stands still.",
     overstockBody2:
-      "Because we do not have to put the goods in a warehouse of our own, but find the buyer first, we can also take batches an ordinary buyer would turn down. Send us a list with models, quantity and condition, and we will tell you honestly whether we can place it — and what it is realistically worth.",
+      "We find the buyer first, so the goods never sit in a warehouse of ours. That is why we can also take batches an ordinary buyer would turn down. Send us a list with models, quantity and condition, and we will tell you honestly whether we can place it — and what it is realistically worth.",
     formTitle: "Tell us what you have",
     formBody: "Fill in the form and we will come back with a valuation.",
   },

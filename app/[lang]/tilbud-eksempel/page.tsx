@@ -79,7 +79,7 @@ const copy = {
     title: "Sådan ser et tilbud ud",
     /* Answer first: what a quote is made of, then why the example exists. */
     description:
-      "Et tilbud fra Kestro er et dokument i fem dele – maskinen pr. enhed, hvad der er med i prisen, hvad der ikke er, vilkårene og prisen – og alle felterne er udfyldt, før I bestiller. Her er et eksempel. Det er ikke et tilbud, men felterne er de samme.",
+      "Et tilbud fra Kestro er et dokument i fem dele – maskinen pr. enhed, hvad der er med i prisen, hvad der ikke er, vilkårene og prisen – og alle felterne er udfyldt, før I bestiller. Her er et eksempel med de samme felter. Det er ikke et tilbud.",
     docLabel: "Eksempel",
     docTitle: "Tilbud",
     metaRows: [
@@ -145,7 +145,7 @@ const copy = {
       "What a quote from Kestro looks like: model, condition, measured battery capacity, keyboard, warranty and time frame, all explained field by field.",
     title: "What a quote looks like",
     description:
-      "A quote from Kestro is a document in five parts — the machine per unit, what the price includes, what it does not, the terms and the price — and every field is filled in before you order. Here is an example. It is not an offer, but the fields are the same.",
+      "A quote from Kestro is a document in five parts — the machine per unit, what the price includes, what it does not, the terms and the price — and every field is filled in before you order. Here is an example with the same fields. It is not an offer.",
     docLabel: "Example",
     docTitle: "Quote",
     metaRows: [

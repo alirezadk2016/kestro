@@ -37,7 +37,7 @@ const copy = {
     capabilitiesTitle: "Det, større indkøb kræver",
     scaleTitle: "Ti, halvtreds og to hundrede maskiner er tre forskellige opgaver",
     scaleLead:
-      "Antallet ændrer ikke kun prisen, men også, hvordan indkøbet gribes an – fordi vi skaffer maskinerne til hver ordre i stedet for at sælge fra lager.",
+      "Antallet ændrer både prisen og måden, indkøbet gribes an på, fordi vi skaffer maskinerne til hver ordre i stedet for at sælge fra lager.",
     scaleClose:
       "Prisen pr. enhed afhænger af model, stand og specifikation, og af, hvad der kan skaffes – ikke af antallet alene.",
     scaleCloseLink: "Hvad der afgør prisen",
@@ -70,7 +70,7 @@ const copy = {
     capabilitiesTitle: "What a larger purchase actually needs",
     scaleTitle: "Ten, fifty and two hundred machines are three different jobs",
     scaleLead:
-      "Quantity changes not just the price but how the purchase is run — because we source the machines for each order rather than selling from stock.",
+      "Quantity changes both the price and how the purchase is run, because we source the machines for each order rather than selling from stock.",
     scaleClose:
       "Price per unit depends on model, condition, specification and what can be sourced — not on quantity alone.",
     scaleCloseLink: "What decides the price",
