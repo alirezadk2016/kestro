@@ -259,7 +259,7 @@ export default async function PrivatlivspolitikPage(props: { params: Promise<{ l
           navy; as a white sheet on the light band it is a document, which
           is what it is, and it joins the FAQs and the quote as the site's
           paper. */}
-      <section className="border-y border-ink-200 bg-paper-dim py-10 text-ink-900 sm:py-16">
+      <section className="border-y border-ink-200 bg-paper-dim py-14 text-ink-900 sm:py-20">
         <Container className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
           <article className="sheet max-w-3xl px-6 pb-8 sm:px-10 sm:pb-10 lg:col-span-8">
             {sections.map((section) => (

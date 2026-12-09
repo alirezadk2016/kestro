@@ -156,7 +156,7 @@ export default function ModelList({ models, lang }: { models: Model[]; lang: Lan
         })}
       </ul>
 
-      <p className="mt-4 max-w-[42em] text-sm leading-6 text-paper/65">
+      <p className="mt-4 max-w-[36em] text-sm leading-6 text-paper/65">
         {da
           ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får."
           : "The pictures are model photos or illustrations of the format — not the machine you get."}

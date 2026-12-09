@@ -142,3 +142,42 @@ After three rounds the reasons left are matters of taste rather than
 faults; a fourth round would start from the section rhythm (paddings of
 40 to 96px with no system between them) and the front page's featured
 situation title (30px under a 34px heading).
+
+## Round 4 — 9 December 2026
+
+**What is wrong with these screens?** Each screen on its own was right;
+the pages as sequences were not. Section padding came from six values with
+no rule between them (a front page band at 80 among 96s, two light bands
+of 64 and 80 on one page), so the eye felt the beat change without knowing
+why. And the English mirror, shot for the first time, confirmed what the
+Danish showed: a cap in `em` follows the font size, and 44em of 14px text
+is still 92 characters.
+
+The rule now: **a plain section is 40/80, a band with its own colour
+56/80, the front page's bands 56/96, a closing band 40/64.** Headers keep
+their own two rhythms (CLAUDE.md).
+
+Ten reasons, worst first:
+
+1. **The front page's category band at 80 among 96s** (48 among 56 on a
+   phone). On the front page's rhythm now (`CategoryCards.tsx`).
+2. **Two light bands, two spacings, on the category page** (64 and 80).
+   Both 56/80.
+3. **The legal pages' band at 64** where every light band is 80.
+4. **The onward links at 56, the closing band at 64.** Both 64.
+5. **Coloured bands at 48 on a phone** (about's team, fleet). 56, as every
+   coloured band; the fleet page's plain sections from 48 to 40, as every
+   plain section.
+6. **Notes at 14px capped for 16px text** (models, category, quality,
+   guides, prices; lens 4). 36–40em, about 75–80 characters.
+7. **The closing band's 28px corner** among 12–16px plates (lens 6). 16px.
+8. **The guides hub's article cards off the scale** (20px titles beside
+   t-h3's 20.9, 15px text beside 14 and 16). t-h3 and the body size.
+9. **The message counter at 12px** (contact, quote). 13px.
+10. **The phone footer's groups ran together** (every page; lens 3). Each
+    heading sat as near the links above it as its own; 36px between groups.
+
+Measured after: home, about, fleet and the legal pages have one padding per
+surface; the catalogue and prices keep the catalogue header rhythm by rule.
+Shot in English for the first time: the product menu, the footer and the
+promise row fit; nothing overflows.

@@ -282,7 +282,7 @@ export default async function CategoryPage(props: {
 
           <div>
             <ModelCatalogue models={categoryModels} lang={lang} />
-            <p className="mt-4 text-sm leading-6 text-paper/65">
+            <p className="mt-4 max-w-[36em] text-sm leading-6 text-paper/65">
               {c.modelsBody} {c.stockNote}{" "}
               {lang === "da"
                 ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får."
@@ -548,7 +548,7 @@ export default async function CategoryPage(props: {
         </Container>
       </section>
 
-      <section className="border-y border-ink-200 bg-paper-dim py-10 text-ink-900 sm:py-16">
+      <section className="border-y border-ink-200 bg-paper-dim py-14 text-ink-900 sm:py-20">
         <FaqSchema lang={lang} items={faqItems} />
         <Container>
           <div className="grid gap-6 lg:grid-cols-12 lg:gap-14">

@@ -888,7 +888,7 @@ export default function ContactForm({
             className={inputClasses}
             placeholder={placeholder}
           />
-          <p id="contact-message-count" className="mt-2 text-xs tabular-nums text-paper/75">
+          <p id="contact-message-count" className="mt-2 text-[13px] tabular-nums text-paper/75">
             {message.length.toLocaleString(lang === "da" ? "da-DK" : "en-GB")} /{" "}
             {CONTACT_LIMITS.message.toLocaleString(lang === "da" ? "da-DK" : "en-GB")}{" "}
             {quote ? c.quoteCount : c.messageCount}

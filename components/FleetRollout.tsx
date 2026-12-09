@@ -36,7 +36,7 @@ export default function FleetRollout({
 }) {
   return (
     <section
-      className="border-t border-white/10 py-12 sm:py-20"
+      className="border-t border-white/10 py-10 sm:py-20"
       data-fleet-journey
       aria-labelledby="fleet-rollout-title"
     >

@@ -286,10 +286,10 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                     href={localePath(`/vejledninger/${guide.slug}`, lang)}
                     className="plate plate-lift group flex w-full flex-col p-6"
                   >
-                    <h3 className="font-display text-xl font-bold leading-snug tracking-tight text-paper transition-colors group-hover:text-brand-300">
+                    <h3 className="font-display t-h3 font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300">
                       {guide.title[lang]}
                     </h3>
-                    <p className="mt-2.5 text-[0.9375rem] leading-7 text-paper/75">
+                    <p className="mt-2.5 text-base leading-7 text-paper/75">
                       {guide.summary[lang]}
                     </p>
                     <span className="mt-auto pt-4 text-sm tabular-nums text-paper/65">

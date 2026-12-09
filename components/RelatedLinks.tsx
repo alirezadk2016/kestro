@@ -26,7 +26,7 @@ export default function RelatedLinks({
   const heading = title ?? { da: "Videre herfra", en: "Where to go next" };
 
   return (
-    <section className="border-t border-white/10 py-10 sm:py-14">
+    <section className="border-t border-white/10 py-10 sm:py-16">
       <Container>
         <div className="max-w-6xl">
           <p className="text-[13px] font-semibold leading-5 text-paper">{heading[lang]}</p>

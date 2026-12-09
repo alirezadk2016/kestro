@@ -162,7 +162,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
           </p>
 
           {/* Preserve the category route for a buyer arriving without a model name. */}
-          <p className="mt-6 max-w-3xl text-sm leading-[1.6] text-paper/65">
+          <p className="mt-6 max-w-[36em] text-sm leading-[1.6] text-paper/65">
             {c.byTypeLine}{" "}
             <Link
               href={localePath("/produkter", lang)}
@@ -172,7 +172,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
             </Link>
           </p>
 
-          <p className="mt-6 max-w-3xl text-sm leading-[1.6] text-paper/65">
+          <p className="mt-6 max-w-[36em] text-sm leading-[1.6] text-paper/65">
             {lang === "da"
               ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får. En bærbar vises kun med et rigtigt foto af netop den model, så nogle står endnu uden billede."
               : "The pictures are model photos or illustrations of the format — not the machine you get. A laptop is only shown with a real photo of that exact model, so some have no picture yet."}

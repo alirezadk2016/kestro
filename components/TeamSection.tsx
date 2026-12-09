@@ -25,7 +25,7 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
   const c = copy[lang];
   const team = teamFor(lang, await getTeam());
   return (
-    <section className="border-y border-white/10 bg-ink-900 py-12 sm:py-20">
+    <section className="border-y border-white/10 bg-ink-900 py-14 sm:py-20">
       <Container>
         {/*
          * Left-aligned with the page, three across.

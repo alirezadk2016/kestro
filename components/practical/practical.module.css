@@ -280,7 +280,8 @@
   padding: 20px;
 }
 .limits p {
-  max-width: 44em;
+  /* 14px text: 38em is about 80 characters, 44em was 92. */
+  max-width: 38em;
   color: rgb(255 255 255 / 0.85);
   font-size: 14px;
   line-height: 1.6;

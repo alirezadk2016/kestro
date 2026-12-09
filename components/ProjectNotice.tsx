@@ -13,7 +13,7 @@ export default function ProjectNotice({ lang }: { lang: Lang }) {
     >
       <Container>
         <div className="flex flex-col gap-1 text-sm leading-6 lg:flex-row lg:items-center lg:gap-5">
-          <p className="min-w-0 max-w-[46em] flex-1 text-paper/85">
+          <p className="min-w-0 max-w-[40em] flex-1 text-paper/85">
             <strong className="font-semibold text-brand-200">{c.label}. </strong>
             {c.body}
           </p>

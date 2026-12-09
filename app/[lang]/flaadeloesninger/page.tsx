@@ -490,7 +490,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         </Container>
       </section>
 
-      <section className="py-12 sm:py-20">
+      <section className="py-10 sm:py-20">
         <Container>
           {/* Split like every section under it: the heading held on the left
               from lg, the four panels on the right. It was the one section
@@ -529,7 +529,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
         </Container>
       </section>
 
-      <section className="border-y border-white/10 bg-ink-900 py-12 sm:py-20">
+      <section className="border-y border-white/10 bg-ink-900 py-14 sm:py-20">
         <Container>
           <div className="split">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
@@ -580,7 +580,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
           what goes out and what comes in on the right. It was a tinted box
           in the left half of an empty row. The process itself lives on
           /saelg-til-os. */}
-      <section className="border-t border-white/10 py-12 sm:py-20">
+      <section className="border-t border-white/10 py-10 sm:py-20">
         <Container>
           <div className="plate grid grid-cols-1 gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-14">
             <div className="lg:col-span-7">
@@ -657,7 +657,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
 
       {/* The closing band: the request on the left, the person who answers
           it on the right, so the page ends with a name rather than a form. */}
-      <section className="lit overflow-hidden bg-brand-950 py-12 sm:py-20">
+      <section className="lit overflow-hidden bg-brand-950 py-10 sm:py-20">
         <Container className="relative">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
             <div className="lg:col-span-7">

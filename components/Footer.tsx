@@ -169,7 +169,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             label-left, links-right row is the hanging-header pattern. */}
           <nav
             aria-label={c.pages}
-            className="mt-12 grid grid-cols-1 gap-6 border-t border-white/10 pt-8 xl:col-span-9 xl:mt-0 xl:grid-cols-[2fr_1fr_1fr_1fr] xl:gap-x-8 xl:border-t-0 xl:pt-0"
+            className="mt-12 grid grid-cols-1 gap-9 border-t border-white/10 pt-8 xl:col-span-9 xl:mt-0 xl:grid-cols-[2fr_1fr_1fr_1fr] xl:gap-x-8 xl:border-t-0 xl:pt-0"
           >
             {groups.map((group, gi) => (
               <div key={group.label}>

@@ -841,7 +841,9 @@ body {
    * 8px button plus 20px of padding, so the corners run parallel.
    */
   .glass-band {
-    border-radius: 28px;
+    /* 16px, the catalogue card's and the contact card's corner: at 28px the
+       closing band was the one round panel among 12–16px plates. */
+    border-radius: 16px;
     padding: 1.5rem 1.25rem 1.25rem;
     background-color: rgb(255 255 255 / 0.035);
     background-image: linear-gradient(
