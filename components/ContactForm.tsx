@@ -607,7 +607,7 @@ export default function ContactForm({
       }}
       className="relative space-y-5"
     >
-      <p className="border-l-2 border-brand-400 pl-4 text-sm leading-6 text-paper/85">
+      <p className="max-w-[38em] border-l-2 border-brand-400 pl-4 text-sm leading-6 text-paper/85">
         {projectNotice[lang].body}
       </p>
       <noscript>

@@ -112,7 +112,7 @@ export default function CategoryCards({ lang }: { lang: Lang }) {
                     <h3 className="text-sm font-bold leading-snug text-paper sm:text-base">
                       {card.title[lang]}
                     </h3>
-                    <p className="mt-0.5 text-xs text-paper/65 leading-[1.45]">
+                    <p className="mt-0.5 text-[13px] text-paper/65 leading-[1.45]">
                       {/* A list as a sentence, as on the products hub: "Lenovo,
                           HP og Dell". Joined with middle dots it was template
                           chrome, and the hub said the same thing another way. */}

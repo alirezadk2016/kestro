@@ -274,7 +274,7 @@ export default async function PrivatlivspolitikPage(props: { params: Promise<{ l
                 {section.body.map((paragraph) => (
                   <p
                     key={paragraph.da}
-                    className="mt-4 text-base leading-[1.75] sm:leading-[1.75] text-ink-700"
+                    className="mt-4 max-w-[40em] text-base leading-[1.75] sm:leading-[1.75] text-ink-700"
                   >
                     {paragraph[lang]}
                   </p>

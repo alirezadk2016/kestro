@@ -141,7 +141,10 @@ export default function Footer({ lang }: { lang: Lang }) {
                 <Logo className="h-9 w-auto sm:h-10" idPrefix="footer" />
                 Kestro
               </Link>
-              <p className="mt-4 text-base leading-[1.65] text-paper/65">{c.blurb}</p>
+              {/* Quieter than the links it sits beside (9 December 2026): at
+                  16px the brand paragraph was the loudest thing in the footer
+                  and the group headings, at 12px in blue, read as small print. */}
+              <p className="mt-4 max-w-sm text-[15px] leading-[1.7] text-paper/65">{c.blurb}</p>
             </div>
 
             <div className="flex flex-col items-start gap-2 lg:items-end xl:items-start">
@@ -170,7 +173,7 @@ export default function Footer({ lang }: { lang: Lang }) {
           >
             {groups.map((group, gi) => (
               <div key={group.label}>
-                <h3 className="label text-brand-300">{group.label}</h3>
+                <h3 className="text-[13px] font-semibold leading-5 text-paper">{group.label}</h3>
                 {/* One column track for every group, sized to the longest
                   label: the groups stack, and their links line up in the
                   same columns down the whole footer — two on a phone, seven

@@ -54,7 +54,7 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
                   member={member}
                   lang={lang}
                   size={72}
-                  tone="quiet"
+                  tone="plate"
                   rounded="rounded-xl"
                   className="h-[72px] w-[72px] flex-none ring-1 ring-white/10"
                 />

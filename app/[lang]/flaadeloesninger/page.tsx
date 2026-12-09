@@ -473,7 +473,13 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               </div>
 
               <div className="mt-10 flex items-center gap-3 border-t border-white/10 pt-6 text-sm text-paper/75">
-                <TeamAvatar member={salesContact} lang={lang} size={40} className="h-10 w-10" />
+                <TeamAvatar
+                  member={salesContact}
+                  lang={lang}
+                  size={40}
+                  tone="plate"
+                  className="h-10 w-10"
+                />
                 <span>
                   {c.talkTo} <span className="font-semibold text-white">{salesContact.name}</span>,{" "}
                   {salesContact.role[lang].toLowerCase()}
@@ -679,6 +685,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                 member={salesContact}
                 lang={lang}
                 size={64}
+                tone="plate"
                 className="h-16 w-16 flex-none"
               />
               <div className="min-w-0">

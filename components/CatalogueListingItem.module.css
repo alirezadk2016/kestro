@@ -147,13 +147,28 @@
   margin: 8px 8px 0;
   border-radius: 10px;
 }
-.mediaLink:focus-visible,
-.identityLink:focus-visible,
 .name a:focus-visible,
 .enquiry:focus-visible,
 .budgetLinks a:focus-visible {
   outline: 2px solid #1e40ff;
   outline-offset: 3px;
+}
+/*
+ * The picture and the title both open the model page, so a focus on either
+ * rings the whole card (9 December 2026). The ring sat round the title block
+ * alone, 3px inside the card's edge, and cut across the picture's floor and
+ * the hairline under the name. Outside the white card it is the accent, as
+ * every ring on navy is.
+ */
+.mediaLink:focus-visible,
+.identityLink:focus-visible {
+  outline: none;
+}
+.card:has(.mediaLink:focus-visible),
+.card:has(.identityLink:focus-visible) {
+  box-shadow:
+    0 0 0 3px #0b1426,
+    0 0 0 5px #93aefb;
 }
 .media {
   position: relative;
@@ -166,8 +181,28 @@
   border-radius: 10px;
   background: #f1f3f6;
 }
-.media[data-photographic="true"] {
-  background: #fff;
+/*
+ * A photograph is shown as a print on the card's floor (9 December 2026).
+ * Photographs sat on white at full width, and every one whose own ground was
+ * not quite white showed a faint box with no edge to it, beside drawings and
+ * reference tiles on grey: three treatments in one grid. Now every picture
+ * stands on the same #f1f3f6 floor, and a photograph is framed to its own
+ * size, with a corner and a hairline, so its ground reads as the print's
+ * paper. Its pixels are untouched: no blend, no filter (the licensed frames
+ * are shown as they are, scripts/verify/model-reference-photos.mjs).
+ */
+.media[data-photographic="true"] .image {
+  width: auto;
+  height: 82%;
+  max-width: 88%;
+  padding: 0;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 8px 18px -12px rgb(11 20 38 / 0.4);
+}
+.media[data-photographic="true"] .sourceFrame {
+  clip-path: inset(2px round 8px);
 }
 .image {
   width: 100%;

@@ -239,7 +239,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
                   </div>
                   <p
                     id={`${id}-hint-${index}`}
-                    className="mt-2 text-xs leading-relaxed text-ink-600"
+                    className="mt-2 text-[13px] leading-relaxed text-ink-600"
                   >
                     {t.hints[index]}
                   </p>
@@ -254,7 +254,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
                 </div>
               ))}
             </div>
-            <p id={`${id}-format`} className="mt-5 text-xs leading-relaxed text-ink-600">
+            <p id={`${id}-format`} className="mt-5 text-[13px] leading-relaxed text-ink-600">
               {t.format}
             </p>
             <button
@@ -264,7 +264,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
             >
               {t.submit}
             </button>
-            <p className="mt-3 text-xs leading-relaxed text-ink-600">{c.local}</p>
+            <p className="mt-3 text-[13px] leading-relaxed text-ink-600">{c.local}</p>
             <noscript>
               <p className="mt-4 text-sm text-ink-700">
                 {c.noScript} {t.method}.
@@ -299,7 +299,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
                     <p className="mt-1 text-base font-semibold leading-snug text-ink-900">
                       {batteryBandFor(result.percentage).reading[lang]}
                     </p>
-                    <p className="mt-2 text-xs leading-relaxed text-ink-600">{t.bandNote}</p>
+                    <p className="mt-2 text-[13px] leading-relaxed text-ink-600">{t.bandNote}</p>
                   </div>
                 )}
               </>
@@ -318,7 +318,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
             {t.resultNote && (
               <p className="mb-5 text-sm leading-relaxed text-ink-600">{t.resultNote}</p>
             )}
-            <p className="border-t border-ink-200 pt-5 text-xs leading-relaxed text-ink-600">
+            <p className="border-t border-ink-200 pt-5 text-[13px] leading-relaxed text-ink-600">
               <span className="font-semibold">{c.formula}: </span>
               {t.method}
             </p>

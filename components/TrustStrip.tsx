@@ -163,7 +163,7 @@ export default async function TrustStrip({ lang }: { lang: Lang }) {
             >
               <h3
                 id="quote-start-title"
-                className="font-display text-xl font-extrabold tracking-display text-ink-900 sm:text-2xl"
+                className="font-display t-h3 font-extrabold tracking-display text-ink-900"
               >
                 {c.formTitle}
               </h3>

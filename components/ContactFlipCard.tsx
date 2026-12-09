@@ -125,12 +125,12 @@ function Face({
   return (
     <div
       aria-hidden={hidden}
-      className={`flex min-w-0 flex-col border border-white/10 bg-brand-950 p-6 text-white [grid-area:1/1] [backface-visibility:hidden] sm:p-8 ${
+      className={`plate flex min-w-0 flex-col bg-brand-950 p-6 text-white [grid-area:1/1] [backface-visibility:hidden] sm:p-8 ${
         hidden ? "pointer-events-none" : ""
       } ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
     >
       <div className="flex items-center gap-4">
-        <TeamAvatar member={member} lang={lang} size={64} className="h-16 w-16" />
+        <TeamAvatar member={member} lang={lang} size={64} tone="plate" className="h-16 w-16" />
         <div>
           <h2 className="font-display t-h3 font-bold tracking-tight">
             {member.phoneHref ? c.callDirect : c.writeDirect} {member.name}
@@ -143,32 +143,34 @@ function Face({
         {member.phoneHref ? c.busy : c.lands}
       </p>
 
-      <div className="mt-auto pt-4">
-        <a
-          href={`mailto:${company.email}?subject=${encodeURIComponent(`${lang === "da" ? "Til" : "For"} ${member.name} - Kestro`)}`}
-          tabIndex={hidden ? -1 : undefined}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
-        >
-          <Mail aria-hidden="true" className="h-4 w-4 flex-none" />
-          {company.email}
-        </a>
+      {/* The call first, as the one action on the card, and the address beside
+          it with room between them. The two sat on one line with no gap at
+          all, so the button cut into the end of the address (9 December 2026). */}
+      <div className="mt-auto flex flex-col gap-3 pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
         {(member.phoneHref || company.phoneHref) && (
           <a
             href={`tel:${member.phoneHref || company.phoneHref}`}
             tabIndex={hidden ? -1 : undefined}
-            className={`${buttonClass("primary")} mt-4 w-full sm:w-auto`}
+            className={`${buttonClass("primary")} w-full sm:w-auto`}
           >
             <Phone className="h-5 w-5" strokeWidth={2} />
             {member.phoneDisplay || company.phoneDisplay}
           </a>
         )}
-
-        {member.phoneHref && company.phoneDisplay && (
-          <p className="mt-4 border-t border-white/10 pt-4 text-xs text-paper/65 leading-[1.45]">
-            {c.mainNumber}: {company.phoneDisplay}
-          </p>
-        )}
+        <a
+          href={`mailto:${company.email}?subject=${encodeURIComponent(`${lang === "da" ? "Til" : "For"} ${member.name} - Kestro`)}`}
+          tabIndex={hidden ? -1 : undefined}
+          className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper sm:self-auto"
+        >
+          <Mail aria-hidden="true" className="h-4 w-4 flex-none" />
+          {company.email}
+        </a>
       </div>
+      {member.phoneHref && company.phoneDisplay && (
+        <p className="mt-4 border-t border-white/10 pt-4 text-xs text-paper/65 leading-[1.45]">
+          {c.mainNumber}: {company.phoneDisplay}
+        </p>
+      )}
     </div>
   );
 }

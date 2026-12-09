@@ -9,6 +9,9 @@ import Container from "./Container";
 import Logo from "./Logo";
 import { buttonClass } from "./Button";
 import { directoryCategories, menuCategoryName } from "@/lib/categories";
+import { categoryApplications } from "@/lib/category-media";
+import { getCategoryMark } from "@/lib/category-marks";
+import MarkTile from "./MarkTile";
 import { company } from "@/lib/company";
 import { mainNav, productsNav, ui } from "@/lib/nav";
 import { localePath, stripLocale, langs, langLabel, type Lang } from "@/lib/i18n";
@@ -322,35 +325,72 @@ export default function Header({ lang }: { lang: Lang }) {
             </div>
 
             {productsOpen && (
-              <div
-                id="header-products"
-                className="absolute left-1/2 top-full w-64 -translate-x-1/2 pt-3"
-              >
+              <div id="header-products" className="absolute left-0 top-full w-[34rem] pt-3">
                 {/* A disclosure opens on activation. Opening it on pointer enter
                     first made the same click immediately toggle it shut. Keep
                     the list inside short viewports and give it an opaque ground:
-                    page headings must not show through its link labels. */}
-                <div className="glass-panel max-h-[calc(100svh-10rem)] overflow-y-auto overscroll-contain rounded-xl bg-ink-950 p-2 shadow-xl shadow-black/40">
-                  {directoryCategories.map((category) => (
-                    <Link
-                      key={category.slug}
-                      href={localePath(`/produkter/${category.slug}`, lang)}
-                      onClick={closeProducts}
-                      aria-current={isCurrent(`/produkter/${category.slug}`) ? "page" : undefined}
-                      className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm transition hover:bg-white/10 hover:text-paper ${isCurrent(`/produkter/${category.slug}`) ? "bg-white/[0.08] font-semibold text-paper" : "text-paper/75"}`}
-                    >
-                      {menuCategoryName(category)[lang]}
-                    </Link>
-                  ))}
-                  <div aria-hidden="true" className="mx-3 my-1.5 border-t border-white/10" />
-                  <Link
-                    href={localePath(productsNav.models.href, lang)}
-                    onClick={closeProducts}
-                    aria-current={isCurrent(productsNav.models.href) ? "page" : undefined}
-                    className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-semibold text-paper transition hover:bg-white/10 ${isCurrent(productsNav.models.href) ? "bg-white/[0.08]" : ""}`}
-                  >
-                    {productsNav.models.label[lang]}
-                  </Link>
+                    page headings must not show through its link labels.
+
+                    A panel, not a list (9 December 2026): each category with
+                    its mark and the line that tells it from the next, the
+                    model index at its foot. It was six bare labels in a black
+                    box, the plainest surface on the site, opened from the
+                    most-used control on it. */}
+                <div className="plate max-h-[calc(100svh-10rem)] overflow-y-auto overscroll-contain bg-ink-950 p-2 shadow-2xl shadow-black/50">
+                  <ul className="grid grid-cols-2 gap-1">
+                    {directoryCategories.map((category) => {
+                      const current = isCurrent(`/produkter/${category.slug}`);
+                      const line = categoryApplications[category.slug];
+                      return (
+                        <li key={category.slug}>
+                          <Link
+                            href={localePath(`/produkter/${category.slug}`, lang)}
+                            onClick={closeProducts}
+                            aria-current={current ? "page" : undefined}
+                            className={`group flex min-h-[44px] items-start gap-3 rounded-lg p-3 transition hover:bg-white/[0.06] ${current ? "bg-white/[0.08]" : ""}`}
+                          >
+                            <MarkTile
+                              name={getCategoryMark(category.slug)}
+                              size="sm"
+                              className="flex-none"
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold leading-5 text-paper">
+                                {menuCategoryName(category)[lang]}
+                              </span>
+                              {line && (
+                                <span className="mt-0.5 block text-[13px] leading-5 text-paper/65 group-hover:text-paper/75">
+                                  {line[lang]}
+                                </span>
+                              )}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                    {/* The model index as the sixth tile: five categories in two
+                        columns left one alone in the last row. */}
+                    <li>
+                      <Link
+                        href={localePath(productsNav.models.href, lang)}
+                        onClick={closeProducts}
+                        aria-current={isCurrent(productsNav.models.href) ? "page" : undefined}
+                        className={`group flex min-h-[44px] items-start gap-3 rounded-lg p-3 transition hover:bg-white/[0.06] ${isCurrent(productsNav.models.href) ? "bg-white/[0.08]" : ""}`}
+                      >
+                        <MarkTile name="parts" size="sm" className="flex-none" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold leading-5 text-paper">
+                            {productsNav.models.label[lang]}
+                          </span>
+                          <span className="mt-0.5 block text-[13px] leading-5 text-paper/65 group-hover:text-paper/75">
+                            {lang === "da"
+                              ? "Serier og generationer side om side"
+                              : "Series and generations side by side"}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  </ul>
                 </div>
               </div>
             )}
@@ -418,7 +458,13 @@ export default function Header({ lang }: { lang: Lang }) {
             onClick={closeMobile}
             className={`mr-1 inline-flex h-11 flex-none items-center justify-center whitespace-nowrap rounded-lg bg-brand-600 px-3.5 text-sm font-semibold tracking-tight text-white transition-colors hover:bg-brand-500 motion-safe:active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 max-[359px]:px-2.5 ${
               basePath === "/" ? "header-cta-home" : ""
+            } ${
+              /* With the menu open its own full-width button is on the same
+                 screen: one primary action, not two (9 December 2026). */
+              open ? "invisible" : ""
             }`}
+            aria-hidden={open ? true : undefined}
+            tabIndex={open ? -1 : undefined}
           >
             {ui.bookCall[lang]}
           </Link>
@@ -534,10 +580,17 @@ export default function Header({ lang }: { lang: Lang }) {
                       href={localePath(href, lang)}
                       onClick={closeMobile}
                       aria-current={basePath === href ? "page" : undefined}
-                      className={`flex min-h-[44px] items-center rounded-lg px-3 text-sm transition-colors hover:bg-white/10 hover:text-paper ${
-                        basePath === href ? "font-medium text-paper" : "text-paper/75"
+                      className={`flex min-h-[48px] items-center gap-3 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-white/10 hover:text-paper ${
+                        basePath === href ? "font-semibold text-paper" : "font-medium text-paper/85"
                       }`}
                     >
+                      {/* The same marks as the panel on a wide screen, so a
+                          category looks the same wherever it is chosen. */}
+                      <MarkTile
+                        name={getCategoryMark(category.slug)}
+                        size="sm"
+                        className="flex-none"
+                      />
                       {menuCategoryName(category)[lang]}
                     </Link>
                   );

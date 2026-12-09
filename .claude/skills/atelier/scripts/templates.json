@@ -1,0 +1,29 @@
+{
+  "note": "One URL per template, chosen for the richest content of its kind. Add a template here the day it is created. English mirrors are the same templates; shoot them with --lang en when the change touches copy length.",
+  "pages": {
+    "home": "/",
+    "products": "/produkter",
+    "category": "/produkter/baerbare-computere",
+    "models": "/modeller",
+    "model-photo": "/modeller/lenovo-thinkpad-t480",
+    "model-generation": "/modeller/lenovo-thinkpad-x13-gen-2",
+    "prices": "/priser",
+    "guides": "/vejledninger",
+    "guide": "/vejledninger/tjek-batterikapacitet",
+    "services": "/ydelser",
+    "service": "/ydelser/klargoering-og-test",
+    "repair": "/reparation",
+    "repair-item": "/reparation/skaermskift",
+    "about": "/om-os",
+    "contact": "/kontakt",
+    "fleet": "/flaadeloesninger",
+    "sell": "/saelg-til-os",
+    "quality": "/kvalitet",
+    "machine": "/maskinen",
+    "quote": "/tilbud",
+    "quote-example": "/tilbud-eksempel",
+    "privacy": "/privatlivspolitik",
+    "terms": "/handelsbetingelser",
+    "not-found": "/denne-side-findes-ikke"
+  }
+}

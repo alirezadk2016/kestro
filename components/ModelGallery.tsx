@@ -110,7 +110,7 @@ export default function ModelGallery({
         </div>
       )}
       <div className="flex items-start justify-between gap-4">
-        <p className="text-xs leading-5 text-paper/65">{note}</p>
+        <p className="text-[13px] leading-5 text-paper/65">{note}</p>
         {images.length > 1 && (
           <p className="shrink-0 text-xs leading-5 tabular-nums text-paper/75" aria-live="polite">
             <span className="sr-only">{da ? "Billede" : "Photo"} </span>

@@ -473,7 +473,7 @@ export default function CatalogueExplorer({
               checked={state.brands.includes(brand)}
               disabled={!ready}
               onChange={() => toggle("brands", brand)}
-              className="h-4 w-4 shrink-0 accent-brand-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300"
+              className="check"
             />
             <span className="flex-1">{brand}</span>
             <span className="text-xs tabular-nums text-paper/65">
@@ -509,7 +509,7 @@ export default function CatalogueExplorer({
                   checked={activeSeries.includes(line.id)}
                   disabled={!ready}
                   onChange={() => toggle("series", line.id)}
-                  className="h-4 w-4 shrink-0 accent-brand-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300"
+                  className="check"
                 />
                 <span className="flex-1 whitespace-nowrap">{line.label}</span>
                 <span className="text-xs tabular-nums text-paper/65">
@@ -539,7 +539,7 @@ export default function CatalogueExplorer({
             {categories.map((category) => (
               <label
                 key={category.id}
-                className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm leading-5 text-paper/85"
+                className="flex min-h-11 cursor-pointer items-start gap-3 py-3 text-sm leading-5 text-paper/85 [&>.check]:mt-px"
               >
                 <input
                   data-catalogue-category={category.id}
@@ -547,10 +547,10 @@ export default function CatalogueExplorer({
                   checked={state.types.includes(category.id)}
                   disabled={!ready}
                   onChange={() => toggle("types", category.id)}
-                  className="h-4 w-4 shrink-0 accent-brand-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300"
+                  className="check"
                 />
                 <span className="flex-1">{category.label}</span>
-                <span className="text-xs tabular-nums text-paper/65">
+                <span className="text-xs leading-5 tabular-nums text-paper/65">
                   {
                     entries.filter(
                       (entry) =>
@@ -895,6 +895,7 @@ export default function CatalogueExplorer({
           {/* Both layouts share the same product cards and labelled facts. */}
           <div className={ledger && filtered.length > 0 ? "mt-4" : ""}>
             <ul
+              data-catalogue-fill={!ledger && !isList && !budget ? "" : undefined}
               className={`min-w-0 ${
                 ledger
                   ? "grid grid-cols-1 gap-3"

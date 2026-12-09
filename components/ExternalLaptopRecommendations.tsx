@@ -96,7 +96,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
               )}
               <div className="flex flex-1 flex-col p-5 sm:p-7">
                 <p className="text-sm font-semibold text-brand-300">{item.useCase[lang]}</p>
-                <h3 className="mt-2 font-display text-xl font-bold leading-snug tracking-tight text-paper sm:text-2xl">
+                <h3 className="mt-2 font-display t-h3 font-bold tracking-tight text-paper">
                   {item.name}
                 </h3>
                 <p className="mt-3 text-sm leading-6 text-paper/85">{item.configuration[lang]}</p>

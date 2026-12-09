@@ -70,7 +70,7 @@ export default function PriceOnRequest({
           aria-hidden="true"
         />
       </Link>
-      <p className="mt-3 text-xs leading-5 text-paper/65">
+      <p className="mt-3 text-[13px] leading-5 text-paper/65">
         {accessory ? c.volumeAccessory : c.volume}
       </p>
       {example && (

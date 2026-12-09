@@ -298,19 +298,19 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 </figure>
               ) : (
                 <div className={styles.reference} data-model-reference>
-                  <p className="text-sm font-semibold text-ink-600">
+                  <p className="text-sm font-semibold text-paper/65">
                     {lang === "da" ? "Modelreference" : "Model reference"}
                   </p>
                   <div className="py-8 sm:py-12">
-                    <p className="mb-2 text-sm font-semibold text-brand-700">{model.brand}</p>
+                    <p className="mb-2 text-sm font-semibold text-brand-300">{model.brand}</p>
                     <p
-                      className={`${styles.referenceName} font-display t-h1 font-extrabold tracking-display`}
+                      className={`${styles.referenceName} font-display t-h2 font-bold tracking-display text-paper/90`}
                     >
                       {referenceName}
                     </p>
-                    <p className="mt-4 text-base text-ink-600">{model.format[lang]}</p>
+                    <p className="mt-3 text-base text-paper/65">{model.format[lang]}</p>
                   </div>
-                  <p className="max-w-md border-t border-ink-200 pt-4 text-sm leading-6 text-ink-600">
+                  <p className="max-w-md border-t border-white/10 pt-4 text-sm leading-6 text-paper/65">
                     {lang === "da"
                       ? "Et verificeret frontfoto af denne model er endnu ikke tilføjet."
                       : "A verified front photo of this model has not been added yet."}

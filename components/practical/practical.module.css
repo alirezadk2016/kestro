@@ -265,6 +265,8 @@
   padding: 24px;
 }
 .result p {
+  /* 44em is about 80 characters: at 1920 the half-width card ran to 99. */
+  max-width: 44em;
   color: #e3e6ec;
   font-size: 15px;
   line-height: 1.75;
@@ -278,6 +280,7 @@
   padding: 20px;
 }
 .limits p {
+  max-width: 44em;
   color: rgb(255 255 255 / 0.85);
   font-size: 14px;
   line-height: 1.6;

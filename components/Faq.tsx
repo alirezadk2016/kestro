@@ -89,7 +89,7 @@ export default function Faq({
       <FaqSchema lang={lang} items={items} />
       <Container>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-4">
+          <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-ink-900">
               {title[lang]}
             </h2>

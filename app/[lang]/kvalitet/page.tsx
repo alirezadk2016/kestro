@@ -250,7 +250,7 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
 
             <div className="plate mt-6 flex max-w-3xl gap-3 p-5">
               <Info className="mt-0.5 h-5 w-5 flex-shrink-0 text-paper/85" strokeWidth={2} />
-              <p className="text-sm leading-[1.6] text-paper/85">{c.warning}</p>
+              <p className="max-w-[44em] text-sm leading-[1.6] text-paper/85">{c.warning}</p>
             </div>
           </div>
         </Container>
@@ -326,7 +326,7 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
 
             <div className="mt-10 plate p-6 sm:p-8">
               <h3 className="text-base font-semibold text-paper">{c.notIncludedTitle}</h3>
-              <p className="mt-2 text-base leading-[1.75] text-paper/75">{c.notIncludedBody}</p>
+              <p className="mt-2 max-w-[42em] text-base leading-[1.75] text-paper/75">{c.notIncludedBody}</p>
               <Link
                 href={localePath("/kontakt", lang)}
                 className={`${buttonClass("primary")} mt-5`}

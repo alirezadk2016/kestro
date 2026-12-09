@@ -134,6 +134,31 @@ body {
   }
 
   /*
+   * The catalogue grid's last row (9 December 2026). The card count follows
+   * the filters, so the spans cannot be fixed in advance the way
+   * lib/fill-spans.ts fixes a shelf, and a product card stretched across two
+   * columns is a different card. So a last row of one card, or of two in four
+   * columns, is centred under the rows above instead of hanging at the left:
+   * thirty-three models at 1920 left one card alone under four. Only the full
+   * list is touched; a page of twelve always fills its rows.
+   */
+  @media (min-width: 1280px) and (max-width: 1535.98px) {
+    main ul[data-catalogue-fill] > li:nth-child(3n + 1):last-child {
+      grid-column-start: 2;
+    }
+  }
+  @media (min-width: 1536px) {
+    main ul[data-catalogue-fill] > li:nth-child(4n + 1):last-child {
+      grid-column: 2 / span 2;
+      justify-self: center;
+      width: calc((100% - 1.25rem) / 2);
+    }
+    main ul[data-catalogue-fill] > li:nth-child(4n + 1):nth-last-child(2) {
+      grid-column-start: 2;
+    }
+  }
+
+  /*
    * Where the page stops when something is scrolled to.
    *
    * The header is sticky and 81px tall, and nothing was reserving room for it.
@@ -172,9 +197,83 @@ body {
   color: #ffffff;
 }
 
+/*
+ * The focus ring, by surface (9 December 2026). It was #1e40ff everywhere,
+ * and on the navy that is most of the site that is 2.3:1 — under the 3:1 a
+ * focus indicator needs, so a keyboard user lost the ring on almost every
+ * page. On navy it is the accent (brand-300, 8:1); on the light sections and
+ * white cards it stays the primary blue (7.5:1 on #F3F4F6).
+ */
 :focus-visible {
-  outline: 2px solid #1e40ff;
+  outline: 2px solid #93aefb;
   outline-offset: 2px;
+}
+
+:where(.bg-paper, .bg-paper-dim, .bg-white, .sheet) :focus-visible {
+  outline-color: #1e40ff;
+}
+
+/*
+ * A checkbox on navy, drawn (9 December 2026). The browser's own, in the dark
+ * scheme, is a grey filled square that reads as switched off before anybody
+ * has touched it: the catalogue's filters looked disabled. A hairline square
+ * that fills with the primary blue and a white tick when checked.
+ */
+.check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  margin: 0;
+  border: 1.5px solid rgb(255 255 255 / 0.5);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.check::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  background: #ffffff;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.check:hover {
+  border-color: rgb(255 255 255 / 0.75);
+}
+
+.check:checked {
+  border-color: #1e40ff;
+  background: #1e40ff;
+}
+
+.check:checked::before {
+  transform: scale(1);
+}
+
+.check:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.check:focus-visible {
+  outline: 2px solid #93aefb;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check,
+  .check::before {
+    transition: none;
+  }
 }
 
 @layer components {

@@ -34,15 +34,24 @@ export default function FactNote({ lang, ids }: { lang: Lang; ids: readonly Sour
   const items = sourceList(ids);
   const publishers = [...new Set(items.map((s) => s.publisher.replace(/\s*\(.*\)$/, "")))];
 
+  /*
+   * A closed panel of its own, with air round it (9 December 2026). It was a
+   * 56px sliver with a hairline on top, squeezed between the light FAQ and the
+   * closing band, and on every page it read as a seam between two sections
+   * rather than as something to open. Now it is a plate the size of a FAQ row,
+   * the label at reading size, and the opened facts are rows inside it, not
+   * plates inside a plate.
+   */
   return (
-    <section className="border-t border-white/10 bg-brand-950">
+    <section className="bg-brand-950 py-8 sm:py-10">
       <Container>
-        <details className="group">
-          <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="label flex-none text-brand-300">
+        <details className="plate group">
+          <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <h2 className="flex-none text-sm font-semibold text-paper">
               <span className="sr-only">{c.title}: </span>
               {c.label}
             </h2>
+            <span aria-hidden="true" className="h-4 w-px flex-none bg-white/15" />
             <span className="min-w-0 truncate text-sm text-paper/65">
               {new Intl.ListFormat(lang === "da" ? "da" : "en-GB", { type: "conjunction" }).format(
                 publishers,
@@ -54,10 +63,10 @@ export default function FactNote({ lang, ids }: { lang: Lang; ids: readonly Sour
               strokeWidth={2}
             />
           </summary>
-          <div className="grid grid-cols-1 gap-8 pb-10 pt-2 lg:grid-cols-12 lg:gap-12">
-            <ul className="space-y-3 lg:col-span-7">
+          <div className="grid grid-cols-1 gap-8 border-t border-white/10 px-5 pb-8 pt-6 sm:px-6 lg:grid-cols-12 lg:gap-12">
+            <ul className="divide-y divide-white/10 lg:col-span-7">
               {items.map((source) => (
-                <li key={source.id} className="plate p-4 sm:p-5">
+                <li key={source.id} className="py-4 first:pt-0 last:pb-0">
                   <p className="text-sm leading-[1.6] text-paper/75">{source.claim[lang]}</p>
                   <p className="mt-1 text-xs leading-[1.45] text-paper/65">
                     {source.publisher}

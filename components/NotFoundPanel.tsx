@@ -49,7 +49,7 @@ export default function NotFoundPanel() {
         <section className="flex min-h-[70vh] items-center py-10 sm:py-20">
           <Container>
             <div className="mx-auto max-w-2xl text-center">
-              <p className="mx-auto font-mono text-sm font-semibold tracking-[0.3em] text-brand-300 leading-[1.6]">
+              <p className="mx-auto font-display text-sm font-semibold tabular-nums text-brand-300 leading-[1.6]">
                 404
               </p>
 
@@ -61,10 +61,16 @@ export default function NotFoundPanel() {
                 os — så finder vi det, I leder efter.
               </p>
 
-              <p className="mx-auto mt-7 font-display text-xl font-bold tracking-display text-paper/85">
+              {/* The English line as the second voice, not a second heading
+                  (9 December 2026): at 20px bold it stood level with the h1
+                  and the page had two titles. */}
+              <p
+                lang="en"
+                className="mx-auto mt-7 max-w-md border-t border-white/10 pt-6 text-sm font-semibold text-paper/85"
+              >
                 This page could not be found
               </p>
-              <p className="mx-auto mt-3 text-base leading-[1.75] text-paper/75">
+              <p lang="en" className="mx-auto mt-1.5 max-w-md text-sm leading-[1.7] text-paper/65">
                 The page does not exist or has moved. Try one of the links below, or write to us and
                 we will point you to it.
               </p>

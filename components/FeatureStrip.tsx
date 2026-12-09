@@ -67,7 +67,7 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
   const items = features.map((feature) => (
     <li
       key={feature.title.da}
-      className="flex items-center gap-3.5 max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-2xl max-md:py-2.5 max-md:pl-2.5 max-md:pr-5"
+      className="flex items-center gap-3.5 md:items-start max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-2xl max-md:py-2.5 max-md:pl-2.5 max-md:pr-5"
     >
       {/* In the site's one mark tile. Bare on the bar, the five marks
           were line drawings floating on a strip of navy — the row a

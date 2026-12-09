@@ -166,7 +166,7 @@ export default function RetailLinks({ model, lang }: { model: Model; lang: Lang 
             </Link>
           </p>
           {checkedOn && (
-            <p className="mt-2 text-xs leading-5 text-paper/65">
+            <p className="mt-2 text-[13px] leading-5 text-paper/65">
               {c.footnote(links.length > 1)}{" "}
               <time dateTime={checkedOn}>{formatDate(checkedOn, lang)}</time>.
             </p>

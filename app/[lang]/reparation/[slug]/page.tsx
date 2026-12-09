@@ -158,7 +158,7 @@ export default async function RepairPage(props: Params) {
               <p className="mt-6 max-w-2xl text-base leading-[1.7] text-paper/85 sm:text-lg">
                 {repair.answer[lang]}
               </p>
-              <p className="mt-6 max-w-2xl text-base leading-[1.75] text-paper/75">
+              <p className="mt-6 max-w-[38em] text-base leading-[1.75] text-paper/75">
                 {repair.intro[lang]}
               </p>
               <div className="mt-6 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">

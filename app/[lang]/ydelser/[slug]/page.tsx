@@ -238,9 +238,13 @@ export default async function ServicePage(props: {
 
       <section className="lit lit-paper pb-10 sm:pb-20">
         <Container>
-          <div className="lg:grid lg:grid-cols-12 lg:gap-14">
-            <aside className="hidden lg:order-2 lg:col-span-4 lg:block">
-              <div className="plate p-6 lg:sticky lg:top-28">
+          {/* The body on the header's own two columns (9 December 2026): the
+              text under the heading, the summary panel under the lead. On
+              eight and four columns the panel began on a line of its own,
+              340px from the text at 1920, with nothing above it to align to. */}
+          <div className="lg:grid lg:grid-cols-12 lg:gap-12">
+            <aside className="hidden lg:order-2 lg:col-span-6 lg:block">
+              <div className="plate p-6 lg:sticky lg:top-28 lg:max-w-md">
                 <p className="text-sm font-semibold text-paper">{c.inShort}</p>
                 <p className="mt-2 text-sm leading-6 text-paper/75">{service.summary[lang]}</p>
                 <ul className="mt-5 space-y-3 border-t border-white/10 pt-5">
@@ -263,7 +267,7 @@ export default async function ServicePage(props: {
                 </Link>
               </div>
             </aside>
-            <div className="max-w-3xl lg:order-1 lg:col-span-8">
+            <div className="max-w-3xl lg:order-1 lg:col-span-6">
               {/* The answer above is the brighter line; this is the context
                 after it, as on the model pages. */}
               <p className="text-base leading-[1.75] text-paper/75 sm:text-lg sm:leading-[1.75]">
@@ -339,7 +343,9 @@ export default async function ServicePage(props: {
             )}
             {onward.length > 0 && (
               <>
-                <p className={`eyebrow text-brand-300 ${others.length > 0 ? "mt-10" : ""}`}>
+                <p
+                  className={`text-[13px] font-semibold leading-5 text-paper ${others.length > 0 ? "mt-10" : ""}`}
+                >
                   {c.next}
                 </p>
                 <ul className="mt-4 flex flex-wrap gap-2">

@@ -374,13 +374,18 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
            * markup, so a phone gets it at the top of the article, and moved
            * to the right column by order on a wide screen.
            */}
-          <div className="lg:grid lg:grid-cols-12 lg:gap-14">
-            <aside className="lg:order-2 lg:col-span-4">
+          {/* On the header's own column lines (9 December 2026): with a photo
+              the header is seven and five columns, without one two halves, and
+              the contents list starts where the photo or the lead starts. On
+              eight and four it began on a line of its own, 140px right of the
+              photo's edge at 1920. */}
+          <div className={`lg:grid lg:grid-cols-12 ${photo ? "lg:gap-14" : "lg:gap-12"}`}>
+            <aside className={`lg:order-2 ${photo ? "lg:col-span-5" : "lg:col-span-6"}`}>
               <div className="mb-10 lg:sticky lg:top-28 lg:mb-0">
                 <ArticleToc items={toc} lang={lang} className="" />
               </div>
             </aside>
-            <div className="max-w-3xl lg:order-1 lg:col-span-8">
+            <div className={`max-w-3xl lg:order-1 ${photo ? "lg:col-span-7" : "lg:col-span-6"}`}>
               {/* 40px under the intro before the first section's hairline. The
                   margin was a first:mt-10 on the section, which is never the
                   first child (this paragraph is), so the line ran along the
@@ -540,7 +545,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                 commercial page on their own. */}
               {guide.related.length > 0 && (
                 <div className="mt-10 border-t border-white/15 pt-8">
-                  <p className="eyebrow text-brand-300">{c.next}</p>
+                  <p className="text-[13px] font-semibold leading-5 text-paper">{c.next}</p>
                   <ul className="mt-5 flex flex-wrap gap-2">
                     {guide.related.map((link) => (
                       <li key={link.href}>

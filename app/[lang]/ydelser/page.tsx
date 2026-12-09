@@ -251,7 +251,9 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
 
             <div className="mt-12 plate p-6 sm:p-8">
               <h3 className="text-lg font-semibold text-paper">{c.qualityTitle}</h3>
-              <p className="mt-3 text-base leading-[1.75] text-paper/75">{c.qualityBody}</p>
+              <p className="mt-3 max-w-[42em] text-base leading-[1.75] text-paper/75">
+                {c.qualityBody}
+              </p>
               <Link
                 href={localePath("/kvalitet", lang)}
                 className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand-300 transition hover:text-paper"
