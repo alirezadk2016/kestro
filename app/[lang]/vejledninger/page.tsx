@@ -157,8 +157,8 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
             <div className="mt-5 lg:mt-0 lg:pt-[2.65rem]">
               <p className="max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg">
                 {lang === "da"
-                  ? "Find et svar, forstå din computer, og vælg dit næste skridt."
-                  : "Find a practical answer, understand your computer and choose your next step."}
+                  ? `${guides.length} artikler om at vælge, opgradere og udskifte computere, og ${practicalGuides.length} trin-for-trin-guides til Windows, når computeren driller.`
+                  : `${guides.length} articles on choosing, upgrading and replacing computers, and ${practicalGuides.length} step-by-step guides for Windows when the computer acts up.`}
               </p>
               <nav
                 aria-label={lang === "da" ? "Vælg indhold" : "Choose content"}

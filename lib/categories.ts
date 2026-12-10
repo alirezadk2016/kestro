@@ -472,7 +472,7 @@ export const categories: Category[] = [
     shortName: { da: "Docking", en: "Docking" },
     tagline: {
       da: "Docks, kabler og tilbehør, der gør arbejdspladsen komplet",
-      en: "Docks, monitors and accessories for the desk",
+      en: "Docks, cables and accessories that complete the desk",
     },
     metaTitle: {
       da: "Dockingstation til bærbar – brugte erhvervsdocks | Kestro",
