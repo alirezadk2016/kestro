@@ -321,3 +321,61 @@ lg; a full-page shot only shows it at the top), the repair steps' spine
 heading is already balanced site-wide; "Brugte bærbare / computere" is
 the balanced break), the article shelf cut at a phone's edge (the next
 card shows on purpose).
+
+## Round 8 — 10 December 2026 (the product pages, A)
+
+The owner: make the product pages much more professional, with all the
+effort it takes. The hub, the categories, /modeller and the model pages,
+at 390, 1440 and 1920. Two decisions of the owner bound the work: cards
+stay compact (21 November: the owner rejected tall cards; the catalogue
+test holds a grid card under 390px and its picture frame at 130–150px),
+and machines are real photographs or nothing.
+
+**What is wrong with these screens?** The machine was the smallest thing
+in its own card. Every catalogue photograph was a print with a drop
+shadow on a grey floor inside the white card, three boxes round one
+laptop, the laptop about a third of the card's width. The facts broke in
+the middle of words. The model page's way to a price was seven loose
+lines, and its specifications were a closed bar.
+
+1. **Three boxes round every machine** (category, models, related rows;
+   lens 7). Twenty-eight of the catalogue's photographs are shot on white
+   (their edge reads 249–255), so the stage is now the card's own white
+   and the photograph fills the frame's height: the machine stands free
+   and larger. The six shot in a room keep a print's corner and hairline,
+   without the shadow (`photoGround` in `lib/model-media.ts`).
+2. **Faint upright edges** where a ground read 249 or carried a tint
+   (lens 7). The outer 9% of each side fades out; the three photographs on
+   pure white whose machine comes within 8% of a side are "flush" and
+   unfaded. Pixels untouched otherwise: no blend, contain.
+3. **The drawings carried their own grey field** (screens, docks, desktops;
+   lens 7): a grey box inside the white card. Their ground is transparent
+   now (`scripts/build/product-art.mjs`, the two price drawings by hand);
+   each stands on its page's surface with its floor shadow.
+4. **Facts in three 90px columns** (every card; lens 4): "variantafhæn-
+   gigt", "DisplayPort/H-DMI", and every card's facts ending on another
+   line. A short datasheet: label left, value right, one row each.
+5. **The card without a photograph was a grey box** among machines on
+   white (lens 8). The same white, the kind's drawn mark over the name.
+6. **No place to act on the model page** (lens 1). Facts, the way to a
+   price and the two references are one panel (`.plate`) under the title.
+7. **The specifications were a closed bar** (model page; lens 1). An open
+   section: heading, the one-sentence answer, the datasheet in a plate,
+   labels quiet and values bright, the note on configurations under it.
+8. **White photographs in grey thumbnails** (model gallery; lens 7). The
+   stage's white.
+9. **Three cramped facts on a phone** (model page; lens 9). Rows below sm.
+10. **The decision panel's quiet links**: the second carried a margin for
+    sitting beside the first and wrapped under it 20px in. One wrapping
+    row. The model page without a photograph gets the kind's mark in its
+    reference panel, as the cards do.
+
+Looked at and reverted: the products hub's wells made white like the
+catalogue's. The hub's drawings filled their wells with their own grey
+field, so white wells left the two photographs in white boxes beside
+three grey ones; the hub stays one grey set (its photographs multiply
+into the grey, as before).
+
+The gate's product stages (catalogue, browsing, external laptops,
+reference photographs, site images) ran against the round's build: 0
+failures.

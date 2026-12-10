@@ -187,6 +187,38 @@ const ILLUSTRATION_ALT: Record<string, Localized> = {
   "hp-usb-c-dock-g5": usbcDock,
 };
 
+/*
+ * The photographs shot on a scene rather than on a white studio ground
+ * (10 December 2026): a desk, a table, an office, a coloured wall. Every
+ * other catalogue photograph stands on white (its edge reads 249–255 of
+ * 255), so on a white stage the machine stands free and the photograph
+ * has no visible edge. These six would show their room as a hard-edged
+ * box, so they keep a frame of their own: a print with a corner.
+ */
+const SCENE_PHOTOS = new Set([
+  "/models/l14-gen-3/front-reference.webp",
+  "/models/p16-gen-1/front-reference.webp",
+  "/models/x1-nano-gen-2/front-reference.webp",
+  "/models/t14/gen2-intel-reference.webp",
+  "/models/latitude-7490/front-open-reference.webp",
+  "/models/lenovo-thinkpad-ultra-dock/top-view-reference.webp",
+]);
+
+/* On pure white, with the machine within 8% of a side: shown unfaded. */
+const FLUSH_PHOTOS = new Set([
+  "/thinkpad-t480-6.jpg",
+  "/thinkpad-t480-4.jpg",
+  "/models/dell-wd19/front-reference.webp",
+]);
+
+/**
+ * "scene" for a photograph with its room in it, "studio" for one on white,
+ * "flush" for one on pure white whose machine comes close to its sides.
+ */
+export function photoGround(src: string): "studio" | "scene" | "flush" {
+  return SCENE_PHOTOS.has(src) ? "scene" : FLUSH_PHOTOS.has(src) ? "flush" : "studio";
+}
+
 export function modelMedia(model: Model): ModelMedia | null {
   const reference = REFERENCE_PHOTOS[model.slug];
   if (reference) return reference;

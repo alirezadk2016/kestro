@@ -116,22 +116,27 @@ export default function PriceOnRequest({
           </div>
         </details>
       )}
-      <Link
-        href={localePath("/tilbud-eksempel", lang)}
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
-      >
-        {lang === "da"
-          ? "Se et eksempel på oplysningerne i et tilbud"
-          : "See the information in a sample quote"}
-      </Link>{" "}
-      {!example && (
+      {/* The quiet links in one wrapping row (10 December 2026): the second
+          carried its own left margin for sitting beside the first, and in
+          the decision panel it wrapped under it 20px in from the edge. */}
+      <div className="mt-2 flex flex-wrap gap-x-5">
         <Link
-          href={localePath("/priser", lang)}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper sm:ml-5"
+          href={localePath("/tilbud-eksempel", lang)}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
         >
-          {c.secondary}
+          {lang === "da"
+            ? "Se et eksempel på oplysningerne i et tilbud"
+            : "See the information in a sample quote"}
         </Link>
-      )}
+        {!example && (
+          <Link
+            href={localePath("/priser", lang)}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
+          >
+            {c.secondary}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

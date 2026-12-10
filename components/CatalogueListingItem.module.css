@@ -24,7 +24,7 @@
   aspect-ratio: auto;
 }
 .compact .image {
-  padding: 10px;
+  padding: 4px;
 }
 .compact .sourceFrame {
   padding: 0;
@@ -70,14 +70,31 @@
 .identityLink:hover {
   color: #1a36d6;
 }
+/*
+ * The three key facts as a short datasheet (10 December 2026): label left,
+ * value right, one row each. In three narrow columns a value such as "Op
+ * til 3 (variantafhængigt)" or "DisplayPort/HDMI" broke in the middle of a
+ * word, and every card's facts ended on a different line.
+ */
 .compact .facts {
-  gap: 10px;
-  margin: 8px 14px 0;
-  padding-top: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin: 10px 14px 0;
+  padding-top: 10px;
+}
+.compact .facts > div {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: baseline;
+}
+.compact .facts dt {
+  line-height: 18px;
 }
 .compact .facts dd {
-  margin-top: 3px;
+  margin-top: 0;
   line-height: 18px;
+  overflow-wrap: break-word;
 }
 .compact .actions {
   gap: 4px 8px;
@@ -179,29 +196,50 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 10px;
-  background: #f1f3f6;
+  background: #fff;
 }
 /*
- * A photograph is shown as a print on the card's floor (9 December 2026).
- * Photographs sat on white at full width, and every one whose own ground was
- * not quite white showed a faint box with no edge to it, beside drawings and
- * reference tiles on grey: three treatments in one grid. Now every picture
- * stands on the same #f1f3f6 floor, and a photograph is framed to its own
- * size, with a corner and a hairline, so its ground reads as the print's
- * paper. Its pixels are untouched: no blend, no filter (the licensed frames
- * are shown as they are, scripts/verify/model-reference-photos.mjs).
+ * The machine stands on the card itself (10 December 2026, the owner: make
+ * the product pages much more professional). Round 1 (9 December) framed
+ * every photograph as a small print with a drop shadow on a grey floor
+ * inside the white card: three boxes round one laptop, the laptop about a
+ * third of the card's width. Twenty-eight of the catalogue's photographs
+ * are shot on white (their edge reads 249–255 of 255), so the stage is
+ * now the card's own white and the photograph fills its height: the
+ * machine stands free, larger, with no edge round it. The six shot in a
+ * room (lib/model-media.ts, photoGround) keep a print's corner and
+ * hairline, without the shadow. Pixels untouched: no blend, no filter,
+ * object-fit contain (scripts/verify/catalogue-explorer.mjs).
  */
 .media[data-photographic="true"] .image {
   width: auto;
-  height: 82%;
-  max-width: 88%;
+  height: 100%;
+  max-width: 100%;
   padding: 0;
+  /* A ground of 249 rather than 255, or a faint tint at its sides, still
+     drew an upright edge on the white; the outer 9% of each side fades out.
+     Every machine on a studio ground stands at least 11% in from its
+     photograph's sides (measured 10 December 2026); the three that come
+     closer are on pure white and marked "flush", unfaded. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+.media[data-ground="flush"] .image {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.media[data-ground="scene"] .image {
+  height: 88%;
+  max-width: 94%;
   border-radius: 8px;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.08),
-    0 8px 18px -12px rgb(11 20 38 / 0.4);
+  box-shadow: 0 0 0 1px rgb(11 20 38 / 0.1);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .media[data-photographic="true"] .sourceFrame {
+  clip-path: inset(2px);
+}
+.media[data-ground="scene"] .sourceFrame {
   clip-path: inset(2px round 8px);
 }
 .image {
@@ -228,6 +266,24 @@
   align-items: center;
   padding: 1.25rem;
   text-align: center;
+}
+/* The card without a photograph (10 December 2026): it was a grey box
+   among machines standing on white. Now it stands on the same white, with
+   the kind's drawn mark above the name, so it reads as a reference on
+   purpose rather than an empty frame. */
+.referenceMark {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+  color: #64748b;
+}
+.compact .referenceMark {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+.list .referenceMark {
+  display: none;
 }
 .referenceFamily {
   font-size: 12px;

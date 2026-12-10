@@ -42,7 +42,6 @@
     </linearGradient>
     
   </defs>
-  <rect width="1200" height="900" fill="url(#field)"/>
   <ellipse cx="600" cy="758" rx="360" ry="36" fill="url(#shadow)"/>
 
     <rect x="220" y="120" width="760" height="461.5" rx="10" fill="url(#body)"/>

@@ -46,7 +46,6 @@
       <feGaussianBlur stdDeviation="15" />
     </filter>
   </defs>
-  <path fill="url(#field)" d="M0 0H1200V900H0z" />
   <ellipse
     cx="603"
     cy="823"

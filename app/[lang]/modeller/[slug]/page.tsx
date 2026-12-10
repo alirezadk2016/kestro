@@ -13,6 +13,7 @@ import { additionalModelPhotos, modelMedia } from "@/lib/model-media";
 import { Check, ChevronDown, Info } from "lucide-react";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import CraftMark from "@/components/CraftMark";
 import PriceOnRequest from "@/components/PriceOnRequest";
 import WhatIsFixed from "@/components/WhatIsFixed";
 import CtaSection from "@/components/CtaSection";
@@ -302,6 +303,20 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                     {lang === "da" ? "Modelreference" : "Model reference"}
                   </p>
                   <div className="py-8 sm:py-12">
+                    {/* The kind's drawn mark, as on the catalogue's cards
+                        without a photograph (10 December 2026). */}
+                    <CraftMark
+                      name={
+                        model.group === "skaerme"
+                          ? "screen"
+                          : model.group === "docking"
+                            ? "dock"
+                            : model.group === "stationaere"
+                              ? "desktop"
+                              : "laptop"
+                      }
+                      className="mb-5 h-12 w-12 text-paper/65"
+                    />
                     <p className="mb-2 text-sm font-semibold text-brand-300">{model.brand}</p>
                     <p
                       className={`${styles.referenceName} font-display t-h2 font-bold tracking-display text-paper/90`}
@@ -319,13 +334,19 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
               )}
             </div>
 
-            <div className={styles.decision}>
+            {/* The decision in one panel (10 December 2026): the key facts, the
+                way to a price and the two references stood as seven loose
+                lines between hairlines under the title, and nothing on the
+                screen said "this is where you act". */}
+            <div className={`${styles.decision} plate p-5 sm:p-6`}>
               {quickFacts.length > 0 && (
-                <dl className={`${styles.facts} border-y border-white/15 py-4`}>
+                <dl className={`${styles.facts} border-b border-white/10 pb-5`}>
                   {quickFacts.map((fact) => (
                     <div key={fact.label} className="min-w-0">
-                      <dt className="text-xs font-medium leading-5 text-paper/65">{fact.label}</dt>
-                      <dd className="mt-1 break-words text-sm font-semibold leading-5 text-paper">
+                      <dt className="text-[13px] font-medium leading-5 text-paper/65">
+                        {fact.label}
+                      </dt>
+                      <dd className="mt-1 break-words text-[15px] font-semibold leading-6 text-paper">
                         {fact.value}
                       </dd>
                     </div>
@@ -336,7 +357,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 lang={lang}
                 equipment={model.name}
                 accessory={model.group === "skaerme" || model.group === "docking"}
-                className="mt-5"
+                className={quickFacts.length > 0 ? "mt-5" : ""}
               />
               <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-xs leading-5 text-paper/65">
                 <a
@@ -446,41 +467,39 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
               </div>
             )}
 
-            <details className="group plate overflow-hidden" id="model-specifications">
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-                <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
-                  {c.configTitle}
-                </h2>
-                <ChevronDown
-                  size={18}
-                  aria-hidden="true"
-                  className="shrink-0 text-brand-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <div className="border-t border-white/10 px-5 py-4 sm:px-6">
-                <p className="mt-1 text-sm leading-[1.6] text-paper/75">{c.configBody}</p>
-                <p className="mt-3 text-sm leading-6 text-paper/85">{modelLead(model, lang)}</p>
-              </div>
-
-              <dl className="lg:grid lg:grid-cols-2">
+            {/* The specifications in the open (10 December 2026): on a page
+                about a model they are the content, and a closed bar titled
+                "Specifikationer" read as a page with nothing in it. Labels
+                quiet, values bright, as a datasheet reads. */}
+            <div id="model-specifications" className="mt-12 scroll-mt-28">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                {c.configTitle}
+              </h2>
+              <p className="mt-3 max-w-[44em] text-base leading-7 text-paper/75">
+                {modelLead(model, lang)}
+              </p>
+              <dl className="plate mt-6 overflow-hidden lg:grid lg:grid-cols-2">
                 {model.specs.map((spec) => (
                   <div
                     key={spec.label.da}
-                    className="border-b border-white/10 px-5 py-3 last:border-b-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-4 lg:border-b lg:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-white/10"
+                    className="border-b border-white/10 px-5 py-3.5 last:border-b-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 lg:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-white/10 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
                   >
-                    <dt className="text-sm font-semibold text-paper">{spec.label[lang]}</dt>
-                    <dd className="mt-1 text-sm leading-6 text-paper/75 sm:col-span-2 sm:mt-0">
+                    <dt className="text-sm leading-6 text-paper/65">{spec.label[lang]}</dt>
+                    <dd className="mt-0.5 text-sm font-medium leading-6 text-paper sm:col-span-2 sm:mt-0">
                       {spec.value[lang]}
                     </dd>
                   </div>
                 ))}
               </dl>
-            </details>
+              <p className="mt-3 max-w-[44em] text-[13px] leading-5 text-paper/65">
+                {c.configBody}
+              </p>
+            </div>
 
             {/* The second disclosure in the same panel as the first, right
                 under it (5 December 2026): a plate and then a bare row between
                 hairlines read as two different kinds of thing. */}
-            <details className="group plate mt-4 overflow-hidden">
+            <details className="group plate mt-10 overflow-hidden">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-5 sm:px-6 [&::-webkit-details-marker]:hidden">
                 <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                   {lang === "da"
@@ -493,8 +512,15 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                   className="shrink-0 text-brand-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                 />
               </summary>
-              <p className="px-5 pb-5 text-sm leading-6 text-paper/75 sm:px-6">{model.intro[lang]}</p>
-              <WhatIsFixed lang={lang} group={model.group} headingLevel="h3" className="px-5 pb-6 sm:px-6" />
+              <p className="px-5 pb-5 text-sm leading-6 text-paper/75 sm:px-6">
+                {model.intro[lang]}
+              </p>
+              <WhatIsFixed
+                lang={lang}
+                group={model.group}
+                headingLevel="h3"
+                className="px-5 pb-6 sm:px-6"
+              />
             </details>
 
             {model.why && (

@@ -42,7 +42,6 @@
     </linearGradient>
     
   </defs>
-  <rect width="1200" height="900" fill="url(#field)"/>
   <ellipse cx="605" cy="690" rx="300" ry="38" fill="url(#shadow)"/>
 
     <polygon points="540,210 840,100 840,600 540,710" fill="url(#side)"/>

@@ -42,7 +42,6 @@
     </linearGradient>
     
   </defs>
-  <rect width="1200" height="900" fill="url(#field)"/>
   <ellipse cx="610" cy="570" rx="360" ry="40" fill="url(#shadow)"/>
 
     <path d="M437.5 505 C 307.5 510, 227.5 640, 347.5 700 S 517.5 730, 597.5 715" stroke="#1A2028" stroke-width="13" stroke-linecap="round"/>

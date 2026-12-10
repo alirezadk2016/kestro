@@ -22,6 +22,11 @@
   flex-shrink: 0;
   scroll-snap-align: start;
 }
+/* The same white as the stage above (10 December 2026): a photograph on a
+   white studio ground sat as a white box inside a grey thumbnail. */
+.thumbnail:global(.bg-paper-dim) {
+  background: #fff;
+}
 
 @media (min-width: 640px) {
   .frame {

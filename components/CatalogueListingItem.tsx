@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { CatalogueEntry } from "@/lib/catalogue-types";
 import type { Lang } from "@/lib/i18n";
 import { buttonClass } from "./Button";
+import CraftMark, { type CraftMarkName } from "./CraftMark";
 import styles from "./CatalogueListingItem.module.css";
 
 type Props = {
@@ -48,6 +49,16 @@ function nameParts(entry: CatalogueEntry) {
     ? { family: first, model: others.join(" "), generation }
     : { family: entry.brand, model: base, generation };
 }
+
+/* The drawn mark of the model's kind, for a card with no photograph yet:
+   the site's own icon language, never a picture of a machine. */
+const GROUP_MARK: Record<string, CraftMarkName> = {
+  baerbare: "laptop",
+  workstations: "laptop",
+  stationaere: "desktop",
+  skaerme: "screen",
+  docking: "dock",
+};
 
 export default function CatalogueListingItem({
   entry,
@@ -99,6 +110,7 @@ export default function CatalogueListingItem({
         <figure
           data-catalogue-media
           data-photographic={entry.image?.kind === "photo" ? "true" : undefined}
+          data-ground={entry.image?.ground}
           className={styles.media}
         >
           {entry.image ? (
@@ -117,6 +129,10 @@ export default function CatalogueListingItem({
             />
           ) : (
             <div data-catalogue-placeholder className={styles.reference}>
+              <CraftMark
+                name={GROUP_MARK[entry.category.id] ?? "laptop"}
+                className={styles.referenceMark}
+              />
               <span className={styles.referenceFamily}>
                 {entry.brand} {parts.family !== entry.brand ? parts.family : ""}
               </span>

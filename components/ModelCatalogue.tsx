@@ -1,6 +1,6 @@
 import type { CatalogueEntry } from "@/lib/catalogue-types";
 import { localePath, type Lang, type Localized } from "@/lib/i18n";
-import { modelMedia } from "@/lib/model-media";
+import { modelMedia, photoGround } from "@/lib/model-media";
 import { catalogueOrder } from "@/lib/model-order";
 import { modelSeries } from "@/lib/model-series";
 import { catalogueIntent } from "@/lib/catalogue-intent";
@@ -95,6 +95,7 @@ export function modelCatalogueEntries(models: readonly Model[], lang: Lang): Cat
             height: media.height,
             alt: media.alt[lang],
             kind: media.kind,
+            ground: media.kind === "photo" ? photoGround(media.src) : undefined,
             sourceFrame: media.sourceFrame,
             credit: media.credit,
           }

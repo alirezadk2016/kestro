@@ -23,6 +23,8 @@ export type CatalogueEntry = {
     height: number;
     alt: string;
     kind: "photo" | "illustration";
+    /** A photograph on a white studio ground, or one with its room in it. */
+    ground?: "studio" | "scene" | "flush";
     sourceFrame?: boolean;
     credit?: {
       author: string;

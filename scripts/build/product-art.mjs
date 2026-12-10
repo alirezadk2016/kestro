@@ -6,9 +6,13 @@
  * Sixteen of the eighteen model pages had no picture at all, and a catalogue
  * of text cards is what made the product section read as unfinished. Licensed
  * photographs exist for two models; everything else gets a drawing in the
- * language of the pricing illustrations (public/pricing/*.svg): a pale studio
- * field, a soft floor shadow, graphite hardware, no logos, no screens with
- * content, and the word "Illustration" on every frame that shows one.
+ * language of the pricing illustrations (public/pricing/*.svg): a soft floor
+ * shadow, graphite hardware, no logos, no screens with content, and the word
+ * "Illustration" on every frame that shows one. The ground is transparent
+ * (10 December 2026): the drawing stands on the surface of the page that
+ * shows it, the catalogue card's white or the hub's pale well. Its own pale
+ * field, a gradient from #F4F5F7 to #E3E7EC, was a grey box inside every
+ * card that was not that grey.
  *
  * A drawing may only show what lib/models.ts says. So the variables are the
  * documented ones — SFF and one-litre cases, the monitors' height-adjustable
@@ -85,7 +89,6 @@ const defs = (extra = "") => `
 
 const frame = (inner, shadow = { cx: 600, cy: 780, rx: 430, ry: 46 }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
 ${defs()}
-  <rect width="${W}" height="${H}" fill="url(#field)"/>
   <ellipse cx="${shadow.cx}" cy="${shadow.cy}" rx="${shadow.rx}" ry="${shadow.ry}" fill="url(#shadow)"/>
 ${inner}
 </svg>
