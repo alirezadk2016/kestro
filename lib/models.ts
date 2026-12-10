@@ -478,7 +478,7 @@ export const models: Model[] = [
     category: "baerbare-computere",
     tagline: {
       da: "Godt et kilo – til dem, der rejser med maskinen.",
-      en: "Just over a kilo — for people who travel with the machine.",
+      en: "Just over a kilo, for people who travel with the machine.",
     },
     metaTitle: {
       da: "Brugt ThinkPad X1 Carbon: specs, fordele og ulemper | Kestro",
@@ -872,7 +872,7 @@ export const models: Model[] = [
     category: "baerbare-computere",
     tagline: {
       da: "Dells arbejdsmaskine – to hukommelsessokler og alle porte i behold.",
-      en: "Dell's workhorse — two memory slots and every port still there.",
+      en: "Dell's workhorse, with two memory slots and every port still there.",
     },
     metaTitle: {
       da: "Brugt Dell Latitude 5410: specs, fordele og ulemper | Kestro",
@@ -1271,7 +1271,7 @@ export const models: Model[] = [
     category: "mini-pc",
     tagline: {
       da: "På størrelse med en bog – kan sidde bag skærmen.",
-      en: "The size of a book — it can sit behind the monitor.",
+      en: "The size of a book, small enough to sit behind the monitor.",
     },
     metaTitle: {
       da: "Brugt ThinkCentre M720q: specs, fordele og ulemper | Kestro",
@@ -1874,7 +1874,7 @@ export const models: Model[] = [
     category: "dockingstationer",
     tagline: {
       da: "Ét USB-C-kabel – virker også på andre mærker.",
-      en: "One USB-C cable — and it works on other brands too.",
+      en: "One USB-C cable, and it works on other brands too.",
     },
     metaTitle: {
       da: "Brugt Dell WD19-dock: specs, fordele og ulemper | Kestro",

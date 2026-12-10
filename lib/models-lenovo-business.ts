@@ -78,7 +78,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" bærbar', en: '14" laptop' },
     tagline: {
       da: "Den første T14 med 16:10-skærm – Intel 12. gen eller Ryzen PRO 6000.",
-      en: "The first T14 with a 16:10 screen — Intel 12th gen or Ryzen PRO 6000.",
+      en: "The first T14 with a 16:10 screen, on Intel 12th gen or Ryzen PRO 6000.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14 Gen 3: specs, fordele og ulemper | Kestro",
@@ -159,7 +159,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" bærbar', en: '14" laptop' },
     tagline: {
       da: "Intel 13. gen eller Ryzen PRO 7040 – og et OLED-panel som mulighed.",
-      en: "Intel 13th gen or Ryzen PRO 7040 — with an OLED panel as an option.",
+      en: "Intel 13th gen or Ryzen PRO 7040, with an OLED panel as an option.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14 Gen 4: specs, fordele og ulemper | Kestro",
@@ -236,7 +236,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" bærbar', en: '14" laptop' },
     tagline: {
       da: "To RAM-sokler igen – op til 64 GB DDR5 på både Intel og AMD.",
-      en: "Two RAM slots again — up to 64 GB DDR5 on both Intel and AMD.",
+      en: "Two RAM slots again, for up to 64 GB DDR5 on both Intel and AMD.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14 Gen 5: specs, fordele og ulemper | Kestro",
@@ -314,7 +314,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" let bærbar', en: '14" thin and light' },
     tagline: {
       da: "Den tynde T14 – Intel 11. gen eller Ryzen 5000, 57 Wh-batteri.",
-      en: "The slim T14 — Intel 11th gen or Ryzen 5000, a 57 Wh battery.",
+      en: "The slim T14, with Intel 11th gen or Ryzen 5000 and a 57 Wh battery.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14s Gen 2: fordele og ulemper | Kestro",
@@ -388,7 +388,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" let bærbar', en: '14" thin and light' },
     tagline: {
       da: "16:10-skærm og godt 1,2 kg – Intel 12. gen eller Ryzen PRO 6000.",
-      en: "A 16:10 screen at just over 1.2 kg — Intel 12th gen or Ryzen PRO 6000.",
+      en: "A 16:10 screen at just over 1.2 kg, with Intel 12th gen or Ryzen PRO 6000.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14s Gen 3: fordele og ulemper | Kestro",
@@ -465,7 +465,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" let bærbar', en: '14" thin and light' },
     tagline: {
       da: "Mindst 16 GB fra fabrikken – Intel 13. gen eller Ryzen PRO 7040.",
-      en: "At least 16 GB from the factory — Intel 13th gen or Ryzen PRO 7040.",
+      en: "At least 16 GB from the factory, with Intel 13th gen or Ryzen PRO 7040.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14s Gen 4: fordele og ulemper | Kestro",
@@ -542,7 +542,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" let bærbar', en: '14" thin and light' },
     tagline: {
       da: "Core Ultra, op til 64 GB og 58 Wh – og USB-A er tilbage.",
-      en: "Core Ultra, up to 64 GB and 58 Wh — with USB-A still on board.",
+      en: "Core Ultra, up to 64 GB and 58 Wh, with USB-A still on board.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14s Gen 5: fordele og ulemper | Kestro",
@@ -844,7 +844,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" ultralet', en: '14" ultralight' },
     tagline: {
       da: "Første X1 Carbon med 16:10 og Thunderbolt 4 – 1,13 kg.",
-      en: "The first X1 Carbon with 16:10 and Thunderbolt 4 — 1.13 kg.",
+      en: "The first X1 Carbon with 16:10 and Thunderbolt 4, at 1.13 kg.",
     },
     metaTitle: {
       da: "Brugt ThinkPad X1 Carbon Gen 9: fordele og ulemper | Kestro",
@@ -1153,7 +1153,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" ultralet', en: '14" ultralight' },
     tagline: {
       da: "Core Ultra på 1,08 kg – den letteste X1 Carbon, vi har beskrevet.",
-      en: "Core Ultra at 1.08 kg — the lightest X1 Carbon we describe.",
+      en: "Core Ultra at 1.08 kg, the lightest X1 Carbon we describe.",
     },
     metaTitle: {
       da: "Brugt ThinkPad X1 Carbon Gen 12: fordele og ulemper | Kestro",
@@ -1511,7 +1511,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '13" ultralet', en: '13" ultralight' },
     tagline: {
       da: "Under et kilo – 907 gram, og kun to USB-C-porte.",
-      en: "Under a kilo — 907 grams, and only two USB-C ports.",
+      en: "Under a kilo at 907 grams, with only two USB-C ports.",
     },
     metaTitle: {
       da: "Brugt ThinkPad X1 Nano Gen 1: fordele og ulemper | Kestro",
@@ -1962,7 +1962,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '13,3" bærbar', en: '13.3" laptop' },
     tagline: {
       da: "Ned til 1,09 kg – Intel 13. gen eller Ryzen PRO 7040.",
-      en: "Down to 1.09 kg — Intel 13th gen or Ryzen PRO 7040.",
+      en: "Down to 1.09 kg, with Intel 13th gen or Ryzen PRO 7040.",
     },
     metaTitle: {
       da: "Brugt ThinkPad X13 Gen 4: specs, fordele og ulemper | Kestro",
@@ -2773,7 +2773,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" bærbar', en: '14" laptop' },
     tagline: {
       da: "ThinkPads indgangsmodel – to M.2-pladser og en RAM-sokkel.",
-      en: "ThinkPad's entry model — two M.2 slots and one RAM slot.",
+      en: "ThinkPad's entry model, with two M.2 slots and one RAM slot.",
     },
     metaTitle: {
       da: "Brugt ThinkPad E14 Gen 4: specs, fordele og ulemper | Kestro",
@@ -2921,7 +2921,7 @@ export const lenovoBusinessModels: Model[] = [
     format: { da: '14" bærbar', en: '14" laptop' },
     tagline: {
       da: "E14 med to DDR5-sokler – intet loddet RAM.",
-      en: "The E14 with two DDR5 slots — no soldered RAM.",
+      en: "The E14 with two DDR5 slots and no soldered RAM.",
     },
     metaTitle: {
       da: "Brugt ThinkPad E14 Gen 6: specs, fordele og ulemper | Kestro",
@@ -3144,7 +3144,7 @@ export const lenovoBusinessModels: Model[] = [
     group: "workstations",
     tagline: {
       da: "T14-kabinet med workstation-grafik – NVIDIA T550 på Intel.",
-      en: "A T14 chassis with workstation graphics — NVIDIA T550 on Intel.",
+      en: "A T14 chassis with workstation graphics: NVIDIA T550 on Intel.",
     },
     metaTitle: {
       da: "Brugt ThinkPad P14s Gen 3: fordele og ulemper | Kestro",
@@ -3753,7 +3753,7 @@ export const lenovoBusinessModels: Model[] = [
     group: "workstations",
     tagline: {
       da: "Core Ultra H og LPCAMM2 – udskiftelig LPDDR5X op til 64 GB.",
-      en: "Core Ultra H and LPCAMM2 — replaceable LPDDR5X up to 64 GB.",
+      en: "Core Ultra H with LPCAMM2: replaceable LPDDR5X up to 64 GB.",
     },
     metaTitle: {
       da: "Brugt ThinkPad P1 Gen 7: specs, fordele og ulemper | Kestro",
