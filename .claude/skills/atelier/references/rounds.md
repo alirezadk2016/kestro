@@ -282,3 +282,42 @@ class does not contain `max-w-` (so public measures never narrow a work
 queue). A cap written in a CSS module is silently `none`; put a `max-w-`
 class on the paragraph. Measured after: the CSV note 598px, the footnote
 572px, the team page with no findings.
+
+## Round 7 — 10 December 2026
+
+**What is wrong with these screens?** The owner: work on the whole site,
+not the panel alone. Every public template shot again at 390, 1440 and
+1920 from a fresh build, the article template added to `templates.json`
+(it was missing, though the knowledge articles are the pages search sends
+people to), measured with `inspect.mjs` in both languages and read for
+the tells. After four public rounds the faults were fewer and smaller, so
+this round names eight, not ten padded to the count:
+
+1. **The article's title sat in a glass card on a phone** (every article):
+   the card was drawn for words over artwork, and articles have had no
+   artwork behind the title since 28 November. The one h1 on the site in
+   a box, 40px narrower than every other. No card; the header on the 40
+   and 80 rhythm. The `.glass-card` style went with it, unused.
+2. **Three "it's not X, it's Y" sentences** (an article's opening, the
+   battery repair's lead, the quote page's way to a person), Danish and
+   English. Said straight. These change words, so they ship in their own
+   commit, without `Page-Dates: skip`.
+3. **A notice hung under half a row** (the battery guide's swollen-battery
+   line under two result cards; the quality page's grade note): the right
+   half empty under it. The row's full width; the line keeps 38em.
+4. **The category page's date stood on the seam** under the light
+   questions band, with no space above it. 24px.
+5. **The front page's featured situation card titled at 30px** under the
+   section's 34px heading. 24px at every width.
+6. **The battery guide's result cards ran 90 characters at 1920.** 40em.
+7. **Four loose lines under the model catalogue** at four gaps. One row
+   of three notes under a hairline, the date after it.
+8. **The prices page's onward links were two underlined lines** under the
+   request panel, where every other page has pills. Pills.
+
+Looked at and left: the quote example's explanation column (sticky from
+lg; a full-page shot only shows it at the top), the repair steps' spine
+(there, a gradient that fades), headings that end on one word (every
+heading is already balanced site-wide; "Brugte bærbare / computere" is
+the balanced break), the article shelf cut at a phone's edge (the next
+card shows on purpose).

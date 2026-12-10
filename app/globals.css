@@ -962,39 +962,6 @@ body {
     }
   }
 
-  /*
-   * Words on glass over a picture, on a phone: the front page's headline
-   * over the room, and an interior page's title over its artwork.
-   *
-   * Dark enough that the type is measured against the panel rather than
-   * against whatever the picture does behind it (verify samples it), clear
-   * enough that the stone and the light of the room read through. The radius
-   * is the button's 8px plus the 20px of padding around it, so the corners
-   * run parallel. From md the panel is not drawn; wide layouts have their own
-   * scrim or none.
-   */
-  @media (max-width: 767px) {
-    .glass-card {
-      border-radius: 28px;
-      padding: 1.375rem 1.25rem 1.25rem;
-      background-color: rgb(8 13 27 / 0.6);
-      /* A sheen across the top-left, as light from the window would lie on
-         a pane: what makes a dark panel read as glass rather than a tint. */
-      background-image: linear-gradient(
-        160deg,
-        rgb(255 255 255 / 0.09) 0%,
-        rgb(255 255 255 / 0.025) 38%,
-        rgb(255 255 255 / 0) 70%
-      );
-      border: 1px solid rgb(255 255 255 / 0.12);
-      box-shadow:
-        inset 0 1px 0 0 rgb(255 255 255 / 0.08),
-        0 24px 60px -24px rgb(0 0 0 / 0.7);
-      -webkit-backdrop-filter: blur(22px) saturate(150%);
-      backdrop-filter: blur(22px) saturate(150%);
-    }
-  }
-
   @media (min-width: 768px) {
     /* 3.3vw, not 2.63: at 1440 the headline was 38px over 34px section
        headings, so the page's one h1 barely outranked its h2s on a laptop.

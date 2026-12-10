@@ -143,39 +143,41 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
             />
           </div>
 
-          <p className="mt-5 max-w-3xl text-sm leading-6 text-paper/65">
-            {c.generationsLine}{" "}
-            <Link
-              href={localePath("/produkter/baerbare-computere", lang)}
-              className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
-            >
-              {c.generationsLink}
-            </Link>
-            .
-          </p>
-
+          {/* The catalogue's three notes as one row under a hairline (round 7):
+              they were four loose lines at four different gaps, and read as
+              leftovers under the grid. The date closes the row. */}
+          <div className="mt-8 grid gap-4 border-t border-white/10 pt-6 lg:grid-cols-3 lg:gap-10">
+            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+              {c.generationsLine}{" "}
+              <Link
+                href={localePath("/produkter/baerbare-computere", lang)}
+                className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
+              >
+                {c.generationsLink}
+              </Link>
+              .
+            </p>
+            {/* Preserve the category route for a buyer arriving without a model name. */}
+            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+              {c.byTypeLine}{" "}
+              <Link
+                href={localePath("/produkter", lang)}
+                className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
+              >
+                {c.byTypeLink}
+              </Link>
+            </p>
+            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+              {lang === "da"
+                ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får. En bærbar vises kun med et rigtigt foto af netop den model, så nogle står endnu uden billede."
+                : "The pictures are model photos or illustrations of the format — not the machine you get. A laptop is only shown with a real photo of that exact model, so some have no picture yet."}
+            </p>
+          </div>
           <p className="mt-5 text-xs leading-5 text-paper/65">
             {lang === "da" ? "Opdateret" : "Updated"}{" "}
             <time dateTime={pageUpdated("/modeller")} className="tabular-nums">
               {formatDate(pageUpdated("/modeller"), lang)}
             </time>
-          </p>
-
-          {/* Preserve the category route for a buyer arriving without a model name. */}
-          <p className="mt-6 max-w-[36em] text-sm leading-[1.6] text-paper/65">
-            {c.byTypeLine}{" "}
-            <Link
-              href={localePath("/produkter", lang)}
-              className="font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper"
-            >
-              {c.byTypeLink}
-            </Link>
-          </p>
-
-          <p className="mt-6 max-w-[36em] text-sm leading-[1.6] text-paper/65">
-            {lang === "da"
-              ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får. En bærbar vises kun med et rigtigt foto af netop den model, så nogle står endnu uden billede."
-              : "The pictures are model photos or illustrations of the format — not the machine you get. A laptop is only shown with a real photo of that exact model, so some have no picture yet."}
           </p>
 
           <details className="group mt-8 border-y border-white/10">

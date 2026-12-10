@@ -248,7 +248,9 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
               }))}
             />
 
-            <div className="plate mt-6 flex max-w-3xl gap-3 p-5">
+            {/* The row's width, as the grades panel above it (round 7): at
+                max-w-3xl it hung under its left half. The line keeps 38em. */}
+            <div className="plate mt-6 flex gap-3 p-5">
               <Info className="mt-0.5 h-5 w-5 flex-shrink-0 text-paper/85" strokeWidth={2} />
               <p className="max-w-[38em] text-sm leading-[1.6] text-paper/85">{c.warning}</p>
             </div>

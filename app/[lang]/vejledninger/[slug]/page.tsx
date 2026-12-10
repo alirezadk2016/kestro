@@ -267,10 +267,14 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
       {/* The title and the answer, and beside them a photograph where the
           article has one of a real machine. Eight have none: a generic laptop
           standing in for RAM, a drive or a repair would only be decoration. */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-brand-950 py-12 text-paper max-md:-mt-[65px] max-md:pt-[calc(65px+1.5rem)] sm:py-10 sm:py-20">
+      <section className="relative overflow-hidden border-b border-white/10 bg-brand-950 py-10 text-paper max-md:-mt-[65px] max-md:pt-[calc(65px+1.5rem)] sm:py-20">
         <Container className="relative">
           <div className={photo ? "lg:grid lg:grid-cols-12 lg:items-center lg:gap-14" : undefined}>
-            <div className={`glass-card relative z-10 lg:col-span-7 ${photo ? "max-w-3xl" : ""}`}>
+            {/* No glass card on a phone (round 7): it was drawn for a title over
+                artwork, and articles have had no artwork behind their title
+                since 28 November 2026. It was the one page whose h1 sat in a
+                box, 40px narrower than every other title. */}
+            <div className={`relative z-10 lg:col-span-7 ${photo ? "max-w-3xl" : ""}`}>
               <Breadcrumbs
                 lang={lang}
                 trail={[

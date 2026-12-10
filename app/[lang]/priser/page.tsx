@@ -232,12 +232,15 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
             </div>
           </div>
 
-          <ul className="mt-4 flex flex-wrap gap-x-6">
+          {/* The onward links as the site's onward links (round 7): pills, as
+              "Videre herfra" is on every other page. Two underlined lines
+              under the panel read as stray text. */}
+          <ul className="mt-6 flex flex-wrap gap-2">
             {c.related.map((link) => (
               <li key={link.href}>
                 <Link
                   href={localePath(link.href, lang)}
-                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-300 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300"
+                  className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
                 >
                   {link.label}
                 </Link>

@@ -143,7 +143,10 @@ export default function QualifySection({ lang }: { lang: Lang }) {
               >
                 <div>
                   <MarkTile name={item.mark} size="lg" className="tile-z tile-z-near" />
-                  <h3 className="mt-8 text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100 sm:text-3xl">
+                  {/* 24px at every width (round 7): at 30px from sm the featured card's
+                      title stood 4px under the section's own 34px heading, two
+                      headings of one weight competing on one screen. */}
+                  <h3 className="mt-8 text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
                     {item.question[lang]}
                   </h3>
                   {item.points ? (

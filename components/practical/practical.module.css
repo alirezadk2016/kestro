@@ -265,18 +265,20 @@
   padding: 24px;
 }
 .result p {
-  /* 44em is about 80 characters: at 1920 the half-width card ran to 99. */
-  max-width: 44em;
+  /* 40em: 44em still ran 90 characters at 1920 (round 7); 40 is about 80. */
+  max-width: 40em;
   color: #e3e6ec;
   font-size: 15px;
   line-height: 1.75;
   margin-top: 10px;
 }
 .limits {
+  /* The row's full width (round 7): at 48rem it stood under the first of
+     two result cards with the right half empty, a lone card in a last row.
+     The line inside keeps its 38em measure. */
   display: flex;
   gap: 12px;
   margin-top: 24px;
-  max-width: 48rem;
   padding: 20px;
 }
 .limits p {
