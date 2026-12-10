@@ -7,19 +7,24 @@ called them artificial and unprofessional and out of step with the other
 pages. They were retired the same day, with the unused older
 `public/buyback-journey/*.webp` set; git history keeps both.
 
-- Assets: `public/buyback-photographs/t480-front-lit.webp`, `t480-keyboard-lit.webp`,
-  `t480-closing-lit.webp` and `t480-rear-lit.webp`, all 1448 × 1086.
-- Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-7`,
-  `-1` and `-2`.
-- Processing: cut out of the white studio background (the white reachable
-  from the border made transparent, the studio's grey shadow kept as a dark
-  translucent one, a one-pixel feathered edge), trimmed, and set in a pool of
-  light (a dithered radial gradient from #1e3058 to the section's #080f1d,
-  reached well inside the frame), saved as WebP without transparency so
-  every format the optimizer sends looks the same. No change to the machine,
-  its screen or its colours. The first version (`*-navy.webp`, the same
-  day) sat on a lighter navy that showed as a box on the page; the owner
-  called the result unprofessional, and these replaced it.
+- Assets: `public/buyback-photographs/t480-front-stage.webp`, `t480-angle-stage.webp`,
+  `t480-closing-stage.webp` and `t480-rear-stage.webp`, all 1448 × 1086, made by
+  `node scripts/build/buyback-stage/make.mjs`.
+- Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-4`,
+  `-1` and `-2` (front, at an angle, closing, from behind).
+- Processing: the photographed screen of the front and angled views (Windows
+  10's Start menu and Lenovo's red wallpaper) is replaced, in perspective, by
+  Kestro's screen: navy, two soft blue lights and the K mark; the closing
+  view's edge-on strip of screen is recoloured to the same blues. Each machine
+  is cut out of the white studio (the white reachable from the border made
+  transparent, the studio's grey shadow kept as a dark translucent one, a
+  one-pixel feathered edge) and stood on one lit turntable at one scale, with
+  a blue back light and a contact shadow, ending in the section's #080f1d well
+  inside the frame; saved as WebP without transparency. The machine itself,
+  its keyboard, ports and colours are not retouched. Earlier the same day the
+  set was the plain cut-outs on a pool of light (`*-lit.webp`) and before that
+  on a lighter navy that showed as a box (`*-navy.webp`); the owner called
+  each unprofessional.
 - The caption names the machine as an example of equipment; it is not a
   customer's unit, stock or a handling step.
 

@@ -14,8 +14,8 @@ const steps = [
       en: "Send the models, quantity, approximate age and condition, plus when the equipment is available.",
     },
     alt: {
-      da: "Lenovo ThinkPad T480 set forfra, åben, med Windows på skærmen.",
-      en: "A Lenovo ThinkPad T480 seen from the front, open, with Windows on the screen.",
+      da: "Lenovo ThinkPad T480 set forfra, åben, med Kestros logo på skærmen.",
+      en: "A Lenovo ThinkPad T480 seen from the front, open, with Kestro's logo on the screen.",
     },
   },
   {
@@ -25,8 +25,8 @@ const steps = [
       en: "We assess the equipment and make an offer. You decide whether to continue.",
     },
     alt: {
-      da: "Lenovo ThinkPad T480 set ovenfra med tastatur og touchpad.",
-      en: "A Lenovo ThinkPad T480 seen from above, with its keyboard and touchpad.",
+      da: "Lenovo ThinkPad T480 set skråt forfra, åben, med tastatur, porte og Kestros logo på skærmen.",
+      en: "A Lenovo ThinkPad T480 seen from the front at an angle, open, with its keyboard, ports and Kestro's logo on the screen.",
     },
   },
   {
@@ -74,7 +74,8 @@ const copy = {
  * one action stand together on the left; the four steps follow them as one
  * spine, every step's text always visible; the photograph stands on the
  * right in the section's own navy, with no frame round it. Choosing a step
- * turns the machine: open, seen from above, closing, turned away. Native
+ * turns the machine on its turntable: front, at an angle, closing, from
+ * behind. Native
  * radios do it in CSS, so it works without JavaScript too. No numbers, no
  * counters, no icons: the owner turned those down for this section.
  */

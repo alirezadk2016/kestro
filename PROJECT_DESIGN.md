@@ -9,7 +9,10 @@ the left, the four steps under them as a spine with every step's text
 visible, the photograph on the right in the section's navy with no frame.
 Native radios still turn the photograph per step, in CSS, without
 JavaScript. No numbered markers, counters or icons (the owner's 28 November
-direction). The sections below are historical.
+direction). The same evening the photograph itself became a designed scene:
+the four views of the T480 on one lit turntable, the screens showing
+Kestro's mark (`scripts/build/buyback-stage/make.mjs`). The sections below
+are historical.
 
 ## Approved photographic process images, 29 November 2026
 

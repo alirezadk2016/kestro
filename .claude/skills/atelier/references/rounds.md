@@ -505,3 +505,34 @@ on the steps, one enquiry action.
 
 Lesson: a picture "matched to the background" is only matched if its edge
 lands on the section's own colour, measured on the page, not in the file.
+
+## Round 12 — 10 December 2026 (the sell page's picture)
+
+The owner, of the same screen an hour later: the photograph "is not
+professional, design something special for it". What was wrong with it:
+
+1. **A stock product shot pasted on a page**, the same white-studio
+   catalogue picture any reseller shows.
+2. **Windows 10's Start menu filled the screen**, busy and dated, the
+   brightest thing on the page; Lenovo's red wallpaper on the angled view
+   would have been worse.
+3. **Nothing tied it to Kestro.**
+4. **It floated**: no surface, so the "turning" between steps was four
+   unrelated pictures.
+5. **One view was from straight above**, so the machine changed size and
+   camera between steps.
+
+What it is now: the four views at one camera height (front, at an angle,
+closing, from behind) on one lit turntable at one scale, a blue back light
+from the machine's own outline, a contact shadow, and Kestro's screen
+(navy, two blue lights, the K mark, a glass sheen) put into the
+photographed screens in perspective, the closing view's edge-on strip
+recoloured to match. The machine is not retouched. One script makes all
+four (`scripts/build/buyback-stage/make.mjs`) and reproduces them byte for
+byte.
+
+Lessons: a turntable drawn flatter than the camera's angle leaves an angled
+machine floating above it (the disc's depth is about 0.3 of its width at
+these photographs' 17 degrees); and the old picture's coloured edge
+survives a screen replacement unless the new screen is grown a pixel or two
+and the band just outside it is taken to grey.

@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as waitForPoll } from "node:timers/promises";
 import sharp from "sharp";
 
-/* The owner-supplied T480 photographs, cut out and set in a pool of light
-   that ends in the section's navy (10 December 2026): open, from above,
-   closing and turned away, one per step of a sale. */
-const PHOTOS = ["t480-front", "t480-keyboard", "t480-closing", "t480-rear"].map(
-  (name) => `/buyback-photographs/${name}-lit.webp`,
+/* The owner-supplied T480 photographs, cut out and set on one lit turntable
+   that ends in the section's navy (10 December 2026): from the front, at an
+   angle, closing and from behind, one per step of a sale. */
+const PHOTOS = ["t480-front", "t480-angle", "t480-closing", "t480-rear"].map(
+  (name) => `/buyback-photographs/${name}-stage.webp`,
 );
 const LANGUAGES = [
   {
@@ -241,7 +241,10 @@ export async function verifyBuybackJourney(browser, base, fail) {
           assert.equal(await pictures.count(), 4, "each sale stage has its own photograph");
           assert.equal(await scene.locator("img").count(), 4, "all four photographs are available");
           assert.equal(await steps.count(), 4, "the four steps of a sale are listed");
-          assert.equal(await journey.locator("[data-buyback-steps] [data-buyback-copy] h3").count(), 4);
+          assert.equal(
+            await journey.locator("[data-buyback-steps] [data-buyback-copy] h3").count(),
+            4,
+          );
           assert.equal(
             (await journey.locator("#buyback-process-heading").evaluate((n) => n.tagName)) === "H2",
             true,
@@ -262,7 +265,9 @@ export async function verifyBuybackJourney(browser, base, fail) {
           // The owner turned down numbered markers, counters and icons for
           // this section (28 November 2026); the redesign keeps to that.
           assert.equal(
-            await journey.locator("[data-buyback-steps] svg, [data-buyback-steps] .mark-tile").count(),
+            await journey
+              .locator("[data-buyback-steps] svg, [data-buyback-steps] .mark-tile")
+              .count(),
             0,
             "the steps carry no icons",
           );

@@ -705,10 +705,15 @@ owner, the same day: match the background; `lib/buyback-photographs.ts`,
 same evening the owner called the tabbed top of that page unprofessional:
 it is now the heading, lead and one action on the left with the four steps
 under them as a spine, every step's words always visible, and choosing a
-step turns the machine on the right (open, from above, closing, turned
-away). The photographs carry their light in the file and end in the
-section's navy (#080f1d) with no frame drawn round them; no numbers,
-counters or icons on the steps, which the owner had turned down there. No
+step turns the machine on the right. Later that evening the owner called the plain product shot itself
+unprofessional and asked for something designed: the four views (front, at
+an angle, closing, from behind) now stand on one lit turntable at one scale
+with a blue back light, and the photographed screens show Kestro's mark in
+place of Windows 10's Start menu and Lenovo's wallpaper
+(`scripts/build/buyback-stage/make.mjs`); the machine itself is not
+retouched. They end in the section's navy (#080f1d) with no frame drawn
+round them; no numbers, counters or icons on the steps, which the owner had
+turned down there. No
 interior page takes a generated machine. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
 rollout's 3D laptop went on 2 December 2026 (the owner called it
