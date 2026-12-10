@@ -181,7 +181,7 @@ export default function ModelGallery({
                 <X aria-hidden="true" size={22} />
               </button>
             </div>
-            <div className="relative flex h-[min(65svh,calc(100svh-220px),700px)] items-center justify-center rounded bg-paper-dim">
+            <div className="relative flex h-[min(65svh,calc(100svh-220px),700px)] items-center justify-center rounded bg-white">
               <Image
                 src={item.src}
                 alt={item.alt[lang]}

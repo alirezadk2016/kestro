@@ -287,7 +287,7 @@ export default async function CategoryPage(props: {
                 screen's gap below it in a 17px weight of its own, so the foot
                 of the catalogue read as leftovers. */}
             <div className="mt-4 flex flex-col gap-x-10 gap-y-1 lg:flex-row lg:items-start lg:justify-between">
-              <p className="max-w-[44em] text-sm leading-6 text-paper/65">
+              <p className="max-w-[36em] text-sm leading-6 text-paper/65">
                 {c.modelsBody} {c.stockNote}{" "}
                 {lang === "da"
                   ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får."

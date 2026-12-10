@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 
 import { directoryCategories } from "@/lib/categories";
 import { categoryApplications, categoryMedia } from "@/lib/category-media";
@@ -143,8 +144,14 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
             : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}
         </p>
         <details data-category-photo-credit className="group">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4 hover:text-paper">
+          {/* The catalogue's credit disclosure, chevron included. */}
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 hover:text-paper [&::-webkit-details-marker]:hidden">
             {da ? "Fotokredit" : "Photo credit"}
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-brand-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <div className="max-w-lg pb-3">
             {credits.map((credit) => (

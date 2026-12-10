@@ -422,3 +422,42 @@ own, so their ground is the card's 255 and the machine moves by nothing
 the eye sees.
 
 The gate's product stages against the round's build: 0 failures.
+
+## Round 10 — 10 December 2026 (the product pages, C)
+
+Measured as well as seen: `inspect.mjs` and `tells.mjs` on the five
+product templates at 390, 1440 and 1920, the English mirror, and the open
+states no sheet shows (the photo zoom, the list view, the comparison tray,
+a card's hover).
+
+1. **The zoom dialog put the white photograph on a grey stage** (model
+   page; lens 7): the box the gallery had lost. White.
+2. **The catalogue's note ran 93 characters a line** at 14px under a 44em
+   cap (category; lens 4; inspect `measure`). 36em.
+3. **The specifications' note at 13px** (model page on a phone; inspect
+   `small-text`). 14px.
+4. **Two panels 4px apart** on a phone: the decision panel at 20px inside,
+   the reference panel above it at 24px (model page without a photograph;
+   inspect `edge`). 24px for both.
+5. **The products hub's photo credit had no chevron**, where the
+   catalogue's now does. The same disclosure.
+6. **The decision panel's last line** ("Vær opmærksom på" and the date) was
+   12px and stood on nothing. 13px on a hairline of its own.
+7. **/modeller drew two hairlines 77px apart** with the one word
+   "Fotokrediter" between them. One: the credits' line serves the notes.
+8. **Four related models stacked on a phone**, 1,400px of page. A shelf
+   that scrolls sideways with the next card at the edge, as the articles'
+   shelf does; the filled grid from md.
+9. **That shelf widened the page by 800px** (found proving 8; inspect
+   `overflow`): each card's screen-reader text is absolute, and without a
+   positioned ancestor inside the scroller it sat at its card's place, out
+   past the screen. The shelf is `relative`.
+
+Looked at and left: "Brugte bærbare / computere" (the balanced break),
+the catalogue header's own paddings (the two-rhythm rule), the external
+retailers' inner spacing (inside a closed disclosure), and the empty
+corner beside the catalogue's toolbar at lg (the test holds the filters
+under the search, where the keyboard meets them).
+
+Lesson for every horizontal scroller on the site: give it `relative`, or
+an `sr-only` inside it can widen the page.

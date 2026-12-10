@@ -28,7 +28,15 @@ export default function RelatedModelRows({
   lang: Lang;
 }) {
   return (
-    <ul className={`mt-6 grid gap-4 ${FILL_GRID}`} data-related-models>
+    /* On a phone a shelf that scrolls sideways, the next card showing at the
+       edge (as the articles' shelf does): four cards stacked were 1,400px of
+       page. From md the filled grid. Relative, so the cards' screen-reader
+       text (absolute) is held inside the shelf: without it each sat at the
+       right of its card's place and widened the page by 800px. */
+    <ul
+      className={`relative -mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] md:mx-0 md:overflow-visible md:px-0 md:pb-0 ${FILL_GRID}`}
+      data-related-models
+    >
       {entries.map((entry, index) => (
         <CatalogueListingItem
           key={entry.id}
@@ -36,7 +44,7 @@ export default function RelatedModelRows({
           lang={lang}
           mode="models"
           view="grid"
-          className={fillSpan(index, entries.length)}
+          className={`w-[84%] shrink-0 snap-start md:w-auto ${fillSpan(index, entries.length)}`}
           ready
           selected={false}
           selectionFull={false}

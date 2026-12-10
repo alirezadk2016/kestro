@@ -338,7 +338,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 way to a price and the two references stood as seven loose
                 lines between hairlines under the title, and nothing on the
                 screen said "this is where you act". */}
-            <div className={`${styles.decision} plate p-5 sm:p-6`}>
+            <div className={`${styles.decision} plate p-6`}>
               {quickFacts.length > 0 && (
                 <dl className={`${styles.facts} border-b border-white/10 pb-5`}>
                   {quickFacts.map((fact) => (
@@ -359,7 +359,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 accessory={model.group === "skaerme" || model.group === "docking"}
                 className={quickFacts.length > 0 ? "mt-5" : ""}
               />
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-xs leading-5 text-paper/65">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-white/10 pt-2 text-[13px] leading-5 text-paper/65">
                 <a
                   href="#model-considerations"
                   className="inline-flex min-h-11 items-center font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
@@ -491,9 +491,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 max-w-[44em] text-[13px] leading-5 text-paper/65">
-                {c.configBody}
-              </p>
+              <p className="mt-3 max-w-[40em] text-sm leading-6 text-paper/65">{c.configBody}</p>
             </div>
 
             {/* The second disclosure in the same panel as the first, right

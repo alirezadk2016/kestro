@@ -143,10 +143,12 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
             />
           </div>
 
-          {/* The catalogue's three notes as one row under a hairline (round 7):
-              they were four loose lines at four different gaps, and read as
-              leftovers under the grid. The date closes the row. */}
-          <div className="mt-8 grid gap-4 border-t border-white/10 pt-6 lg:grid-cols-3 lg:gap-10">
+          {/* The catalogue's three notes as one row (round 7): they were four
+              loose lines at four different gaps, and read as leftovers under
+              the grid. The date closes the row. The hairline over them is
+              the photo credits' (round 10: two hairlines 77px apart with one
+              word between them read as an empty band). */}
+          <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:gap-10">
             <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
               {c.generationsLine}{" "}
               <Link
