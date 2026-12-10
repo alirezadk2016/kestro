@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as waitForPoll } from "node:timers/promises";
 import sharp from "sharp";
 
-/* The owner-supplied T480 photographs set to 4:3 (10 December 2026); the
-   AI-generated process pictures that stood here were retired that day. */
+/* The owner-supplied T480 photographs, cut out and set in the stage's lit
+   navy at 4:3 (10 December 2026); the AI-generated process pictures that
+   stood here were retired that day. */
 const PHOTOS = ["t480-front", "t480-keyboard", "t480-closing", "t480-rear"].map(
-  (name) => `/buyback-photographs/${name}.webp`,
+  (name) => `/buyback-photographs/${name}-navy.webp`,
 );
 const LANGUAGES = [
   {

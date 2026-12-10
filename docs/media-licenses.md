@@ -7,13 +7,18 @@ called them artificial and unprofessional and out of step with the other
 pages. They were retired the same day, with the unused older
 `public/buyback-journey/*.webp` set; git history keeps both.
 
-- Assets: `public/buyback-photographs/t480-front.webp`, `t480-keyboard.webp`,
-  `t480-closing.webp` and `t480-rear.webp`, all 1448 × 1086.
+- Assets: `public/buyback-photographs/t480-front-navy.webp`, `t480-keyboard-navy.webp`,
+  `t480-closing-navy.webp` and `t480-rear-navy.webp`, all 1448 × 1086.
 - Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-7`,
   `-1` and `-2`.
-- Processing: fitted unretouched onto a white 4:3 canvas and saved as WebP.
-  No change to the machine, its screen or its colours. On the page the white
-  is multiplied into the model pages' grey well.
+- Processing: cut out of the white studio background (the white reachable
+  from the border made transparent, the studio's grey shadow kept as a dark
+  translucent one, a one-pixel feathered edge), trimmed, and set on a 4:3
+  canvas of the stage's own lit navy (a radial gradient, #22355c to #0d1830),
+  saved as WebP without transparency so every format the optimizer sends
+  looks the same. No change to the machine, its screen or its colours. The
+  same day the owner asked for the pictures to match the page's dark
+  background rather than sit on a light grey well.
 - The caption names the machine as an example of equipment; it is not a
   customer's unit, stock or a handling step.
 
@@ -560,13 +565,13 @@ The same rule reached the interior pages. The front page keeps its hero
 scene and its four category cards: the owner asked for the front page's
 pictures to stay as they are. What replaced what elsewhere:
 
-| Page                          | Was                                               | Now                                                                           |
-| ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied; since 10 December 2026 the four T480 step photographs above |
+| Page                          | Was                                               | Now                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-navy.webp`, owner-supplied; since 10 December 2026 the four T480 step photographs above                                                          |
 | /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption; replaced 2 December 2026 by the generated fleet room, the owner's choice, see below |
-| /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`; the 3D rollout and its poster left the page on 2 December 2026 |
-| /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                       |
-| /reparation                   | four-step AI sequence of a RAM swap               | none                                                                          |
+| /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-navy.webp`; the 3D rollout and its poster left the page on 2 December 2026                                                                       |
+| /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                                                                                                            |
+| /reparation                   | four-step AI sequence of a RAM swap               | none                                                                                                                                                               |
 
 Deleted with them: `public/graphics/*`, `public/images/repairs/*`, and the
 unused `VidenPlate`, `Statement` and `RepairPhotoSequence` components. The

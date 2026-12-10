@@ -698,8 +698,9 @@ before 28 November. It fills the right of the header from lg and fades into
 the navy, so no text sits on it. **The sell page's process pictures were a
 third until 10 December 2026**, when the owner, seeing them on the live
 site, called them artificial and unprofessional and out of step with the
-other pages: its four steps now show the owner-supplied T480 photographs
-on the model pages' grey well (`lib/buyback-photographs.ts`,
+other pages: its four steps now show the owner-supplied T480 photographs,
+cut out of their white studio and standing in the page's lit navy (the
+owner, the same day: match the background; `lib/buyback-photographs.ts`,
 `components/BuybackJourney.tsx`), and the generated pictures are gone. No
 interior page takes a generated machine. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
