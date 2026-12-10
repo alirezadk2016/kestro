@@ -423,8 +423,8 @@ export const guides: Guide[] = [
       en: "A refurbished business laptop can be good value when it handles your work, has documented condition and battery health and can run a supported operating system. New may be better for specific performance requirements or a long planned service life. Compare the entire package, not just the processor name or price tag.",
     },
     intro: {
-      da: "Spørgsmålet er ikke, om alle skal købe brugt. Det er, hvilken løsning der opfylder dit behov med færrest samlede omkostninger og acceptable risici. Her er en beslutningsramme til både hjemmearbejde og en virksomheds næste arbejdspladser.",
-      en: "The question is not whether everyone should buy used. It is which solution meets your needs with the lowest total cost and acceptable risks. Here is a decision framework for home working and a company's next workstations.",
+      da: "Det afgørende er, hvilken løsning der opfylder dit behov med færrest samlede omkostninger og acceptable risici. Her er en beslutningsramme til både hjemmearbejde og en virksomheds næste arbejdspladser.",
+      en: "What decides it is which solution meets your needs with the lowest total cost and acceptable risks. Here is a decision framework for home working and a company's next workstations.",
     },
     sections: [
       {

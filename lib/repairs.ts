@@ -87,8 +87,8 @@ export const repairs: Repair[] = [
       en: "A battery is worn out when it no longer lasts a working day. The number to go by is its capacity as a percentage of new: above 80% is normal wear, below 70% it is time to replace it. You can find the number yourself in ten seconds — powercfg /batteryreport on Windows, System Settings → Battery on a Mac.",
     },
     intro: {
-      da: "Et batteri mister kapacitet, mens det bliver brugt. Det er ikke en fejl – det er sådan litium-ion opfører sig. Spørgsmålet er ikke, om kapaciteten falder, men hvornår faldet begynder at koste dig en arbejdsdag. Herunder står, hvordan du slår tallet op, og hvad det betyder.",
-      en: "A battery loses capacity while it is being used. That is not a fault — it is how lithium-ion behaves. The question is not whether capacity falls but when the fall starts costing you a working day. Below is how to look the number up, and what it means.",
+      da: "Et batteri mister kapacitet, mens det bliver brugt. Sådan opfører litium-ion sig. Det, der tæller, er, hvornår faldet begynder at koste dig en arbejdsdag. Herunder står, hvordan du slår tallet op, og hvad det betyder.",
+      en: "A battery loses capacity while it is being used. That is how lithium-ion behaves. What counts is when the fall starts costing you a working day. Below is how to look the number up, and what it means.",
     },
     does: [
       {

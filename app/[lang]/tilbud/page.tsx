@@ -72,7 +72,7 @@ const copy = {
     ],
     faqTitle: "Spørgsmål inden I sender",
     otherTitle: "Noget helt andet?",
-    otherBody: "Skal I ikke bruge et tilbud, men have fat i et menneske, er kontaktsiden vejen.",
+    otherBody: "Vil I hellere tale med et menneske, er kontaktsiden vejen.",
     otherLink: "Kontakt os",
   },
   en: {
@@ -124,7 +124,7 @@ const copy = {
     faqTitle: "Questions before you send",
     otherTitle: "Something else entirely?",
     otherBody:
-      "If you do not need a quote but want to reach a person, the contact page is the way.",
+      "If you would rather talk to a person, the contact page is the way.",
     otherLink: "Contact us",
   },
 } as const;
