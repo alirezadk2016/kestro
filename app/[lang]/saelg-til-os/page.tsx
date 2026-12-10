@@ -167,9 +167,12 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
         <Container>
           {/* Text and form side by side from lg: the form was a 600px column
               under the text with the right half of the screen empty beside
-              both. On a phone the order is the same as before. */}
+              both. On a phone the order is the same as before. From lg the
+              text stays in view beside the form while it is filled in: it is
+              a third of the form's height and left that much empty under it
+              (10 December 2026). */}
           <div className="grid max-w-3xl gap-14 lg:max-w-none lg:grid-cols-12 lg:gap-16">
-            <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.overstockTitle}
               </h2>

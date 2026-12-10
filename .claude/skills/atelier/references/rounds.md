@@ -536,3 +536,18 @@ machine floating above it (the disc's depth is about 0.3 of its width at
 these photographs' 17 degrees); and the old picture's coloured edge
 survives a screen replacement unless the new screen is grown a pixel or two
 and the band just outside it is taken to grey.
+
+## Round 13 — 10 December 2026 (the rest of the sell page, and its siblings)
+
+The sell page below its first screen, at 390 and 1920, and the first screen
+of eight sibling pages (repair, services, a service, about, contact,
+quality, quote, fleet) at 1920. The siblings hold together: heading and
+lead split, parallel things in plates; the fleet page keeps the owner's
+header picture. One fault on the sell page: beside the form (about 540px
+tall at 1920) the surplus-stock text is a third of its height and left the
+rest of the column empty. The column now stays in view beside the form from
+lg (`lg:sticky lg:top-28 lg:self-start`).
+
+Lesson: a sticky column must clear the site header, which is itself sticky
+once the page scrolls; `top-8` slid the heading under it, `top-28` (7rem,
+as the model page's photograph uses) does not.
