@@ -379,3 +379,46 @@ into the grey, as before).
 The gate's product stages (catalogue, browsing, external laptops,
 reference photographs, site images) ran against the round's build: 0
 failures.
+
+## Round 9 — 10 December 2026 (the product pages, B)
+
+**What is wrong with these screens now?** The machines stand on white,
+and what had been hidden behind the boxes showed: the catalogue's foot was
+leftovers, the model page's shelf of other models was four wide white
+strips with an empty middle, and small misalignments that a buyer
+comparing machines would feel before seeing them.
+
+1. **The browser's own "▶"** on the catalogue's photo credits, the one
+   undesigned control on the page. The site's disclosure, with its chevron.
+2. **The catalogue's foot was leftovers** (category): a note alone, then a
+   17px link a screen's gap below it. One row under the list: the note
+   left, the way to every model right, at the size of a quiet link.
+3. **List pictures in a 4:3 frame** (list view; lens 7): a 16:9
+   photograph's own top and bottom drew a faint box above and below the
+   machine. 16:9, the shape of nearly every catalogue photograph; 112px
+   wide on a phone, where 96px at 16:9 would be too small.
+4. **The list's facts on a phone** in three columns. The cards' datasheet
+   rows.
+5. **A reserved empty line under one-line titles** (products hub, from
+   1400px, where every type's name fits one line). Gone there; it still
+   aligns pairs of cards where names wrap.
+6. **The hub's first card on a phone** kept two reserved lines though it
+   stands alone in its row. None.
+7. **"Derfor peger vi på denne model"**: each description 4px right of its
+   title (pl-8 under a 16px icon and a 12px gap). 28px.
+8. **The model page's other models as four white strips** (lens 8). The
+   catalogue's cards, in a grid whose spans come from `lib/fill-spans.ts`:
+   a model looks as it did a click ago, in the catalogue that opens on
+   cards.
+9. **That shelf's heading at t-h3** under t-h2 sections. t-h2.
+10. **The picture ended 180px above the decision panel** (model page,
+    from lg). It keeps the reader company: sticky in its column.
+
+And two found while proving them: "Forespørg" stood at the left of a card
+with no compare box (the shelf); it keeps the right. A ground of 249–254
+still drew a line where the photograph meets the frame's top; studio
+photographs are lifted 3% (`brightness(1.03)`), as the hub lifts its
+own, so their ground is the card's 255 and the machine moves by nothing
+the eye sees.
+
+The gate's product stages against the round's build: 0 failures.

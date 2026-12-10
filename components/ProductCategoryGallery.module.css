@@ -21,6 +21,13 @@
 .card h3 {
   min-height: 2.7em;
 }
+/* From 1400px every type's name fits one line, and the reserved second
+   line was an empty gap between the name and its line (10 December 2026). */
+@media (min-width: 1400px) {
+  .card h3 {
+    min-height: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .card:global(.sheet) {
     transition: none;

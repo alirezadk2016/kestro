@@ -115,6 +115,13 @@
     align-self: end;
   }
 
+  /* The picture keeps the reader company down the decision panel, which
+     runs longer than it (10 December 2026). */
+  .media {
+    position: sticky;
+    top: 7rem;
+  }
+
   .reference {
     min-height: 29rem;
   }

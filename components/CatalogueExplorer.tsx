@@ -969,9 +969,19 @@ export default function CatalogueExplorer({
       </div>
 
       {photoCredits.length > 0 && (
-        <details data-catalogue-photo-credits className="mt-6 border-t border-white/10 text-sm">
-          <summary className="min-h-11 cursor-pointer py-3 text-paper/75 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300">
+        <details
+          data-catalogue-photo-credits
+          className="group mt-6 border-t border-white/10 text-sm"
+        >
+          {/* The site's disclosure, not the browser's: a raw "▶" triangle
+              was the one undesigned control on the page (10 December 2026). */}
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 py-3 text-paper/75 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300 [&::-webkit-details-marker]:hidden">
             {da ? "Fotokrediter" : "Photo credits"}
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-brand-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <ul className="divide-y divide-white/10 pb-2 text-paper/75">
             {photoCredits.map(({ id, name, credit }) => (

@@ -22,6 +22,8 @@ type Props = {
   onCompare: () => void;
   sharedHeads?: boolean;
   hidden?: boolean;
+  /** Extra classes on the card, such as a grid span on a model page's shelf. */
+  className?: string;
 };
 
 const FAMILIES = new Set([
@@ -72,6 +74,7 @@ export default function CatalogueListingItem({
   priority,
   onCompare,
   hidden = false,
+  className = "",
 }: Props) {
   const da = lang === "da";
   const budget = mode === "budget";
@@ -87,7 +90,7 @@ export default function CatalogueListingItem({
       data-catalogue-item={entry.id}
       data-catalogue-layout={view}
       data-budget-model={budget ? entry.id : undefined}
-      className={`${styles.card} ${view === "grid" ? styles.grid : styles.list} ${compactGrid ? styles.compact : ""} ${selected ? styles.selected : ""} ${hidden ? "!hidden" : ""}`}
+      className={`${styles.card} ${view === "grid" ? styles.grid : styles.list} ${compactGrid ? styles.compact : ""} ${selected ? styles.selected : ""} ${hidden ? "!hidden" : ""} ${className}`}
     >
       {/* With a photograph, the picture is a link of its own: its name says it
           opens the pictures, and the alt says what the photo shows. Without

@@ -282,19 +282,24 @@ export default async function CategoryPage(props: {
 
           <div>
             <ModelCatalogue models={categoryModels} lang={lang} />
-            <p className="mt-4 max-w-[36em] text-sm leading-6 text-paper/65">
-              {c.modelsBody} {c.stockNote}{" "}
-              {lang === "da"
-                ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får."
-                : "The pictures are model photos or illustrations of the format — not the machine you get."}
-            </p>
-
-            <Link
-              href={localePath("/modeller", lang)}
-              className="mt-8 inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-brand-300 transition hover:text-paper"
-            >
-              {c.allModels}
-            </Link>
+            {/* The note and the way to every model as one row under the
+                list (10 December 2026): the note stood alone and the link a
+                screen's gap below it in a 17px weight of its own, so the foot
+                of the catalogue read as leftovers. */}
+            <div className="mt-4 flex flex-col gap-x-10 gap-y-1 lg:flex-row lg:items-start lg:justify-between">
+              <p className="max-w-[44em] text-sm leading-6 text-paper/65">
+                {c.modelsBody} {c.stockNote}{" "}
+                {lang === "da"
+                  ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får."
+                  : "The pictures are model photos or illustrations of the format — not the machine you get."}
+              </p>
+              <Link
+                href={localePath("/modeller", lang)}
+                className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand-300 underline decoration-brand-400/40 underline-offset-4 transition-colors hover:text-paper lg:-mt-2.5"
+              >
+                {c.allModels}
+              </Link>
+            </div>
           </div>
         </Container>
       </section>

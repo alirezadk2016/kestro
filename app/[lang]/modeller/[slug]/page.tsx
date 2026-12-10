@@ -539,7 +539,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                         />
                         {reason.title[lang]}
                       </dt>
-                      <dd className="mt-1.5 max-w-[38em] pl-8 text-sm leading-6 text-paper/75">
+                      <dd className="mt-1.5 max-w-[38em] pl-7 text-sm leading-6 text-paper/75">
                         {reason.description[lang]}
                       </dd>
                     </div>
@@ -570,7 +570,9 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
         <section className="border-t border-white/10 bg-ink-900 py-10 sm:py-20">
           <Container>
             <div className="max-w-6xl xl:max-w-none">
-              <h2 className="font-display t-h3 font-bold tracking-tight text-paper">{c.related}</h2>
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                {c.related}
+              </h2>
               {/* The catalogue's own rows, so a model looks the same here as in
                   the list the buyer came from. */}
               <RelatedModelRows

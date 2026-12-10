@@ -94,13 +94,17 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                 className={`${styles.card} sheet group flex h-full flex-col p-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300`}
               >
                 <div className="flex flex-1 flex-col px-2.5 pb-3 pt-3 sm:px-3.5 sm:pb-4">
+                  {/* The reserved lines align a pair of cards; the first card
+                      is alone in its row on a phone, so it keeps none. */}
                   <h3
                     id={`category-${category.slug}`}
-                    className="text-balance font-display text-base font-bold leading-snug text-ink-900"
+                    className={`text-balance font-display text-base font-bold leading-snug text-ink-900 ${index === 0 ? "max-sm:!min-h-0" : ""}`}
                   >
                     {title}
                   </h3>
-                  <p className="mt-1 min-h-10 text-pretty text-sm leading-5 text-ink-700">
+                  <p
+                    className={`mt-1 min-h-10 text-pretty text-sm leading-5 text-ink-700 ${index === 0 ? "max-sm:!min-h-0" : ""}`}
+                  >
                     {categoryApplications[category.slug][lang]}
                   </p>
                   {/* A business buyer decides by brand first. */}
