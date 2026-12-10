@@ -8,7 +8,6 @@ import styles from "./BuybackJourney.module.css";
 
 const steps = [
   {
-    label: { da: "Udstyr", en: "Equipment" },
     title: { da: "Beskriv udstyret", en: "Describe the equipment" },
     body: {
       da: "Send modeller, antal, cirka alder og stand. Fortæl også, hvornår udstyret er klar.",
@@ -20,7 +19,6 @@ const steps = [
     },
   },
   {
-    label: { da: "Vurdering", en: "Assessment" },
     title: { da: "Se vores vurdering", en: "Review our assessment" },
     body: {
       da: "Vi vurderer udstyret og giver et bud. I vælger, om I vil gå videre.",
@@ -32,7 +30,6 @@ const steps = [
     },
   },
   {
-    label: { da: "Afhentning", en: "Collection" },
     title: { da: "Aftal afhentning", en: "Arrange collection" },
     body: {
       da: "Vi aftaler afhentning og datasletning. Krav til dokumentation afklarer vi på forhånd.",
@@ -44,7 +41,6 @@ const steps = [
     },
   },
   {
-    label: { da: "Betaling", en: "Payment" },
     title: { da: "Betaling som aftalt", en: "Payment as agreed" },
     body: {
       da: "Betaling sker efter de vilkår, vi aftaler med jer på forhånd.",
@@ -72,8 +68,16 @@ const copy = {
   },
 };
 
-/** Native choices synchronise the photograph and explanation, including
- * without JavaScript. No separate animation or selection controller. */
+/*
+ * The top of /saelg-til-os (redesigned 10 December 2026, when the owner
+ * called the tabbed version unprofessional). The heading, the lead and the
+ * one action stand together on the left; the four steps follow them as one
+ * spine, every step's text always visible; the photograph stands on the
+ * right in the section's own navy, with no frame round it. Choosing a step
+ * turns the machine: open, seen from above, closing, turned away. Native
+ * radios do it in CSS, so it works without JavaScript too. No numbers, no
+ * counters, no icons: the owner turned those down for this section.
+ */
 export default function BuybackJourney({
   lang,
   title,
@@ -98,55 +102,6 @@ export default function BuybackJourney({
               href="/saelg-til-os"
               crumb={c.crumb}
             />
-          </div>
-
-          <div className={styles.process}>
-            <h2
-              id="buyback-process-heading"
-              className="t-h3 font-display font-bold tracking-tight text-paper"
-            >
-              {howTitle}
-            </h2>
-            <fieldset className={styles.choices} aria-labelledby="buyback-process-heading">
-              <legend className="sr-only">{c.choose}</legend>
-              {steps.map((step, index) => (
-                <label
-                  key={index}
-                  htmlFor={`buyback-step-${index}`}
-                  className={styles.choice}
-                  data-buyback-label={index}
-                >
-                  <input
-                    type="radio"
-                    name="buyback-step"
-                    id={`buyback-step-${index}`}
-                    value={index}
-                    defaultChecked={index === 0}
-                    className="sr-only"
-                    data-buyback-choice={index}
-                    aria-controls={`buyback-photographs buyback-picture-${index} buyback-copy-${index}`}
-                    aria-label={`${step.label[lang]}, ${step.title[lang]}`}
-                  />
-                  <span className={styles.choiceText}>{step.label[lang]}</span>
-                </label>
-              ))}
-            </fieldset>
-          </div>
-
-          <div className={styles.explanations}>
-            {steps.map((step, index) => (
-              <article
-                className={styles.explanation}
-                id={`buyback-copy-${index}`}
-                key={index}
-                data-buyback-copy={index}
-              >
-                <h3 className="t-h3 font-display font-bold tracking-tight text-paper">
-                  {step.title[lang]}
-                </h3>
-                <p>{step.body[lang]}</p>
-              </article>
-            ))}
             <Button href="#saelg-formular" className={styles.primary}>
               {action}
             </Button>
@@ -179,7 +134,7 @@ export default function BuybackJourney({
                          unoptimised, every phone fetched four 1448px files,
                          480kB before the first could be counted as painted.
                          Still eager, so a tap shows the next at once. */
-                      sizes="(min-width: 1024px) 48vw, calc(100vw - 2rem)"
+                      sizes="(min-width: 1024px) 52vw, calc(100vw - 2rem)"
                       quality={80}
                       placeholder="blur"
                       blurDataURL={photograph.blurDataURL}
@@ -194,6 +149,51 @@ export default function BuybackJourney({
               {c.caption}
             </figcaption>
           </figure>
+
+          <div className={styles.process}>
+            <h2
+              id="buyback-process-heading"
+              className="t-h3 text-balance font-display font-bold tracking-tight text-paper"
+            >
+              {howTitle}
+            </h2>
+            <fieldset className={styles.choices} aria-labelledby="buyback-process-heading">
+              <ol className={styles.steps} data-buyback-steps>
+                {steps.map((step, index) => (
+                  <li
+                    key={index}
+                    className={styles.step}
+                    id={`buyback-copy-${index}`}
+                    data-buyback-copy={index}
+                  >
+                    <input
+                      type="radio"
+                      name="buyback-step"
+                      id={`buyback-step-${index}`}
+                      value={index}
+                      defaultChecked={index === 0}
+                      className="sr-only"
+                      data-buyback-choice={index}
+                      aria-controls={`buyback-photographs buyback-picture-${index}`}
+                      aria-describedby={`buyback-body-${index}`}
+                    />
+                    <h3 className={styles.stepTitle}>
+                      <label
+                        htmlFor={`buyback-step-${index}`}
+                        className={styles.choice}
+                        data-buyback-label={index}
+                      >
+                        {step.title[lang]}
+                      </label>
+                    </h3>
+                    <p id={`buyback-body-${index}`} className={styles.stepBody}>
+                      {step.body[lang]}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </fieldset>
+          </div>
         </div>
       </Container>
     </section>

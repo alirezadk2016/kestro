@@ -7,18 +7,19 @@ called them artificial and unprofessional and out of step with the other
 pages. They were retired the same day, with the unused older
 `public/buyback-journey/*.webp` set; git history keeps both.
 
-- Assets: `public/buyback-photographs/t480-front-navy.webp`, `t480-keyboard-navy.webp`,
-  `t480-closing-navy.webp` and `t480-rear-navy.webp`, all 1448 × 1086.
+- Assets: `public/buyback-photographs/t480-front-lit.webp`, `t480-keyboard-lit.webp`,
+  `t480-closing-lit.webp` and `t480-rear-lit.webp`, all 1448 × 1086.
 - Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-7`,
   `-1` and `-2`.
 - Processing: cut out of the white studio background (the white reachable
   from the border made transparent, the studio's grey shadow kept as a dark
-  translucent one, a one-pixel feathered edge), trimmed, and set on a 4:3
-  canvas of the stage's own lit navy (a radial gradient, #22355c to #0d1830),
-  saved as WebP without transparency so every format the optimizer sends
-  looks the same. No change to the machine, its screen or its colours. The
-  same day the owner asked for the pictures to match the page's dark
-  background rather than sit on a light grey well.
+  translucent one, a one-pixel feathered edge), trimmed, and set in a pool of
+  light (a dithered radial gradient from #1e3058 to the section's #080f1d,
+  reached well inside the frame), saved as WebP without transparency so
+  every format the optimizer sends looks the same. No change to the machine,
+  its screen or its colours. The first version (`*-navy.webp`, the same
+  day) sat on a lighter navy that showed as a box on the page; the owner
+  called the result unprofessional, and these replaced it.
 - The caption names the machine as an example of equipment; it is not a
   customer's unit, stock or a handling step.
 

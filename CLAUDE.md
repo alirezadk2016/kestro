@@ -701,7 +701,14 @@ site, called them artificial and unprofessional and out of step with the
 other pages: its four steps now show the owner-supplied T480 photographs,
 cut out of their white studio and standing in the page's lit navy (the
 owner, the same day: match the background; `lib/buyback-photographs.ts`,
-`components/BuybackJourney.tsx`), and the generated pictures are gone. No
+`components/BuybackJourney.tsx`), and the generated pictures are gone. The
+same evening the owner called the tabbed top of that page unprofessional:
+it is now the heading, lead and one action on the left with the four steps
+under them as a spine, every step's words always visible, and choosing a
+step turns the machine on the right (open, from above, closing, turned
+away). The photographs carry their light in the file and end in the
+section's navy (#080f1d) with no frame drawn round them; no numbers,
+counters or icons on the steps, which the owner had turned down there. No
 interior page takes a generated machine. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
 rollout's 3D laptop went on 2 December 2026 (the owner called it

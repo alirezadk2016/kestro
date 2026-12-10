@@ -5,23 +5,21 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as waitForPoll } from "node:timers/promises";
 import sharp from "sharp";
 
-/* The owner-supplied T480 photographs, cut out and set in the stage's lit
-   navy at 4:3 (10 December 2026); the AI-generated process pictures that
-   stood here were retired that day. */
+/* The owner-supplied T480 photographs, cut out and set in a pool of light
+   that ends in the section's navy (10 December 2026): open, from above,
+   closing and turned away, one per step of a sale. */
 const PHOTOS = ["t480-front", "t480-keyboard", "t480-closing", "t480-rear"].map(
-  (name) => `/buyback-photographs/${name}-navy.webp`,
+  (name) => `/buyback-photographs/${name}-lit.webp`,
 );
 const LANGUAGES = [
   {
     code: "da",
     path: "/saelg-til-os",
-    labels: ["Udstyr", "Vurdering", "Afhentning", "Betaling"],
     titles: ["Beskriv udstyret", "Se vores vurdering", "Aftal afhentning", "Betaling som aftalt"],
   },
   {
     code: "en",
     path: "/en/sell-to-us",
-    labels: ["Equipment", "Assessment", "Collection", "Payment"],
     titles: [
       "Describe the equipment",
       "Review our assessment",
@@ -67,7 +65,7 @@ function imageDifference(first, second) {
  * Image dimensions alone cannot detect a wrong or duplicated delivered picture. */
 export async function verifyBuybackJourney(browser, base, fail) {
   console.log(
-    "verify: native buyback choices, four delivered photographs and accessible fallbacks",
+    "verify: the sell page's steps, its four delivered photographs and accessible fallbacks",
   );
   const origin = new URL(base);
   assert.ok(
@@ -234,13 +232,21 @@ export async function verifyBuybackJourney(browser, base, fail) {
           const scene = journey.locator("figure[data-buyback-scene]");
           const choices = journey.locator("input[data-buyback-choice]");
           const pictures = journey.locator("[data-buyback-picture]");
+          const steps = journey.locator("[data-buyback-copy]");
           assert.equal(await journey.count(), 1, "one seller journey is present");
+          assert.equal(await journey.locator("h1").count(), 1, "the journey carries the one h1");
           assert.equal(await scene.count(), 1, "one coherent photographic sequence is present");
           assert.equal(await scene.getAttribute("id"), "buyback-photographs");
-          assert.equal(await choices.count(), 4, "four native choices expose the sale process");
+          assert.equal(await choices.count(), 4, "four native choices turn the photograph");
           assert.equal(await pictures.count(), 4, "each sale stage has its own photograph");
           assert.equal(await scene.locator("img").count(), 4, "all four photographs are available");
-          assert.equal(await journey.locator("[data-buyback-copy] h3").count(), 4);
+          assert.equal(await steps.count(), 4, "the four steps of a sale are listed");
+          assert.equal(await journey.locator("[data-buyback-steps] [data-buyback-copy] h3").count(), 4);
+          assert.equal(
+            (await journey.locator("#buyback-process-heading").evaluate((n) => n.tagName)) === "H2",
+            true,
+            "the steps sit under an h2, their titles are h3",
+          );
           assert.equal(await journey.locator("canvas,[data-buyback-renderer]").count(), 0);
           const caption = scene.locator("figcaption[data-buyback-photo-caption]");
           assert.equal(await caption.count(), 1, "one caption names the photographed machine");
@@ -253,12 +259,42 @@ export async function verifyBuybackJourney(browser, base, fail) {
             /AI[- ]generer|AI[- ]generated/i,
             "the sell page shows real photographs, no generated pictures",
           );
+          // The owner turned down numbered markers, counters and icons for
+          // this section (28 November 2026); the redesign keeps to that.
+          assert.equal(
+            await journey.locator("[data-buyback-steps] svg, [data-buyback-steps] .mark-tile").count(),
+            0,
+            "the steps carry no icons",
+          );
+          assert.doesNotMatch(
+            await journey.locator("[data-buyback-steps]").innerText(),
+            /\b0?[1-4]\s*(\/|af|of)\s*0?4\b|^\s*0?[1-4]\s*$/im,
+            "the steps carry no numbers or counters",
+          );
+          // No frame round the photograph: no fill, edge or shadow drawn by
+          // the page, and the file's own edge lands on the section's navy.
+          const frame = await scene.evaluate((node) => {
+            const stage = node.firstElementChild;
+            const css = getComputedStyle(stage);
+            const section = getComputedStyle(node.closest("[data-buyback-journey]"));
+            return {
+              background:
+                css.backgroundImage === "none" ? css.backgroundColor : css.backgroundImage,
+              border: css.borderTopWidth,
+              shadow: css.boxShadow,
+              section: section.backgroundColor,
+            };
+          });
+          assert.equal(frame.background, "rgba(0, 0, 0, 0)", "the stage paints no panel");
+          assert.equal(frame.border, "0px", "the stage draws no edge");
+          assert.equal(frame.shadow, "none", "the stage casts no shadow");
+          assert.equal(frame.section, "rgb(8, 15, 29)", "the section is the photographs' navy");
 
           if (options.enlarged) {
             const fontSizes = () =>
               [
                 ...document.querySelectorAll(
-                  "[data-buyback-journey] h1, [data-buyback-label='0'] > span:not([aria-hidden]), [data-buyback-copy='0'] > p",
+                  "[data-buyback-journey] h1, [data-buyback-label='0'], [data-buyback-copy='0'] > p",
                 ),
               ].map((node) => parseFloat(getComputedStyle(node).fontSize));
             const original = await page.evaluate(fontSizes);
@@ -269,13 +305,24 @@ export async function verifyBuybackJourney(browser, base, fail) {
             assert.equal(
               original.length,
               3,
-              "heading, choice and explanation have measurable text",
+              "heading, step title and explanation have measurable text",
             );
             assert.ok(
               enlarged.every((size, index) => size >= original[index] * 1.9),
               "the actual journey text grows with the user's text preference",
             );
           }
+
+          // The one action is in the first screen, before the steps.
+          const actionTop = await journey
+            .locator("a[href='#saelg-formular']")
+            .evaluate((node) => node.getBoundingClientRect().top);
+          const firstStepTop = await steps
+            .first()
+            .evaluate((node) => node.getBoundingClientRect().top);
+          assert.ok(actionTop < firstStepTop, "the enquiry action comes before the steps");
+          if (options.height >= 800 && !options.enlarged)
+            assert.ok(actionTop + 44 < options.height, "the enquiry action is in the first screen");
 
           async function waitForPageState(predicate, argument, message) {
             if (javaScriptEnabled)
@@ -290,18 +337,27 @@ export async function verifyBuybackJourney(browser, base, fail) {
             }
           }
 
+          // Sizes and positions that must not move when a step is chosen. The
+          // photograph is held in view while the page scrolls (sticky), so it
+          // is measured by its size and the pictures by their place in it.
           async function measureLayout() {
             return journey.evaluate((node) => {
               const section = node.getBoundingClientRect();
-              const box = (element) => {
+              const stage = node.querySelector("[data-buyback-scene]").getBoundingClientRect();
+              const within = (element, outer) => {
                 const rect = element.getBoundingClientRect();
-                return [rect.left - section.left, rect.top - section.top, rect.width, rect.height];
+                return [rect.left - outer.left, rect.top - outer.top, rect.width, rect.height];
               };
               return [
                 [section.width, section.height],
-                box(node.querySelector("[data-buyback-scene]")),
-                box(node.querySelector("a[href='#saelg-formular']")),
-                ...[...node.querySelectorAll("[data-buyback-picture]")].map(box),
+                [stage.width, stage.height],
+                within(node.querySelector("a[href='#saelg-formular']"), section),
+                ...[...node.querySelectorAll("[data-buyback-copy]")].map((step) =>
+                  within(step, section),
+                ),
+                ...[...node.querySelectorAll("[data-buyback-picture]")].map((picture) =>
+                  within(picture, stage),
+                ),
               ];
             });
           }
@@ -376,7 +432,7 @@ export async function verifyBuybackJourney(browser, base, fail) {
             assert.equal(
               geometry.clipped,
               false,
-              "the heading, choices, pictures, copy and CTA fit their section",
+              "the heading, steps, pictures and CTA fit their section",
             );
           }
 
@@ -387,18 +443,18 @@ export async function verifyBuybackJourney(browser, base, fail) {
               (selected) => {
                 return [0, 1, 2, 3].every((candidate) => {
                   const picture = document.querySelector(`[data-buyback-picture='${candidate}']`);
-                  const copy = document.querySelector(`[data-buyback-copy='${candidate}']`);
-                  if (!picture || !copy) return false;
-                  return [picture, copy].every((node) => {
-                    const css = getComputedStyle(node);
-                    return candidate === selected
-                      ? css.visibility === "visible" && Number(css.opacity) > 0.99
-                      : css.visibility === "hidden" && Number(css.opacity) < 0.01;
-                  });
+                  if (!picture) return false;
+                  const css = getComputedStyle(picture);
+                  return candidate === selected
+                    ? css.visibility === "visible" && Number(css.opacity) > 0.99
+                    : css.visibility === "hidden" && Number(css.opacity) < 0.01;
                 });
               },
               index,
-              `the ordinary native CSS fade settles on photograph and copy ${index}`,
+              `the ordinary native CSS fade settles on photograph ${index}`,
+            );
+            const spine = await steps.evaluateAll((nodes) =>
+              nodes.map((node) => getComputedStyle(node).borderLeftColor),
             );
             for (let candidate = 0; candidate < 4; candidate++) {
               assert.equal(
@@ -411,19 +467,24 @@ export async function verifyBuybackJourney(browser, base, fail) {
                 candidate === index,
                 "the selected photograph alone is exposed",
               );
+              const step = steps.nth(candidate);
+              assert.ok(await step.isVisible(), "every step stays readable, chosen or not");
               assert.equal(
-                await journey.locator(`[data-buyback-copy='${candidate}']`).isVisible(),
-                candidate === index,
-                "the readable explanation follows its photograph",
+                (await step.locator("h3").innerText()).trim(),
+                language.titles[candidate],
+                "the steps keep the sale's order and titles",
               );
+              assert.ok(
+                (await step.locator("p").innerText()).trim().length > 20,
+                "every step keeps its explanation visible",
+              );
+              if (candidate !== index)
+                assert.notEqual(
+                  spine[candidate],
+                  spine[index],
+                  "the chosen step's length of the spine is lit, the others are not",
+                );
             }
-            const explanation = journey.locator(`[data-buyback-copy='${index}']`);
-            assert.equal(
-              (await explanation.locator("h3").innerText()).trim(),
-              language.titles[index],
-              "the chosen photograph explains the matching stage of the sale",
-            );
-            assert.ok((await explanation.locator("p").innerText()).trim().length > 20);
             const picture = journey.locator(`[data-buyback-picture='${index}']`);
             assert.equal(await picture.getAttribute("id"), `buyback-picture-${index}`);
             const photograph = await picture.locator("img").evaluate(async (node) => {
@@ -503,7 +564,7 @@ export async function verifyBuybackJourney(browser, base, fail) {
                 layout.every((rect, i) =>
                   rect.every((value, j) => Math.abs(value - baseline[i][j]) < 1),
                 ),
-                "switching photographs does not move the frame, section or enquiry action",
+                "choosing a step does not move the photograph, the steps or the action",
               );
             await checkGeometry();
           }
@@ -515,20 +576,30 @@ export async function verifyBuybackJourney(browser, base, fail) {
           await checkSelection(0);
           for (let index = 0; index < 4; index++) {
             const label = journey.locator(`[data-buyback-label='${index}']`);
+            const step = steps.nth(index);
             assert.equal(
               (await label.innerText()).trim(),
-              language.labels[index],
-              "choices are plain words without indices or symbols",
+              language.titles[index],
+              "each step's title is its choice",
             );
             assert.equal(
               await label.locator("svg").count(),
               0,
               "choice labels contain no decorative icons",
             );
-            const box = await label.boundingBox();
+            const box = await step.boundingBox();
+            assert.ok(box?.width >= 44 && box?.height >= 44, "every step is a usable target");
             assert.ok(
-              box?.width >= 44 && box?.height >= 44,
-              "every choice has a usable touch target",
+              await step.evaluate((node) => {
+                node.scrollIntoView({ block: "center" });
+                const body = node.querySelector("p").getBoundingClientRect();
+                const hit = document.elementFromPoint(
+                  body.left + Math.min(body.width / 2, 40),
+                  body.top + body.height / 2,
+                );
+                return hit?.closest("label") === node.querySelector("label");
+              }),
+              "a tap anywhere on a step chooses it, not only on its title",
             );
             assert.equal(await choices.nth(index).getAttribute("type"), "radio");
             assert.equal(await choices.nth(index).getAttribute("name"), "buyback-step");
@@ -540,20 +611,17 @@ export async function verifyBuybackJourney(browser, base, fail) {
             const controlled = (
               (await choices.nth(index).getAttribute("aria-controls")) || ""
             ).split(/\s+/);
-            for (const id of [
-              "buyback-photographs",
-              `buyback-picture-${index}`,
-              `buyback-copy-${index}`,
-            ])
+            for (const id of ["buyback-photographs", `buyback-picture-${index}`])
               assert.ok(
                 controlled.includes(id),
-                "each choice identifies the shared sequence, its photograph and explanation",
+                "each choice identifies the shared sequence and its photograph",
               );
-            assert.ok(
-              ((await choices.nth(index).getAttribute("aria-label")) || "").includes(
-                language.labels[index],
-              ),
-              "the accessible name includes the visible choice text",
+            assert.equal(
+              await journey
+                .getByRole("radio", { name: language.titles[index], exact: true })
+                .count(),
+              1,
+              "the accessible name is the visible step title",
             );
             if (touch) await label.tap();
             else await label.click();

@@ -1,17 +1,23 @@
+/*
+ * /saelg-til-os, its first screen (10 December 2026). The heading, lead and
+ * action on the left with the four steps under them as a spine; the
+ * photograph on the right, in the section's own navy, with no frame. The
+ * photographs carry their light in the file and end in exactly #080f1d, the
+ * background below, so nothing here draws a box round them.
+ */
 .root {
   position: relative;
   overflow: clip;
   isolation: isolate;
   /* The breadcrumb 40px under the site header on a phone and 80px from
-     sm, as on every interior page (5 December 2026); it was 24 and 40. */
-  padding-block: 40px 32px;
+     sm, as on every interior page (5 December 2026). */
+  padding-block: 40px 56px;
   background: #080f1d;
   border-bottom: 1px solid rgb(255 255 255 / 10%);
 }
 .layout {
   display: grid;
-  grid-template-areas: "intro" "process" "copy" "visual";
-  gap: 20px;
+  grid-template-areas: "intro" "visual" "process";
   min-width: 0;
 }
 .intro {
@@ -21,104 +27,32 @@
 .intro h1 {
   max-width: 15em;
 }
-.intro p {
-  margin-top: 16px;
-  text-wrap: pretty;
-}
-.process {
-  grid-area: process;
-  min-width: 0;
-}
-.choices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 16px;
-  min-width: 0;
-}
-.choice {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  min-width: 0;
-  padding: 10px 2px;
-  cursor: pointer;
-  color: #b8c4d7;
-  border-bottom: 2px solid #2e3a4e;
-  transition:
-    color 160ms ease,
-    border-color 160ms ease;
-}
-.choiceText {
-  font-size: 0.75rem;
-  line-height: 1.6;
-  font-weight: 600;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.choice:has(input:checked) {
-  color: #fff;
-  border-bottom-color: #86a5ff;
-}
-.choice:has(input:focus-visible) {
-  outline: 3px solid #a9bfff;
-  outline-offset: 3px;
-}
-.choice:hover {
-  color: #fff;
-}
-.explanations {
-  grid-area: copy;
-  display: grid;
-  min-width: 0;
-  align-content: start;
-}
-.explanation {
-  grid-area: 1/1;
-  min-width: 0;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(5px);
-  transition:
-    opacity 160ms ease,
-    transform 240ms ease-out,
-    visibility 160ms;
-}
-.explanation p {
-  margin-top: 8px;
-  color: #c5cfdf;
-  font-size: 0.875rem;
-  line-height: 1.7;
-  text-wrap: pretty;
-}
 .primary {
-  justify-self: start;
-  margin-top: 20px;
+  margin-top: 28px;
 }
 .visual {
   grid-area: visual;
   min-width: 0;
-  margin: 0;
-  align-self: center;
+  margin: 24px 0 0;
 }
 .photoStage {
-  /* The page's own navy with light on it (10 December 2026): the owner, of
-     the real photographs on a light grey well, "match the background". The
-     machines are cut out of their white studio, so they stand in this light
-     instead of in a pale box on a dark page. */
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   isolation: isolate;
-  overflow: hidden;
-  border-radius: 12px;
-  background: radial-gradient(90% 75% at 50% 42%, #22355c 0%, #152443 45%, #0d1830 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.08),
-    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  /* The file ends in the section's navy, but an optimiser may land it a
+     level off, and a straight edge one level off still shows on a good
+     screen. The outer 6% fades out, well clear of the machine (the middle
+     80%), so no edge is left to see. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
 }
 .picture {
   position: absolute;
@@ -127,8 +61,8 @@
   visibility: hidden;
   z-index: 0;
   transition:
-    opacity 180ms ease-out,
-    visibility 0s linear 180ms;
+    opacity 220ms ease-out,
+    visibility 0s linear 220ms;
 }
 .photo {
   display: block;
@@ -137,11 +71,89 @@
   object-fit: contain;
 }
 .caption {
+  /* Under the machine, not at the frame's edge: the frame is invisible, so
+     a caption on its left edge hung in the air (the owner's screenshot). */
+  margin-top: -4px;
+  text-align: center;
   color: #b8c4d7;
   font-size: 0.8125rem;
   line-height: 1.6;
-  padding: 8px 4px 0;
-  min-height: calc(3.2em + 8px);
+  text-wrap: balance;
+}
+.process {
+  grid-area: process;
+  min-width: 0;
+  margin-top: 40px;
+}
+.choices {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The spine: one hairline down the left, the chosen step's length of it
+   lit. Every step's words stay readable; the chosen one is brighter. */
+.step {
+  position: relative;
+  min-width: 0;
+  padding: 14px 0 14px 22px;
+  border-left: 2px solid rgb(255 255 255 / 12%);
+  transition: border-color 200ms ease;
+}
+.step:has(input:checked) {
+  border-left-color: #86a5ff;
+}
+.step:hover {
+  border-left-color: rgb(255 255 255 / 32%);
+}
+.step:has(input:checked):hover {
+  border-left-color: #86a5ff;
+}
+.step:has(input:focus-visible) {
+  outline: 3px solid #a9bfff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.stepTitle {
+  margin: 0;
+  font-family: var(--font-sans), "Jakarta Fallback", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgb(255 255 255 / 85%);
+  transition: color 200ms ease;
+}
+.choice {
+  cursor: pointer;
+}
+/* The whole step is the control, not only its title. */
+.choice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.stepBody {
+  margin-top: 6px;
+  max-width: 34em;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: rgb(255 255 255 / 68%);
+  text-wrap: pretty;
+  transition: color 200ms ease;
+}
+.step:has(input:checked) .stepTitle,
+.step:hover .stepTitle {
+  color: #fff;
+}
+.step:has(input:checked) .stepBody {
+  color: rgb(255 255 255 / 85%);
 }
 .root:has([data-buyback-choice="0"]:checked) [data-buyback-picture="0"],
 .root:has([data-buyback-choice="1"]:checked) [data-buyback-picture="1"],
@@ -151,81 +163,61 @@
   visibility: visible;
   z-index: 1;
   transition:
-    opacity 180ms ease-out,
+    opacity 220ms ease-out,
     visibility 0s;
 }
-.root:has([data-buyback-choice="0"]:checked) [data-buyback-copy="0"],
-.root:has([data-buyback-choice="1"]:checked) [data-buyback-copy="1"],
-.root:has([data-buyback-choice="2"]:checked) [data-buyback-copy="2"],
-.root:has([data-buyback-choice="3"]:checked) [data-buyback-copy="3"] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
 @supports not selector(:has(*)) {
-  .choices {
-    display: none;
-  }
-  .explanations {
-    display: block;
-  }
-  .explanation {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    margin-bottom: 20px;
-  }
   .picture:first-child {
     opacity: 1;
     visibility: visible;
   }
 }
-@media (min-width: 390px) {
-  .choiceText {
-    font-size: 0.8125rem;
-  }
-}
 @media (min-width: 640px) {
   .root {
-    padding-block: 80px 40px;
+    padding-block: 80px 80px;
   }
-  .caption {
-    min-height: 0;
+  .visual {
+    margin-top: 32px;
   }
-  .choiceText {
-    font-size: 0.875rem;
+  .process {
+    margin-top: 48px;
   }
-  .choices {
-    gap: 8px;
+  .stepTitle {
+    font-size: 1.125rem;
   }
-  .explanation p {
+  .stepBody {
     font-size: 1rem;
   }
 }
 @media (min-width: 1024px) {
-  .root {
-    padding-block: 80px 44px;
-  }
   .layout {
-    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
-    grid-template-areas: "intro visual" "process visual" "copy visual";
-    gap: 28px;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-areas: "intro visual" "process visual";
+    grid-template-rows: auto 1fr;
+    column-gap: 56px;
   }
-  .caption {
-    padding-inline: 20px;
+  /* Beside the heading, and held in view while the steps beside it are
+     read and chosen: centred against the whole column it sat beside the
+     last two steps and left the space next to the heading empty. */
+  .visual {
+    grid-row: 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: 24px;
+    margin: 8px 0 0;
+  }
+  .process {
+    margin-top: 56px;
   }
 }
 @media (min-width: 1536px) {
   .layout {
-    column-gap: 48px;
+    column-gap: 96px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .root * {
     transition: none !important;
     animation: none !important;
-  }
-  .explanation {
-    transform: none;
   }
 }

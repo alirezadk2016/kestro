@@ -461,3 +461,47 @@ under the search, where the keyboard meets them).
 
 Lesson for every horizontal scroller on the site: give it `relative`, or
 an `sr-only` inside it can widen the page.
+
+## Round 11 — 10 December 2026 (the sell page's first screen)
+
+The owner, of /saelg-til-os at 1920: "this is not professional at all".
+What was wrong, the worst first:
+
+1. **The photograph sat in a box.** A lighter navy rectangle with a radius
+   and a hairline on the darker section: the stage's gradient and the
+   file's own navy were both lighter than #080f1d. The light is now baked
+   into the file and ends in exactly the section's navy well inside the
+   frame, the stage draws nothing, and the outer 6% fades out so an
+   optimiser's one-level drift leaves no straight edge (measured: the edge
+   lands 1 level off at 390, 1440 and 1920).
+2. **Dead gaps in the left column**, 120px under the lead and 100px above
+   the step: the grid's three left rows were stretched to the photograph's
+   height. Two rows now, the photograph spanning both.
+3. **Three of four steps hidden** behind tabs. All four are a spine, every
+   step's words visible, the chosen one lit.
+4. **The tabs read as navigation**, 12–14px words in four squeezed
+   columns on a phone. Titles at 17–18px, bodies at 15–16px.
+5. **The one action sat at the bottom**, under the step text, out of the
+   first screen at 1440. Right under the lead now; the test holds it in
+   the first screen.
+6. **Only the title was the control.** The whole step chooses it (a
+   positioned `::after` on the label), and the test taps the text.
+7. **A step's photograph meant nothing** ("Betaling" showed a laptop's
+   lid). The order now mirrors a sale: open, from above, closing, turned
+   away.
+8. **The caption hung on an invisible frame's left edge.** Centred under
+   the machine.
+9. **Centred against the tall column, the photograph sat beside the last
+   steps** at 1440 and left the space by the heading empty. Top-aligned and
+   held in view while the steps are read, so choosing one shows its
+   photograph.
+10. **The process heading was an h2 with no h3 under it**; the titles of
+    the tabs' panels were the h3s, three of them hidden. Every step title
+    is now a visible h3 under it.
+
+Kept from the owner's earlier directions for this section: native radios
+that turn the photograph without JavaScript, no numbers, counters or icons
+on the steps, one enquiry action.
+
+Lesson: a picture "matched to the background" is only matched if its edge
+lands on the section's own colour, measured on the page, not in the file.
