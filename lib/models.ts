@@ -360,8 +360,8 @@ export const models: Model[] = [
     group: "baerbare",
     category: "baerbare-computere",
     tagline: {
-      da: "Efterfølgeren til T480 – nyere processor, samme robusthed.",
-      en: "The successor to the T480 — newer processor, same sturdiness.",
+      da: "Efterfølgeren til T480 – Intel 10. eller 11. generation eller AMD Ryzen PRO.",
+      en: "The successor to the T480, with 10th or 11th-generation Intel or AMD Ryzen PRO.",
     },
     metaTitle: {
       da: "Brugt ThinkPad T14: specs, fordele og ulemper | Kestro",
@@ -577,8 +577,8 @@ export const models: Model[] = [
     group: "baerbare",
     category: "baerbare-computere",
     tagline: {
-      da: "Erhvervsmaskine til det stramme budget.",
-      en: "A business machine for a tight budget.",
+      da: "T-seriens tastatur og porte i et enklere plastkabinet.",
+      en: "The T series keyboard and ports in a simpler plastic shell.",
     },
     metaTitle: {
       da: "Brugt ThinkPad L14: specs, fordele og ulemper | Kestro",
@@ -674,8 +674,8 @@ export const models: Model[] = [
     group: "baerbare",
     category: "baerbare-computere",
     tagline: {
-      da: "HP's svar på T-serien – tynd, udbredt og nem at få dele til.",
-      en: "HP's answer to the T series — thin, common and easy to get parts for.",
+      da: "HP's modstykke til T-serien – op til 32 GB RAM i to sokler.",
+      en: "HP's counterpart to the T series, with up to 32 GB of memory in two slots.",
     },
     metaTitle: {
       da: "Brugt HP EliteBook 840: specs, fordele og ulemper | Kestro",
@@ -985,8 +985,8 @@ export const models: Model[] = [
     group: "baerbare",
     category: "baerbare-computere",
     tagline: {
-      da: "Den lette Latitude – premium-kabinet, fuldt portudvalg.",
-      en: "The light Latitude — premium chassis, full set of ports.",
+      da: "Den lette Latitude – omkring 1,4 kg med Thunderbolt, HDMI og netværksstik.",
+      en: "The light Latitude at around 1.4 kg, with Thunderbolt, HDMI and Ethernet.",
     },
     metaTitle: {
       da: "Brugt Dell Latitude 7490: specs, fordele og ulemper | Kestro",
@@ -1173,8 +1173,8 @@ export const models: Model[] = [
     group: "stationaere",
     category: "stationaere-computere",
     tagline: {
-      da: "Klassisk kontor-pc med plads til at vokse.",
-      en: "A classic office PC with room to grow.",
+      da: "6-kernet desktop-processor og op til 64 GB RAM i fire sokler.",
+      en: "A 6-core desktop processor and up to 64 GB of memory in four slots.",
     },
     metaTitle: {
       da: "Brugt HP EliteDesk 800: specs, fordele og ulemper | Kestro",
@@ -1370,8 +1370,8 @@ export const models: Model[] = [
     group: "stationaere",
     category: "stationaere-computere",
     tagline: {
-      da: "Samme serie, forskellige kabinetter og udvidelsesmuligheder.",
-      en: "Same range, different cases and expansion options.",
+      da: "Som SFF med plads til udvidelser eller som Micro, der fylder mindre.",
+      en: "As an SFF with room to expand, or as a Micro that takes less space.",
     },
     metaTitle: {
       da: "Brugt Dell OptiPlex 5060: specs, fordele og ulemper | Kestro",
@@ -1555,8 +1555,8 @@ export const models: Model[] = [
     group: "skaerme",
     category: "skaerme",
     tagline: {
-      da: "HP's kontorskærm i samme klasse som UltraSharp.",
-      en: "HP's office monitor in the same class as the UltraSharp.",
+      da: "HP's 23,8-tommers kontorskærm med VGA ud over DisplayPort og HDMI.",
+      en: "HP's 23.8-inch office monitor, with VGA as well as DisplayPort and HDMI.",
     },
     metaTitle: {
       da: "Brugt HP EliteDisplay E243: specs, fordele, ulemper | Kestro",
@@ -1635,8 +1635,8 @@ export const models: Model[] = [
     group: "skaerme",
     category: "skaerme",
     tagline: {
-      da: "Matcher ThinkPad-flåden i udseende.",
-      en: "Matches a ThinkPad fleet in looks.",
+      da: "Lenovos 23,8-tommers kontorskærm med tynde rammer til to skærme side om side.",
+      en: "Lenovo's 23.8-inch office monitor, with thin bezels for two screens side by side.",
     },
     metaTitle: {
       da: "Brugt ThinkVision T24i: specs, fordele og ulemper | Kestro",
