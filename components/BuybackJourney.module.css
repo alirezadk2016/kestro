@@ -104,6 +104,10 @@
   align-self: center;
 }
 .photoStage {
+  /* The site's frame for these photographs (10 December 2026): the model
+     pages' grey well (#F3F4F6, the brand board's paper-dim) with a hairline
+     inside, the white of the studio shot multiplied into it. The dark studio
+     the generated pictures stood in matched no other page. */
   position: relative;
   display: block;
   width: 100%;
@@ -111,10 +115,15 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 12px;
+  background: #f3f4f6;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 .picture {
   position: absolute;
   inset: 0;
+  /* The well's grey on each layer: a layer's own opacity makes it a group,
+     and the photograph's multiply only reaches what is inside it. */
+  background: #f3f4f6;
   opacity: 0;
   visibility: hidden;
   z-index: 0;
@@ -127,6 +136,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  padding: clamp(8px, 3%, 24px);
+  mix-blend-mode: multiply;
 }
 .caption {
   color: #b8c4d7;

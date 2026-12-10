@@ -15,8 +15,8 @@ const steps = [
       en: "Send the models, quantity, approximate age and condition, plus when the equipment is available.",
     },
     alt: {
-      da: "AI-genereret illustration af en sort erhvervsbærbar, vist skråt forfra på et mørkt bord.",
-      en: "AI-generated illustration of a black business laptop, seen from the front three-quarter angle on a dark table.",
+      da: "Lenovo ThinkPad T480 set forfra, åben, med Windows på skærmen.",
+      en: "A Lenovo ThinkPad T480 seen from the front, open, with Windows on the screen.",
     },
   },
   {
@@ -27,8 +27,8 @@ const steps = [
       en: "We assess the equipment and make an offer. You decide whether to continue.",
     },
     alt: {
-      da: "AI-genereret illustration af den bærbares låg og udvendige porte, vist skråt bagfra.",
-      en: "AI-generated illustration of the laptop lid and external ports, seen from a rear three-quarter angle.",
+      da: "Lenovo ThinkPad T480 set ovenfra med tastatur og touchpad.",
+      en: "A Lenovo ThinkPad T480 seen from above, with its keyboard and touchpad.",
     },
   },
   {
@@ -39,8 +39,8 @@ const steps = [
       en: "We agree collection and data erasure. Documentation requirements are discussed in advance.",
     },
     alt: {
-      da: "AI-genereret illustration af en lukket bærbar i en åben papkasse med beskyttende skum.",
-      en: "AI-generated illustration of a closed laptop supported by protective foam inside an open cardboard mailer.",
+      da: "Lenovo ThinkPad T480 med låget næsten lukket, set fra siden.",
+      en: "A Lenovo ThinkPad T480 with its lid almost closed, seen from the side.",
     },
   },
   {
@@ -51,8 +51,8 @@ const steps = [
       en: "Payment follows the terms we agree with you in advance.",
     },
     alt: {
-      da: "AI-genereret illustration af den samme papkasse, lukket og klar til afhentning.",
-      en: "AI-generated illustration of the same cardboard mailer, closed and ready for collection.",
+      da: "Lenovo ThinkPad T480 set skråt bagfra med låget og portene.",
+      en: "A Lenovo ThinkPad T480 seen from behind at an angle, with its lid and ports.",
     },
   },
 ];
@@ -61,13 +61,13 @@ const copy = {
   da: {
     lead: "Vi køber jeres virksomheds brugte IT-udstyr i Danmark og Norge.",
     choose: "Følg salgets forløb",
-    caption: "AI-genererede procesbilleder. Udstyr og emballage er eksempler.",
+    caption: "Fotos af en Lenovo ThinkPad T480 som eksempel på udstyr.",
     crumb: "Sælg til os",
   },
   en: {
     lead: "We buy your company’s used IT equipment in Denmark and Norway.",
     choose: "Follow the sale process",
-    caption: "AI-generated process images. Equipment and packaging are examples.",
+    caption: "Photos of a Lenovo ThinkPad T480 as an example of equipment.",
     crumb: "Sell to us",
   },
 };

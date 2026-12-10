@@ -1,6 +1,23 @@
 # Reference Product Photography
 
-## Owner-approved sell-to-us process images (29 November 2026)
+## Sell-to-us step photographs (10 December 2026)
+
+The owner, seeing the AI-generated process images below on the live site,
+called them artificial and unprofessional and out of step with the other
+pages. They were retired the same day, with the unused older
+`public/buyback-journey/*.webp` set; git history keeps both.
+
+- Assets: `public/buyback-photographs/t480-front.webp`, `t480-keyboard.webp`,
+  `t480-closing.webp` and `t480-rear.webp`, all 1448 × 1086.
+- Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-7`,
+  `-1` and `-2`.
+- Processing: fitted unretouched onto a white 4:3 canvas and saved as WebP.
+  No change to the machine, its screen or its colours. On the page the white
+  is multiplied into the model pages' grey well.
+- The caption names the machine as an example of equipment; it is not a
+  customer's unit, stock or a handling step.
+
+## Retired: owner-approved sell-to-us process images (29 November – 10 December 2026)
 
 The owner explicitly approved applying four selected AI-generated,
 photographic-style process illustrations to `/saelg-til-os` and its English
@@ -545,7 +562,7 @@ pictures to stay as they are. What replaced what elsewhere:
 
 | Page                          | Was                                               | Now                                                                           |
 | ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied                                |
+| /saelg-til-os                 | AI workbench (`graphics/buyback.webp`)            | `/thinkpad-t480-6-cutout.webp`, owner-supplied; since 10 December 2026 the four T480 step photographs above |
 | /flaadeloesninger hero        | AI room of laptops (`cards/fleet-scene.webp`)     | ThinkPad T470 in an Ultra Dock, Paowee, CC BY-SA 4.0, credited in the caption; replaced 2 December 2026 by the generated fleet room, the owner's choice, see below |
 | /flaadeloesninger 3D fallback | the same AI room                                  | `/thinkpad-t480-6-cutout.webp`; the 3D rollout and its poster left the page on 2 December 2026 |
 | /kvalitet                     | three AI pictures of a lid with more wear on each | none: the grades are described in words                                       |

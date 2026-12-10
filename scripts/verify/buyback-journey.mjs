@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as waitForPoll } from "node:timers/promises";
 import sharp from "sharp";
 
-const PHOTOS = ["equipment", "assessment", "packing", "ready"].map(
+/* The owner-supplied T480 photographs set to 4:3 (10 December 2026); the
+   AI-generated process pictures that stood here were retired that day. */
+const PHOTOS = ["t480-front", "t480-keyboard", "t480-closing", "t480-rear"].map(
   (name) => `/buyback-photographs/${name}.webp`,
 );
 const LANGUAGES = [
@@ -240,11 +242,16 @@ export async function verifyBuybackJourney(browser, base, fail) {
           assert.equal(await journey.locator("[data-buyback-copy] h3").count(), 4);
           assert.equal(await journey.locator("canvas,[data-buyback-renderer]").count(), 0);
           const caption = scene.locator("figcaption[data-buyback-photo-caption]");
-          assert.equal(await caption.count(), 1, "one caption identifies the generated examples");
+          assert.equal(await caption.count(), 1, "one caption names the photographed machine");
           assert.ok(await caption.isVisible(), "image provenance is visible to the visitor");
           const captionText = await caption.innerText();
-          assert.match(captionText, /AI[- ]generer|AI[- ]generated/i);
-          assert.match(captionText, /eksempel|eksempler|illustration|example/i);
+          assert.match(captionText, /ThinkPad T480/);
+          assert.match(captionText, /eksempel|example/i);
+          assert.doesNotMatch(
+            captionText,
+            /AI[- ]generer|AI[- ]generated/i,
+            "the sell page shows real photographs, no generated pictures",
+          );
 
           if (options.enlarged) {
             const fontSizes = () =>

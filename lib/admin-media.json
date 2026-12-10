@@ -1,51 +1,30 @@
 [
   {
-    "src": "/buyback-journey/agreement.webp",
-    "width": 1200,
-    "height": 900,
-    "bytes": 50880,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-journey/collection.webp",
-    "width": 1200,
-    "height": 900,
-    "bytes": 82980,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-journey/offer.webp",
-    "width": 1200,
-    "height": 900,
-    "bytes": 51356,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-photographs/assessment.webp",
+    "src": "/buyback-photographs/t480-closing.webp",
     "width": 1448,
     "height": 1086,
-    "bytes": 117272,
+    "bytes": 24220,
     "format": "webp"
   },
   {
-    "src": "/buyback-photographs/equipment.webp",
+    "src": "/buyback-photographs/t480-front.webp",
     "width": 1448,
     "height": 1086,
-    "bytes": 116404,
+    "bytes": 41310,
     "format": "webp"
   },
   {
-    "src": "/buyback-photographs/packing.webp",
+    "src": "/buyback-photographs/t480-keyboard.webp",
     "width": 1448,
     "height": 1086,
-    "bytes": 161158,
+    "bytes": 53124,
     "format": "webp"
   },
   {
-    "src": "/buyback-photographs/ready.webp",
+    "src": "/buyback-photographs/t480-rear.webp",
     "width": 1448,
     "height": 1086,
-    "bytes": 89420,
+    "bytes": 19890,
     "format": "webp"
   },
   {
