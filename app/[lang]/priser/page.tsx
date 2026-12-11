@@ -1,3 +1,4 @@
+import ProductEditorial from "@/components/ProductEditorial";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -184,6 +185,8 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
           </div>
         </div>
       </Container>
+
+      <ProductEditorial kind="prices" lang={lang} />
 
       <BudgetExamples lang={lang} />
 

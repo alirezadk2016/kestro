@@ -1,3 +1,4 @@
+import ProductEditorial from "@/components/ProductEditorial";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
@@ -178,6 +179,8 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
           </Button>
         </Container>
       </section>
+
+      <ProductEditorial kind="repair" lang={lang} />
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
