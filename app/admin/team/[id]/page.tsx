@@ -7,7 +7,7 @@ import TeamNotice from "@/components/admin/team/TeamNotice";
 import { AdminPageHeader } from "@/components/admin/parts";
 import { BUTTON, CARD } from "@/components/admin/tokens";
 import { requireAdmin } from "@/lib/admin-auth";
-import { scalarQuery } from "@/lib/admin-catalogue";
+import { scalarQuery } from "@/lib/admin-query";
 import { formatDate } from "@/lib/i18n";
 import { adminTeam } from "@/lib/team-db";
 import { ownMessage, PHOTO_OUTCOMES, TEAM_ERRORS } from "@/lib/team-input";

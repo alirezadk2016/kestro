@@ -73,7 +73,6 @@ No older asset was deleted or relabelled as a genuine photograph.
 
 ## Inventory workflow
 
-The standard `node scripts/build/admin-media.mjs` generator adds these files to
-`lib/admin-media.json`. Its `--check` mode verifies the generated inventory
-against the actual public image files; do not hand-edit the inventory or omit
-archived images that are still present on disk.
+The panel's media inventory (`scripts/build/admin-media.mjs`,
+`lib/admin-media.json`) and its media page were removed on 11 December 2026,
+when the owner found the panel crowded. Git history has them.

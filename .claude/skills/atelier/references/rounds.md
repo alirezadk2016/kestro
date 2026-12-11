@@ -592,3 +592,35 @@ the first screen, no picture, 200% text and no sideways scroll.
 Lesson: when the owner rejects a section's picture three times, the
 question is whether the section should have one, not how to light it.
 Match the page to its siblings first; a picture is earned, not assumed.
+
+## Round 16 — 11 December 2026 (the panel, decluttered)
+
+The owner: "review the admin, remove the extras, it has become very
+crowded". Measured first: at 1440×900 the sidebar's twelve entries in four
+groups ran past the screen and hid Medarbejdere and System; the media page
+was 9,582px on a phone, the content browser 5,200. Those three pages
+(Indhold, Medier, Kampagnelinks) were added in October's general
+expansions, not by the owner, and showed what the public site and git
+already show.
+
+1. The menu is seven places in two groups (Arbejde, Websted) and fits a
+   900px screen with room. System is the last place under Websted: three
+   buttons beside "Se sitet" and "Log ud" did not fit the 260px sidebar.
+2. Indhold, its detail page, Medier and Kampagnelinks are gone, with the
+   components, the media inventory and its check that only they used.
+3. Opfølgning and Kontakter are views of the inbox: two buttons in its
+   header (on the phone too, where "Opdatér indbakken" was hidden), a
+   "Beskeder" back link on each, and they light Beskeder in the menu.
+4. The overview drops the Google card (a weekly report with its own page)
+   and the System card (three green lines on every visit). The machinery
+   speaks only when it fails: one amber line above the work, linking to
+   System.
+5. Trafik drops "Hvor sikkert ved vi det?", which repeated three figures
+   already on the page; its one sentence of its own joins the note under
+   the sources, capped at 52em.
+6. On the phone bar "Medarbejdere" was cut to "Medarbejd…"; it reads
+   "Ansatte" there, the full word in the menu.
+
+Lesson: crowding in a panel is counted in places, not pixels. Before
+restyling a crowded screen, ask of each part whether the owner opens it
+every week; if not, it hangs off the page it belongs to or goes.

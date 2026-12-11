@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { InboxRow, followUpDate } from "@/components/admin/InboxRow";
-import { ChevronDownIcon } from "@/components/admin/icons";
+import { ArrowLeftIcon, ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
   CARD,
@@ -53,6 +53,13 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
+      <Link
+        href="/admin/beskeder"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-paper/75 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
+      >
+        <ArrowLeftIcon className="mr-2 h-4 w-4" />
+        Beskeder
+      </Link>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className={PAGE_TITLE}>Opfølgning</h1>

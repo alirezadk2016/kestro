@@ -7,71 +7,41 @@ import { useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 import { useInboxCount } from "@/components/admin/InboxCount";
 import {
-  ClockIcon,
   DeviceIcon,
   ExternalIcon,
   GaugeIcon,
-  ContactsIcon,
   InboxIcon,
   LogoutIcon,
-  PagesIcon,
   PulseIcon,
   SearchIcon,
   StaffIcon,
-  LinkIcon,
   TeamIcon,
 } from "@/components/admin/icons";
 import styles from "@/components/admin/admin-shell.module.css";
 
-function MediaIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-      <circle cx="9" cy="9.5" r="1.5" />
-      <path d="m4 17 5-4.5 3.5 3L16 12l4 5" />
-    </svg>
-  );
-}
-
+/*
+ * Seven places, two groups (11 December 2026, the owner: the panel had
+ * become crowded). Twelve entries in four groups no longer fitted a
+ * 900px-high screen: the last group's two fell below the sidebar. The content
+ * and media browsers and the campaign-link builder are gone; follow-up and
+ * contacts are reached from the inbox and an enquiry, and light the inbox.
+ */
 const groups = [
   {
     label: "Arbejde",
     items: [
       { href: "/admin", label: "Oversigt", Icon: GaugeIcon },
       { href: "/admin/beskeder", label: "Beskeder", Icon: InboxIcon },
-      { href: "/admin/opfoelgning", label: "Opfølgning", Icon: ClockIcon },
-      { href: "/admin/kontakter", label: "Kontakter", Icon: ContactsIcon },
+      /* "Medarbejdere" is cut to "Medarbejd…" in a fifth of a phone. */
+      { href: "/admin/medarbejdere", label: "Medarbejdere", short: "Ansatte", Icon: StaffIcon },
     ],
   },
   {
     label: "Websted",
     items: [
-      { href: "/admin/indhold", label: "Indhold", Icon: PagesIcon },
-      { href: "/admin/medier", label: "Medier", Icon: MediaIcon },
-      { href: "/admin/team", label: "Team", Icon: TeamIcon },
-    ],
-  },
-  {
-    label: "Vækst",
-    items: [
-      { href: "/admin/trafik", label: "Trafik & kilder", Icon: PulseIcon },
+      { href: "/admin/trafik", label: "Trafik", Icon: PulseIcon },
       { href: "/admin/seo", label: "Google & SEO", Icon: SearchIcon },
-      { href: "/admin/kampagner", label: "Kampagnelinks", Icon: LinkIcon },
-    ],
-  },
-  {
-    label: "Drift",
-    items: [
-      { href: "/admin/medarbejdere", label: "Medarbejdere", Icon: StaffIcon },
+      { href: "/admin/team", label: "Team", Icon: TeamIcon },
       { href: "/admin/system", label: "System", Icon: DeviceIcon },
     ],
   },
@@ -79,8 +49,14 @@ const groups = [
 const items = groups.flatMap((group) => group.items);
 /* The phone's bottom bar: the four places the work happens, then Menu. */
 const primary = items.slice(0, 4);
+/* Follow-up and contacts belong to the inbox: they light it. */
+const INBOX_PARTS = ["/admin/beskeder", "/admin/opfoelgning", "/admin/kontakter"];
 const activePath = (pathname: string, href: string) =>
-  href === "/admin" ? pathname === href : pathname.startsWith(href);
+  href === "/admin"
+    ? pathname === href
+    : href === "/admin/beskeder"
+      ? INBOX_PARTS.some((part) => pathname.startsWith(part))
+      : pathname.startsWith(href);
 
 /** Group the whole workspace while keeping everyday work within one tap. */
 export default function AdminNav() {
@@ -121,7 +97,7 @@ export default function AdminNav() {
     };
   }, [menuOpen]);
 
-  function destination(item: (typeof items)[number], inMenu = false) {
+  function destination(item: (typeof items)[number], inMenu = false, inBar = false) {
     const active = activePath(pathname, item.href);
     return (
       <li key={item.href}>
@@ -133,7 +109,7 @@ export default function AdminNav() {
           className={`${styles.destination} ${active ? styles.destinationActive : ""}`}
         >
           <item.Icon className={styles.destinationIcon} />
-          <span>{item.label}</span>
+          <span>{inBar && "short" in item ? item.short : item.label}</span>
           {item.href === "/admin/beskeder" && unread > 0 && (
             <span className={styles.unread} aria-label={`${unread} nye beskeder`}>
               {unread > 99 ? "99+" : unread}
@@ -222,7 +198,7 @@ export default function AdminNav() {
 
         <nav aria-label="Panel" className={styles.mobileNavigation}>
           <ul className={styles.primaryDestinations}>
-            {primary.map((item) => destination(item))}
+            {primary.map((item) => destination(item, false, true))}
             <li className={styles.mobileMenuItem}>
               <button
                 type="button"

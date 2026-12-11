@@ -5,7 +5,7 @@ import TeamMemberEditor from "@/components/admin/team/TeamMemberEditor";
 import TeamNotice from "@/components/admin/team/TeamNotice";
 import { AdminPageHeader } from "@/components/admin/parts";
 import { requireAdmin } from "@/lib/admin-auth";
-import { scalarQuery } from "@/lib/admin-catalogue";
+import { scalarQuery } from "@/lib/admin-query";
 import { adminTeam } from "@/lib/team-db";
 import { ownMessage, TEAM_ERRORS, TEAM_LIMITS } from "@/lib/team-input";
 

@@ -212,6 +212,18 @@ bodies.
 - **`npm audit` is at zero and stays there.** `postcss` is pinned past Next's
   own via `overrides` so it does not need a second major upgrade to be clean.
 
+## The panel's shape
+
+Since 11 December 2026 (the owner: "very crowded") the panel's menu is seven
+places in two groups: Arbejde (Oversigt, Beskeder, Medarbejdere) and Websted
+(Trafik, Google & SEO, Team, System). Opfølgning and Kontakter are views of
+the inbox, opened from its header and an enquiry, and light Beskeder. The
+content and media browsers and the campaign-link builder went (git history
+has them; `attack.mjs` keeps their addresses shut). The overview says nothing
+about the machinery while it works: one notice above the work when the
+database or mail fails. A new page earns a place in the menu only if the
+owner will open it every week; otherwise it hangs off the page it belongs to.
+
 ---
 
 ## The installed app

@@ -239,20 +239,9 @@ export async function verifyAdmin(browser, base, fail) {
 
   async function captureCatalogue(page, path) {
     const directory = process.env.VERIFY_ARTIFACT_DIR;
-    if (!directory || !/^\/admin\/(indhold|medier|trafik|seo|kampagner)(\/|$)/.test(path)) return;
+    if (!directory || !/^\/admin\/(trafik|seo)(\/|$)/.test(path)) return;
     await mkdir(directory, { recursive: true });
-    const label =
-      path === "/admin/medier"
-        ? "media"
-        : path === "/admin/indhold"
-          ? "content"
-          : path === "/admin/trafik"
-            ? "traffic-empty"
-            : path === "/admin/seo"
-              ? "seo-empty"
-              : path === "/admin/kampagner"
-                ? "campaign-builder"
-                : "content-detail";
+    const label = path === "/admin/trafik" ? "traffic-empty" : "seo-empty";
     for (const [name, width] of [
       ["desktop", 1440],
       ["mobile", 390],
@@ -374,13 +363,9 @@ export async function verifyAdmin(browser, base, fail) {
       ["/admin/beskeder", "Beskeder"],
       ["/admin/opfoelgning", "Opfølgning"],
       ["/admin/kontakter", "Kontakter"],
-      ["/admin/indhold", "Indhold"],
-      ["/admin/indhold/tjek-batterikapacitet", "Tjek batterikapacitet i Windows"],
-      ["/admin/medier", "Medier"],
       ["/admin/team", "Team"],
       ["/admin/trafik", "Trafik"],
       ["/admin/seo", "Google & SEO"],
-      ["/admin/kampagner", "Kampagnelinks"],
       ["/admin/system", "Systemstatus"],
     ]) {
       await visit(page, path);
@@ -462,17 +447,18 @@ export async function verifyAdmin(browser, base, fail) {
   });
 
   await scenario("mobile sections use keyboard-safe grouped navigation", async (page) => {
-    await visit(page, "/admin/medier");
-    const trigger = page.getByRole("button", { name: "Menu · Medier", exact: true });
+    await visit(page, "/admin/seo");
+    const trigger = page.getByRole("button", { name: "Menu · Google & SEO", exact: true });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Alle sektioner", exact: true });
     assert.ok(await dialog.isVisible(), "the grouped menu opens");
     const links = dialog
       .getByRole("navigation", { name: "Alle sektioner", exact: true })
       .getByRole("link");
-    /* Eleven since 28 November 2026 (Medarbejdere, the time clock); twelve
-       since 7 December 2026 (Team, the people on the site). */
-    assert.equal(await links.count(), 12, "every workspace is reachable on a phone");
+    /* Seven since 11 December 2026, when the owner found the panel crowded:
+       content, media and campaign links went, follow-up and contacts moved
+       into the inbox. */
+    assert.equal(await links.count(), 7, "every workspace is reachable on a phone");
     for (const link of await links.all()) await target(link, "mobile menu link");
     await page.keyboard.press("Escape");
     assert.equal(await dialog.isVisible(), false, "Escape dismisses the menu");
@@ -481,122 +467,55 @@ export async function verifyAdmin(browser, base, fail) {
       "focus returns to the menu trigger",
     );
     await trigger.click();
-    await dialog.getByRole("link", { name: "Indhold", exact: true }).click();
-    await page.waitForURL(base + "/admin/indhold");
+    await dialog.getByRole("link", { name: "System", exact: true }).click();
+    await page.waitForURL(base + "/admin/system");
     assert.equal(await dialog.isVisible(), false, "navigation closes the menu");
-    await page.getByRole("heading", { level: 1, name: "Indhold", exact: true }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Systemstatus", exact: true }).waitFor();
   });
 
-  await scenario("content inventory filters, resets and opens actual metadata", async (page) => {
-    await visit(page, "/admin/indhold");
-    const form = page.getByRole("form", { name: "Find indhold", exact: true });
-    await form.getByLabel("Søg i indhold", { exact: true }).fill("batterikapacitet");
-    await form.locator("summary").click();
-    await form.getByLabel("Indholdstype", { exact: true }).selectOption("practical");
-    await form.getByRole("button", { name: "Find indhold", exact: true }).click();
-    await page.waitForURL((url) => url.searchParams.get("q") === "batterikapacitet");
-    const inventory = page.getByRole("list", { name: "Indhold", exact: true });
-    // App Router updates the address before its streamed result has committed.
-    await waitForCount(inventory.locator(":scope > li"), 1);
+  await scenario("the overview speaks about the machinery only when it fails", async (page) => {
+    // This server has no database, so the one notice must be there.
+    await visit(page, "/admin");
+    const notice = page.locator("[data-home-system]");
+    assert.equal(await notice.count(), 1, "a missing database is said once, above the work");
+    assert.match(await notice.innerText(), /databasen/);
     assert.equal(
-      await inventory.locator(":scope > li").count(),
-      1,
-      "search applies across the inventory",
-    );
-    await inventory.getByRole("link", { name: "Gennemse", exact: true }).click();
-    await page.waitForURL(base + "/admin/indhold/tjek-batterikapacitet");
-    await page.getByRole("heading", { name: "Sprog og metadata", exact: true }).waitFor();
-    assert.equal(
-      await page.getByRole("heading", { name: "Sprog og metadata", exact: true }).count(),
-      1,
-    );
-    assert.equal(await page.getByRole("heading", { name: "Dansk", exact: true }).count(), 1);
-    assert.equal(await page.getByRole("heading", { name: "English", exact: true }).count(), 1);
-    assert.equal(
-      await page.getByRole("link", { name: "Se engelsk side ↗", exact: true }).getAttribute("href"),
-      "/en/knowledge/check-battery-capacity",
-    );
-    await visit(page, "/admin/indhold?q=batterikapacitet&kind=practical");
-    await page.getByRole("link", { name: "Nulstil filtre", exact: true }).click();
-    await page.waitForURL(base + "/admin/indhold");
-    assert.equal(
-      await page.getByLabel("Søg i indhold", { exact: true }).inputValue(),
-      "",
-      "reset clears the rendered search input",
+      await notice.getByRole("link", { name: "Se System", exact: true }).getAttribute("href"),
+      "/admin/system",
     );
     assert.equal(
-      await page.getByLabel("Indholdstype", { exact: true }).inputValue(),
-      "",
-      "reset clears the rendered type filter",
-    );
-    await visit(page, "/admin/indhold?q=fixture-no-such-content");
-    assert.equal(
-      await page.getByRole("heading", { name: "Intet indhold matcher", exact: true }).count(),
-      1,
+      await page.getByRole("heading", { name: /^(Google|System)$/ }).count(),
+      0,
+      "the overview no longer repeats the Google and System pages",
     );
   });
 
-  await scenario("media search, pagination and denied clipboard fallback", async (page) => {
-    await page.addInitScript(() =>
-      Object.defineProperty(navigator, "clipboard", {
-        value: {
-          writeText: async () => {
-            throw new Error("fixture clipboard denied");
-          },
-        },
-        configurable: true,
-      }),
-    );
-    await visit(page, "/admin/medier");
-    assert.equal(
-      await page
-        .getByRole("list", { name: "Billedbibliotek", exact: true })
-        .locator(":scope > li")
-        .count(),
-      18,
-      "the media grid is paginated",
-    );
-    await page
-      .getByRole("navigation", { name: "Billedsider", exact: true })
-      .getByRole("link", { name: "Næste", exact: true })
-      .click();
-    await page.waitForURL((url) => url.searchParams.get("page") === "2");
-    await visit(page, "/admin/medier?q=thinkpad-t480-6.jpg&group=products");
-    const asset = page.getByRole("list", { name: "Billedbibliotek", exact: true });
-    assert.equal(await asset.locator(":scope > li").count(), 1);
-    const image = asset.getByRole("img");
-    await image.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() =>
-      [...document.images]
-        .filter((image) => image.getBoundingClientRect().width > 0)
-        .every((image) => image.complete && image.naturalWidth > 0),
-    );
-    await asset
-      .getByRole("button", { name: "Kopiér link til thinkpad-t480-6.jpg", exact: true })
-      .click();
-    assert.equal(
-      await asset.getByLabel("Markér og kopiér linket manuelt", { exact: true }).inputValue(),
-      "https://www.kestro.dk/thinkpad-t480-6.jpg",
-      "copy denial retains a usable original URL",
-    );
-    assert.equal(
-      await asset.getByRole("link", { name: "Hent fil ↓", exact: true }).getAttribute("download"),
-      "thinkpad-t480-6.jpg",
-    );
-    await asset.locator("summary").click();
-    assert.equal(
-      await asset
-        .getByRole("link", {
-          name: "Windows 10: supporten er slut – hvad gør virksomheden nu?",
-          exact: true,
-        })
-        .count(),
-      1,
-    );
-    await page.getByRole("link", { name: "Nulstil filtre", exact: true }).click();
-    await page.waitForURL(base + "/admin/medier");
-    assert.equal(await page.getByLabel("Søg efter billede", { exact: true }).inputValue(), "");
-    assert.equal(await page.getByLabel("Billedgruppe", { exact: true }).inputValue(), "all");
+  await scenario("follow-up and contacts are views of the inbox", async (page) => {
+    await visit(page, "/admin/beskeder");
+    const views = page.getByRole("navigation", { name: "Indbakkens visninger", exact: true });
+    for (const [name, path, heading] of [
+      ["Opfølgning", "/admin/opfoelgning", "Opfølgning"],
+      ["Kontakter", "/admin/kontakter", "Kontakter"],
+    ]) {
+      await visit(page, "/admin/beskeder");
+      const link = views.getByRole("link", { name, exact: true });
+      assert.ok(await link.isVisible(), `the inbox links to ${name} on a phone`);
+      await target(link, `${name} link`);
+      await link.click();
+      await page.waitForURL(base + path);
+      await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+      assert.equal(
+        await page
+          .getByRole("navigation", { name: "Panel", exact: true })
+          .getByRole("link", { name: /^Beskeder/ })
+          .first()
+          .getAttribute("aria-current"),
+        "page",
+        `${name} lights the inbox in the menu`,
+      );
+      await page.getByRole("main").getByRole("link", { name: "Beskeder", exact: true }).click();
+      await page.waitForURL(base + "/admin/beskeder");
+    }
   });
 
   await scenario("traffic period is a shareable native form", async (page) => {

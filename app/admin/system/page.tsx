@@ -201,16 +201,10 @@ export default async function SystemPage() {
               label: "Åbn trafik & kilder",
             },
             {
-              title: "Se søgeord og mærk links",
-              text: "Google & SEO bruger en rigtig Search Console-rapport. Kampagnelinks gør dine egne placeringer genkendelige i næste besøg.",
+              title: "Se søgeord",
+              text: "Google & SEO bruger en rigtig Search Console-rapport og sender sitets adresser til Bing og IndexNow.",
               href: "/admin/seo",
               label: "Åbn Google & SEO",
-            },
-            {
-              title: "Se sitets indhold",
-              text: "Indhold og Medier viser de faktiske kilder og billeder. Offentlige tekster er kildestyrede og udgives gennem kodeprojektet.",
-              href: "/admin/indhold",
-              label: "Åbn indhold",
             },
           ].map((workflow, index) => (
             <li key={workflow.title} className="min-w-0">

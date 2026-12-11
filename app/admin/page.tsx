@@ -7,7 +7,6 @@ import { AlertIcon, ClockIcon, InboxIcon } from "@/components/admin/icons";
 import {
   adminDatabaseHealth,
   getAcquisitionStats,
-  getSearchConsoleReport,
   searchEnquiries,
   searchFollowUps,
 } from "@/lib/db";
@@ -19,15 +18,13 @@ import { decimal } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 /*
- * The overview, 2026-11-21: what is waiting, then how the site is doing.
+ * The overview: what is waiting, then how the site is doing.
  *
- * The right column used to be the menu again: a photograph of the site, three
- * growth links, "Indhold" and "Medier", then "Kontakter" and "System" under
- * "Arbejd videre". Everything in it was one click away in the sidebar, and
- * none of it said anything. It now holds the three things a glance should
- * answer: visits this week, what Google has reported, and whether the
- * machinery works. Each figure comes from the same function its own page
- * uses, so the overview cannot disagree with the page it links to.
+ * 11 December 2026 (the owner: the panel had become crowded): the right
+ * column keeps the week's visits only. The Google card repeated a weekly
+ * report that has its own page, and the System card listed three green
+ * lines on every visit; the machinery now speaks only when something is
+ * wrong, as one notice above the work, linking to System.
  */
 
 const PANEL = `${CARD} overflow-hidden`;
@@ -48,12 +45,11 @@ const dayLabel = (date: string, today: string) =>
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [queue, followUps, traffic, database, search, staffBoard, staffWaiting] = await Promise.all([
+  const [queue, followUps, traffic, database, staffBoard, staffWaiting] = await Promise.all([
     searchEnquiries({ status: "active", pageSize: 6 }),
     searchFollowUps({ scope: "due", pageSize: 5 }),
     getAcquisitionStats({ days: 7 }),
     adminDatabaseHealth(),
-    getSearchConsoleReport(),
     /* The staff at a glance (29 November 2026). The time clock is a second
        product on the same panel; if its tables cannot be read the rest of
        the overview still loads. */
@@ -104,16 +100,10 @@ export default async function AdminHome() {
     traffic.available && before > 0 ? Math.round(((visits - before) / before) * 100) : null;
   const peak = Math.max(1, ...traffic.daily.map((day) => day.visits));
   const topSources = traffic.sources.slice(0, 3);
-  const report = search.available ? search.report : null;
-  const reportPeriod = report
-    ? `${new Date(`${report.dateFrom}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" })} – ${new Date(`${report.dateTo}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" })}`
-    : "";
-  const checks = [
-    { label: "Database", ok: database === "ready" },
-    { label: "Mailafsendelse", ok: mailReady },
-    { label: "Google-rapport", ok: Boolean(report) },
-  ];
-  const problems = checks.filter((check) => !check.ok).length;
+  const problems = [
+    database === "ready" ? null : "databasen",
+    mailReady ? null : "mailafsendelsen",
+  ].filter((problem): problem is string => problem !== null);
 
   return (
     <div className="space-y-6">
@@ -133,6 +123,24 @@ export default async function AdminHome() {
           </Link>
         }
       />
+
+      {problems.length > 0 && (
+        <p
+          role="status"
+          data-home-system
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-amber-300/30 bg-amber-300/[0.06] px-5 py-2 text-sm leading-6 text-amber-100"
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <AlertIcon />
+            {problems.length === 1
+              ? `Der er et problem med ${problems[0]}.`
+              : `Der er problemer med ${problems.join(" og ")}.`}
+          </span>
+          <Link href="/admin/system" className={PANEL_LINK}>
+            Se System
+          </Link>
+        </p>
+      )}
 
       {/* The work, as three figures on one surface. The first leads: an
           unopened message is the one thing on this page that costs a
@@ -365,73 +373,6 @@ export default async function AdminHome() {
             ) : (
               <p className="px-5 py-6 text-sm leading-6 text-paper/70">
                 Besøgstal kunne ikke hentes. Kontrollér databasen under System.
-              </p>
-            )}
-          </section>
-
-          <section aria-labelledby="google-title" className={PANEL}>
-            <div className={PANEL_HEAD}>
-              <h2 id="google-title" className={PANEL_TITLE}>
-                Google
-              </h2>
-              <Link href="/admin/seo" className={PANEL_LINK}>
-                Google &amp; SEO
-              </Link>
-            </div>
-            {report?.totals ? (
-              <dl className="grid grid-cols-2 gap-4 px-5 py-4">
-                <div>
-                  <dt className="text-xs text-paper/65">Klik</dt>
-                  <dd className={`${FIGURE} mt-1 text-2xl`}>{decimal(report.totals.clicks)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-paper/65">Visninger</dt>
-                  <dd className={`${FIGURE} mt-1 text-2xl`}>
-                    {decimal(report.totals.impressions)}
-                  </dd>
-                </div>
-                <p className="col-span-2 text-xs leading-5 text-paper/65">
-                  Search Console, {reportPeriod}
-                </p>
-              </dl>
-            ) : (
-              <p className="px-5 py-6 text-sm leading-6 text-paper/70">
-                {report
-                  ? `Rapporten for ${reportPeriod} har ingen samlede tal.`
-                  : "Ingen Search Console-rapport er indlæst endnu."}
-              </p>
-            )}
-          </section>
-
-          <section aria-labelledby="system-title" className={PANEL}>
-            <div className={PANEL_HEAD}>
-              <h2 id="system-title" className={PANEL_TITLE}>
-                System
-              </h2>
-              <Link href="/admin/system" className={PANEL_LINK}>
-                Systemstatus
-              </Link>
-            </div>
-            <ul className="grid gap-2 px-5 py-4 text-sm">
-              {checks.map((check) => (
-                <li key={check.label} className="flex items-center justify-between gap-3">
-                  <span className="text-paper/80">{check.label}</span>
-                  <span
-                    className={`inline-flex items-center gap-2 text-xs font-medium ${check.ok ? "text-emerald-200" : "text-amber-200"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${check.ok ? "bg-emerald-300" : "bg-amber-300"}`}
-                    />
-                    {check.ok ? "I orden" : "Kræver opsætning"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {problems > 0 && (
-              <p className="border-t border-white/[0.07] px-5 py-3 text-[13px] leading-5 text-amber-100">
-                {problems === 1 ? "Ét punkt" : `${problems} punkter`} mangler. Systemstatus
-                fortæller, hvad der skal gøres.
               </p>
             )}
           </section>

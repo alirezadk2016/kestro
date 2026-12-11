@@ -612,8 +612,7 @@ async function main() {
     "/admin/system",
     "/admin/opfoelgning",
     "/admin/kontakter",
-    "/admin/indhold",
-    "/admin/medier",
+    "/admin/seo",
     "/admin/team",
   ]) {
     const { status, headers, text } = await ask(path, { cookie: `${COOKIE}=${VALID}` });
@@ -632,6 +631,14 @@ async function main() {
       !text.includes(PASSWORD) && !text.includes(SECRET),
       "redacted values",
     );
+  }
+
+  /* Pages retired on 11 December 2026 (the owner found the panel crowded)
+     stay gone even for a real session: a stale build or a restored file
+     would otherwise reopen a page nobody checks any more. */
+  for (const path of ["/admin/indhold", "/admin/medier", "/admin/kampagner"]) {
+    const { status } = await ask(path, { cookie: `${COOKIE}=${VALID}` });
+    record("open", `a retired page stays gone: ${path}`, status === 404, String(status));
   }
 
   /* The team's photographs (7 December 2026): the bytes decide, not the name
@@ -1035,14 +1042,10 @@ async function main() {
       "app/admin/beskeder/[id]/page.tsx",
       "app/admin/trafik/page.tsx",
       "app/admin/seo/page.tsx",
-      "app/admin/kampagner/page.tsx",
       "app/admin/system/page.tsx",
       "app/admin/opfoelgning/page.tsx",
       "app/admin/kontakter/page.tsx",
       "app/admin/kontakter/[id]/page.tsx",
-      "app/admin/indhold/page.tsx",
-      "app/admin/indhold/[slug]/page.tsx",
-      "app/admin/medier/page.tsx",
       "app/admin/medarbejdere/page.tsx",
       "app/admin/medarbejdere/ny/page.tsx",
       "app/admin/medarbejdere/[id]/page.tsx",

@@ -282,6 +282,11 @@ try {
     assert.match(await cells.nth(0).innerText(), /Nye beskeder\s+20/);
     assert.match(await cells.nth(1).innerText(), /Aktive beskeder\s+60/);
     assert.match(await cells.nth(2).innerText(), /Til opfølgning\s+24/);
+    assert.equal(
+      await page.locator("[data-home-system]").count(),
+      0,
+      "a working database and mail say nothing on the overview",
+    );
     await screenshotsAtBothSizes(page, "dashboard");
   });
 
@@ -926,82 +931,6 @@ try {
           .getByRole("table", { name: "Registrerede kampagner og placeringer", exact: true })
           .innerText(),
         /fixture-guide/,
-      );
-    },
-  );
-
-  await scenario(
-    "campaign presets create real links and clipboard denial keeps a selectable copy",
-    async (page, context) => {
-      await context.addInitScript(() => {
-        Object.defineProperty(navigator, "clipboard", {
-          configurable: true,
-          value: {
-            writeText: async () => {
-              throw new DOMException("fixture denied", "NotAllowedError");
-            },
-          },
-        });
-      });
-      await visit(page, "/admin/kampagner");
-      await page.getByLabel("Kampagnenavn", { exact: true }).fill("fixture-guide");
-      await page.getByRole("button", { name: "Instagram · story", exact: true }).click();
-      const output = page.getByLabel("Færdigt kampagnelink", { exact: true });
-      const link = new URL(await output.inputValue());
-      assert.equal(link.origin, "https://www.kestro.dk");
-      assert.equal(link.searchParams.get("utm_source"), "instagram");
-      assert.equal(link.searchParams.get("utm_medium"), "social");
-      assert.equal(link.searchParams.get("utm_campaign"), "fixture-guide");
-      assert.equal(link.searchParams.get("utm_content"), "story");
-      await page.getByRole("button", { name: "Kopiér link", exact: true }).click();
-      await page
-        .getByRole("status")
-        .filter({ hasText: "Automatisk kopiering er blokeret" })
-        .waitFor();
-      assert.equal(
-        await output.inputValue(),
-        link.href,
-        "denied clipboard access never discards the generated URL",
-      );
-      assert.equal(
-        await output.evaluate(
-          (node) =>
-            document.activeElement === node &&
-            node.selectionEnd - node.selectionStart === node.value.length,
-        ),
-        true,
-        "the full manual copy is selected",
-      );
-      await screenshotsAtBothSizes(page, "growth-campaigns");
-      await page.getByLabel("Destinationsside", { exact: true }).fill("https://example.com/steal");
-      assert.equal(await output.inputValue(), "");
-      assert.equal(
-        await page.getByRole("button", { name: "Kopiér link", exact: true }).isDisabled(),
-        true,
-      );
-      assert.match(await page.locator("#campaign-validation").innerText(), /Linket skal gå til/);
-      await page.getByLabel("Destinationsside", { exact: true }).fill("/admin");
-      assert.equal(await output.inputValue(), "");
-      assert.match(
-        await page.locator("#campaign-validation").innerText(),
-        /Admin, filer og ukendte adresser/,
-      );
-      await page
-        .getByLabel("Destinationsside", { exact: true })
-        .fill("https://www.kestro.dk/vejledninger?old=remove");
-      await page.getByRole("button", { name: "Nyhedsbrev", exact: true }).click();
-      const newsletter = new URL(await output.inputValue());
-      assert.equal(newsletter.searchParams.get("old"), null);
-      assert.equal(newsletter.searchParams.get("utm_source"), "newsletter");
-      assert.equal(newsletter.searchParams.get("utm_medium"), "email");
-      assert.equal(
-        newsletter.searchParams.get("utm_content"),
-        null,
-        "changing placement clears stale story tagging",
-      );
-      assert.match(
-        await page.locator("main").innerText(),
-        /beviser ikke, at besøget kom fra Instagram Explore/,
       );
     },
   );

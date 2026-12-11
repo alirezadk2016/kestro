@@ -9,7 +9,6 @@ import {
 } from "@/components/admin/GrowthParts";
 import styles from "@/components/admin/growth.module.css";
 import { requireAdmin } from "@/lib/admin-auth";
-import { contentEntries, publicContentPath } from "@/lib/admin-catalogue";
 import { getAcquisitionStats, liveStats, viewStats } from "@/lib/db";
 import { countryName, decimal, duration } from "@/lib/format";
 import type { AcquisitionFilters, AcquisitionStats } from "@/lib/insights-types";
@@ -276,54 +275,15 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
               </p>
             )}
           </section>
-          <aside className={styles.coverage} aria-labelledby="coverage-title">
-            <h2 id="coverage-title" className={styles.sectionHeading}>
-              Hvor sikkert ved vi det?
-            </h2>
-            <p className={styles.sectionCopy}>
-              Et registreret kildesignal fortæller mere end et gæt.
-            </p>
-            <p className={styles.coverageTotal}>
-              {report.available ? growthPercent(report.totals.attributed, total) : "—"}
-            </p>
-            <p className={styles.metricNote}>med en navngiven kilde, inklusive historiske labels</p>
-            {report.available && total > 0 && (
-              <div className={styles.coverageBar} aria-hidden="true">
-                <span
-                  className={styles.knownSegment}
-                  style={{ width: `${(report.totals.attributed / total) * 100}%` }}
-                />
-              </div>
-            )}
-            <dl className={styles.coverageList}>
-              <div>
-                <dt>Registreret kilde</dt>
-                <dd>{display(report.totals.attributed)}</dd>
-              </div>
-              <div>
-                <dt>Direkte / ukendt</dt>
-                <dd>{display(report.totals.unknown)}</dd>
-              </div>
-              <div>
-                <dt>Heraf historiske besøg*</dt>
-                <dd>{display(report.totals.legacy)}</dd>
-              </div>
-            </dl>
-            <p className={styles.metricNote}>
-              *Historiske besøg indgår i tallene ovenfor. Kildemetoden blev ikke gemt dengang.
-            </p>
-            <p className={`${styles.note} mt-6 max-w-[46em]`}>
-              Manglende henviser kan være en app, en privat deling eller en indtastet adresse.
-              Instagram alene beviser ikke Explore, story eller profil.
-            </p>
-            <Link href="/admin/kampagner" className={styles.textLink}>
-              Mærk dine næste links
-            </Link>
-          </aside>
         </div>
-        <p className={styles.filterNote}>
+        {/* "Hvor sikkert ved vi det?" stood beside the sources until 11
+            December 2026 and repeated three figures already on the page:
+            the share with a source (above), direct (a row) and historical
+            (each row's chip). Its one sentence of its own is kept here. */}
+        <p className={`${styles.filterNote} max-w-[52em]`}>
           Kilde gemmes ved besøgets start. UTM er linkets eget mærke; henviser er browserens
-          kildesignal. Historiske labels har ikke denne opdeling.
+          kildesignal. Manglende henviser kan være en app, en privat deling eller en indtastet
+          adresse. Historiske besøg indgår i tallene, men kildemetoden blev ikke gemt dengang.
         </p>
       </div>
 
@@ -359,45 +319,28 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
                   </tr>
                 </thead>
                 <tbody>
-                  {report.landingPages.map((row) => {
-                    const entry = contentEntries.find(
-                      (entry) =>
-                        publicContentPath(entry, "da") === row.path ||
-                        publicContentPath(entry, "en") === row.path,
-                    );
-                    return (
-                      <tr key={row.path}>
-                        <td>
-                          {/^\/[a-z0-9/-]*$/i.test(row.path) &&
-                          !row.path.includes("//") &&
-                          !/^\/(admin|api)(\/|$)/i.test(row.path) ? (
-                            <a
-                              href={row.path}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={styles.tableLink}
-                            >
-                              {row.path}
-                            </a>
-                          ) : (
-                            <span>{row.path}</span>
-                          )}
-                          {entry && (
-                            <small>
-                              <Link
-                                href={`/admin/indhold/${entry.slug}`}
-                                className={styles.textLink}
-                              >
-                                Gennemse indhold
-                              </Link>
-                            </small>
-                          )}
-                        </td>
-                        <td className={styles.numeric}>{decimal(row.visits)}</td>
-                        <td className={styles.numeric}>{growthPercent(row.visits, total)}</td>
-                      </tr>
-                    );
-                  })}
+                  {report.landingPages.map((row) => (
+                    <tr key={row.path}>
+                      <td>
+                        {/^\/[a-z0-9/-]*$/i.test(row.path) &&
+                        !row.path.includes("//") &&
+                        !/^\/(admin|api)(\/|$)/i.test(row.path) ? (
+                          <a
+                            href={row.path}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.tableLink}
+                          >
+                            {row.path}
+                          </a>
+                        ) : (
+                          <span>{row.path}</span>
+                        )}
+                      </td>
+                      <td className={styles.numeric}>{decimal(row.visits)}</td>
+                      <td className={styles.numeric}>{growthPercent(row.visits, total)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -409,16 +352,9 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
         >
           {!report.available || !report.campaigns.length ? (
             <GrowthEmpty>
-              {report.available ? (
-                <>
-                  Ingen kampagnemærker i dette udvalg.{" "}
-                  <Link href="/admin/kampagner" className={styles.textLink}>
-                    Opret et mærket link
-                  </Link>
-                </>
-              ) : (
-                "Kampagner kunne ikke hentes."
-              )}
+              {report.available
+                ? "Ingen kampagnemærker i dette udvalg."
+                : "Kampagner kunne ikke hentes."}
             </GrowthEmpty>
           ) : (
             <div

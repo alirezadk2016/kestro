@@ -64,7 +64,8 @@ kampagner, medier eller betalt trafik opfindes ikke. Besøg kobles ikke til
 navngivne henvendelser. Filtertabeller deler samme nævner; live-oplysninger er
 separat markeret og påvirkes ikke af kilde-/kampagnefiltrene.
 
-`/admin/kampagner` bygger mærkede links til publicerede sider. `utm_content=bio`
+Mærkede links laves i hånden med de fem UTM-mærkater (panelets kampagnebygger
+gik 11. december 2026, da ejeren fandt panelet for fyldt). `utm_content=bio`
 beskriver det delte link; det er ikke bevis for eksponering i Instagram Explore.
 Browserens henviser kan være manglende eller reduceret til domænet.
 

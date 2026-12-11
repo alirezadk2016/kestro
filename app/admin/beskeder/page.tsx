@@ -76,12 +76,22 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
             Find en henvendelse, svar kunden og hold styr på det næste skridt.
           </p>
         </div>
-        <a
-          href={href({ page: result.page })}
-          className="hidden min-h-[44px] items-center rounded-lg border border-white/15 px-4 text-sm font-medium text-paper/80 transition hover:border-white/30 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 sm:inline-flex"
-        >
-          Opdatér indbakken
-        </a>
+        {/* Follow-up and contacts are views of these same messages, so they
+            live here rather than in the menu (11 December 2026). */}
+        <nav aria-label="Indbakkens visninger" className="flex flex-wrap gap-2">
+          {[
+            { href: "/admin/opfoelgning", label: "Opfølgning" },
+            { href: "/admin/kontakter", label: "Kontakter" },
+          ].map((view) => (
+            <Link
+              key={view.href}
+              href={view.href}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-white/15 px-4 text-sm font-medium text-paper/80 transition hover:border-white/30 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300"
+            >
+              {view.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       {["unread", "archived"].includes(scalar(params.result)) && (

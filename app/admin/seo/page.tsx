@@ -420,9 +420,6 @@ export default async function SearchConsolePage({
                     </li>
                   ))}
                 </ul>
-                <Link href="/admin/indhold" className={`${styles.textLink} mt-5`}>
-                  Gennemse eksisterende indhold
-                </Link>
                 <p className={styles.sectionCopy}>
                   Tekst og publicering styres i GitHub. Bevar sidens søgeintention og mål ændringer
                   i sammenlignelige perioder.

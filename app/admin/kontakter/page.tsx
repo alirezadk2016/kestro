@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BUTTON, CARD, INPUT, PAGE_TITLE, SEARCH_ROW } from "@/components/admin/tokens";
+import { ArrowLeftIcon } from "@/components/admin/icons";
 import { shortWhen } from "@/components/admin/parts";
 import { requireAdmin } from "@/lib/admin-auth";
 import { searchContacts } from "@/lib/db";
@@ -34,6 +35,13 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   }
   return (
     <div className="space-y-6">
+      <Link
+        href="/admin/beskeder"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-paper/75 hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
+      >
+        <ArrowLeftIcon className="mr-2 h-4 w-4" />
+        Beskeder
+      </Link>
       <header>
         <h1 className={PAGE_TITLE}>Kontakter</h1>
         <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-paper/70 sm:block">

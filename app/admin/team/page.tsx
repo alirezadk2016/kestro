@@ -7,7 +7,7 @@ import { TeamIcon } from "@/components/admin/icons";
 import { BUTTON, CARD, PRIMARY_BUTTON } from "@/components/admin/tokens";
 import { requireAdmin } from "@/lib/admin-auth";
 import { defaultTeam, type TeamMember } from "@/lib/company";
-import { scalarQuery } from "@/lib/admin-catalogue";
+import { scalarQuery } from "@/lib/admin-query";
 import { adminTeam, type AdminTeamMember } from "@/lib/team-db";
 import { ownMessage, TEAM_ERRORS, TEAM_LIMITS } from "@/lib/team-input";
 
