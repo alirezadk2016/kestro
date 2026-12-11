@@ -56,11 +56,16 @@ export function notifyManager(
   ]);
 }
 
-/** To the employee, if they gave an address: that there is an answer. */
-export function notifyEmployee(email: string | null, what: string): Promise<boolean> {
+/** To the employee, if they gave an address: that there is an answer, in their language. */
+export function notifyEmployee(
+  email: string | null,
+  what: string,
+  lang: "da" | "en" = "da",
+): Promise<boolean> {
   if (!email) return Promise.resolve(false);
-  return send(email, `Stempelur: ${what}`, [
-    `${what}. Se det i stempeluret:`,
+  const sentence = what.replace(/\.$/, "");
+  return send(email, lang === "en" ? `Time clock: ${sentence}` : `Stempelur: ${sentence}`, [
+    lang === "en" ? `${sentence}. See it in the time clock:` : `${sentence}. Se det i stempeluret:`,
     "",
     `${SITE_ORIGIN}/medarbejder`,
   ]);

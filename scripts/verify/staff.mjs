@@ -2025,6 +2025,14 @@ await step("a notice reaches the phone as an encrypted push, and only that phone
     "the reminders card counts the phones with notices on",
   );
 
+  /* The employee switches the clock to English: the notices follow
+     (11 December 2026; they were Danish whatever the screen said). */
+  await phone.ctx.addCookies([
+    { name: "kestro_staff_lang", value: "en", domain: new URL(base).hostname, path: "/" },
+  ]);
+  await phone.page.goto(`${base}/medarbejder`);
+  await phone.page.waitForSelector("[data-staff-state]");
+
   /* A message from the manager: the notice says that there is one, not what. */
   await manager.page.goto(emil.url);
   await manager.page.fill("#reply-body", "Hemmeligt indhold om din løn");
@@ -2035,6 +2043,12 @@ await step("a notice reaches the phone as an encrypted push, and only that phone
   assert.equal(notice.kind, "beskeder");
   assert.equal(notice.url, "/medarbejder#beskeder");
   assert.ok(!JSON.stringify(notice).includes("Hemmeligt"), "no words of the message");
+  assert.equal(
+    notice.body,
+    "You have a new message from your manager",
+    "in the employee's language",
+  );
+  assert.equal(notice.title, "Kestro time clock");
 
   /* "Log ud på alle enheder" silences the phone it signed out. */
   const before = received.length;

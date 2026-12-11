@@ -581,6 +581,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   iPhone and iPad it works only in the installed app, and the switch says
   so. `staff.mjs` runs a push service of its own on localhost (allowed only
   under the verification fixture) and opens what arrives.
+- **Notices and emails follow the employee's language** (11 December
+  2026): the language the clock shows on their phone is kept on their
+  record (`staff.lang`, saved by `staffRememberLang()` when the page is
+  opened), and `tellStaff()` sends each sentence in Danish or English by
+  it, the push title and the email around it included. A new notice is
+  written in both (`{ da, en }`).
 - **A month approved for payroll is locked** (`staff_month_locks`): no
   correction, leave or request touches it until it is opened again with a
   reason, which is logged. Only a month that is over can be locked, so

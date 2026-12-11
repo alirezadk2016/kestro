@@ -24,6 +24,7 @@ import { staffEmailConfigured } from "@/lib/staff-notify";
 import {
   myCalendarFeed,
   myLeaderView,
+  staffRememberLang,
   myNews,
   myOpenShifts,
   myPlanExtras,
@@ -87,6 +88,9 @@ export default async function StaffPage({
     myCalendarFeed(),
     myReports(),
     myLeaderView(),
+    /* The language this phone shows, kept for the notices and emails the
+       clock sends (11 December 2026). Costs nothing when it is unchanged. */
+    staffRememberLang(lang),
   ]);
 
   const { maaned } = await searchParams;

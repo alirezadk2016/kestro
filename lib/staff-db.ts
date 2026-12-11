@@ -173,6 +173,8 @@ export type Department = {
 type StaffRow = Omit<StaffMember, "counts_from"> & {
   pin_hash: string;
   pin_version: number;
+  /** The language the employee uses the clock in; their notices follow it. */
+  lang: "da" | "en";
 };
 
 export type AbsenceRecord = Absence & {
@@ -202,7 +204,7 @@ const STAFF_COLUMNS = sql
         locked_until, created_at, pin_hash, pin_version, failed_pins,
         username, department_id, schedule, employment, phone, phone_hidden,
         emergency_name, emergency_phone, pin_changed_at, last_login_at,
-        holiday_adjustment::float8 AS holiday_adjustment, hourly_rate_ore`
+        holiday_adjustment::float8 AS holiday_adjustment, hourly_rate_ore, lang`
   : null;
 
 function staffRow(row: Record<string, unknown>): StaffRow {
@@ -238,6 +240,7 @@ function staffRow(row: Record<string, unknown>): StaffRow {
       row.hourly_rate_ore === null || row.hourly_rate_ore === undefined
         ? null
         : Number(row.hourly_rate_ore),
+    lang: row.lang === "en" ? "en" : "da",
   };
 }
 
@@ -637,6 +640,9 @@ async function createSchema(): Promise<void> {
     )`;
   /* The employee's emergency contact (11 December 2026). */
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS emergency_name TEXT`;
+  /* The clock's language per employee (11 December 2026): a notice or an
+     email reaches them in the language they use the clock in. */
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS lang TEXT`;
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS emergency_phone TEXT`;
   /* The day's task on a shift ("Kasse", "Lager"): what that person does
      that day, shown to the team (1 December 2026, the owner). */
@@ -898,9 +904,13 @@ async function leaderMay(leader: Leader, staffId: string): Promise<boolean> {
 }
 
 /** The leaders of an employee's department who may answer it are told, the employee never. */
+/* A notice in both languages; the employee gets the one they use the clock
+   in (11 December 2026). A bare string is Danish for both. */
+type Notice = string | { da: string; en: string };
+
 async function tellLeaders(
   staff: StaffRow,
-  what: string,
+  what: Notice,
   right: LeaderRight,
   email = true,
 ): Promise<void> {
@@ -1467,7 +1477,15 @@ export async function myAbsenceRequest(input: AbsenceInput): Promise<string | nu
     to: input.to,
   });
   await notifyManager(reported ? "En sygemelding" : "En anmodning om fravær", me.name, me.id);
-  if (!reported) await tellLeaders(me, "Der venter en anmodning fra din afdeling", "absence");
+  if (!reported)
+    await tellLeaders(
+      me,
+      {
+        da: "Der venter en anmodning fra din afdeling",
+        en: "A request from your department is waiting",
+      },
+      "absence",
+    );
   return null;
 }
 
@@ -1970,7 +1988,9 @@ async function decideAbsence(
   });
   await tellStaff(
     [rows[0].staff_id],
-    approve ? "Dit fravær er godkendt" : "Dit fravær er afvist",
+    approve
+      ? { da: "Dit fravær er godkendt", en: "Your leave is approved" }
+      : { da: "Dit fravær er afvist", en: "Your leave is declined" },
     "anmod",
   );
   return rows[0].staff_id;
@@ -2462,7 +2482,14 @@ export async function myCorrectionRequest(input: {
     time: input.time,
   });
   await notifyManager("En rettelse", me.name, me.id);
-  await tellLeaders(me, "Der venter en anmodning fra din afdeling", "corrections");
+  await tellLeaders(
+    me,
+    {
+      da: "Der venter en anmodning fra din afdeling",
+      en: "A request from your department is waiting",
+    },
+    "corrections",
+  );
   return null;
 }
 
@@ -2669,7 +2696,7 @@ export async function myData(): Promise<Record<string, unknown>> {
 
 /* ---- Notices to employees: email and push (30 November 2026) ----------- */
 
-const PUSH_TITLE = "Kestro stempelur";
+const PUSH_TITLE = { da: "Kestro stempelur", en: "Kestro time clock" } as const;
 
 /*
  * Tells employees that something is waiting: an email if they gave an
@@ -2680,28 +2707,38 @@ const PUSH_TITLE = "Kestro stempelur";
  */
 async function tellStaff(
   ids: (string | null | undefined)[],
-  what: string,
+  what: Notice,
   tab: "stempl" | "vagter" | "anmod" | "beskeder" | "leder" | "mangler",
   email = true,
 ): Promise<void> {
   if (!sql) return;
   for (const id of new Set(ids.filter((value): value is string => Boolean(value)))) {
     const rows = (await sql`
-      SELECT email, active, pin_version FROM staff WHERE id = ${id}`) as {
+      SELECT email, active, pin_version, lang FROM staff WHERE id = ${id}`) as {
       email: string | null;
       active: boolean;
       pin_version: number;
+      lang: string | null;
     }[];
     const person = rows[0];
     if (!person?.active) continue;
-    if (email) await notifyEmployee(person.email, what);
+    const lang = person.lang === "en" ? "en" : "da";
+    const text = typeof what === "string" ? what : what[lang];
+    if (email) await notifyEmployee(person.email, text, lang);
     await pushStaff(id, Number(person.pin_version), {
       kind: tab,
-      title: PUSH_TITLE,
-      body: what,
+      title: PUSH_TITLE[lang],
+      body: text,
       url: `/medarbejder#${tab}`,
     });
   }
+}
+
+/** Remembers the language the employee uses the clock in, for their notices. */
+export async function staffRememberLang(lang: "da" | "en"): Promise<void> {
+  const me = await staffOnly();
+  if (me.lang === lang || !sql) return;
+  await sql`UPDATE staff SET lang = ${lang} WHERE id = ${me.id}`;
 }
 
 async function pushStaff(staffId: string, version: number, message: PushMessage): Promise<number> {
@@ -2784,8 +2821,11 @@ export async function myPushTest(): Promise<string | null> {
   await audit(me.id, "staff", "push:test");
   const sent = await pushStaff(me.id, me.pin_version, {
     kind: "test",
-    title: PUSH_TITLE,
-    body: "Notifikationer virker på denne telefon.",
+    title: PUSH_TITLE[me.lang],
+    body:
+      me.lang === "en"
+        ? "Notifications work on this phone."
+        : "Notifikationer virker på denne telefon.",
     url: "/medarbejder#mig",
   });
   return sent ? null : "none";
@@ -3250,7 +3290,11 @@ async function publishDrafts(
   const sentRows = results[1] as { staff_id: string }[];
   const people = new Set(sentRows.map((row) => row.staff_id));
   const sent = sentRows.length;
-  await tellStaff([...people], "Din vagtplan er opdateret", "vagter");
+  await tellStaff(
+    [...people],
+    { da: "Din vagtplan er opdateret", en: "Your shift plan has been updated" },
+    "vagter",
+  );
   await audit(null, actor, "shift:publish", { sent, people: people.size });
   return { sent, people: people.size };
 }
@@ -3378,7 +3422,9 @@ async function decideRequest(
   });
   await tellStaff(
     [request.staff_id],
-    approve ? "Din rettelse er godkendt" : "Din rettelse er afvist",
+    approve
+      ? { da: "Din rettelse er godkendt", en: "Your correction is approved" }
+      : { da: "Din rettelse er afvist", en: "Your correction is declined" },
     "anmod",
   );
   return { staffId: request.staff_id };
@@ -3460,7 +3506,11 @@ export async function adminSendMessage(staffId: string, body: string): Promise<s
     RETURNING id`) as unknown[];
   if (!rows.length) return "staff";
   await audit(staffId, "admin", "message:send");
-  await tellStaff([staffId], "Du har en ny besked fra din leder", "beskeder");
+  await tellStaff(
+    [staffId],
+    { da: "Du har en ny besked fra din leder", en: "You have a new message from your manager" },
+    "beskeder",
+  );
   return null;
 }
 
@@ -4236,7 +4286,11 @@ export async function myOfferSwap(input: {
             ${swap.to_staff}, ${swap.to_date}::date, ${swap.to_start}, ${swap.to_end},
             ${input.note.trim() || null})`;
   await audit(me.id, "staff", "swap:offer", { id, date: input.fromDate, to: input.toStaff });
-  await tellStaff([swap.to_staff], "En kollega har tilbudt dig en vagt", "vagter");
+  await tellStaff(
+    [swap.to_staff],
+    { da: "En kollega har tilbudt dig en vagt", en: "A colleague has offered you a shift" },
+    "vagter",
+  );
   return null;
 }
 
@@ -4263,7 +4317,11 @@ export async function myAnswerSwap(id: string, accept: boolean): Promise<string 
   if (accept) {
     await notifyManager("Et vagtbytte", me.name, me.id);
   } else {
-    await tellStaff([String(rows[0].from_staff)], "Svar på dit tilbud om en vagt", "vagter");
+    await tellStaff(
+      [String(rows[0].from_staff)],
+      { da: "Svar på dit tilbud om en vagt", en: "An answer to your shift offer" },
+      "vagter",
+    );
   }
   return null;
 }
@@ -4340,7 +4398,11 @@ export async function adminDecideSwap(id: string, approve: boolean): Promise<str
     await sql.transaction(queries);
     await audit(swap.from_staff, "admin", "swap:approve", { id });
   }
-  await tellStaff([swap.from_staff, swap.to_staff], "Svar på et vagtbytte", "vagter");
+  await tellStaff(
+    [swap.from_staff, swap.to_staff],
+    { da: "Svar på et vagtbytte", en: "An answer about a shift swap" },
+    "vagter",
+  );
   return null;
 }
 
@@ -4497,7 +4559,11 @@ export async function adminCancelOpenShift(id: string): Promise<boolean> {
     owner_id: string | null;
   }[];
   if (!rows[0]) return false;
-  await tellStaff([rows[0].requested_by, rows[0].owner_id], "Svar om en ledig vagt", "vagter");
+  await tellStaff(
+    [rows[0].requested_by, rows[0].owner_id],
+    { da: "Svar om en ledig vagt", en: "An answer about an open shift" },
+    "vagter",
+  );
   await audit(null, "admin", "open:cancel", { id });
   return true;
 }
@@ -4545,7 +4611,11 @@ export async function adminDecideOpenShift(id: string, approve: boolean): Promis
     await sql.transaction(queries);
   }
   await audit(taker, "admin", approve ? "open:approve" : "open:reject", { id });
-  await tellStaff([taker, open.owner_id], "Svar om en ledig vagt", "vagter");
+  await tellStaff(
+    [taker, open.owner_id],
+    { da: "Svar om en ledig vagt", en: "An answer about an open shift" },
+    "vagter",
+  );
   return null;
 }
 
@@ -4730,7 +4800,7 @@ export async function adminPostNews(
   ) as { id: string }[];
   await tellStaff(
     readers.map((row) => row.id),
-    "Der er nyt fra firmaet",
+    { da: "Der er nyt fra firmaet", en: "There is news from the company" },
     "beskeder",
     false,
   );
@@ -4844,7 +4914,14 @@ export async function myReport(kind: string, body: string): Promise<string | nul
     INSERT INTO staff_reports (id, staff_id, department_id, kind, body)
     VALUES (${randomUUID()}, ${me.id}, ${me.department_id}, ${kind}, ${text})`;
   await audit(me.id, "staff", "report:create", { kind });
-  await tellLeaders(me, "Der er en ny indmelding fra din afdeling", "reports");
+  await tellLeaders(
+    me,
+    {
+      da: "Der er en ny indmelding fra din afdeling",
+      en: "There is a new report from your department",
+    },
+    "reports",
+  );
   /* Reports are answered under Anmodninger, not on the employee's page. */
   await notifyManager("En indmelding", me.name, me.id, "/admin/medarbejdere?vis=fravaer#mangler");
   return null;
@@ -4870,7 +4947,9 @@ async function updateReport(
   await audit(rows[0].staff_id, actor, "report:update", { id: reportId, status });
   await tellStaff(
     [rows[0].staff_id],
-    status === "done" ? "Din indmelding er klaret" : "Din indmelding er opdateret",
+    status === "done"
+      ? { da: "Din indmelding er klaret", en: "Your report has been dealt with" }
+      : { da: "Din indmelding er opdateret", en: "Your report has been updated" },
     "mangler",
   );
   return null;
@@ -5494,7 +5573,7 @@ export async function leaderPostNews(
     WHERE active AND department_id = ${departmentId} AND id <> ${leader.me.id}`);
   await tellStaff(
     readers.map((row) => String(row.id)),
-    "Der er nyt fra din afdeling",
+    { da: "Der er nyt fra din afdeling", en: "There is news from your department" },
     "beskeder",
     false,
   );
@@ -5671,18 +5750,29 @@ export async function runReminders(token: string | null, now = new Date()): Prom
       if (!fresh.length) continue;
       sent += 1;
       if (item.kind === "shift_soon") {
-        await tellStaff([staff.id], `Din vagt begynder kl. ${item.time}.`, "stempl", false);
+        await tellStaff(
+          [staff.id],
+          { da: `Din vagt begynder kl. ${item.time}.`, en: `Your shift starts at ${item.time}.` },
+          "stempl",
+          false,
+        );
       } else if (item.kind === "not_out") {
         await tellStaff(
           [staff.id],
-          `Du er stemplet ind siden kl. ${item.time}. Husk at stemple ud.`,
+          {
+            da: `Du er stemplet ind siden kl. ${item.time}. Husk at stemple ud.`,
+            en: `You have been clocked in since ${item.time}. Remember to clock out.`,
+          },
           "stempl",
           false,
         );
       } else {
         await tellStaff(
           [staff.id],
-          `Du er ikke stemplet ind til din vagt kl. ${item.time}.`,
+          {
+            da: `Du er ikke stemplet ind til din vagt kl. ${item.time}.`,
+            en: `You have not clocked in for your shift at ${item.time}.`,
+          },
           "stempl",
           false,
         );
@@ -5690,7 +5780,10 @@ export async function runReminders(token: string | null, now = new Date()): Prom
            lock screen: their screen says who. */
         await tellLeaders(
           staff,
-          "En i din afdeling er ikke stemplet ind til sin vagt.",
+          {
+            da: "En i din afdeling er ikke stemplet ind til sin vagt.",
+            en: "Someone in your department has not clocked in for their shift.",
+          },
           "absence",
           false,
         );
