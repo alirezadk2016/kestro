@@ -283,7 +283,8 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
         <p className={`${styles.filterNote} max-w-[52em]`}>
           Kilde gemmes ved besøgets start. UTM er linkets eget mærke; henviser er browserens
           kildesignal. Manglende henviser kan være en app, en privat deling eller en indtastet
-          adresse. Historiske besøg indgår i tallene, men kildemetoden blev ikke gemt dengang.
+          adresse; Instagram alene beviser ikke Explore, story eller profil. Historiske besøg indgår
+          i tallene, men kildemetoden blev ikke gemt dengang.
         </p>
       </div>
 
