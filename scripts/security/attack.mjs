@@ -209,6 +209,7 @@ async function main() {
 
   for (const name of [
     "status",
+    "delete",
     "note",
     "follow-up",
     "bulk-status",
@@ -220,6 +221,7 @@ async function main() {
     "medarbejdere/absence",
     "medarbejdere/terminal",
     "medarbejdere/department",
+    "medarbejdere/leader",
     "medarbejdere/shift",
     "medarbejdere/request",
     "medarbejdere/message",
@@ -404,6 +406,7 @@ async function main() {
     ["archive", "/api/admin/archive", "id=any-id"],
     ["reply", "/api/admin/reply", "id=any-id&body=hello"],
     ["status", "/api/admin/status", "id=any-id&status=read"],
+    ["delete for good", "/api/admin/delete", "id=any-id&scope=contact&confirm=on"],
     ["note", "/api/admin/note", "id=any-id&note=test"],
     ["follow-up", "/api/admin/follow-up", "id=any-id&priority=high&follow_up_on=2026-10-21"],
     ["bulk status", "/api/admin/bulk-status", "ids=any-id&status=archived"],
@@ -418,6 +421,7 @@ async function main() {
     ["staff correction decision", "/api/admin/medarbejdere/request", "op=approve&request=any-id"],
     ["staff messages read", "/api/admin/medarbejdere/message", "op=read&id=any-id&message=any-id"],
     ["staff department", "/api/admin/medarbejdere/department", "op=lead&department=any-id"],
+    ["staff leader rights", "/api/admin/medarbejdere/leader", "op=save&staff=any-id"],
     ["staff payroll lock", "/api/admin/medarbejdere/lock", "op=lock&month=2026-11"],
     ["staff report", "/api/admin/medarbejdere/report", "report=any-id&status=done"],
     ["team save", "/api/admin/team/save", "id=mehdi&name=Evil"],
@@ -1015,6 +1019,7 @@ async function main() {
     for (const name of [
       "searchEnquiries",
       "setEnquiryStatus",
+      "deleteEnquiries",
       "recordReply",
       "updateEnquiryNote",
       "adminDatabaseHealth",
@@ -1456,6 +1461,23 @@ async function main() {
         "/api/medarbejder/leder",
         { op: "report", id: "00000000-0000-4000-8000-000000000001", status: "done" },
       ],
+      /* 11 December 2026: a leader's plan, send and notice, by their rights. */
+      [
+        "/api/medarbejder/leder",
+        {
+          op: "shift",
+          staff: "00000000-0000-4000-8000-000000000001",
+          date: "2027-01-04",
+          start: "08:00",
+          end: "16:00",
+          break: 30,
+        },
+      ],
+      ["/api/medarbejder/leder", { op: "send" }],
+      [
+        "/api/medarbejder/leder",
+        { op: "news", department: "00000000-0000-4000-8000-000000000001", title: "x", body: "x" },
+      ],
     ]) {
       for (const cookie of [
         undefined,
@@ -1485,6 +1507,20 @@ async function main() {
         `${path} refuses another site's form`,
         cross.status === 403,
         String(cross.status),
+      );
+    }
+    /* A leader's week to plan is read with the employee's own cookie only. */
+    for (const cookie of [
+      undefined,
+      `${STAFF_COOKIE}=${forgedStaff}`,
+      `${STAFF_COOKIE}=${VALID}`,
+    ]) {
+      const response = await ask("/api/medarbejder/leder?uge=2027-01-04", { cookie });
+      record(
+        "staff",
+        `a leader's plan, ${cookie ? (cookie.includes(VALID) ? "panel cookie" : "forged cookie") : "no cookie"}`,
+        response.status === 401,
+        String(response.status),
       );
     }
     const linkCross = await ask("/api/medarbejder/kalenderlink", {

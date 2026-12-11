@@ -84,8 +84,10 @@ async function step(name, run) {
     console.log(`verify: time clock passed: ${name}`);
   } catch (error) {
     failures.push(name);
+    /* The line in this file the step stopped at: a timeout names no selector. */
+    const at = (error.stack ?? "").split("\n").find((line) => line.includes("staff.mjs:")) ?? "";
     console.error(
-      `verify: time clock FAILED: ${name}\n  ${error.message.split("\n").slice(0, 6).join("\n  ")}`,
+      `verify: time clock FAILED: ${name}\n  ${error.message.split("\n").slice(0, 6).join("\n  ")}\n  ${at.trim()}`,
     );
   }
 }
@@ -254,7 +256,7 @@ await step("departments group the directory and filter it", async () => {
   const views = manager.page.getByRole("navigation", { name: "Visninger", exact: true });
   for (const [part, names] of [
     ["Daglig drift", ["Personale", "Vagtplan", "Anmodninger", "Beskeder"]],
-    ["Administration", ["Afdelinger", "Stempelure", "Løn-eksport"]],
+    ["Administration", ["Ledere", "Afdelinger", "Stempelure", "Løn-eksport"]],
   ])
     assert.deepEqual(
       await views
@@ -2486,6 +2488,150 @@ await step(
     });
     assert.equal(after.status, 401);
     await Promise.all([j.ctx.close(), m.ctx.close(), a.ctx.close()]);
+  },
+);
+
+/*
+ * A leader's rights (11 December 2026, the owner: a leader is added beside
+ * the employees, and the panel gives each one the rights they should have).
+ * Each power is the panel's to give and to take back, and none reaches past
+ * the leader's departments, their own shifts or a day that is over.
+ */
+await step(
+  "a leader gets the rights the panel gives: plan, news and hours, and nothing more",
+  async () => {
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    await manager.page.fill("#new-department", "Butik");
+    await manager.page.click("button:has-text('Opret afdeling')");
+    await manager.page.waitForURL(/gemt=afdeling/);
+    const ida = await createEmployee("Ida Krogh", "37");
+    const otto = await createEmployee("Otto Friis", "37");
+    for (const person of [ida, otto]) {
+      await manager.page.goto(person.url);
+      await manager.page.selectOption("#staff-department", { label: "Butik" });
+      await manager.page.click("button:has-text('Gem profil')");
+      await manager.page.waitForURL(/gemt=profil/);
+    }
+    const idOf = (person) => person.url.split("/").pop();
+
+    /* "Ny leder" stands beside "Ny medarbejder" and opens the leaders' form. */
+    await manager.page.goto(base + "/admin/medarbejdere");
+    const newLeader = await manager.page
+      .locator("header a", { hasText: "Ny leder" })
+      .getAttribute("href");
+    assert.equal(newLeader, "/admin/medarbejdere?vis=ledere#ny-leder");
+    await manager.page.goto(base + newLeader);
+    const form = manager.page.locator("#ny-leder form");
+    await form.locator("select[name=staff]").selectOption({ label: "Ida Krogh" });
+    await form.locator("label", { hasText: "Butik" }).locator("input").check();
+    assert.equal(await form.locator("input[name=right_absence]").isChecked(), true);
+    assert.equal(await form.locator("input[name=right_plan]").isChecked(), false);
+    for (const right of ["plan", "news", "hours"])
+      await form.locator(`input[name=right_${right}]`).check();
+    await form.locator("input[name=right_reports]").uncheck();
+    await form.locator("button", { hasText: "Gør til leder" }).click();
+    await manager.page.waitForURL(/gemt=leder_gemt/);
+    const card = manager.page.locator("[data-leader='Ida Krogh']");
+    assert.match(await card.innerText(), /Leder af Butik/);
+    assert.match(await card.innerText(), /Lægge vagter/);
+    assert.doesNotMatch(await card.innerText(), /Svare på mangler og fejl/);
+
+    /* Ida plans a shift for Otto next Monday, with its task. */
+    const i = await context();
+    await signIn(i.page, ida);
+    await i.page.click("[data-menu-open]");
+    await i.page.click("[data-menu-item=leder]");
+    await i.page.waitForSelector("#panel-leder:not([hidden])");
+    assert.equal(
+      await i.page.locator("#leader-reports-title").count(),
+      0,
+      "no reports without that right",
+    );
+    await i.page.waitForSelector("[data-leader-week]");
+    const monday = plusDays(mondayOf(cphDate()), 7);
+    await i.page.click("[data-leader-next-week]");
+    await i.page.waitForSelector(`[data-leader-week='${monday}']`);
+    const cell = i.page.locator(`[data-leader-cell='Otto Friis:${monday}']`);
+    await cell.click();
+    const sheet = i.page.locator("[data-leader-sheet]");
+    await sheet.locator("#leader-task").fill("Kasse");
+    await sheet.locator("[data-leader-type='Dag']").click();
+    await cell.locator("[data-leader-unsent]").waitFor();
+    assert.match(await cell.innerText(), /08:00–16:00, Kasse/);
+    await noOverflow(i.page, "the leader's plan at 390px");
+
+    /* Never her own shift, never another department's, never a day that is over. */
+    const shift = (staff, date) =>
+      postJson(i.page, "/api/medarbejder/leder", {
+        op: "shift",
+        staff,
+        date,
+        start: "08:00",
+        end: "16:00",
+        break: 30,
+      });
+    assert.equal((await shift(idOf(ida), monday)).status, 403, "not her own shift");
+    assert.equal((await shift(idOf(people.anna), monday)).status, 403, "not another department");
+    assert.equal((await shift(idOf(otto), cphDate(-1))).status, 409, "not a day that is over");
+
+    /* Sent: Otto has the shift; nothing is left unsent. */
+    await i.page.click("[data-leader-send]");
+    await i.page.waitForSelector("[data-leader-pending='0']");
+    const o = await context();
+    await signIn(o.page, otto);
+    await openTab(o.page, "vagter");
+    await o.page.waitForSelector(`[data-shift-open='${monday}']`);
+
+    /* A notice to Butik: Otto reads it with Ida's name; Anna, elsewhere, does not. */
+    await i.page.fill("#leader-news-title", "Kassen tælles kl. 17");
+    await i.page.fill("#leader-news-body", "Fra mandag tæller vi kassen kl. 17 hver dag.");
+    await i.page.click("[data-leader-news-form] button[type=submit]");
+    await i.page.waitForSelector("[data-leader-news-item]");
+    await o.page.reload();
+    await openTab(o.page, "beskeder");
+    await o.page.click("[data-segment=news]");
+    assert.match(
+      await o.page.locator("[data-news-item]", { hasText: "Kassen tælles" }).innerText(),
+      /Fra Ida Krogh/,
+    );
+    const a = await context();
+    await signIn(a.page, people.anna);
+    await openTab(a.page, "beskeder");
+    await a.page.click("[data-segment=news]");
+    assert.equal(await a.page.locator("[data-news-item]", { hasText: "Kassen tælles" }).count(), 0);
+
+    /* Hours, never pay. */
+    await i.page.reload();
+    await i.page.click("[data-menu-open]");
+    await i.page.click("[data-menu-item=leder]");
+    const hours = await i.page.locator("[data-leader-hours='Otto Friis']").innerText();
+    assert.match(hours, /Ugen/);
+    assert.doesNotMatch(hours, /kr\.|DKK/, "a leader sees hours, never pay");
+
+    /* The panel takes the plan back: the part goes, and the door shuts. */
+    await manager.page.goto(base + "/admin/medarbejdere?vis=ledere");
+    await card.locator("summary").click();
+    await card.locator("input[name=right_plan]").uncheck();
+    await card.locator("button", { hasText: "Gem ændringerne" }).click();
+    await manager.page.waitForURL(/gemt=leder_gemt/);
+    await i.page.reload();
+    assert.equal(await i.page.locator("#leader-plan-title").count(), 0);
+    assert.equal((await shift(idOf(otto), monday)).status, 401, "the plan's door shuts");
+    const log = await (async () => {
+      await manager.page.goto(ida.url);
+      return manager.page.locator("#log").innerText();
+    })();
+    assert.match(log, /Leder og rettigheder gemt/);
+
+    /* Removed as a leader: Din afdeling goes. */
+    await manager.page.goto(base + "/admin/medarbejdere?vis=ledere");
+    await manager.page
+      .locator("[data-leader='Ida Krogh'] button", { hasText: "Fjern som leder" })
+      .click();
+    await manager.page.waitForURL(/gemt=leder_ingen/);
+    await i.page.reload();
+    assert.equal(await i.page.locator("#panel-leder").count(), 0);
+    await Promise.all([i.ctx.close(), o.ctx.close(), a.ctx.close()]);
   },
 );
 

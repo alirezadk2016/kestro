@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
   CARD,
   EYEBROW,
   FIGURE,
+  FILTER_CHEVRON,
+  FILTER_SUMMARY,
   INPUT,
   PAGE_TITLE,
   PRIMARY_BUTTON,
@@ -36,6 +39,7 @@ import {
 } from "@/lib/staff-copy";
 import {
   adminDepartments,
+  adminLeaders,
   adminLockedMonths,
   adminRecentTasks,
   adminRequests,
@@ -74,6 +78,7 @@ import {
   weekday,
   type PlanWarning,
 } from "@/lib/staff-time";
+import { DEFAULT_RIGHTS, LEADER_RIGHTS, RIGHT_COPY, type LeaderRights } from "@/lib/staff-rights";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +95,7 @@ const VIEWS = [
   ["vagtplan", "Vagtplan"],
   ["fravaer", "Anmodninger"],
   ["beskeder", "Beskeder"],
+  ["ledere", "Ledere"],
   ["afdelinger", "Afdelinger"],
   ["stempelure", "Stempelure"],
   ["eksport", "Løn-eksport"],
@@ -99,7 +105,7 @@ const VIEWS = [
    payroll, used now and then. */
 const VIEW_PARTS = [
   { label: "Daglig drift", views: ["personale", "vagtplan", "fravaer", "beskeder"] },
-  { label: "Administration", views: ["afdelinger", "stempelure", "eksport"] },
+  { label: "Administration", views: ["ledere", "afdelinger", "stempelure", "eksport"] },
 ] as const;
 const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 const WARNING_TEXT: Record<PlanWarning, string> = {
@@ -184,6 +190,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     reports,
     recentTasks,
     draftReview,
+    leaders,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -201,6 +208,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminReports(),
     adminRecentTasks(),
     adminPlanDraftReview(),
+    adminLeaders(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -483,9 +491,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             </p>
           )}
         </div>
-        <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
-          Ny medarbejder
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${href("ledere")}#ny-leder`} className={BUTTON}>
+            Ny leder
+          </Link>
+          <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
+            Ny medarbejder
+          </Link>
+        </div>
       </header>
 
       {(saved || problem) && (
@@ -1748,6 +1761,116 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           );
         })()}
 
+      {view === "ledere" && (
+        <section id="ledere" aria-labelledby="leaders-title" className="space-y-4">
+          <div className={`${CARD} p-5`}>
+            <h2 id="leaders-title" className="font-semibold">
+              Ledere og rettigheder
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-paper/75">
+              En leder er en medarbejder, der logger ind i stempeluret med sit eget nummer og sin
+              PIN-kode og får de rettigheder, du sætter hak ved, for de afdelinger, du vælger. Løn,
+              panelet og lederens egne anmodninger er altid dine.
+            </p>
+          </div>
+
+          {departments.length === 0 ? (
+            <p className={`${CARD} p-5 text-sm text-paper/75`}>
+              En leder leder en afdeling. Opret først en afdeling under{" "}
+              <Link href={href("afdelinger")} className="font-semibold text-brand-200 underline">
+                Afdelinger
+              </Link>
+              .
+            </p>
+          ) : (
+            <>
+              {leaders.length > 0 && (
+                <ul className="grid gap-3" data-leaders={leaders.length}>
+                  {leaders.map((leader) => (
+                    <li key={leader.id} className={`${CARD} p-5`} data-leader={leader.name}>
+                      <div className="flex items-start gap-3">
+                        <Initials name={leader.name} />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/admin/medarbejdere/${leader.id}`}
+                            className="font-semibold hover:text-brand-200"
+                          >
+                            {leader.name}
+                          </Link>
+                          <p className="text-sm text-paper/75">
+                            Leder af {leader.departments.map((item) => item.name).join(", ")}
+                          </p>
+                        </div>
+                      </div>
+                      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Rettigheder">
+                        {LEADER_RIGHTS.filter((right) => leader.rights[right]).map((right) => (
+                          <li
+                            key={right}
+                            className="rounded-full bg-brand-400/15 px-2.5 py-1 text-xs font-medium text-brand-100"
+                          >
+                            {RIGHT_COPY[right].label}
+                          </li>
+                        ))}
+                        {!LEADER_RIGHTS.some((right) => leader.rights[right]) && (
+                          <li className="text-sm text-paper/75">
+                            Ingen rettigheder: ser kun dagens hold.
+                          </li>
+                        )}
+                      </ul>
+                      <details className="group mt-3">
+                        <summary className={`${FILTER_SUMMARY} w-fit`}>
+                          Ret leder og rettigheder
+                          <ChevronDownIcon className={FILTER_CHEVRON} />
+                        </summary>
+                        <LeaderForm
+                          id={`leader-${leader.id}`}
+                          departments={departments}
+                          people={[{ id: leader.id, name: leader.name }]}
+                          chosen={leader.departments.map((item) => item.id)}
+                          rights={leader.rights}
+                          person={leader.id}
+                        />
+                      </details>
+                      <form method="post" action="/api/admin/medarbejdere/leader" className="mt-2">
+                        <input type="hidden" name="op" value="remove" />
+                        <input type="hidden" name="staff" value={leader.id} />
+                        <button className={BUTTON} aria-label={`Fjern ${leader.name} som leder`}>
+                          Fjern som leder
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div id="ny-leder" className={`${CARD} scroll-mt-24 p-5`}>
+                <h3 className="font-semibold">Ny leder</h3>
+                <p className="mt-1 max-w-2xl text-sm text-paper/75">
+                  Vælg en medarbejder, de afdelinger vedkommende skal lede, og hvad vedkommende må.
+                  De tre første er, hvad en leder kunne før rettighederne.
+                </p>
+                {active.some((person) => !leaders.some((leader) => leader.id === person.id)) ? (
+                  <LeaderForm
+                    id="leader-new"
+                    departments={departments}
+                    people={active
+                      .filter((person) => !leaders.some((leader) => leader.id === person.id))
+                      .map((person) => ({ id: person.id, name: person.name }))}
+                    chosen={departments.length === 1 ? [departments[0].id] : []}
+                    rights={DEFAULT_RIGHTS}
+                    person={null}
+                  />
+                ) : (
+                  <p className="mt-3 text-sm text-paper/75">
+                    Alle aktive medarbejdere er ledere. Opret en ny medarbejder først.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       {view === "afdelinger" && (
         <section id="afdelinger" aria-labelledby="departments-title" className={`${CARD} p-5`}>
           <h2 id="departments-title" className="font-semibold">
@@ -2352,5 +2475,96 @@ function Directory({
         </p>
       )}
     </div>
+  );
+}
+
+/** One leader's departments and rights, new or changed: a plain form, no script. */
+function LeaderForm({
+  id,
+  departments,
+  people,
+  chosen,
+  rights,
+  person,
+}: {
+  id: string;
+  departments: { id: string; name: string }[];
+  people: { id: string; name: string }[];
+  chosen: string[];
+  rights: LeaderRights;
+  /** The leader being changed; null for a new one, chosen in the form. */
+  person: string | null;
+}) {
+  return (
+    <form method="post" action="/api/admin/medarbejdere/leader" className="mt-4 space-y-4">
+      <input type="hidden" name="op" value="save" />
+      {person ? (
+        <input type="hidden" name="staff" value={person} />
+      ) : (
+        <div>
+          <label htmlFor={`${id}-staff`} className={EYEBROW}>
+            Medarbejder
+          </label>
+          <select
+            id={`${id}-staff`}
+            name="staff"
+            required
+            defaultValue=""
+            className={`${INPUT} mt-1 block w-full sm:max-w-sm`}
+          >
+            <option value="" disabled>
+              Vælg en medarbejder
+            </option>
+            {people.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <fieldset>
+        <legend className={EYEBROW}>Leder af</legend>
+        <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+          {departments.map((department) => (
+            <label
+              key={department.id}
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                name="department"
+                value={department.id}
+                defaultChecked={chosen.includes(department.id)}
+                className="h-4 w-4 accent-brand-400"
+              />
+              {department.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className={EYEBROW}>Må</legend>
+        <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+          {LEADER_RIGHTS.map((right) => (
+            <li key={right}>
+              <label className="flex min-h-[44px] items-start gap-3 rounded-lg px-2 py-2 text-sm hover:bg-white/[0.03]">
+                <input
+                  type="checkbox"
+                  name={`right_${right}`}
+                  defaultChecked={rights[right]}
+                  className="mt-0.5 h-4 w-4 flex-none accent-brand-400"
+                />
+                <span>
+                  <span className="block font-medium text-paper">{RIGHT_COPY[right].label}</span>
+                  <span className="block text-paper/75">{RIGHT_COPY[right].detail}</span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <button className={PRIMARY_BUTTON}>{person ? "Gem ændringerne" : "Gør til leder"}</button>
+    </form>
   );
 }

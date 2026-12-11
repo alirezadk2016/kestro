@@ -87,6 +87,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "report:update": "Indmelding opdateret",
   "leader:add": "Gjort til leder af en afdeling",
   "leader:remove": "Ikke længere leder af en afdeling",
+  "leader:save": "Leder og rettigheder gemt",
 };
 
 /** A line of the log in words; an action without a label says so plainly. */

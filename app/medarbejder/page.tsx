@@ -579,8 +579,21 @@ export default async function StaffPage({
             note: item.reason,
           })),
         ];
+        const nameOf = new Map(led.team.map((person) => [person.id, person.name]));
         return {
           departments: inWords(led.departments.map((item) => item.name)),
+          departmentList: led.departments,
+          rights: led.rights,
+          hours: led.hours
+            ? led.hours.map((row) => ({ ...row, name: nameOf.get(row.id) ?? "" }))
+            : null,
+          news: led.news
+            ? led.news.map((item) => ({
+                id: item.id,
+                title: item.title,
+                when: when(item.created_at),
+              }))
+            : null,
           team: led.team.map((person) => {
             const plan = person.planned ? `${person.planned.start}–${person.planned.end}` : null;
             const status = person.off
@@ -667,6 +680,7 @@ export default async function StaffPage({
       body: item.body,
       when: when(item.created_at),
       fresh: index < news.unread,
+      author: item.author,
     })),
     newsUnread: news.unread,
     pay,

@@ -36,6 +36,9 @@ export const SAVED: Record<string, string> = {
   ferie: "Feriesaldoen er rettet.",
   leder: "Lederen er tilføjet. Vedkommende ser afdelingen under Din afdeling i stempeluret.",
   leder_fjernet: "Lederen er fjernet fra afdelingen.",
+  leder_gemt:
+    "Lederen og rettighederne er gemt. Vedkommende ser dem under Din afdeling i stempeluret.",
+  leder_ingen: "Vedkommende er ikke længere leder.",
   indmelding: "Indmeldingen er opdateret, og medarbejderen har fået besked.",
   vagttype: "Vagttypen er gemt.",
   vagttype_slettet: "Vagttypen er slettet.",
@@ -62,6 +65,8 @@ export const PROBLEM: Record<string, string> = {
   note: "Bemærkningen er for lang.",
   task: "Opgaven må højst være 60 tegn.",
   staff: "Medarbejderen findes ikke.",
+  leader_departments: "Vælg mindst én afdeling, lederen skal lede.",
+  leader: "Vedkommende er ikke leder.",
   status: "Vælg, hvor langt indmeldingen er.",
   reply: "Svaret må højst være 300 tegn.",
   report: "Indmeldingen findes ikke længere.",

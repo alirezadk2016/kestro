@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { REPORT_KIND_LABEL, STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
+import type { LeaderRights } from "@/lib/staff-rights";
+import { LeaderHours, LeaderNews, LeaderPlanView } from "./LeaderTools";
 import { REPORT_KINDS, type ReportKind, type ReportStatus } from "@/lib/staff-time";
 import { CARD, EmptyState, Icon, Initials, Section } from "./look";
 import { field, fieldLabel, post, primaryButton, secondaryButton, smallButton } from "./ui";
@@ -31,6 +33,18 @@ export type ReportItem = {
 export type LeaderData = {
   /** "Butik og Lager": the departments led, as a sentence. */
   departments: string;
+  departmentList: { id: string; name: string }[];
+  /** What the panel lets this leader do; each part shows only with its right. */
+  rights: LeaderRights;
+  hours:
+    | {
+        id: string;
+        name: string;
+        week: { worked: number; expected: number };
+        month: { worked: number; expected: number };
+      }[]
+    | null;
+  news: { id: string; title: string; when: string }[] | null;
   team: {
     id: string;
     name: string;
@@ -513,26 +527,40 @@ function LeaderReport({ lang, item }: { lang: StaffLang; item: LeaderData["repor
   );
 }
 
-/** Din afdeling: for an employee who leads one or more departments. */
-export function LeaderPanel({ lang, leader }: { lang: StaffLang; leader: LeaderData }) {
+/** Din afdeling: for an employee who leads one or more departments, by their rights. */
+export function LeaderPanel({
+  lang,
+  leader,
+  active,
+}: {
+  lang: StaffLang;
+  leader: LeaderData;
+  /** The screen is open: the plan is fetched then, not with every page. */
+  active: boolean;
+}) {
   const t = STAFF_COPY[lang];
+  const answers = leader.rights.absence || leader.rights.corrections;
   return (
     <div className="space-y-5">
       <p className={`${CARD} px-5 py-4 text-[15px] leading-[1.6] text-ink-700`}>
         {t.leaderLead.replace("{departments}", leader.departments)}
       </p>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
-        <Section id="leader-waiting" title={t.leaderWaiting}>
-          {leader.waiting.length === 0 ? (
-            <EmptyState icon="inbox" text={t.leaderWaitingNone} />
-          ) : (
-            <ul className="space-y-2.5">
-              {leader.waiting.map((item) => (
-                <WaitingItem key={`${item.kind}-${item.id}`} lang={lang} item={item} />
-              ))}
-            </ul>
-          )}
-        </Section>
+      <div
+        className={`grid grid-cols-[minmax(0,1fr)] items-start gap-5 ${answers ? "lg:grid-cols-2" : ""}`}
+      >
+        {answers && (
+          <Section id="leader-waiting" title={t.leaderWaiting}>
+            {leader.waiting.length === 0 ? (
+              <EmptyState icon="inbox" text={t.leaderWaitingNone} />
+            ) : (
+              <ul className="space-y-2.5">
+                {leader.waiting.map((item) => (
+                  <WaitingItem key={`${item.kind}-${item.id}`} lang={lang} item={item} />
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
 
         <Section id="leader-today" title={t.leaderToday}>
           {leader.team.length === 0 ? (
@@ -573,39 +601,48 @@ export function LeaderPanel({ lang, leader }: { lang: StaffLang; leader: LeaderD
         </Section>
       </div>
 
-      <Section id="leader-reports" title={t.leaderReports}>
-        {leader.reports.length === 0 ? (
-          <EmptyState icon="tool" text={t.leaderReportsNone} />
-        ) : (
-          <ul className="grid gap-2.5 lg:grid-cols-2">
-            {leader.reports.map((item) => (
-              <LeaderReport key={item.id} lang={lang} item={item} />
-            ))}
-          </ul>
-        )}
-        {leader.closed.length > 0 && (
-          <details className="mt-4">
-            <summary
-              className={`${smallButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
-            >
-              {t.leaderClosed} ({leader.closed.length})
-            </summary>
-            <ul className="mt-3 space-y-2">
-              {leader.closed.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-2xl bg-white p-3 text-sm ring-1 ring-ink-200/70"
-                >
-                  <span className="font-semibold text-ink-900">{item.name}</span>
-                  <span className="text-ink-600">, {item.kindLabel}: </span>
-                  <span className="break-words text-ink-800">{item.body}</span>
-                  {item.reply && <span className="block text-ink-600">{item.reply}</span>}
-                </li>
+      {leader.rights.plan && <LeaderPlanView lang={lang} active={active} />}
+
+      {leader.rights.reports && (
+        <Section id="leader-reports" title={t.leaderReports}>
+          {leader.reports.length === 0 ? (
+            <EmptyState icon="tool" text={t.leaderReportsNone} />
+          ) : (
+            <ul className="grid gap-2.5 lg:grid-cols-2">
+              {leader.reports.map((item) => (
+                <LeaderReport key={item.id} lang={lang} item={item} />
               ))}
             </ul>
-          </details>
-        )}
-      </Section>
+          )}
+          {leader.closed.length > 0 && (
+            <details className="mt-4">
+              <summary
+                className={`${smallButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+              >
+                {t.leaderClosed} ({leader.closed.length})
+              </summary>
+              <ul className="mt-3 space-y-2">
+                {leader.closed.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-2xl bg-white p-3 text-sm ring-1 ring-ink-200/70"
+                  >
+                    <span className="font-semibold text-ink-900">{item.name}</span>
+                    <span className="text-ink-600">, {item.kindLabel}: </span>
+                    <span className="break-words text-ink-800">{item.body}</span>
+                    {item.reply && <span className="block text-ink-600">{item.reply}</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Section>
+      )}
+
+      {leader.hours && <LeaderHours lang={lang} rows={leader.hours} />}
+      {leader.news && (
+        <LeaderNews lang={lang} departments={leader.departmentList} mine={leader.news} />
+      )}
     </div>
   );
 }

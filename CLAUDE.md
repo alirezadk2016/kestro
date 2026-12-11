@@ -587,11 +587,28 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   answered there; a locked month says so. `leaderOnly()` opens every leader action and
   `leaderMay()` checks the person is active and in a department they lead;
   their own requests are never theirs to decide (they stay with the panel
-  or another leader), and a leader sees no hours, pay or panel messages.
+  or another leader), and a leader never sees pay, why someone is away, or
+  panel messages.
   The approving is the panel's own code (`decideAbsence`, `decideRequest`),
   logged as "afdelingsleder". Leaving the role or the company shuts it at
   once, and leaving the company ends it for good: taken back on, nobody
-  leads again until the panel says so. The plan, swaps, open shifts and the export stay with the panel.
+  leads again until the panel says so.
+- **A leader has the rights the panel gives** (11 December 2026, the
+  owner: a leader is added beside the employees, and gets the rights they
+  should have). The staff page's Administration part has Ledere ("Ny
+  leder" beside "Ny medarbejder"): a person, the departments they lead and
+  six rights (`lib/staff-rights.ts`, `staff_leader_rights`): leave,
+  corrections, reports, plan, news and hours. No row is the first three,
+  what a leader could do before rights existed. `leaderOnly(right)` checks
+  the right as well as the leadership, and without it the leader is
+  refused as signed out. With the plan right a leader plans their
+  departments' people from today to eight weeks ahead, never themselves,
+  a past day or a locked month, as drafts sent with "Send til
+  medarbejderne" (`publishDrafts`, which sends only their people's); with
+  news they write to a department they lead (ten a day, signed with their
+  name); with hours they see the team's worked against expected for the
+  week and month, never pay. Swaps, open shifts, the fixed week and the
+  export stay with the panel.
 - **Mangler og fejl** (`staff_reports`, 1 December 2026, the owner: if the
   meat runs out or a chair breaks, the employee writes it straight to their
   boss): something short, broken or else, a line of text, ten an hour at
@@ -720,12 +737,15 @@ third until 10 December 2026**, when the owner, seeing them on the live
 site, called them artificial and unprofessional, and they went. The owner's
 real T480 photographs took their place that day, on a lit navy and then on
 a lit turntable; on 11 December the owner called that section "no good" and
-asked for it to match the site. It now has no picture, like every other
-interior page: the repair page's header (the heading and its one action on
-the left, the lead on the right from lg) and the fleet page's spine for the
-four steps (`components/BuybackJourney.tsx`, `FleetRollout` with
-`journey="sell"`), each a mark, its stage, a title and a sentence. No
-interior page takes a generated machine. The interactive 3D
+asked for it to match the site; it stood without a picture for a few hours.
+**On the morning of 11 December 2026 the owner, in commits of their own,
+made the sell page and the repair page exceptions too:** the sell page's
+header carries `public/buyback-fleet.webp` beside the heading, its four
+steps numbered below (`components/BuybackJourney.tsx`), and the repair
+page carries the workshop pictures in `public/repair-studio/`, which its
+own alt text calls illustrations. Those are the owner's choices; leave
+them unless the owner asks. Elsewhere no interior page takes a generated
+machine. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
 rollout's 3D laptop went on 2 December 2026 (the owner called it
 ridiculous) and the rollout is a spine of five steps (`FleetRollout`).

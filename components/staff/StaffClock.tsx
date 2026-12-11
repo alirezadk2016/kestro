@@ -193,7 +193,15 @@ export type StaffView = {
   planTools: PlanTools;
   openShifts: OpenView;
   team: { title: string | null; weeks: TeamWeek[] };
-  news: { id: string; title: string; body: string; when: string; fresh: boolean }[];
+  news: {
+    id: string;
+    title: string;
+    body: string;
+    when: string;
+    fresh: boolean;
+    /** A leader's name on their notice; null for the panel's. */
+    author: string | null;
+  }[];
   newsUnread: number;
   /** The employee's own pay, if the manager has set an hourly rate. */
   pay: {
@@ -2262,7 +2270,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
         {/* ---- Din afdeling (a department's leader only) ---- */}
         {view.leader && (
           <div role="region" id="panel-leder" aria-label={t.tabs.leder} hidden={tab !== "leder"}>
-            <LeaderPanel lang={view.lang} leader={view.leader} />
+            <LeaderPanel lang={view.lang} leader={view.leader} active={tab === "leder"} />
           </div>
         )}
 

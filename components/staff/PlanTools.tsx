@@ -934,7 +934,14 @@ export function NewsView({
   news,
 }: {
   lang: StaffLang;
-  news: { id: string; title: string; body: string; when: string; fresh: boolean }[];
+  news: {
+    id: string;
+    title: string;
+    body: string;
+    when: string;
+    fresh: boolean;
+    author: string | null;
+  }[];
 }) {
   const t = STAFF_COPY[lang];
   return (
@@ -954,7 +961,10 @@ export function NewsView({
                   </span>
                 )}
               </p>
-              <p className="text-xs text-ink-600">{item.when}</p>
+              <p className="text-xs text-ink-600">
+                {item.author ? `${t.newsFrom} ${item.author}, ` : ""}
+                {item.when}
+              </p>
               <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{item.body}</p>
             </li>
           ))}
