@@ -571,3 +571,24 @@ front page's three entrances (the owner's page), one shadow for every
 the about page's centred quote, the products hub's 13px photo credit, and
 the "refurbished or new" article's sentence that makes two claims rather
 than a reveal.
+
+## Round 15 — 11 December 2026 (the sell page, matched to the site)
+
+The owner, of the sell page's first screen with the T480 on its lit
+turntable: "this section is no good, make it professional and match the
+site". What was wrong, in the end, was not the picture's treatment but the
+picture: no other interior page stands a product on a stage, so however
+well it was lit it read as a different site. Three attempts in a day (a
+lit navy, a pool of light, a turntable) failed for the same reason.
+
+It is now the site's own parts: the repair page's header (heading and its
+one action on the left, the lead on the right from lg) and the fleet page's
+spine (`FleetRollout`, made reusable: an optional lead, its own ids,
+`--steps` columns on the rail) with a mark, the stage, a title and a
+sentence per step. A banknote joined the marks for "Betaling". The test
+checks the structure, the order, the rail's direction, the one action in
+the first screen, no picture, 200% text and no sideways scroll.
+
+Lesson: when the owner rejects a section's picture three times, the
+question is whether the section should have one, not how to light it.
+Match the page to its siblings first; a picture is earned, not assumed.

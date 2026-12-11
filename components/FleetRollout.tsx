@@ -28,33 +28,51 @@ export default function FleetRollout({
   title,
   lead,
   phases,
+  id = "fleet-rollout",
+  journey = "fleet",
 }: {
   lang: Lang;
   title: string;
-  lead: string;
+  /** Beside the heading from lg; a spine whose steps say it all has none. */
+  lead?: string;
   phases: RolloutPhase[];
+  /** The heading is `${id}-title`, a step `${id}-step-n`, or the fleet's own
+   * `fleet-phase-n` addresses, which pages link to. */
+  id?: string;
+  /** Names the section for its page's checks: `data-fleet-journey` or
+   * `data-sell-journey`. */
+  journey?: "fleet" | "sell";
 }) {
+  const titleId = `${id}-title`;
+  const stepId = (n: number) => (journey === "fleet" ? `fleet-phase-${n}` : `${id}-step-${n}`);
   return (
     <section
       className="border-t border-white/10 py-10 sm:py-20"
-      data-fleet-journey
-      aria-labelledby="fleet-rollout-title"
+      {...{ [`data-${journey}-journey`]: "" }}
+      aria-labelledby={titleId}
     >
       <Container>
         <div className="split rollout-split">
           <h2
-            id="fleet-rollout-title"
+            id={titleId}
             className="scroll-mt-28 text-balance font-display t-h2 font-extrabold tracking-display text-paper"
           >
             {title}
           </h2>
-          <p className="mt-4 max-w-2xl text-base leading-[1.75] text-paper/75 lg:mt-0">{lead}</p>
+          {lead && (
+            <p className="mt-4 max-w-2xl text-base leading-[1.75] text-paper/75 lg:mt-0">{lead}</p>
+          )}
 
-          <ol className="fleet-timeline mt-10 sm:mt-14 lg:mt-10">
+          {/* As many columns as steps on the rail from xl: the fleet's five,
+              the sell page's four (11 December 2026). */}
+          <ol
+            className="fleet-timeline mt-10 sm:mt-14 lg:mt-10"
+            style={{ "--steps": phases.length } as React.CSSProperties}
+          >
             {phases.map((phase, index) => (
               <li
                 key={phase.title.da}
-                id={`fleet-phase-${index + 1}`}
+                id={stepId(index + 1)}
                 className="fleet-step"
                 data-journey-step
               >

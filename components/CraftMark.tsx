@@ -51,6 +51,7 @@ export type CraftMarkName =
   | "adjust"
   | "batch"
   | "written"
+  | "payment"
   | "network"
   | "no-stock"
   | "who"
@@ -211,6 +212,17 @@ const marks: Record<CraftMarkName, React.ReactNode> = {
       <path d="M13.5 3v4a1.5 1.5 0 001.5 1.5h4" />
       <path d="M8.5 12h7M8.5 15h4" />
       <path d="M11.8 18.1l1.4 1.3 2.8-3" className="stroke-brand-300" />
+    </>
+  ),
+
+  /* A banknote: the payment, its centre picked out (11 December 2026, the
+     sell page's fourth step). */
+  payment: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" fill={BODY} />
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.6" fill={ACCENT} className="stroke-brand-300" />
+      <path d="M6 9.5h.01M18 14.5h.01" />
     </>
   ),
 

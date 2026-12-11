@@ -697,23 +697,14 @@ picture, `public/cards/fleet-scene.webp`, the fleet room that stood there
 before 28 November. It fills the right of the header from lg and fades into
 the navy, so no text sits on it. **The sell page's process pictures were a
 third until 10 December 2026**, when the owner, seeing them on the live
-site, called them artificial and unprofessional and out of step with the
-other pages: its four steps now show the owner-supplied T480 photographs,
-cut out of their white studio and standing in the page's lit navy (the
-owner, the same day: match the background; `lib/buyback-photographs.ts`,
-`components/BuybackJourney.tsx`), and the generated pictures are gone. The
-same evening the owner called the tabbed top of that page unprofessional:
-it is now the heading, lead and one action on the left with the four steps
-under them as a spine, every step's words always visible, and choosing a
-step turns the machine on the right. Later that evening the owner called the plain product shot itself
-unprofessional and asked for something designed: the four views (front, at
-an angle, closing, from behind) now stand on one lit turntable at one scale
-with a blue back light, and the photographed screens show Kestro's mark in
-place of Windows 10's Start menu and Lenovo's wallpaper
-(`scripts/build/buyback-stage/make.mjs`); the machine itself is not
-retouched. They end in the section's navy (#080f1d) with no frame drawn
-round them; no numbers, counters or icons on the steps, which the owner had
-turned down there. No
+site, called them artificial and unprofessional, and they went. The owner's
+real T480 photographs took their place that day, on a lit navy and then on
+a lit turntable; on 11 December the owner called that section "no good" and
+asked for it to match the site. It now has no picture, like every other
+interior page: the repair page's header (the heading and its one action on
+the left, the lead on the right from lg) and the fleet page's spine for the
+four steps (`components/BuybackJourney.tsx`, `FleetRollout` with
+`journey="sell"`), each a mark, its stage, a title and a sentence. No
 interior page takes a generated machine. The interactive 3D
 model on /maskinen is a model, not a photograph, and stays; the fleet
 rollout's 3D laptop went on 2 December 2026 (the owner called it

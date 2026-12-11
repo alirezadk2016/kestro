@@ -1,32 +1,16 @@
 # Reference Product Photography
 
-## Sell-to-us step photographs (10 December 2026)
+## Retired: sell-to-us step photographs (10–11 December 2026)
 
-The owner, seeing the AI-generated process images below on the live site,
-called them artificial and unprofessional and out of step with the other
-pages. They were retired the same day, with the unused older
-`public/buyback-journey/*.webp` set; git history keeps both.
-
-- Assets: `public/buyback-photographs/t480-front-stage.webp`, `t480-angle-stage.webp`,
-  `t480-closing-stage.webp` and `t480-rear-stage.webp`, all 1448 × 1086, made by
-  `node scripts/build/buyback-stage/make.mjs`.
-- Sources: the unchanged owner-supplied `public/thinkpad-t480-6.jpg`, `-4`,
-  `-1` and `-2` (front, at an angle, closing, from behind).
-- Processing: the photographed screen of the front and angled views (Windows
-  10's Start menu and Lenovo's red wallpaper) is replaced, in perspective, by
-  Kestro's screen: navy, two soft blue lights and the K mark; the closing
-  view's edge-on strip of screen is recoloured to the same blues. Each machine
-  is cut out of the white studio (the white reachable from the border made
-  transparent, the studio's grey shadow kept as a dark translucent one, a
-  one-pixel feathered edge) and stood on one lit turntable at one scale, with
-  a blue back light and a contact shadow, ending in the section's #080f1d well
-  inside the frame; saved as WebP without transparency. The machine itself,
-  its keyboard, ports and colours are not retouched. Earlier the same day the
-  set was the plain cut-outs on a pool of light (`*-lit.webp`) and before that
-  on a lighter navy that showed as a box (`*-navy.webp`); the owner called
-  each unprofessional.
-- The caption names the machine as an example of equipment; it is not a
-  customer's unit, stock or a handling step.
+The owner's own T480 photographs (`public/thinkpad-t480-6.jpg`, `-4`, `-1`
+and `-2`) stood beside the sell page's four steps for a day, first cut out
+on a lit navy (`public/buyback-photographs/*-navy.webp`, `*-lit.webp`), then
+on a lit turntable with Kestro's mark in the photographed screens
+(`*-stage.webp`, made by `scripts/build/buyback-stage/`). On 11 December
+2026 the owner called the section "no good" and asked for it to match the
+site; it has no picture since, and the files and the script were removed.
+Git history keeps them. The source photographs themselves are unchanged and
+still used elsewhere.
 
 ## Retired: owner-approved sell-to-us process images (29 November – 10 December 2026)
 

@@ -1525,7 +1525,7 @@ for (const [label, verify] of [
   ["catalogue exploration", verifyCatalogueExplorer],
   ["site navigation", verifySiteUx],
   ["site forms", verifySiteForms],
-  ["buyback picture journey", verifyBuybackJourney],
+  ["sell page header and steps", verifyBuybackJourney],
 ]) {
   try {
     await verify(browser, BASE, fail);

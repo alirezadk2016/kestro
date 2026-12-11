@@ -1,33 +1,5 @@
 [
   {
-    "src": "/buyback-photographs/t480-angle-stage.webp",
-    "width": 1448,
-    "height": 1086,
-    "bytes": 44170,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-photographs/t480-closing-stage.webp",
-    "width": 1448,
-    "height": 1086,
-    "bytes": 35276,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-photographs/t480-front-stage.webp",
-    "width": 1448,
-    "height": 1086,
-    "bytes": 35922,
-    "format": "webp"
-  },
-  {
-    "src": "/buyback-photographs/t480-rear-stage.webp",
-    "width": 1448,
-    "height": 1086,
-    "bytes": 34614,
-    "format": "webp"
-  },
-  {
     "src": "/cards/cat-desktops.webp",
     "width": 1600,
     "height": 900,

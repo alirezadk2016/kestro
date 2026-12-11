@@ -1,18 +1,15 @@
 # Kestro: current design scope
 
-## Sell-to-us, 10 December 2026 (current)
+## Sell-to-us, 11 December 2026 (current)
 
-The generated process images were retired for the owner's own T480
-photographs, and the same day the owner called the tabbed top of the page
-unprofessional. Current design: heading, lead and the one enquiry action on
-the left, the four steps under them as a spine with every step's text
-visible, the photograph on the right in the section's navy with no frame.
-Native radios still turn the photograph per step, in CSS, without
-JavaScript. No numbered markers, counters or icons (the owner's 28 November
-direction). The same evening the photograph itself became a designed scene:
-the four views of the T480 on one lit turntable, the screens showing
-Kestro's mark (`scripts/build/buyback-stage/make.mjs`). The sections below
-are historical.
+After a day of the owner's T480 photographs beside the steps (on a lit
+navy, then on a lit turntable), the owner called the section "no good" and
+asked for it to match the site. It is now built from the site's own parts:
+the repair page's header with its one action, and the fleet page's spine
+(`FleetRollout`, `journey="sell"`) for the four steps, each a mark, its
+stage, a title and a sentence, across from xl and down the left on a phone.
+No picture, like the other interior pages. The sections below are
+historical.
 
 ## Approved photographic process images, 29 November 2026
 

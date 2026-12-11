@@ -1938,7 +1938,7 @@ html[data-lang-hint="on"] .lang-hint {
     margin-top: 3.5rem;
   }
   .fleet-timeline {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--steps, 5), minmax(0, 1fr));
     column-gap: 2rem;
   }
   .fleet-step {
