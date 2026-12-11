@@ -280,11 +280,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const withinNotice = (date: string) =>
     reminders.noticeDays > 0 && date >= today && date < addDays(today, reminders.noticeDays);
   const shortNotice = draftReview.filter((draft) => withinNotice(draft.date)).length;
-  /* The sweep runs every ten minutes; half an hour without a run means it
-     has stopped (the schedule paused, a wrong key), and nothing is sent. */
+  /* The sweep runs every twenty minutes from early morning to midnight
+     (.github/workflows/staff-reminders.yml). Between 06 and 23 Danish time
+     it always should, so 45 minutes without a run there means it has
+     stopped (the schedule paused, a wrong key) and nothing is sent. */
+  const danishHour = Number(localTime(now.toISOString()).slice(0, 2));
   const runHealth: "ok" | "late" | "never" = !reminders.lastRun
     ? "never"
-    : now.getTime() - Date.parse(reminders.lastRun) > 30 * 60_000
+    : danishHour >= 6 &&
+        danishHour < 23 &&
+        now.getTime() - Date.parse(reminders.lastRun) > 45 * 60_000
       ? "late"
       : "ok";
   const changedCells = new Set(plan.changed);
@@ -2214,7 +2219,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
                   : "Har ikke kørt endnu"}
                 {runHealth !== "ok" &&
-                  ". Den skal køre hvert tiende minut, og indtil den gør, sendes ingen påmindelser."}
+                  ". Den skal køre hvert 20. minut fra morgen til midnat, og indtil den gør, sendes ingen påmindelser."}
               </span>
             </div>
           </form>

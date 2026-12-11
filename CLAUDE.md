@@ -382,10 +382,13 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   `CRON_SECRET` on the host the caller must bring it, compared in constant
   time, and either way the sweep runs only if it wins the minute's claim
   in `staff_settings`. `/api/cron/staff` answers an empty 204 to everyone.
-  `.github/workflows/staff-reminders.yml` calls it every ten minutes (set
-  the same `CRON_SECRET` as the repository's Actions secret if it is set
-  on Vercel; GitHub pauses scheduled workflows after 60 days without a
-  commit). The settings and when it last ran are in the staff page's
+  `.github/workflows/staff-reminders.yml` calls it every twenty minutes
+  from 03:00 to 22:40 UTC (set the same `CRON_SECRET` as the repository's
+  Actions secret if it is set on Vercel; GitHub pauses scheduled workflows
+  after 60 days without a commit). Not more often, and not round the
+  clock: every call wakes the free Neon database for five minutes, and
+  every ten minutes all day spent about 90 of its 100 compute hours a
+  month; past them Neon stops the database until the month ends. The settings and when it last ran are in the staff page's
   Stempelure view, "Påmindelser og varsel".
 - **A clock-in is one transaction** under a per-employee advisory lock, at
   read committed (said, not assumed: under a snapshot taken at the first
@@ -679,6 +682,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   shift's details, the department's week, an open shift and the
   calendar's event ("Vagt: Dag, Kasse"). Filling a week from the fixed
   week leaves it empty; a swap or an open shift carries it with the shift.
+- **The functions run in Frankfurt, beside the database** (11 December
+  2026, the owner: "why is it slow"): `vercel.json` sets `regions` to
+  `fra1`, where the Neon store is. Until then they ran in Vercel's default
+  `iad1` (Washington), so every query crossed the Atlantic and back, about
+  90 ms each, and every page and tap from Denmark crossed it once more.
+  Never move one without the other.
 - **Speed is a rule, not a pass afterwards** (1 December 2026, the owner
   found the clock slow; measured with a simulated 80 ms database the page
   took 2.5 s over 28 round trips in a row and the first request after a
