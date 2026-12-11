@@ -47,7 +47,19 @@ const MINUTE = 60_000;
 export type StaffCountry = "DK" | "NO";
 export type EventKind = "in" | "out" | "break_start" | "break_end";
 export type EventSource = "phone" | "terminal" | "admin";
-export type AbsenceKind = "ferie" | "syg" | "barn_syg" | "afspadsering" | "fri";
+export type AbsenceKind =
+  | "ferie"
+  | "syg"
+  | "barn_syg"
+  | "afspadsering"
+  | "fri"
+  /* Four Danish kinds added 11 December 2026, after a comparison with the
+     staff apps Danish workplaces use: the sixth holiday week of many
+     agreements, care days, parental leave, and a course or training. */
+  | "feriefridag"
+  | "omsorgsdag"
+  | "barsel"
+  | "kursus";
 export type AbsenceStatus = "requested" | "approved" | "rejected";
 
 export type ClockEvent = {
@@ -231,10 +243,29 @@ export function countsFrom(startedOn: string, createdAt: string): string {
   return added > startedOn ? added : startedOn;
 }
 
-export const ABSENCE_KINDS: AbsenceKind[] = ["ferie", "syg", "barn_syg", "afspadsering", "fri"];
+export const ABSENCE_KINDS: AbsenceKind[] = [
+  "ferie",
+  "feriefridag",
+  "afspadsering",
+  "omsorgsdag",
+  "kursus",
+  "barsel",
+  "fri",
+  "syg",
+  "barn_syg",
+];
 
 /** Kinds that take the day's expected time away (so they cost no overtime). */
-const NEUTRAL: ReadonlySet<AbsenceKind> = new Set(["ferie", "syg", "barn_syg", "fri"]);
+const NEUTRAL: ReadonlySet<AbsenceKind> = new Set([
+  "ferie",
+  "syg",
+  "barn_syg",
+  "fri",
+  "feriefridag",
+  "omsorgsdag",
+  "barsel",
+  "kursus",
+]);
 
 /* ---- Dates ---------------------------------------------------------------- */
 
@@ -563,6 +594,10 @@ export function summarize(
     barn_syg: 0,
     afspadsering: 0,
     fri: 0,
+    feriefridag: 0,
+    omsorgsdag: 0,
+    barsel: 0,
+    kursus: 0,
   };
   let previousEnd: string | null = null;
   const before = shifts.filter((shift) => shift.date < from && shift.end);
@@ -871,4 +906,95 @@ export function planWarnings(
     if (found.length) warnings[date] = found;
   }
   return warnings;
+}
+
+/*
+ * Reminders on a schedule (11 December 2026, after a comparison with the
+ * staff apps Danish workplaces use: they all remind before a shift and say
+ * when someone has not come in). The clock answered only when a button was
+ * pressed; a forgotten clock-out was found the next morning. A sweep run
+ * every few minutes asks this, for each employee, what is due now:
+ *
+ *   shift_soon  the day's planned shift starts within the lead time, and
+ *               the employee is not clocked in;
+ *   not_in      fifteen minutes past the planned start, before its end, no
+ *               clock-in that day;
+ *   not_out     still clocked in thirty minutes after the planned end, or
+ *               twelve hours after clocking in on a day without a plan.
+ *
+ * Nothing on a day with approved leave. Each is sent once: the reference is
+ * the date for the first two and the clock-in for the third, and the sweep
+ * keeps what it has sent.
+ */
+export type ReminderKind = "shift_soon" | "not_in" | "not_out";
+export type ReminderSettings = {
+  /** Minutes before the planned start; 0 turns the reminder off. */
+  leadMinutes: number;
+  notIn: boolean;
+  notOut: boolean;
+  /** An email to the manager as well, when someone has not come in. */
+  manager: boolean;
+};
+export const REMINDER_DEFAULTS: ReminderSettings = {
+  leadMinutes: 60,
+  notIn: true,
+  notOut: true,
+  manager: false,
+};
+export const REMINDER_LEADS = [0, 30, 60, 120] as const;
+export const NOT_IN_AFTER_MINUTES = 15;
+export const NOT_OUT_AFTER_MINUTES = 30;
+export const NOT_OUT_WITHOUT_PLAN_HOURS = 12;
+
+export type DueReminder = { kind: ReminderKind; ref: string; time: string };
+
+export function dueReminders(
+  now: Date,
+  contract: Contract,
+  events: ClockEvent[],
+  onLeave: boolean,
+  settings: ReminderSettings,
+): DueReminder[] {
+  const today = localDate(now);
+  const nowMinutes = toMinutes(localTime(now));
+  const live = events.filter((event) => !event.voided_at);
+  const last = live.at(-1);
+  const clockedIn = Boolean(last && last.kind !== "out");
+  const due: DueReminder[] = [];
+  const plan = onLeave ? null : planFor(today, contract);
+  if (plan) {
+    const start = toMinutes(plan.start);
+    const end = toMinutes(plan.end);
+    const inToday = live.some((event) => event.kind === "in" && localDate(event.at) === today);
+    if (
+      settings.leadMinutes > 0 &&
+      !clockedIn &&
+      !inToday &&
+      nowMinutes >= start - settings.leadMinutes &&
+      nowMinutes < start
+    )
+      due.push({ kind: "shift_soon", ref: today, time: plan.start });
+    if (
+      settings.notIn &&
+      !clockedIn &&
+      !inToday &&
+      nowMinutes >= start + NOT_IN_AFTER_MINUTES &&
+      nowMinutes < end
+    )
+      due.push({ kind: "not_in", ref: today, time: plan.start });
+  }
+  if (settings.notOut && clockedIn) {
+    const lastIn = [...live].reverse().find((event) => event.kind === "in");
+    if (lastIn) {
+      const day = localDate(lastIn.at);
+      const dayPlan = planFor(day, contract);
+      const sinceIn = (now.getTime() - Date.parse(lastIn.at)) / 60_000;
+      const pastPlan =
+        dayPlan && day === today && nowMinutes >= toMinutes(dayPlan.end) + NOT_OUT_AFTER_MINUTES;
+      const pastPlanDay = dayPlan && day < today;
+      if (pastPlan || pastPlanDay || sinceIn >= NOT_OUT_WITHOUT_PLAN_HOURS * 60)
+        due.push({ kind: "not_out", ref: String(lastIn.id), time: localTime(lastIn.at) });
+    }
+  }
+  return due;
 }

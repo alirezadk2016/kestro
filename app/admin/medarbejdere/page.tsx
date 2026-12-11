@@ -38,6 +38,7 @@ import {
   shortDate,
 } from "@/lib/staff-copy";
 import {
+  adminReminderSettings,
   adminDepartments,
   adminLeaders,
   adminLockedMonths,
@@ -58,6 +59,10 @@ import {
   type BoardRow,
 } from "@/lib/staff-db";
 import {
+  WEEKDAY_KEYS,
+  NOT_IN_AFTER_MINUTES,
+  NOT_OUT_AFTER_MINUTES,
+  NOT_OUT_WITHOUT_PLAN_HOURS,
   absenceOn,
   addDays,
   buildShifts,
@@ -191,6 +196,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     recentTasks,
     draftReview,
     leaders,
+    reminders,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -209,6 +215,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminRecentTasks(),
     adminPlanDraftReview(),
     adminLeaders(),
+    adminReminderSettings(),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -268,6 +275,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     (draft) => !lockedPlanMonths.has(draft.date.slice(0, 7)),
   ).length;
   const blockedDrafts = draftReview.length - publishableDrafts;
+  /* Changes on days closer than the notice the manager set (11 December
+     2026): a warning, never a refusal. */
+  const withinNotice = (date: string) =>
+    reminders.noticeDays > 0 && date >= today && date < addDays(today, reminders.noticeDays);
+  const shortNotice = draftReview.filter((draft) => withinNotice(draft.date)).length;
   const changedCells = new Set(plan.changed);
   const planned = plan.staff.filter(
     (person) => !departmentFilter || person.department_id === departmentFilter,
@@ -382,12 +394,23 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           { name: null, rows: plannerRows.filter((row) => !row.department) },
         ].filter((group) => group.rows.length)
       : [{ name: null, rows: plannerRows }];
+  /* Needed on a day: the filtered department's own, or every department's
+     together; null where nobody set a number. */
+  const neededOn = (date: string): number | null => {
+    const day = String(((weekday(date) + 6) % 7) + 1) as (typeof WEEKDAY_KEYS)[number];
+    const counted = departments
+      .filter((department) => !departmentFilter || department.id === departmentFilter)
+      .map((department) => department.staffing[day])
+      .filter((value): value is number => typeof value === "number");
+    return counted.length ? counted.reduce((sum, value) => sum + value, 0) : null;
+  };
   const plannerDays: PlannerDay[] = weekDates.map((date, index) => ({
     date,
     label: `${upperFirst(DAY_SHORT[weekday(date)])} ${shortDate(date, "da")}`,
     holiday: holidayName(date, "DK"),
     today: date === today,
     people: dayTotals[index].people,
+    needed: neededOn(date),
     hours: `${formatMinutes(dayTotals[index].minutes)} t.`,
     cost: plannerCosts ? kroner(dayTotals[index].ore, "da") : null,
   }));
@@ -789,6 +812,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   <span className="mt-1 block text-xs text-paper/85">
                     Gælder alle uger og afdelinger, også uden for denne visning.
                   </span>
+                  {shortNotice > 0 && (
+                    <span className="mt-1 block text-xs text-amber-200" data-short-notice>
+                      {shortNotice === 1
+                        ? `1 ændring ligger inden for varslet på ${reminders.noticeDays} dage.`
+                        : `${shortNotice} ændringer ligger inden for varslet på ${reminders.noticeDays} dage.`}{" "}
+                      Sig det til medarbejderne, før du sender.
+                    </span>
+                  )}
                   <span className="mt-1 block text-xs text-paper/85" id="draft-publish-status">
                     {publishableDrafts} kan sendes nu.
                     {blockedDrafts > 0 &&
@@ -856,6 +887,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             <span className="block text-xs text-amber-200">
                               Låst måned, forbliver kladde
                             </span>
+                          )}
+                          {withinNotice(draft.date) && (
+                            <span className="block text-xs text-amber-200">Inden for varslet</span>
                           )}
                         </span>
                       </li>
@@ -1303,6 +1337,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     <span className="mt-1 block whitespace-pre-line text-sm text-paper/85">
                       {item.body}
                     </span>
+                    {item.readers && (
+                      <span className="mt-2 block text-[13px] text-paper/75" data-news-readers>
+                        Læst af {item.readers.read.length} af{" "}
+                        {item.readers.read.length + item.readers.unread.length}
+                        {item.readers.unread.length > 0 &&
+                          item.readers.unread.length <= 12 &&
+                          `. Ikke læst endnu: ${item.readers.unread.join(", ")}`}
+                      </span>
+                    )}
                   </span>
                   <form method="post" action="/api/admin/medarbejdere/news">
                     <input type="hidden" name="id" value={item.id} />
@@ -1924,6 +1967,42 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       Slet
                     </button>
                   </form>
+                  {/* How many it needs each weekday (11 December 2026): the plan
+                      shows planned against needed under each day. */}
+                  <form
+                    method="post"
+                    action="/api/admin/medarbejdere/department"
+                    className="basis-full"
+                    data-department-staffing={department.name}
+                  >
+                    <input type="hidden" name="department" value={department.id} />
+                    <fieldset>
+                      <legend className="text-sm text-paper/75">Bemanding pr. dag</legend>
+                      <div className="mt-1 grid grid-cols-7 gap-1.5 sm:max-w-md">
+                        {WEEKDAY_KEYS.map((day) => (
+                          <label
+                            key={day}
+                            className="grid gap-0.5 text-center text-xs text-paper/75"
+                          >
+                            {upperFirst(DAY_SHORT[Number(day) % 7])}
+                            <input
+                              name={`need_${day}`}
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={99}
+                              defaultValue={department.staffing[day] ?? ""}
+                              aria-label={`${department.name}, ${DAY_SHORT[Number(day) % 7]}`}
+                              className={`${INPUT} w-full px-1 text-center tabular-nums`}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <button name="op" value="staffing" className={`${BUTTON} mt-2`}>
+                      Gem bemanding
+                    </button>
+                  </form>
                   {/* Who leads it: they answer for it in the clock, on their own phone. */}
                   <div className="basis-full" data-department-leaders={department.leaders.length}>
                     <p className="text-sm text-paper/75">
@@ -2016,6 +2095,96 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </section>
       )}
 
+      {view === "stempelure" && (
+        /* Reminders on a schedule (11 December 2026): before a shift, when
+           nobody has clocked in for one, and when a clock-out is forgotten.
+           Push to the employee's phone; the leaders hear who has not come in. */
+        <section id="paamindelser" aria-labelledby="reminders-title" className={`${CARD} p-5`}>
+          <h2 id="reminders-title" className="font-semibold">
+            Påmindelser og varsel
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-paper/75">
+            Stempeluret sender dem selv som besked til medarbejderens telefon. Afdelingens ledere
+            får besked, når nogen ikke er stemplet ind til en vagt.
+          </p>
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/reminders"
+            className="mt-4 grid max-w-2xl gap-3"
+            data-reminder-settings
+          >
+            <div>
+              <label htmlFor="reminder-lead" className={EYEBROW}>
+                Påmind om vagten
+              </label>
+              <select
+                id="reminder-lead"
+                name="lead"
+                defaultValue={String(reminders.leadMinutes)}
+                className={`${INPUT} mt-1 block w-full sm:w-64`}
+              >
+                <option value="0">Ikke</option>
+                <option value="30">30 minutter før</option>
+                <option value="60">1 time før</option>
+                <option value="120">2 timer før</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="plan-notice" className={EYEBROW}>
+                Varsel for vagtplanen
+              </label>
+              <select
+                id="plan-notice"
+                name="notice"
+                defaultValue={String(reminders.noticeDays)}
+                className={`${INPUT} mt-1 block w-full sm:w-64`}
+              >
+                <option value="0">Intet</option>
+                <option value="7">1 uge</option>
+                <option value="14">2 uger</option>
+                <option value="21">3 uger</option>
+                <option value="28">4 uger</option>
+              </select>
+              <p className="mt-1 text-[13px] text-paper/75">
+                Vagtplanen siger til, når en ændring sendes med kortere varsel, end overenskomsten
+                kræver. Den sendes alligevel.
+              </p>
+            </div>
+            {(
+              [
+                [
+                  "not_in",
+                  reminders.notIn,
+                  `Sig til, når nogen ikke er stemplet ind ${NOT_IN_AFTER_MINUTES} minutter efter vagtens start`,
+                ],
+                [
+                  "not_out",
+                  reminders.notOut,
+                  `Mind om udstempling ${NOT_OUT_AFTER_MINUTES} minutter efter vagtens slut, eller ${NOT_OUT_WITHOUT_PLAN_HOURS} timer efter indstempling uden vagt`,
+                ],
+                [
+                  "manager",
+                  reminders.manager,
+                  "Send mig også en e-mail, når nogen ikke er stemplet ind",
+                ],
+              ] as const
+            ).map(([name, on, label]) => (
+              <label key={name} className="flex min-h-[44px] items-start gap-3 text-sm leading-6">
+                <input type="checkbox" name={name} defaultChecked={on} className="check mt-1" />
+                <span>{label}</span>
+              </label>
+            ))}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button className={PRIMARY_BUTTON}>Gem påmindelserne</button>
+              <span className="text-[13px] text-paper/75" data-reminder-last-run>
+                {reminders.lastRun
+                  ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
+                  : "Har ikke kørt endnu"}
+              </span>
+            </div>
+          </form>
+        </section>
+      )}
       {view === "stempelure" && (
         <section id="terminaler" aria-labelledby="terminal-title" className={`${CARD} p-5`}>
           <h2 id="terminal-title" className="font-semibold">

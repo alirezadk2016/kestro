@@ -458,9 +458,7 @@ export default async function StaffPage({
      before the rest, by the time they come. */
   const ownToday = shiftOn.get(today);
   const todayTeam = {
-    mine: ownToday
-      ? { time: `${ownToday.start}–${ownToday.end}`, task: ownToday.task }
-      : null,
+    mine: ownToday ? { time: `${ownToday.start}–${ownToday.end}`, task: ownToday.task } : null,
     crew: extras.colleagues
       .flatMap((person) => {
         const shift = person.shifts.find((item) => item.date === today);
@@ -473,11 +471,10 @@ export default async function StaffPage({
             start: shift.start,
             task: shift.task,
             phone: person.phone,
-            own: Boolean(record.me.department_id) && person.department_id === record.me.department_id,
+            own:
+              Boolean(record.me.department_id) && person.department_id === record.me.department_id,
             state: (nowTime < shift.start ? "later" : nowTime < shift.end ? "now" : "done") as
-              | "now"
-              | "later"
-              | "done",
+              "now" | "later" | "done",
           },
         ];
       })
@@ -741,6 +738,8 @@ export default async function StaffPage({
       email: record.me.email,
       phone: record.me.phone,
       phoneShared: !record.me.phone_hidden,
+      emergency:
+        [record.me.emergency_name, record.me.emergency_phone].filter(Boolean).join(", ") || null,
     },
     missingEnd,
     missingEndDates,

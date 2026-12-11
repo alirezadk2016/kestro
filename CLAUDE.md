@@ -358,6 +358,35 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   and nobody can aim it at an inbox of their choosing. An older profile
   without one says so in the panel's Adgang section; until it is added,
   the manager gives a new PIN, as before.
+- **A new employee is invited by email** (11 December 2026, after a
+  comparison with the staff apps Danish workplaces use): "Send en
+  invitation på e-mail" is ticked when an employee is created, and "Send
+  invitation" sits in the Adgang section. The email (`sendInvitation`)
+  carries the clock's address, the number and a code good for seven days
+  (`INVITE_DAYS`, a row of kind `invite` in `staff_pin_codes`, which does
+  not count against the three codes an hour); on the login screen "Har du
+  fået en invitation?" opens the code screen with the number asked there,
+  and the code and a PIN of the employee's own choosing sign them in. A
+  newer code of either kind replaces an older; codes go a day after they
+  expire. The PIN the panel shows once still works for a manager who
+  hands it over in person.
+- **Reminders on a schedule** (11 December 2026): the rule is
+  `dueReminders()` in `lib/staff-time.ts` (an hour, or 30 minutes or two
+  hours, before a planned shift; 15 minutes past its start without a
+  clock-in; 30 minutes past its end, or 12 hours after a clock-in on a day
+  without a plan, still clocked in; nothing on a day of approved leave),
+  checked in `staff-rules.mjs`. `runReminders()` sends what is due as push
+  only, once (`staff_reminders`, kept two weeks), tells the department's
+  leaders that someone has not come in without saying who, and emails the
+  manager only if the panel says so. Its gate is `sweepOnly()`: with
+  `CRON_SECRET` on the host the caller must bring it, compared in constant
+  time, and either way the sweep runs only if it wins the minute's claim
+  in `staff_settings`. `/api/cron/staff` answers an empty 204 to everyone.
+  `.github/workflows/staff-reminders.yml` calls it every ten minutes (set
+  the same `CRON_SECRET` as the repository's Actions secret if it is set
+  on Vercel; GitHub pauses scheduled workflows after 60 days without a
+  commit). The settings and when it last ran are in the staff page's
+  Stempelure view, "Påmindelser og varsel".
 - **A clock-in is one transaction** under a per-employee advisory lock, at
   read committed (said, not assumed: under a snapshot taken at the first
   statement six simultaneous taps recorded six), and it writes only if the
@@ -381,7 +410,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   year's approved absence by kind on days the employee would work
   (`absenceDays`) and links what still waits. Mig lists what the panel
   holds about the employee (number, username, title, employment, start
-  date, email, phone), read only, with "Skriv til din leder": the manager
+  date, email, phone, and since 11 December 2026 the emergency contact
+  the manager keeps), read only, with "Skriv til din leder": the manager
   keeps the profile, so a mistake is put right by asking. The menu is the
   browser's own modal `<dialog>` (the page behind it inert, Escape closes,
   the focus returns to the button or to the new screen's title), and
@@ -410,7 +440,13 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   locked week included, which hid the filter before.
   The cell warns of leave, a day the employee said does not suit, under 11
   hours' rest and a seventh day (`planWarnings`), and a past day says that a
-  change rewrites its norm. "Udskriv ugen" prints the table alone.
+  change rewrites its norm. "Udskriv ugen" prints the table alone. A
+  department's staffing per weekday is set under Afdelinger
+  (`staff_departments.staffing`), and the day's total reads "3 af 4" with
+  "Mangler 1" under it; with no filter the departments' needs add up. The
+  notice period (`plan_notice_days`, none or one to four weeks) is set
+  with the reminders: changes closer than it are counted in the send box
+  and marked in the list of changes, never refused (11 December 2026).
 - **A change to the plan is a draft until it is sent** (`staff_shift_drafts`):
   the employees, the clock, the rules and the export read only the sent
   plan; "Send til medarbejderne" makes every change live and tells each
@@ -485,7 +521,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **Firmanyt** (`staff_news`) is the manager's notice to everyone or one
   department, beside the thread with the leader under Beskeder, marked
   until it is read (`staff.news_seen_at`). It is not a chat: employees read
-  it, nobody answers it.
+  it, nobody answers it. The panel shows under each item "Læst af 3 af 5"
+  and, for twelve or fewer, who has not read it yet (11 December 2026).
 - **Leave is asked for on a month calendar** (`components/staff/LeaveCalendar.tsx`,
   this month and six ahead under Anmodninger): shifts, public holidays,
   approved leave, sickness and what is still pending; two taps put the first
@@ -556,9 +593,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   absence, shift, request, message, day or fixed time marked "Kan ikke",
   swap, open shift they released or asked for, the push service of each
   phone with notices on, whether the calendar link is on and when it was
-  last fetched, the forgotten-PIN codes asked for in the last day (when,
-  never the code), their reports of shortages and faults, and the
-  departments they lead.
+  last fetched, the codes by email (an invitation's or a forgotten PIN's,
+  when, never the code), the reminders sent in the last two weeks, their
+  reports of shortages and faults, and the departments they lead.
 - **What is recorded is fixed:** the server's time (never the device's), the
   kind of device, an optional note. No location and no IP address against an
   employee — the owner chose that. A correction never deletes: it voids with
@@ -567,7 +604,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **The rules are in `lib/staff-time.ts`** (Copenhagen days, Danish and
   Norwegian holidays, contract hours over Monday to Friday or a fixed week
   per weekday, hourly pay with no norm, which leave is neutral and which
-  spends the balance, the late flag, the 11-hour rest between days, counting
+  spends the balance (nine kinds since 11 December 2026: holiday, a
+  holiday-off day, time off in lieu, care day, course or training,
+  parental leave, unpaid, sick and child's first sick day), the late flag, the 11-hour rest between days, counting
   from the later of the first working day and the day the employee was
   added, and today owing nothing until it is over). Change them there and
   nowhere else; the screens, the export and the panel all call it.

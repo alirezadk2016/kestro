@@ -32,10 +32,15 @@ export default function StaffLogin({
   const [mode, setMode] = useState<Mode>("login");
   const [who, setWho] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  /* An invitation's code (11 December 2026): the code is already in the
+     email, so the number is asked on the code screen instead of before it,
+     and no new code is sent, which would void the invitation's. */
+  const [inviting, setInviting] = useState(false);
 
   const go = (next: Mode) => {
     setMode(next);
     setMessage(null);
+    if (next !== "code") setInviting(false);
   };
 
   async function askForCode(identifier: string) {
@@ -157,6 +162,22 @@ export default function StaffLogin({
               {t.forgotLink}
             </button>
           )}
+          {resetByEmail && (
+            <button
+              type="button"
+              onClick={() => {
+                setWho("");
+                setNote(t.inviteLead);
+                setInviting(true);
+                setMode("code");
+                setMessage(null);
+              }}
+              className={`${quietButton} mt-1`}
+              data-pin-invite
+            >
+              {t.inviteLink}
+            </button>
+          )}
         </div>
       )}
 
@@ -214,7 +235,7 @@ export default function StaffLogin({
       {mode === "code" && (
         <div className={`${CARD} mt-8 p-5 sm:p-7`} data-pin-forgot-step="code">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900">
-            {t.forgotTitle}
+            {inviting ? t.inviteTitle : t.forgotTitle}
           </h1>
           <p aria-live="polite" className="mt-2 text-sm leading-[1.6] text-ink-700">
             {note}
@@ -233,7 +254,7 @@ export default function StaffLogin({
               setMessage(null);
               const { status, data } = await post("/api/medarbejder/glemt-pin", {
                 op: "reset",
-                identifier: who,
+                identifier: inviting ? String(form.get("identifier") ?? "").trim() : who,
                 code: String(form.get("code") ?? "").trim(),
                 pin,
               });
@@ -252,6 +273,24 @@ export default function StaffLogin({
               );
             }}
           >
+            {inviting && (
+              <div>
+                <label htmlFor="invite-number" className={fieldLabel}>
+                  {t.number}
+                </label>
+                <input
+                  id="invite-number"
+                  name="identifier"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  required
+                  maxLength={32}
+                  className={`${field} mt-1.5`}
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="forgot-code" className={fieldLabel}>
                 {t.forgotCode}
@@ -317,15 +356,17 @@ export default function StaffLogin({
             </button>
           </form>
           <div className="mt-3 flex flex-wrap gap-x-4">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void askForCode(who)}
-              className={quietButton}
-              data-pin-forgot-again
-            >
-              {t.forgotAgain}
-            </button>
+            {!inviting && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void askForCode(who)}
+                className={quietButton}
+                data-pin-forgot-again
+              >
+                {t.forgotAgain}
+              </button>
+            )}
             <button type="button" onClick={() => go("login")} className={quietButton}>
               {t.forgotBack}
             </button>

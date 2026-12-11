@@ -1,4 +1,4 @@
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
@@ -7,6 +7,7 @@ import { staffDatabase as sql } from "@/lib/db";
 import {
   notifyEmployee,
   notifyManager,
+  sendInvitation,
   sendPinCode,
   staffEmailConfigured,
 } from "@/lib/staff-notify";
@@ -68,6 +69,11 @@ import {
   type Schedule,
   type StaffCountry,
   planFor,
+  WEEKDAY_KEYS,
+  dueReminders,
+  REMINDER_DEFAULTS,
+  REMINDER_LEADS,
+  type ReminderSettings,
   summarize,
 } from "@/lib/staff-time";
 import {
@@ -138,6 +144,10 @@ export type StaffMember = {
   phone: string | null;
   /** The employee hid their number from colleagues (it is shown by default). */
   phone_hidden: boolean;
+  /** Whom to call if something happens at work (11 December 2026): set by
+      the manager, read by the employee under Mig, never by colleagues. */
+  emergency_name: string | null;
+  emergency_phone: string | null;
   pin_changed_at: string | null;
   last_login_at: string | null;
   /** Wrong PINs since the last right one; the panel shows it. */
@@ -155,6 +165,9 @@ export type Department = {
   former: number;
   /** Who leads it in the clock, by name. */
   leaders: { id: string; name: string }[];
+  /** How many people it needs on each ISO weekday (11 December 2026); a
+      missing day needs nobody in particular. */
+  staffing: Partial<Record<(typeof WEEKDAY_KEYS)[number], number>>;
 };
 
 type StaffRow = Omit<StaffMember, "counts_from"> & {
@@ -187,7 +200,8 @@ const STAFF_COLUMNS = sql
   ? sql`id, number, name, email, title, country, weekly_minutes,
         started_on::text AS started_on, ended_on::text AS ended_on, active,
         locked_until, created_at, pin_hash, pin_version, failed_pins,
-        username, department_id, schedule, employment, phone, phone_hidden, pin_changed_at, last_login_at,
+        username, department_id, schedule, employment, phone, phone_hidden,
+        emergency_name, emergency_phone, pin_changed_at, last_login_at,
         holiday_adjustment::float8 AS holiday_adjustment, hourly_rate_ore`
   : null;
 
@@ -215,6 +229,8 @@ function staffRow(row: Record<string, unknown>): StaffRow {
       row.employment === "deltid" || row.employment === "timeloen" ? row.employment : "fuldtid",
     phone: (row.phone as string | null) ?? null,
     phone_hidden: row.phone_hidden === true || row.phone_hidden === "t",
+    emergency_name: (row.emergency_name as string | null) ?? null,
+    emergency_phone: (row.emergency_phone as string | null) ?? null,
     pin_changed_at: isoOrNull(row.pin_changed_at),
     last_login_at: isoOrNull(row.last_login_at),
     holiday_adjustment: Number(row.holiday_adjustment ?? 0),
@@ -246,6 +262,8 @@ function publicStaff(row: StaffRow): StaffMember {
     employment: row.employment,
     phone: row.phone,
     phone_hidden: row.phone_hidden,
+    emergency_name: row.emergency_name,
+    emergency_phone: row.emergency_phone,
     pin_changed_at: row.pin_changed_at,
     last_login_at: row.last_login_at,
     failed_pins: row.failed_pins,
@@ -328,7 +346,7 @@ async function createSchema(): Promise<void> {
     CREATE TABLE IF NOT EXISTS staff_absence (
       id            TEXT PRIMARY KEY,
       staff_id      TEXT NOT NULL REFERENCES staff (id),
-      kind          TEXT NOT NULL CHECK (kind IN ('ferie', 'syg', 'barn_syg', 'afspadsering', 'fri')),
+      kind          TEXT NOT NULL CHECK (kind IN ('ferie', 'syg', 'barn_syg', 'afspadsering', 'fri', 'feriefridag', 'omsorgsdag', 'barsel', 'kursus')),
       from_date     DATE NOT NULL,
       to_date       DATE NOT NULL CHECK (to_date >= from_date),
       half_day      BOOLEAN NOT NULL DEFAULT false,
@@ -339,6 +357,22 @@ async function createSchema(): Promise<void> {
       decided_at    TIMESTAMPTZ,
       decision_note TEXT
     )`;
+  /* The four Danish kinds of 11 December 2026 (lib/staff-time.ts). A
+     database made before them keeps the older check, so it is widened once,
+     after the catalogue says it has not been. */
+  await sql`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'staff_absence'::regclass AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%kursus%'
+      ) THEN
+        ALTER TABLE staff_absence DROP CONSTRAINT IF EXISTS staff_absence_kind_check;
+        ALTER TABLE staff_absence ADD CONSTRAINT staff_absence_kind_check
+          CHECK (kind IN ('ferie', 'syg', 'barn_syg', 'afspadsering', 'fri', 'feriefridag', 'omsorgsdag', 'barsel', 'kursus'));
+      END IF;
+    END $$`;
   await sql`CREATE INDEX IF NOT EXISTS staff_absence_staff ON staff_absence (staff_id, from_date)`;
   await sql`
     CREATE TABLE IF NOT EXISTS staff_audit (
@@ -380,6 +414,9 @@ async function createSchema(): Promise<void> {
       used_at    TIMESTAMPTZ
     )`;
   await sql`CREATE INDEX IF NOT EXISTS staff_pin_codes_staff ON staff_pin_codes (staff_id, created_at)`;
+  /* 'invite' for a code the panel sent with an invitation (11 December
+     2026): it does not count against the codes an employee may ask for. */
+  await sql`ALTER TABLE staff_pin_codes ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'pin'`;
   /* Added the same day, after the first version: a database created by it
      gets the columns here, one that is new gets them the same way. */
   await sql`
@@ -585,6 +622,22 @@ async function createSchema(): Promise<void> {
      answer for it in the clock; and an employee reports what is short or
      broken to them. */
   await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS phone_hidden BOOLEAN NOT NULL DEFAULT false`;
+  /* A department's staffing per weekday (11 December 2026). */
+  await sql`ALTER TABLE staff_departments ADD COLUMN IF NOT EXISTS staffing JSONB`;
+  /* What the reminder sweep has sent, so nothing goes twice (11 December
+     2026): the date for a shift's reminders, the clock-in for a forgotten
+     clock-out. Kept two weeks. */
+  await sql`
+    CREATE TABLE IF NOT EXISTS staff_reminders (
+      staff_id TEXT NOT NULL REFERENCES staff (id),
+      kind     TEXT NOT NULL,
+      ref      TEXT NOT NULL,
+      sent_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (staff_id, kind, ref)
+    )`;
+  /* The employee's emergency contact (11 December 2026). */
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS emergency_name TEXT`;
+  await sql`ALTER TABLE staff ADD COLUMN IF NOT EXISTS emergency_phone TEXT`;
   /* The day's task on a shift ("Kasse", "Lager"): what that person does
      that day, shown to the team (1 December 2026, the owner). */
   await sql`ALTER TABLE staff_shifts ADD COLUMN IF NOT EXISTS task TEXT`;
@@ -817,7 +870,12 @@ async function leaderMay(leader: Leader, staffId: string): Promise<boolean> {
 }
 
 /** The leaders of an employee's department who may answer it are told, the employee never. */
-async function tellLeaders(staff: StaffRow, what: string, right: LeaderRight): Promise<void> {
+async function tellLeaders(
+  staff: StaffRow,
+  what: string,
+  right: LeaderRight,
+  email = true,
+): Promise<void> {
   if (!sql || !staff.department_id) return;
   const rows = (await sql`
     SELECT l.staff_id, r.absence, r.corrections, r.reports, r.plan, r.news, r.hours,
@@ -832,6 +890,7 @@ async function tellLeaders(staff: StaffRow, what: string, right: LeaderRight): P
     rows.filter((row) => joinedRights(row)[right]).map((row) => String(row.staff_id)),
     what,
     "leder",
+    email,
   );
 }
 
@@ -1099,7 +1158,9 @@ async function addressBlocked(ip: string, kind: "pin" | "code"): Promise<boolean
   if (!sql) return false;
   await ensureSchema();
   await sql`DELETE FROM staff_attempts WHERE at < now() - interval '1 day'`;
-  await sql`DELETE FROM staff_pin_codes WHERE created_at < now() - interval '1 day'`;
+  /* A day after a code has expired: the forgotten-PIN code after about a
+     day, an invitation's a day after its week. */
+  await sql`DELETE FROM staff_pin_codes WHERE expires_at < now() - interval '1 day'`;
   const tries = (await sql`
     SELECT count(*)::int AS n FROM staff_attempts
     WHERE ip = ${ip} AND kind = ${kind} AND at > now() - interval '15 minutes'
@@ -1131,7 +1192,9 @@ export async function staffRequestPinCode(
   if (!staff?.email) return "sent";
   const recent = (await sql`
     SELECT count(*)::int AS n FROM staff_pin_codes
-    WHERE staff_id = ${staff.id} AND created_at > now() - interval '1 hour'`) as { n: number }[];
+    WHERE staff_id = ${staff.id} AND kind = 'pin' AND created_at > now() - interval '1 hour'`) as {
+    n: number;
+  }[];
   if ((recent[0]?.n ?? 0) >= CODES_PER_HOUR) return "sent";
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await sql`UPDATE staff_pin_codes SET used_at = now() WHERE staff_id = ${staff.id} AND used_at IS NULL`;
@@ -1142,6 +1205,44 @@ export async function staffRequestPinCode(
   await audit(staff.id, "staff", "pin:code");
   await sendPinCode(staff.email, code, CODE_MINUTES);
   return "sent";
+}
+
+/** How long an invitation's code lets a new employee choose their PIN. */
+export const INVITE_DAYS = 7;
+
+/**
+ * An invitation by email (11 December 2026): the address of the clock, the
+ * number, and a code good for a week that sets a PIN of the employee's own
+ * choosing through the same screen as a forgotten PIN. A newer code, an
+ * invitation or a forgotten-PIN one, replaces an older.
+ */
+export async function adminInviteStaff(
+  id: string,
+): Promise<"sent" | "email" | "mail" | "missing" | "unavailable"> {
+  await adminOnly("inviting an employee");
+  if (!sql) return "unavailable";
+  if (!staffEmailConfigured()) return "mail";
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${id} AND active`) as Record<string, unknown>[];
+  const staff = rows[0] ? staffRow(rows[0]) : null;
+  if (!staff) return "missing";
+  if (!staff.email) return "email";
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await sql`UPDATE staff_pin_codes SET used_at = now() WHERE staff_id = ${staff.id} AND used_at IS NULL`;
+  await sql`
+    INSERT INTO staff_pin_codes (id, staff_id, code_hash, expires_at, kind)
+    VALUES (${randomUUID()}, ${staff.id}, ${hashPin(code)},
+            now() + ${`${INVITE_DAYS} days`}::interval, 'invite')`;
+  await audit(staff.id, "admin", "staff:invite");
+  const sent = await sendInvitation(staff.email, {
+    name: staff.name,
+    number: staff.number,
+    username: staff.username,
+    code,
+    days: INVITE_DAYS,
+  });
+  return sent ? "sent" : "mail";
 }
 
 /** The emailed code and a new PIN: the new PIN is set and the employee signed in. */
@@ -1567,6 +1668,9 @@ export type StaffInput = {
   endedOn: string | null;
   /** Pay per hour in øre, or null when the manager has not set it. */
   hourlyRateOre?: number | null;
+  /** Whom to call if something happens at work. */
+  emergencyName?: string | null;
+  emergencyPhone?: string | null;
 };
 
 /**
@@ -1655,13 +1759,14 @@ export async function adminCreateStaff(
       rows = (await sql`
         INSERT INTO staff (id, number, name, email, title, phone, department_id, employment, username,
                            country, weekly_minutes, started_on, ended_on, pin_hash, pin_changed_at,
-                           hourly_rate_ore)
+                           hourly_rate_ore, emergency_name, emergency_phone)
         VALUES (${id}, (SELECT COALESCE(MAX(number), 100) + 1 FROM staff), ${input.name}, ${input.email},
                 ${input.title}, ${input.phone},
                 (SELECT id FROM staff_departments WHERE id = ${input.departmentId}),
                 ${input.employment}, ${username},
                 ${input.country}, ${input.weeklyMinutes}, ${input.startedOn}::date,
-                ${input.endedOn}::date, ${hashPin(pin)}, NULL, ${input.hourlyRateOre ?? null})
+                ${input.endedOn}::date, ${hashPin(pin)}, NULL, ${input.hourlyRateOre ?? null},
+                ${input.emergencyName ?? null}, ${input.emergencyPhone ?? null})
         RETURNING number`) as { number: number }[];
       break;
     } catch (error) {
@@ -1688,6 +1793,8 @@ export async function adminUpdateStaff(
       weekly_minutes = CASE WHEN schedule IS NULL THEN ${input.weeklyMinutes} ELSE weekly_minutes END,
       started_on = ${input.startedOn}::date, ended_on = ${input.endedOn}::date,
       hourly_rate_ore = ${input.hourlyRateOre ?? null},
+      emergency_name = ${input.emergencyName ?? null},
+      emergency_phone = ${input.emergencyPhone ?? null},
       active = ${input.active},
       pin_version = CASE WHEN active AND NOT ${input.active} THEN pin_version + 1 ELSE pin_version END
     WHERE id = ${id} RETURNING id`) as unknown[];
@@ -2010,11 +2117,11 @@ export async function adminDepartments(): Promise<Department[]> {
   if (!sql) return [];
   await ensureSchema();
   const rows = (await sql`
-    SELECT d.id, d.name,
+    SELECT d.id, d.name, d.staffing,
       count(s.id) FILTER (WHERE s.active)::int AS members,
       count(s.id) FILTER (WHERE NOT s.active)::int AS former
     FROM staff_departments d LEFT JOIN staff s ON s.department_id = d.id
-    GROUP BY d.id, d.name ORDER BY lower(d.name)`) as Record<string, unknown>[];
+    GROUP BY d.id, d.name, d.staffing ORDER BY lower(d.name)`) as Record<string, unknown>[];
   const leaders = (await sql`
     SELECT l.department_id, s.id, s.name FROM staff_department_leaders l
     JOIN staff s ON s.id = l.staff_id AND s.active ORDER BY s.name`) as {
@@ -2030,7 +2137,36 @@ export async function adminDepartments(): Promise<Department[]> {
     leaders: leaders
       .filter((leader) => leader.department_id === String(row.id))
       .map((leader) => ({ id: String(leader.id), name: String(leader.name) })),
+    staffing: staffingOf(row.staffing),
   }));
+}
+
+function staffingOf(value: unknown): Department["staffing"] {
+  const raw = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+  const staffing: Department["staffing"] = {};
+  if (!raw || typeof raw !== "object") return staffing;
+  for (const day of WEEKDAY_KEYS) {
+    const count = Number((raw as Record<string, unknown>)[day]);
+    if (Number.isInteger(count) && count > 0 && count <= 99) staffing[day] = count;
+  }
+  return staffing;
+}
+
+/** How many people a department needs each weekday; 0 or empty is none. */
+export async function adminSetStaffing(
+  departmentId: string,
+  needs: Partial<Record<(typeof WEEKDAY_KEYS)[number], number>>,
+): Promise<string | null> {
+  await adminOnly("a department's staffing");
+  if (!sql) return "unavailable";
+  await ensureSchema();
+  const clean = staffingOf(needs);
+  const rows = (await sql`
+    UPDATE staff_departments SET staffing = ${JSON.stringify(clean)}::jsonb
+    WHERE id = ${departmentId} RETURNING id`) as unknown[];
+  if (!rows.length) return "department";
+  await audit(null, "admin", "department:staffing", { department: departmentId, ...clean });
+  return null;
 }
 
 /** A leader named for a department, or no longer: the panel's choice alone. */
@@ -2389,6 +2525,11 @@ export async function myData(): Promise<Record<string, unknown>> {
     JOIN staff_departments d ON d.id = l.department_id
     WHERE l.staff_id = ${me.id} ORDER BY d.name`) as Record<string, unknown>[];
   const rights = await leaderRights(me.id);
+  const reminders = (await sql`
+    SELECT kind, sent_at FROM staff_reminders WHERE staff_id = ${me.id} ORDER BY sent_at`) as Record<
+    string,
+    unknown
+  >[];
   await audit(me.id, "staff", "data:download");
   return {
     exported_at: new Date().toISOString(),
@@ -2401,6 +2542,8 @@ export async function myData(): Promise<Record<string, unknown>> {
     departments_led: leads.map((row) => ({ name: String(row.name), since: iso(row.created_at) })),
     /* What the panel lets them do as a leader (11 December 2026). */
     leader_rights: leads.length ? LEADER_RIGHTS.filter((right) => rights[right]) : [],
+    /* The reminders sent to them in the last two weeks (11 December 2026). */
+    reminders: reminders.map((row) => ({ kind: String(row.kind), sent_at: iso(row.sent_at) })),
     clock_events: await eventsFor(me.id),
     absence: await absencesFor(me.id),
     shifts: shifts.map(shiftRow),
@@ -2445,9 +2588,11 @@ export async function myData(): Promise<Record<string, unknown>> {
     })(),
     pin_codes_by_email: (
       (await sql`
-        SELECT created_at, expires_at, used_at FROM staff_pin_codes
+        SELECT created_at, expires_at, used_at, kind FROM staff_pin_codes
         WHERE staff_id = ${me.id} ORDER BY created_at`) as Record<string, unknown>[]
     ).map((row) => ({
+      /* "invite" for the invitation's code, "pin" for one the employee asked for. */
+      kind: String(row.kind ?? "pin"),
       asked_at: iso(row.created_at),
       valid_until: iso(row.expires_at),
       used_or_replaced_at: isoOrNull(row.used_at),
@@ -2494,7 +2639,7 @@ const PUSH_TITLE = "Kestro stempelur";
 async function tellStaff(
   ids: (string | null | undefined)[],
   what: string,
-  tab: "vagter" | "anmod" | "beskeder" | "leder" | "mangler",
+  tab: "stempl" | "vagter" | "anmod" | "beskeder" | "leder" | "mangler",
   email = true,
 ): Promise<void> {
   if (!sql) return;
@@ -4463,6 +4608,10 @@ export type NewsItem = {
   created_at: string;
   /** The leader who wrote it; null for the panel's own. */
   author: string | null;
+  /** The panel only (11 December 2026): who it was for has read it, and
+      who has not yet. Read means the employee opened the news after it was
+      posted; the author is not counted. */
+  readers?: { read: string[]; unread: string[] };
 };
 
 function newsRow(row: Record<string, unknown>): NewsItem {
@@ -4473,7 +4622,16 @@ function newsRow(row: Record<string, unknown>): NewsItem {
     department_id: (row.department_id as string | null) ?? null,
     created_at: iso(row.created_at),
     author: (row.author as string | null) ?? null,
+    ...(row.read_by !== undefined
+      ? { readers: { read: nameList(row.read_by), unread: nameList(row.unread_by) } }
+      : {}),
   };
+}
+
+/** A json_agg of names, whichever way the driver hands it over. */
+function nameList(value: unknown): string[] {
+  const list = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
+  return Array.isArray(list) ? list.map(String) : [];
 }
 
 export async function adminNews(): Promise<NewsItem[]> {
@@ -4481,7 +4639,15 @@ export async function adminNews(): Promise<NewsItem[]> {
   if (!sql) return [];
   await ensureSchema();
   const rows = (await sql`
-    SELECT n.id, n.title, n.body, n.department_id, n.created_at, a.name AS author
+    SELECT n.id, n.title, n.body, n.department_id, n.created_at, a.name AS author,
+      coalesce((SELECT json_agg(s.name ORDER BY s.name) FROM staff s
+        WHERE s.active AND s.id IS DISTINCT FROM n.posted_by
+          AND (n.department_id IS NULL OR s.department_id = n.department_id)
+          AND s.news_seen_at >= n.created_at), '[]'::json) AS read_by,
+      coalesce((SELECT json_agg(s.name ORDER BY s.name) FROM staff s
+        WHERE s.active AND s.id IS DISTINCT FROM n.posted_by
+          AND (n.department_id IS NULL OR s.department_id = n.department_id)
+          AND (s.news_seen_at IS NULL OR s.news_seen_at < n.created_at)), '[]'::json) AS unread_by
     FROM staff_news n LEFT JOIN staff a ON a.id = n.posted_by
     ORDER BY n.created_at DESC LIMIT 50`) as Record<string, unknown>[];
   return rows.map(newsRow);
@@ -5296,4 +5462,179 @@ export async function leaderDeleteNews(id: string): Promise<boolean> {
     DELETE FROM staff_news WHERE id = ${id} AND posted_by = ${leader.me.id} RETURNING id`);
   if (rows.length) await audit(leader.me.id, `leader:${leader.me.id}`, "news:delete", { id });
   return rows.length > 0;
+}
+
+/* ---- Reminders on a schedule (11 December 2026) ---------------------------- */
+/* The rule is dueReminders() in lib/staff-time.ts; this is the sweep that asks
+   it for every active employee and sends what is due, once. Something calls
+   /api/cron/staff every few minutes; the sweep runs at most once a minute
+   and answers the same whether it ran or not. */
+
+const REMINDER_KEYS = {
+  lead: "reminder_lead",
+  notIn: "reminder_not_in",
+  notOut: "reminder_not_out",
+  manager: "reminder_manager",
+} as const;
+
+function reminderSettingsFrom(rows: { key: string; value: string }[]): ReminderSettings {
+  const value = (key: string) => rows.find((row) => row.key === key)?.value;
+  const lead = Number(value(REMINDER_KEYS.lead) ?? REMINDER_DEFAULTS.leadMinutes);
+  return {
+    leadMinutes: (REMINDER_LEADS as readonly number[]).includes(lead)
+      ? lead
+      : REMINDER_DEFAULTS.leadMinutes,
+    notIn: (value(REMINDER_KEYS.notIn) ?? "on") === "on",
+    notOut: (value(REMINDER_KEYS.notOut) ?? "on") === "on",
+    manager: value(REMINDER_KEYS.manager) === "on",
+  };
+}
+
+/** The reminders as the manager set them, and when the sweep last ran. */
+export const NOTICE_DAYS = [0, 7, 14, 21, 28] as const;
+
+export async function adminReminderSettings(): Promise<
+  ReminderSettings & { lastRun: string | null; noticeDays: number }
+> {
+  await adminOnly("the reminder settings");
+  if (!sql) return { ...REMINDER_DEFAULTS, lastRun: null, noticeDays: 0 };
+  await ensureSchema();
+  const rows = (await sql`
+    SELECT key, value FROM staff_settings
+    WHERE key LIKE 'reminder%' OR key = 'plan_notice_days'`) as {
+    key: string;
+    value: string;
+  }[];
+  const notice = Number(rows.find((row) => row.key === "plan_notice_days")?.value ?? 0);
+  return {
+    ...reminderSettingsFrom(rows),
+    lastRun: rows.find((row) => row.key === "reminders_run")?.value ?? null,
+    noticeDays: (NOTICE_DAYS as readonly number[]).includes(notice) ? notice : 0,
+  };
+}
+
+export async function adminSaveReminderSettings(
+  input: ReminderSettings & { noticeDays: number },
+): Promise<boolean> {
+  await adminOnly("changing the reminders");
+  if (
+    !sql ||
+    !(REMINDER_LEADS as readonly number[]).includes(input.leadMinutes) ||
+    !(NOTICE_DAYS as readonly number[]).includes(input.noticeDays)
+  )
+    return false;
+  await ensureSchema();
+  const keys = [
+    REMINDER_KEYS.lead,
+    REMINDER_KEYS.notIn,
+    REMINDER_KEYS.notOut,
+    REMINDER_KEYS.manager,
+    "plan_notice_days",
+  ];
+  const values = [
+    String(input.leadMinutes),
+    input.notIn ? "on" : "off",
+    input.notOut ? "on" : "off",
+    input.manager ? "on" : "off",
+    String(input.noticeDays),
+  ];
+  await sql`
+    INSERT INTO staff_settings (key, value)
+    SELECT * FROM unnest(${keys}::text[], ${values}::text[])
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  await audit(null, "admin", "reminders:save", input);
+  return true;
+}
+
+/*
+ * The sweep's gate. With CRON_SECRET set on the host, the caller must bring
+ * it; either way the sweep runs only if it wins this minute's claim, so a
+ * stranger calling the address over and over sends nothing that was not due
+ * and learns nothing: the route answers 204 whatever happened.
+ */
+async function sweepOnly(token: string | null): Promise<void> {
+  const secret = process.env.CRON_SECRET;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  if (secret && !(token && timingSafeEqual(digest(token), digest(secret))))
+    throw new StaffDenied("no sweep key");
+  if (!sql) throw new StaffDenied("no database");
+  await ensureSchema();
+  const claimed = (await sql`
+    INSERT INTO staff_settings (key, value) VALUES ('reminders_run', ${new Date().toISOString()})
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+    WHERE staff_settings.value::timestamptz < now() - interval '50 seconds'
+    RETURNING key`) as unknown[];
+  if (!claimed.length) throw new StaffDenied("swept a moment ago");
+}
+
+/** Sends what is due now, once; the number sent. */
+export async function runReminders(token: string | null, now = new Date()): Promise<number> {
+  await sweepOnly(token);
+  if (!sql) return 0;
+  const today = localDate(now);
+  const monday = weekStart(today);
+  /* Five reads that do not wait on each other: one round trip's time. */
+  const [settingsRows, staffRows, shifts, eventRows, leaveRows] = await Promise.all([
+    rowsOf<{ key: string; value: string }>(
+      sql`SELECT key, value FROM staff_settings WHERE key LIKE 'reminder%'`,
+    ),
+    rowsOf(sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE active`),
+    shiftsBetween(addDays(monday, -7), addDays(monday, 6)),
+    rowsOf(sql`
+      SELECT e.id::text AS id, e.staff_id, e.kind, e.at, e.source, e.note,
+             e.voided_at, e.voided_reason, e.deviation, e.reason
+      FROM staff_events e
+      WHERE e.at > now() - interval '36 hours' AND e.voided_at IS NULL
+      ORDER BY e.at, e.id`),
+    rowsOf<{ staff_id: string }>(sql`
+      SELECT DISTINCT staff_id FROM staff_absence
+      WHERE status = 'approved' AND from_date <= ${today}::date AND to_date >= ${today}::date`),
+  ]);
+  const settings = reminderSettingsFrom(settingsRows);
+  const events = eventRows.map(eventRow);
+  const onLeave = new Set(leaveRows.map((row) => String(row.staff_id)));
+  let sent = 0;
+  for (const row of staffRows) {
+    const staff = staffRow(row);
+    const contract = { ...publicStaff(staff), planned: plannedOf(shifts, staff.id) };
+    const own = events.filter((event) => event.staff_id === staff.id);
+    for (const item of dueReminders(now, contract, own, onLeave.has(staff.id), settings)) {
+      const fresh = (await sql`
+        INSERT INTO staff_reminders (staff_id, kind, ref)
+        VALUES (${staff.id}, ${item.kind}, ${item.ref})
+        ON CONFLICT DO NOTHING RETURNING staff_id`) as unknown[];
+      if (!fresh.length) continue;
+      sent += 1;
+      if (item.kind === "shift_soon") {
+        await tellStaff([staff.id], `Din vagt begynder kl. ${item.time}.`, "stempl", false);
+      } else if (item.kind === "not_out") {
+        await tellStaff(
+          [staff.id],
+          `Du er stemplet ind siden kl. ${item.time}. Husk at stemple ud.`,
+          "stempl",
+          false,
+        );
+      } else {
+        await tellStaff(
+          [staff.id],
+          `Du er ikke stemplet ind til din vagt kl. ${item.time}.`,
+          "stempl",
+          false,
+        );
+        /* The leaders hear that someone has not come in, never who on the
+           lock screen: their screen says who. */
+        await tellLeaders(
+          staff,
+          "En i din afdeling er ikke stemplet ind til sin vagt.",
+          "absence",
+          false,
+        );
+        if (settings.manager)
+          await notifyManager("En vagt uden indstempling", staff.name, staff.id);
+      }
+    }
+  }
+  await sql`DELETE FROM staff_reminders WHERE sent_at < now() - interval '14 days'`;
+  if (sent) await audit(null, "system", "reminders:sent", { sent });
+  return sent;
 }

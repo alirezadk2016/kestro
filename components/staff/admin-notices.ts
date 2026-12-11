@@ -11,6 +11,9 @@ export const SAVED: Record<string, string> = {
   brugernavn: "Brugernavnet er gemt.",
   laast_op: "Låsen er ophævet. PIN-koden er den samme.",
   logget_ud: "Medarbejderen er logget ud på alle enheder.",
+  invitation: "Invitationen er sendt. Koden i den gælder i syv dage.",
+  paamindelser: "Påmindelserne er gemt.",
+  bemanding: "Bemandingen er gemt. Vagtplanen viser den under hver dag.",
   arbejdstid: "Arbejdstiden er gemt.",
   afdeling: "Afdelingen er gemt.",
   afdeling_slettet: "Afdelingen er slettet.",
@@ -46,6 +49,10 @@ export const SAVED: Record<string, string> = {
 };
 
 export const PROBLEM: Record<string, string> = {
+  paamindelser: "Påmindelserne blev ikke gemt. Vælg en af tiderne på listen.",
+  invitation_mail:
+    "Invitationen blev ikke sendt: e-mail er ikke sat op, eller udbyderen svarede ikke.",
+  invitation_email: "Invitationen kræver en e-mailadresse på profilen.",
   name: "Skriv medarbejderens navn.",
   email:
     "Skriv medarbejderens e-mail. Den skal med: det er den eneste vej, en glemt PIN-kode kan sendes til.",

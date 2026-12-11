@@ -113,6 +113,31 @@ export default function StaffFields({
         />,
       )}
       {field(
+        "staff-emergency-name",
+        "Pårørende (valgfri)",
+        <input
+          id="staff-emergency-name"
+          name="emergency_name"
+          maxLength={120}
+          autoComplete="off"
+          defaultValue={values?.emergency_name ?? ""}
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
+        "staff-emergency-phone",
+        "Pårørendes telefon (valgfri)",
+        <input
+          id="staff-emergency-phone"
+          name="emergency_phone"
+          type="tel"
+          maxLength={20}
+          autoComplete="off"
+          defaultValue={values?.emergency_phone ?? ""}
+          className={`${INPUT} block w-full`}
+        />,
+      )}
+      {field(
         "staff-country",
         "Ansat i",
         <select

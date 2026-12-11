@@ -89,6 +89,8 @@ export type PlannerDay = {
   holiday: string | null;
   today: boolean;
   people: number;
+  /** How many the departments need that day; null where none is set. */
+  needed?: number | null;
   hours: string;
   cost: string | null;
 };
@@ -324,8 +326,15 @@ export default function ShiftPlanner({
                   data-plan-total={day.date}
                 >
                   <span className="block font-semibold text-paper">
-                    {day.people} {day.people === 1 ? "person" : "personer"}
+                    {typeof day.needed === "number"
+                      ? `${day.people} af ${day.needed}`
+                      : `${day.people} ${day.people === 1 ? "person" : "personer"}`}
                   </span>
+                  {typeof day.needed === "number" && day.people < day.needed && (
+                    <span className="block font-semibold text-amber-200" data-plan-short={day.date}>
+                      Mangler {day.needed - day.people}
+                    </span>
+                  )}
                   {day.hours}
                   {costs && day.cost && <span className="block">{day.cost}</span>}
                 </td>

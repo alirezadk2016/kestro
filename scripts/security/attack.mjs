@@ -231,6 +231,7 @@ async function main() {
     "medarbejdere/open",
     "medarbejdere/news",
     "medarbejdere/report",
+    "medarbejdere/reminders",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -429,6 +430,7 @@ async function main() {
     ["staff messages read", "/api/admin/medarbejdere/message", "op=read&id=any-id&message=any-id"],
     ["staff department", "/api/admin/medarbejdere/department", "op=lead&department=any-id"],
     ["staff leader rights", "/api/admin/medarbejdere/leader", "op=save&staff=any-id"],
+    ["staff reminder settings", "/api/admin/medarbejdere/reminders", "lead=0&notice=0"],
     ["staff payroll lock", "/api/admin/medarbejdere/lock", "op=lock&month=2026-11"],
     ["staff report", "/api/admin/medarbejdere/report", "report=any-id&status=done"],
     ["team save", "/api/admin/team/save", "id=mehdi&name=Evil"],
@@ -1262,6 +1264,42 @@ async function main() {
     }
     const robots = (await ask("/medarbejder")).headers.get("x-robots-tag") ?? "";
     record("staff", "clock page is not indexed", /noindex/.test(robots), robots);
+
+    /* The reminder sweep (11 December 2026) has no session to check: it must
+       answer the same empty 204 to anyone, with or without a key, take no
+       other method, and its gate must claim the minute and compare a key in
+       constant time. */
+    for (const [name, headers] of [
+      ["no key", {}],
+      ["a made-up key", { authorization: "Bearer not-the-key" }],
+      ["a panel session's shape", { authorization: `Bearer ${FORGED}` }],
+    ]) {
+      const response = await ask("/api/cron/staff", { headers });
+      record(
+        "staff",
+        `reminder sweep, ${name}: the same empty answer`,
+        response.status === 204 && response.text === "",
+        `${response.status} ${response.text.slice(0, 40)}`,
+      );
+    }
+    const posted = await ask("/api/cron/staff", { method: "POST" });
+    record(
+      "staff",
+      "reminder sweep takes no POST",
+      [404, 405].includes(posted.status),
+      String(posted.status),
+    );
+    {
+      const source = await readFile(new URL("../../lib/staff-db.ts", import.meta.url), "utf8");
+      const gate = source.slice(source.indexOf("async function sweepOnly("));
+      const body = gate.slice(0, gate.indexOf("\n}\n"));
+      record(
+        "staff",
+        "the sweep's gate compares the key in constant time and claims the minute",
+        body.includes("timingSafeEqual(") && /interval '50 seconds'/.test(body),
+        body.split("\n")[0],
+      );
+    }
     const manifest = await ask("/medarbejder/manifest.webmanifest");
     record(
       "staff",
@@ -1757,7 +1795,7 @@ async function main() {
             : name === "staffResetPinWithCode"
               ? /^if \(await addressBlocked\(ip, "pin"\)\)/.test(first) &&
                 body.includes("pinMatches(")
-              : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly|leaderOnly)\(/.test(
+              : /^(?:const \w+ = )?await (?:adminOnly|staffOnly|terminalOnly|feedOnly|leaderOnly|sweepOnly)\(/.test(
                   first,
                 );
       record("staff", `${name} asks first`, gated, first.split("\n")[0].slice(0, 70) || "no body");

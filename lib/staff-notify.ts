@@ -70,6 +70,51 @@ export function notifyEmployee(email: string | null, what: string): Promise<bool
 export const staffEmailConfigured = (): boolean => Boolean(process.env.RESEND_API_KEY);
 
 /*
+ * The invitation to a new employee (11 December 2026): where the clock is,
+ * the number to sign in with, and a code that lets them choose their own
+ * PIN, so the manager no longer has to hand one over in person. Like the
+ * forgotten-PIN code, it carries something to type and nothing else: the
+ * code alone sets no PIN without the number, and it is good for a week and
+ * five tries. Danish first, the same in English under it.
+ */
+export function sendInvitation(
+  email: string,
+  input: { name: string; number: number; username: string | null; code: string; days: number },
+): Promise<boolean> {
+  const first = input.name.trim().split(/\s+/)[0] || input.name;
+  const url = `${SITE_ORIGIN}/medarbejder`;
+  const login = input.username
+    ? `dit nummer ${input.number} (eller brugernavnet ${input.username})`
+    : `dit nummer ${input.number}`;
+  const loginEn = input.username
+    ? `your number ${input.number} (or the username ${input.username})`
+    : `your number ${input.number}`;
+  return send(email, "Velkommen til Kestros stempelur", [
+    `Hej ${first},`,
+    "",
+    "Du er oprettet i Kestros stempelur. Her stempler du ind og ud, ser dine vagter og beder om fri.",
+    "",
+    `1. Åbn ${url} på din telefon.`,
+    '2. Tryk på "Har du fået en invitation?".',
+    `3. Skriv ${login} og koden ${input.code}, og vælg din egen PIN-kode på seks cifre.`,
+    "",
+    `Koden gælder i ${input.days} dage. Læg derefter stempeluret på hjemmeskærmen: i Safari med Del og "Føj til hjemmeskærm", i Chrome med "Installer app".`,
+    "",
+    "---",
+    "",
+    `Hi ${first},`,
+    "",
+    "You have been added to Kestro's time clock. Here you clock in and out, see your shifts and ask for time off.",
+    "",
+    `1. Open ${url} on your phone.`,
+    '2. Tap "Did you get an invitation?".',
+    `3. Type ${loginEn} and the code ${input.code}, and choose your own six-digit PIN.`,
+    "",
+    `The code is valid for ${input.days} days. Then add the time clock to your home screen: in Safari with Share and "Add to Home Screen", in Chrome with "Install app".`,
+  ]);
+}
+
+/*
  * The one email that carries something to type (30 November 2026): the
  * code for a new PIN, which the employee asked for on the login screen. It
  * says what the code is for and that nothing changed if they did not ask.

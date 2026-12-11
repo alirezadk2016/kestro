@@ -262,6 +262,8 @@ export type StaffView = {
     phone: string | null;
     /** Whether colleagues see the number (the default). */
     phoneShared: boolean;
+    /** Whom the workplace calls if something happens: "Name, 12 34 56 78". */
+    emergency: string | null;
   };
   /** Days in the last two weeks with no clock-out, as the employee reads them. */
   missingEnd: string[];
@@ -2334,6 +2336,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       ["started", t.profileStarted, view.profile.started],
                       ["email", t.profileEmail, view.profile.email ?? t.profileNone],
                       ["phone", t.profilePhone, view.profile.phone],
+                      ["emergency", t.profileEmergency, view.profile.emergency],
                     ] as const
                   )
                     .filter(([, , value]) => value)

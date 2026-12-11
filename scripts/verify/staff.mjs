@@ -188,6 +188,10 @@ async function createEmployee(name, hours, startedOn = "2026-11-02") {
     .replace(/[^\x00-\x7f]/g, "")
     .replace(/\s+/g, ".");
   await manager.page.fill("#staff-email", `${emailName || "staff"}@example.invalid`);
+  /* The invitation is ticked by default (11 December 2026); these steps hand
+     the PIN over in person, and the invitation has a step of its own. */
+  if (await manager.page.locator("input[name=invite]").count())
+    await manager.page.uncheck("input[name=invite]");
   await manager.page.click("button:has-text('Opret medarbejder')");
   await manager.page.waitForURL(/\/admin\/medarbejdere\/[0-9a-f-]{36}\?ny=1/);
   const pin = (await manager.page.locator("[data-pin-value]").textContent()).trim();
@@ -2787,11 +2791,28 @@ await step("an overnight shift is exported once across the payroll month boundar
       `${base}/api/admin/medarbejdere/export?maaned=${month}&type=summary`,
     );
     assert.equal(response.status(), 200);
-    const line = (await response.text()).split("\r\n").find((row) => row.includes('"Nanna Nat"'));
+    const lines = (await response.text()).split("\r\n");
+    const line = lines.find((row) => row.includes('"Nanna Nat"'));
     assert.ok(line, `the employee is present in ${month}`);
+    /* By the column's name, not its place: four kinds of leave joined the
+       export on 11 December 2026 and moved every column after them. */
+    const header = cells(lines.find((row) => row.includes('"Rettede registreringer"')) ?? "");
+    const column = (name) => {
+      const index = header.indexOf(name);
+      assert.ok(index >= 0, `the export has a column "${name}"`);
+      return index;
+    };
     const row = cells(line);
-    assert.equal(row[6], hours, `${month}: the shift belongs to its clock-in month`);
-    assert.equal(row[17], "1", `${month}: corrections from adjacent months are not counted`);
+    assert.equal(
+      row[column("Arbejdet (timer)")],
+      hours,
+      `${month}: the shift belongs to its clock-in month`,
+    );
+    assert.equal(
+      row[column("Rettede registreringer")],
+      "1",
+      `${month}: corrections from adjacent months are not counted`,
+    );
   }
   const days = await manager.page.request.get(
     `${base}/api/admin/medarbejdere/export?maaned=${firstMonth}&type=days`,
@@ -3156,6 +3177,162 @@ await step("two managers sending the same plan claim each draft once", async () 
     await phone.ctx.close();
   }
 });
+
+await step(
+  "what staff apps have: an invitation, an emergency contact, Danish leave, who read the news, staffing, notice and reminders",
+  async () => {
+    /* The invitation (11 December 2026): ticked by default, the email says
+       where the clock is, the number and a code, and the code lets the new
+       employee choose their own PIN on the login screen. */
+    if (!mailPort) return;
+    const before = mails.length;
+    await manager.page.goto(base + "/admin/medarbejdere/ny");
+    await manager.page.fill("#staff-name", "Vera Lind");
+    await manager.page.fill("#staff-hours", "30");
+    await manager.page.fill("#staff-started", "2026-11-02");
+    await manager.page.fill("#staff-email", "vera.lind@example.invalid");
+    await manager.page.fill("#staff-emergency-name", "Bo Lind");
+    await manager.page.fill("#staff-emergency-phone", "20 30 40 50");
+    assert.equal(await manager.page.isChecked("input[name=invite]"), true, "ticked by default");
+    await manager.page.click("button:has-text('Opret medarbejder')");
+    await manager.page.waitForURL(/gemt=invitation/);
+    const veraId = manager.page.url().split("?")[0].split("/").pop();
+    const number = (await manager.page.locator("header p").first().textContent()).match(
+      /Nr\. (\d+)/,
+    )[1];
+    const mail = await mailTo("vera.lind@example.invalid", before);
+    assert.match(mail.subject, /Velkommen/);
+    assert.match(mail.text, new RegExp(`dit nummer ${number}`));
+    assert.match(mail.text, /gælder i 7 dage/);
+    const code = mail.text.match(/koden (\d{6})/)?.[1];
+    assert.ok(code, "the invitation carries a code");
+    assert.ok(!mail.subject.includes(code), "the code is not in the subject");
+
+    const vera = await context();
+    await vera.page.goto(base + "/medarbejder");
+    await vera.page.click("[data-pin-invite]");
+    await vera.page.waitForSelector("#invite-number");
+    await noOverflow(vera.page, "the invitation's code screen at 390px");
+    await vera.page.fill("#invite-number", number);
+    await vera.page.fill("#forgot-code", code);
+    await vera.page.fill("#forgot-pin", "731946");
+    await vera.page.fill("#forgot-repeat", "731946");
+    await vera.page.click("[data-pin-forgot-save]");
+    await vera.page.waitForSelector("[data-staff-state]");
+
+    /* The emergency contact is hers to read under Mig, the manager's to set. */
+    await vera.page.click("[data-menu-open]");
+    await vera.page.click("[data-menu-item=mig]");
+    assert.match(
+      await vera.page.locator("[data-profile-row=emergency]").innerText(),
+      /Bo Lind, 20 30 40 50/,
+    );
+    await vera.page.keyboard.press("Escape").catch(() => {});
+
+    /* A Danish kind of leave: a care day is asked for like any other. */
+    const careDay = cphDate(21);
+    const care = await postJson(vera.page, "/api/medarbejder/absence", {
+      kind: "omsorgsdag",
+      from: careDay,
+      to: careDay,
+    });
+    assert.equal(care.status, 200, "a care day is a kind the clock takes");
+
+    /* Who has read the news: one more once Vera opens it. */
+    const title = `Påmindelser fra i dag ${Date.now()}`;
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/news`, {
+      form: { op: "post", title, body: "Stempeluret minder nu selv om vagter og udstempling." },
+      maxRedirects: 0,
+    });
+    const readers = async () => {
+      await manager.page.goto(`${base}/admin/medarbejdere?vis=beskeder`);
+      const text = await manager.page
+        .locator("[data-news-item]", { hasText: title })
+        .locator("[data-news-readers]")
+        .innerText();
+      return Number(text.match(/Læst af (\d+) af/)[1]);
+    };
+    const unreadBefore = await readers();
+    await vera.page.reload();
+    await openTab(vera.page, "beskeder");
+    await vera.page.click("[data-segment=news]");
+    await vera.page.locator("[data-news-item]", { hasText: title }).waitFor();
+    await vera.page.waitForTimeout(500);
+    assert.equal(await readers(), unreadBefore + 1, "Vera is counted once she has read it");
+
+    /* Staffing: a department that needs more than it has says so under the day. */
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=afdelinger`);
+    const staffing = manager.page.locator("[data-department-staffing]").first();
+    const department = await staffing.getAttribute("data-department-staffing");
+    await staffing.locator("input[name=need_1]").fill("40");
+    await staffing.locator("button[value=staffing]").click();
+    await manager.page.waitForURL(/gemt=bemanding/);
+    const departmentId = await manager.page
+      .locator(`[data-department='${department}'] input[name=department]`)
+      .first()
+      .getAttribute("value");
+    const monday = mondayOf(cphDate(7));
+    await manager.page.goto(
+      `${base}/admin/medarbejdere?vis=vagtplan&uge=${monday}&afdeling=${departmentId}`,
+    );
+    assert.match(await manager.page.locator(`[data-plan-total='${monday}']`).innerText(), /af 40/);
+    await manager.page.locator(`[data-plan-short='${monday}']`).waitFor();
+
+    /* The notice period: a change closer than it is pointed out before sending. */
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=stempelure`);
+    await manager.page.selectOption("#plan-notice", "28");
+    await manager.page.click("[data-reminder-settings] button:has-text('Gem påmindelserne')");
+    await manager.page.waitForURL(/gemt=paamindelser/);
+    const soon = cphDate(3);
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+      form: { op: "set", id: veraId, date: soon, start: "09:00", end: "15:00", break: "30" },
+      maxRedirects: 0,
+    });
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(soon)}`);
+    assert.match(
+      await manager.page.locator("[data-short-notice]").innerText(),
+      /inden for varslet på 28 dage/,
+    );
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+      form: { op: "discard" },
+      maxRedirects: 0,
+    });
+
+    /* A forgotten clock-out: in thirteen hours ago, and the sweep reminds her
+       once; it answers the same empty 204 whatever it did. */
+    const ago = new Date(Date.now() - 13 * 3_600_000);
+    const date = ago.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+    const time = ago
+      .toLocaleTimeString("sv-SE", {
+        timeZone: "Europe/Copenhagen",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+      .slice(0, 5);
+    const entry = await manager.page.request.post(`${base}/api/admin/medarbejdere/entry`, {
+      form: { op: "add", id: veraId, kind: "in", date, time, reason: "Glemte at stemple ind" },
+      maxRedirects: 0,
+    });
+    if (/fejl=/.test(entry.headers().location ?? "")) {
+      console.log(
+        `verify: time clock: the forgotten clock-out check needs an open month 13 hours back (${entry.headers().location}); skipped`,
+      );
+    } else {
+      const sweep = await manager.page.request.get(`${base}/api/cron/staff`);
+      assert.equal(sweep.status(), 204);
+      assert.equal(await sweep.text(), "", "the sweep says nothing");
+      const data = await (await vera.page.request.get(`${base}/api/medarbejder/data`)).json();
+      assert.ok(
+        data.reminders.some((item) => item.kind === "not_out"),
+        "the forgotten clock-out was reminded",
+      );
+      assert.equal((await manager.page.request.get(`${base}/api/cron/staff`)).status(), 204);
+      await manager.page.goto(`${base}/admin/medarbejdere?vis=stempelure`);
+      assert.match(await manager.page.innerText("[data-reminder-last-run]"), /Senest kørt/);
+    }
+    await vera.ctx.close();
+  },
+);
 
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;

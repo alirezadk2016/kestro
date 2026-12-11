@@ -39,6 +39,7 @@ import {
   adminRequests,
   adminStaffDetail,
 } from "@/lib/staff-db";
+import { staffEmailConfigured } from "@/lib/staff-notify";
 import {
   ABSENCE_KINDS,
   AVERAGE_LIMIT_MINUTES,
@@ -337,9 +338,16 @@ export default async function StaffDetailPage({
           <dd className="mt-1 text-sm leading-6">
             {/* A number and its unit never part over two lines. */}
             {[
-              ["Ferie", year.absenceDays.ferie],
+              ["Ferie", year.absenceDays.ferie + year.absenceDays.feriefridag],
               ["sygdom", year.absenceDays.syg + year.absenceDays.barn_syg],
               ["afspadsering", year.absenceDays.afspadsering],
+              [
+                "andet",
+                year.absenceDays.omsorgsdag +
+                  year.absenceDays.kursus +
+                  year.absenceDays.barsel +
+                  year.absenceDays.fri,
+              ],
             ]
               .map(([label, days]) => `${label} ${String(days).replace(".", ",")}\u00a0d.`)
               .join(", ")}
@@ -1197,6 +1205,15 @@ export default async function StaffDetailPage({
                 <button className={BUTTON}>Ophæv lås</button>
               </form>
             )}
+            {staff.email && staffEmailConfigured() && (
+              <form method="post" action="/api/admin/medarbejdere/staff">
+                <input type="hidden" name="op" value="invite" />
+                <input type="hidden" name="id" value={id} />
+                <button className={BUTTON} data-staff-invite>
+                  Send invitation
+                </button>
+              </form>
+            )}
             <form method="post" action="/api/admin/medarbejdere/staff">
               <input type="hidden" name="op" value="signout" />
               <input type="hidden" name="id" value={id} />
@@ -1204,8 +1221,9 @@ export default async function StaffDetailPage({
             </form>
           </div>
           <p className="mt-3 text-sm text-paper/75">
-            En ny PIN-kode vises én gang og logger ud overalt. Log ud på alle enheder bruges ved en
-            mistet telefon, uden ny kode.
+            En ny PIN-kode vises én gang og logger ud overalt. En invitation sender en kode, så
+            medarbejderen selv vælger sin PIN-kode. Log ud på alle enheder bruges ved en mistet
+            telefon, uden ny kode.
           </p>
         </section>
 

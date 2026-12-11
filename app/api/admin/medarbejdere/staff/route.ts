@@ -12,6 +12,7 @@ import {
 } from "@/lib/staff-admin-form";
 import {
   adminCreateStaff,
+  adminInviteStaff,
   adminResetPin,
   adminSetHolidayAdjustment,
   adminSetSchedule,
@@ -51,7 +52,23 @@ export async function POST(request: Request) {
     const problem = staffInputProblem(input);
     if (problem) return seeOther(`/admin/medarbejdere/ny?fejl=${problem}`);
     const created = await adminCreateStaff(input);
-    return withPin(request, `/admin/medarbejdere/${created.id}?ny=1`, created.id, created.pin);
+    /* The invitation, when the form asked for it: the PIN is still made and
+       shown once, for a manager who would rather hand it over. */
+    const invited = field(form, "invite", 3) === "on" ? await adminInviteStaff(created.id) : null;
+    const notice =
+      invited === "sent"
+        ? "&gemt=invitation"
+        : invited === "email"
+          ? "&fejl=invitation_email"
+          : invited
+            ? "&fejl=invitation_mail"
+            : "";
+    return withPin(
+      request,
+      `/admin/medarbejdere/${created.id}?ny=1${notice}`,
+      created.id,
+      created.pin,
+    );
   }
 
   const id = uuid(field(form, "id", 36));
@@ -81,6 +98,18 @@ export async function POST(request: Request) {
   if (op === "unlock") {
     const done = await adminUnlock(id);
     return seeOther(`/admin/medarbejdere/${id}?${done ? "gemt=laast_op" : "fejl=staff"}#adgang`);
+  }
+  if (op === "invite") {
+    const invited = await adminInviteStaff(id);
+    return seeOther(
+      `/admin/medarbejdere/${id}?${
+        invited === "sent"
+          ? "gemt=invitation"
+          : invited === "email"
+            ? "fejl=invitation_email"
+            : "fejl=invitation_mail"
+      }#adgang`,
+    );
   }
   if (op === "signout") {
     const done = await adminSignOutEverywhere(id);

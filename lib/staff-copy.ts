@@ -54,6 +54,10 @@ export const ABSENCE_LABEL: Record<StaffLang, Record<AbsenceKind, string>> = {
     barn_syg: "Barns 1. sygedag",
     afspadsering: "Afspadsering",
     fri: "Fri uden løn",
+    feriefridag: "Feriefridag",
+    omsorgsdag: "Omsorgsdag",
+    barsel: "Barsel og orlov",
+    kursus: "Kursus og uddannelse",
   },
   en: {
     ferie: "Holiday",
@@ -61,6 +65,10 @@ export const ABSENCE_LABEL: Record<StaffLang, Record<AbsenceKind, string>> = {
     barn_syg: "Child's first sick day",
     afspadsering: "Time off in lieu",
     fri: "Unpaid leave",
+    feriefridag: "Extra holiday day",
+    omsorgsdag: "Care day",
+    barsel: "Parental leave",
+    kursus: "Course or training",
   },
 };
 
@@ -524,6 +532,7 @@ export const STAFF_COPY = {
     profileStarted: "Ansat fra",
     profileEmail: "E-mail",
     profilePhone: "Telefon",
+    profileEmergency: "Pårørende",
     profileNone: "Ikke angivet",
     profileWrong: "Er noget forkert? Din leder retter det.",
     profileWrite: "Skriv til din leder",
@@ -544,6 +553,10 @@ export const STAFF_COPY = {
     loginLocked:
       "For mange forkerte forsøg. Prøv igen om 15 minutter, eller bed din leder om en ny PIN-kode.",
     forgotLink: "Glemt din PIN-kode?",
+    inviteLink: "Har du fået en invitation?",
+    inviteTitle: "Vælg din PIN-kode",
+    inviteLead:
+      "Skriv dit nummer eller brugernavn og koden fra invitationen på e-mail. Vælg så din egen PIN-kode på seks cifre.",
     forgotTitle: "Ny PIN-kode med en kode på e-mail",
     forgotLead:
       "Skriv dit nummer eller brugernavn. Har du en e-mail på din profil, får du en kode, der gælder i 15 minutter.",
@@ -630,7 +643,9 @@ export const STAFF_COPY = {
       "Har din afdeling en leder i stempeluret, ser lederen dit hold i dag (inde, ude eller fri) og dit nummer. Hvad lederen ellers må, bestemmer panelet for hver leder: svare på dine anmodninger og dine indmeldinger om mangler og fejl, lægge og sende afdelingens vagter, skrive til afdelingen og se dine arbejdstimer for ugen og måneden. Lederen ser aldrig din løn, hvorfor du er fraværende, eller dine beskeder til panelet.",
       "Slår du notifikationer til, gemmes den adresse, din telefons browser giver til beskeder. Den slettes, når du slår dem fra, logger ud på telefonen eller får en ny PIN-kode, og beskeden siger kun, hvad der venter.",
       "Forbinder du kalenderen, henter din kalender-app (for eksempel Apples eller Googles) dine egne vagter med et link, der kun virker for dig, og gemmer en kopi. Stempeluret gemmer kun, hvornår linket sidst blev brugt.",
-      "Beder du om en kode til en ny PIN-kode, sendes den til e-mailen på din profil. Koden gemmes kun som et fingeraftryk og slettes efter et døgn.",
+      "Beder du om en kode til en ny PIN-kode, eller sender din leder dig en invitation, går koden til e-mailen på din profil. Koden gemmes kun som et fingeraftryk og slettes et døgn efter, at den er udløbet.",
+      "Stempeluret kan minde dig om en vagt og om at stemple ind og ud, som besked på din telefon. Det gemmer i to uger, hvilke påmindelser det har sendt, så ingen kommer to gange. Er du ikke stemplet ind til en vagt, får afdelingens leder besked om, at nogen mangler, men ikke hvem; det ser lederen i stempeluret.",
+      "Panelet kan se, om du har åbnet firmaets nyheder. Har din leder skrevet en pårørende på din profil, står den under Mig; dine kolleger ser den ikke.",
       "Registreringerne gemmes i fem år og slettes derefter. Under Mig kan du hente alt, hvad stempeluret har gemt om dig, som én fil.",
     ],
     holiday: "Helligdag",
@@ -1156,6 +1171,7 @@ export const STAFF_COPY = {
     profileStarted: "Employed from",
     profileEmail: "Email",
     profilePhone: "Phone",
+    profileEmergency: "Emergency contact",
     profileNone: "Not given",
     profileWrong: "Something wrong? Your manager corrects it.",
     profileWrite: "Write to your manager",
@@ -1176,6 +1192,10 @@ export const STAFF_COPY = {
     loginLocked:
       "Too many wrong attempts. Try again in 15 minutes, or ask your manager for a new PIN.",
     forgotLink: "Forgot your PIN?",
+    inviteLink: "Did you get an invitation?",
+    inviteTitle: "Choose your PIN",
+    inviteLead:
+      "Type your number or username and the code from the invitation email. Then choose your own six-digit PIN.",
     forgotTitle: "A new PIN with a code by email",
     forgotLead:
       "Type your number or username. If your profile has an email address, you get a code that is valid for 15 minutes.",
@@ -1261,7 +1281,9 @@ export const STAFF_COPY = {
       "If your department has a leader in the time clock, the leader sees the team today (in, out or off) and your number. What else a leader may do, the panel decides for each leader: answer your requests and your reports of shortages and faults, plan and send the department's shifts, write to the department and see your working hours for the week and month. A leader never sees your pay, why you are away, or your messages to the panel.",
       "If you turn notifications on, the address your phone's browser gives for notices is kept. It is deleted when you turn them off, sign out on the phone or get a new PIN, and a notice only says what is waiting.",
       "If you connect your calendar, your calendar app (Apple's or Google's, for example) fetches your own shifts with a link that works only for you, and keeps a copy. The time clock keeps only when the link was last used.",
-      "If you ask for a code for a new PIN, it is sent to the email on your profile. The code is kept only as a fingerprint and deleted after a day.",
+      "If you ask for a code for a new PIN, or your manager sends you an invitation, the code goes to the email on your profile. The code is kept only as a fingerprint and deleted a day after it has expired.",
+      "The time clock can remind you of a shift and to clock in and out, as a notice on your phone. It keeps which reminders it has sent for two weeks, so none comes twice. If you have not clocked in for a shift, your department's leader is told that someone is missing, but not who; the leader sees that in the time clock.",
+      "The panel can see whether you have opened the company news. If your manager has added an emergency contact to your profile, it is under Me; your colleagues do not see it.",
       "Entries are kept for five years and then deleted. Under Me you can download everything the time clock holds about you, as one file.",
     ],
     holiday: "Public holiday",

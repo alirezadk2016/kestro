@@ -71,6 +71,8 @@ export function staffInputFrom(form: FormData): StaffInput {
     startedOn: field(form, "started", 10),
     endedOn: field(form, "ended", 10) || null,
     hourlyRateOre: oreFromKroner(field(form, "rate", 12)),
+    emergencyName: field(form, "emergency_name", 120) || null,
+    emergencyPhone: field(form, "emergency_phone", 20) || null,
   };
 }
 

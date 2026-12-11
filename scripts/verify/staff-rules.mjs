@@ -622,6 +622,70 @@ export async function verifyStaffRules() {
   assert.doesNotMatch(file, /REFRESH-INTERVAL/, "a file asks for no fetch");
   assert.match(file, /\r\nSUMMARY:Vagt\r\n/);
 
+  /* Reminders on a schedule (11 December 2026): what is due for one
+     employee at a known moment, on a fixed Monday of 08:00 to 16:00. */
+  {
+    const mon = "2026-12-14";
+    const at = (time) => new Date(`${mon}T${time}:00+01:00`);
+    const fixed = { ...contract, schedule: { 1: { start: "08:00", end: "16:00", break: 30 } } };
+    const on = { leadMinutes: 60, notIn: true, notOut: true, manager: false };
+    const kinds = (now, events = [], leave = false, settings = on) =>
+      t.dueReminders(now, fixed, events, leave, settings).map((item) => item.kind);
+    assert.deepEqual(kinds(at("06:55")), [], "more than an hour before: nothing yet");
+    assert.deepEqual(kinds(at("07:10")), ["shift_soon"], "within the hour before the shift");
+    assert.deepEqual(kinds(at("07:10"), [], false, { ...on, leadMinutes: 0 }), [], "off is off");
+    assert.deepEqual(kinds(at("08:10")), [], "inside the fifteen minutes after the start");
+    assert.deepEqual(kinds(at("08:20")), ["not_in"], "fifteen minutes late and not in");
+    assert.deepEqual(kinds(at("08:20"), [], true), [], "approved leave: nothing");
+    const clockedIn = ev(1, "in", at("08:05").toISOString());
+    assert.deepEqual(kinds(at("08:20"), [clockedIn]), [], "clocked in: nothing");
+    assert.deepEqual(
+      kinds(at("16:20"), [clockedIn]),
+      [],
+      "inside the thirty minutes after the end",
+    );
+    assert.deepEqual(
+      t.dueReminders(at("16:40"), fixed, [clockedIn], false, on),
+      [{ kind: "not_out", ref: "1", time: "08:05" }],
+      "still in, thirty minutes after the end: once per clock-in",
+    );
+    assert.deepEqual(
+      kinds(at("16:40"), [clockedIn, ev(2, "out", at("16:01").toISOString())]),
+      [],
+      "clocked out: nothing",
+    );
+    /* A Sunday without a plan: twelve hours after clocking in, not before. */
+    const sundayIn = ev(3, "in", "2026-12-13T08:30:00+01:00");
+    assert.deepEqual(
+      t.dueReminders(new Date("2026-12-13T19:00:00+01:00"), fixed, [sundayIn], false, on),
+      [],
+    );
+    assert.deepEqual(
+      t
+        .dueReminders(new Date("2026-12-13T21:00:00+01:00"), fixed, [sundayIn], false, on)
+        .map((item) => item.kind),
+      ["not_out"],
+    );
+
+    /* The Danish kinds of the same day (11 December 2026): a course owes no
+       hours, like holiday, and is counted as its own kind. */
+    const course = [
+      {
+        id: "k",
+        kind: "kursus",
+        from_date: mon,
+        to_date: mon,
+        half_day: false,
+        status: "approved",
+        note: null,
+      },
+    ];
+    const day = t.summarize(mon, mon, [], course, fixed, at("20:00"));
+    assert.equal(day.owedMinutes, 0, "a course owes no hours");
+    assert.equal(day.absenceDays.kursus, 1);
+    assert.ok(t.ABSENCE_KINDS.includes("barsel") && t.ABSENCE_KINDS.includes("omsorgsdag"));
+  }
+
   assert.equal(t.formatMinutes(-65), "−1:05");
   assert.equal(t.decimalHours(444), "7,40");
 
