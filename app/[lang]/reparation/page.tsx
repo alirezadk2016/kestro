@@ -9,10 +9,21 @@ import ContactForm from "@/components/ContactForm";
 import Faq from "@/components/Faq";
 import CtaSection from "@/components/CtaSection";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
-import ServiceTile from "@/components/ServiceTile";
+import { ArrowUpRight } from "lucide-react";
 import { repairs } from "@/lib/repairs";
 import PageSchema from "@/components/PageSchema";
 import FactNote from "@/components/FactNote";
+
+const featureArt: Record<string, string> = {
+  batteriskift: "battery",
+  "ram-og-ssd-opgradering": "ssd",
+  skaermskift: "screen",
+};
+const serviceGroups = [
+  { da: "Hardware og tastatur", en: "Hardware and keyboards", slugs: ["tastaturskift-og-nordisk-layout", "reservedele-og-komponentskift", "rens-og-koeling"] },
+  { da: "Software og opsætning", en: "Software and setup", slugs: ["windows-installation", "software-og-licenser", "ny-opsaetning-og-dataflytning"] },
+  { da: "Fejlfinding og klargøring", en: "Diagnostics and preparation", slugs: ["fejlfinding", "samling-af-pc", "klargoering-af-brugt-udstyr"] },
+];
 
 const copy = {
   da: {
@@ -154,73 +165,42 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
     <>
       <PageSchema lang={lang} route="/reparation" name={c.title} description={c.description} />
 
-      {/* A header and the form's button. Beside them stood a four-step
-          sequence of a RAM swap, AI-generated pictures of a laptop that
-          does not exist; they went on 28 November 2026, because a laptop on
-          this site is a real one. The repair is described in words below. */}
-      <section className="py-10 sm:py-20">
-        <Container className="grid items-center gap-8 md:grid-cols-2 lg:gap-16">
+      <section data-repair-studio className="overflow-hidden border-b border-white/10 bg-[#090f1b] py-8 sm:py-12">
+        <Container className="grid items-center gap-5 md:grid-cols-[.9fr_1.1fr] lg:gap-10">
           <div>
-          <PageHeader
-            title={c.title}
-            description={c.description}
-            lang={lang}
-            href="/reparation"
-            crumb={lang === "da" ? "Reparation" : "Repairs"}
-            wide
-          />
-          {/* The form is the page's action and sat 4,100px down a phone;
-              the header's quote button is for buying machines. */}
-          <Button
-            href="#reparation-formular"
-            className="mt-6 w-full sm:w-auto"
-            icon={<ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-          >
-            {c.formTitle}
-          </Button>
+            <PageHeader title={c.title} description={c.description} lang={lang} href="/reparation" crumb={lang === "da" ? "Reparation" : "Repairs"} />
+            <Button href="#reparation-formular" className="mt-6" icon={<ArrowDown size={16} aria-hidden="true" />}>{c.formTitle}</Button>
           </div>
-          <figure className="mx-auto w-full max-w-lg">
-            <Image src="/thinkpad-t480-keyboard.webp" width={640} height={360} alt="" sizes="(min-width: 768px) 40vw, 90vw" className="h-40 w-full object-contain sm:h-56 lg:h-64" />
-            <figcaption className="mt-2 text-center text-xs text-paper/65">Lenovo ThinkPad T480</figcaption>
-          </figure>
+          <Image priority src="/repair-studio/hero.webp" alt={lang === "da" ? "Illustration af en bærbar med åbent bundkabinet" : "Illustration of the inside of a laptop"} width={1280} height={850} sizes="(min-width: 768px) 48vw, 94vw" className="mx-auto max-h-[28rem] w-full object-contain [mask-image:radial-gradient(ellipse_at_center,black_52%,transparent_77%)]" />
         </Container>
       </section>
-
-      <section className="bg-ink-900 py-10 sm:py-20">
+      <section className="bg-ink-900 py-10 sm:py-16">
         <Container>
-          {/* Heading left, lead right from lg, as the fleet page's bands
-              (5 December 2026): the lead sat under the heading in the left
-              half, the right half empty above a full-width grid. */}
-          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-          <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper lg:col-span-5">
-            {c.whatWeDo}
-          </h2>
-          <div className="mt-4 max-w-3xl lg:col-span-7 lg:mt-0">
-            <p className="text-base leading-[1.75] text-paper/75">{c.intro}</p>
-            <Link
-              href={`${localePath("/vejledninger", lang)}#praktiske-guides`}
-              className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-200 underline underline-offset-4"
-            >
-              {lang === "da"
-                ? "Vil du tjekke noget selv? Se vores praktiske guides"
-                : "Want to check something yourself? Explore our practical guides"}
-            </Link>
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="t-h2 font-display font-extrabold tracking-display text-paper">{c.whatWeDo}</h2>
+            <Link href={localePath("/vejledninger", lang)+"#praktiske-guides"} className="text-sm font-semibold text-brand-200 underline underline-offset-4">{lang === "da" ? "Se praktiske guides" : "View practical guides"}</Link>
           </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {repairs.filter(r => r.slug in featureArt).map(r => (
+              <Link key={r.slug} href={localePath(("/reparation/"+r.slug) as `/reparation/${string}`, lang)} className="plate group overflow-hidden focus-visible:outline-2 focus-visible:outline-brand-300">
+                <Image src={"/repair-studio/"+featureArt[r.slug]+".webp"} alt="" width={680} height={450} sizes="(min-width:640px) 30vw, 92vw" className="aspect-[2.4/1] w-full object-cover" />
+                <div className="p-5">
+                  <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold text-paper">{r.name[lang]}<ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-brand-300" /></h3>
+                  <p className="mt-2 text-sm leading-6 text-paper/75">{r.summary[lang]}</p>
+                </div>
+              </Link>
+            ))}
           </div>
-
-          {/* One column on a phone. At 390px two columns give a 170px card, and
-              the summaries were wrapping to six lines inside it — which is also
-              why there was no room for an icon big enough to read. */}
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {repairs.map((repair) => (
-              <ServiceTile
-                key={repair.slug}
-                href={localePath(`/reparation/${repair.slug}`, lang)}
-                mark={repair.mark}
-                title={repair.name[lang]}
-                summary={repair.summary[lang]}
-                prompt={c.read}
-              />
+          <div className="mt-8 grid gap-6 sm:grid-cols-3">
+            {serviceGroups.map(group => (
+              <div key={group.da}>
+                <h3 className="mb-2 font-display text-lg font-bold text-paper">{group[lang]}</h3>
+                <ul className="divide-y divide-white/10 border-y border-white/10">
+                  {repairs.filter(r => group.slugs.includes(r.slug)).map(r => (
+                    <li key={r.slug}><Link className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm text-paper/85 hover:text-brand-200" href={localePath(("/reparation/"+r.slug) as `/reparation/${string}`, lang)}>{r.name[lang]}<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         </Container>
