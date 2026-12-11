@@ -2131,7 +2131,7 @@ await step(
     await manager.page.goto(gry.url);
     assert.match(
       await manager.page.innerText("[data-access-email]"),
-      /Koden sendes kun til gry@example\.invalid/,
+      /Koden sendes kun til\s+gry@example\.invalid/,
     );
 
     /* A wrong code is refused; a weak PIN is refused before the code is spent. */
