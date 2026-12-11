@@ -210,6 +210,7 @@ async function main() {
   for (const name of [
     "status",
     "delete",
+    "contact-details",
     "note",
     "follow-up",
     "bulk-status",
@@ -249,6 +250,7 @@ async function main() {
   for (const name of [
     "acquisition-export",
     "search-console-export",
+    "contact-export?id=00000000-0000-4000-8000-000000000001",
     "medarbejdere/export?maaned=2026-11",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
@@ -407,6 +409,11 @@ async function main() {
     ["reply", "/api/admin/reply", "id=any-id&body=hello"],
     ["status", "/api/admin/status", "id=any-id&status=read"],
     ["delete for good", "/api/admin/delete", "id=any-id&scope=contact&confirm=on"],
+    [
+      "correct contact details",
+      "/api/admin/contact-details",
+      "id=any-id&name=x&email=x%40example.invalid",
+    ],
     ["note", "/api/admin/note", "id=any-id&note=test"],
     ["follow-up", "/api/admin/follow-up", "id=any-id&priority=high&follow_up_on=2026-10-21"],
     ["bulk status", "/api/admin/bulk-status", "ids=any-id&status=archived"],
@@ -1020,6 +1027,8 @@ async function main() {
       "searchEnquiries",
       "setEnquiryStatus",
       "deleteEnquiries",
+      "exportContact",
+      "updateEnquiryContact",
       "recordReply",
       "updateEnquiryNote",
       "adminDatabaseHealth",

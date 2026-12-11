@@ -40,7 +40,7 @@ const enquiries = Array.from({ length: 80 }, (_, offset) => {
     phone: null,
     subject: index === 1 ? "Bærbar 50%_test" : `Fixture henvendelse ${index}`,
     message: `Dette er en syntetisk testhenvendelse ${index}. Ingen rigtige kundeoplysninger.\nAnden linje bevares i beskeden.`,
-    page: "/tilbud",
+    page: index === 15 ? "/en/get-a-quote" : "/tilbud",
     source: ["contact", "quote", "instagram"][offset % 3],
     status,
     replied_at: status === "replied" ? "2026-10-18T12:00:00.000Z" : null,
@@ -207,6 +207,21 @@ function like(pattern) {
   return new RegExp(expression + "$", "iu");
 }
 
+/* What the inbox and the follow-up queue search (11 December 2026): the
+   phone also as bare digits, and the internal note. */
+const digits = (phone) => String(phone || "").replace(/[^0-9]/g, "");
+const searchable = (row) =>
+  [
+    row.name,
+    row.company,
+    row.email,
+    row.phone,
+    digits(row.phone),
+    row.subject,
+    row.message,
+    row.internal_note,
+  ].join(" ");
+
 function contactGroups(term = "", pattern = "%%") {
   const matches = like(pattern);
   const groups = new Map();
@@ -220,7 +235,9 @@ function contactGroups(term = "", pattern = "%%") {
     .filter(
       (rows) =>
         !term ||
-        rows.some((row) => [row.name, row.company, row.email, row.phone].join(" ").match(matches)),
+        rows.some((row) =>
+          [row.name, row.company, row.email, row.phone, digits(row.phone)].join(" ").match(matches),
+        ),
     )
     .map((rows) => {
       const latest = [...rows].sort(
@@ -262,8 +279,7 @@ function followUps(params) {
           (scope === "overdue" && row.follow_up_on && row.follow_up_on < current) ||
           (scope === "upcoming" && row.follow_up_on && row.follow_up_on > current) ||
           (scope === "unscheduled" && !row.follow_up_on)) &&
-        (!term ||
-          [row.name, row.company, row.email, row.subject, row.message].join(" ").match(matches)),
+        (!term || searchable(row).match(matches)),
     )
     .sort(
       (left, right) =>
@@ -313,14 +329,13 @@ function search(params) {
         (status === "active" && row.status !== "archived") ||
         row.status === status) &&
       (!source || row.source === source) &&
-      (!term ||
-        [row.name, row.company, row.email, row.subject, row.message].join(" ").match(matches)),
+      (!term || searchable(row).match(matches)),
   );
 }
 
 function sql({ query, params = [] }) {
   const text = query.replace(/\s+/g, " ").trim();
-  if (/^(CREATE|ALTER) /.test(text)) return result([]);
+  if (/^(CREATE|ALTER|DO) /.test(text)) return result([]);
   if (text.startsWith("UPDATE visits SET channel = CASE") && text.endsWith("WHERE channel IS NULL"))
     return result([]);
   if (text.includes("acquisition:")) return result(acquisition(text, params));
@@ -333,6 +348,40 @@ function sql({ query, params = [] }) {
   }
   if (text.includes("FROM search_console_reports"))
     return result(searchReport ? [{ report: searchReport, importedAt: searchImportedAt }] : []);
+  /* Everything from one address, with its history (11 December 2026). */
+  if (text.includes("json_agg") && text.includes("FROM enquiries e, enquiries one")) {
+    const one = enquiries.find((row) => row.id === params[0]);
+    if (!one) return result([]);
+    const address = one.email.trim().toLowerCase();
+    return result(
+      enquiries
+        .filter((row) => row.email.trim().toLowerCase() === address)
+        .sort((left, right) => left.created_at.localeCompare(right.created_at))
+        .map((row) => ({
+          ...row,
+          events: events
+            .filter((entry) => entry.enquiry_id === row.id)
+            .map(({ kind, detail, created_at }) => ({ kind, detail, created_at }))
+            .reverse(),
+        })),
+    );
+  }
+  /* A corrected name, company, email or phone (11 December 2026). */
+  if (
+    text.startsWith(
+      "WITH previous AS ( SELECT id, name, company, email, phone FROM enquiries WHERE id =",
+    )
+  ) {
+    const row = enquiries.find((item) => item.id === params[0]);
+    if (!row) return result([{ matched: 0, changed: 0 }]);
+    const next = { name: params[1], company: params[2], email: params[3], phone: params[4] };
+    const changed = Object.keys(next).some((key) => row[key] !== next[key]);
+    if (changed) {
+      Object.assign(row, next);
+      event(row, "contact", "Kontaktoplysningerne er rettet.", params[9]);
+    }
+    return result([{ matched: 1, changed: changed ? 1 : 0 }]);
+  }
   /* Deleted for good (11 December 2026): one enquiry, or every one from its
      address, with their history. */
   if (text.startsWith("WITH target AS") && text.includes("DELETE FROM enquiries")) {

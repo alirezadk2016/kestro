@@ -158,6 +158,32 @@ export default async function ContactPage({
           )}
         </nav>
       )}
+      {/* Access, portability and erasure, as the privacy policy promises
+          (11 December 2026): the file and the way to the deletion. */}
+      <section aria-labelledby="contact-data" className={`${CARD} p-5`} data-contact-data>
+        <h2 id="contact-data" className="text-base font-semibold">
+          Kontaktens data
+        </h2>
+        <p className="mt-2 max-w-[44em] text-sm leading-6 text-paper/70">
+          Beder kunden om at se sine oplysninger, er filen alt, der er gemt fra denne adresse:
+          henvendelser, svar, interne noter og historik. Læs den igennem, før du sender den.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href={`/api/admin/contact-export?id=${id}`}
+            download
+            data-contact-export
+            className={BUTTON}
+          >
+            Hent kontaktens data
+          </a>
+          {result.items[0] && (
+            <Link href={`/admin/beskeder/${result.items[0].id}#slet`} className={BUTTON}>
+              Slet kontakten
+            </Link>
+          )}
+        </div>
+      </section>
       <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
         Samlet efter samme e-mailadresse. Navn, virksomhed og telefon viser de senest indsendte,
         udfyldte oplysninger; de er ikke verificeret særskilt.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { shortWhen } from "@/components/admin/parts";
+import { writtenInEnglish } from "@/lib/admin-reply";
 import type { Enquiry } from "@/lib/db";
 
 const STATUS: Record<Enquiry["status"], { label: string; color: string }> = {
@@ -86,6 +87,9 @@ export function InboxRow({
           <span className={`${CHIP} ${badge.color}`}>{badge.label}</span>
           {enquiry.priority === "high" && (
             <span className={`${CHIP} bg-amber-400/15 text-amber-200`}>Høj prioritet</span>
+          )}
+          {writtenInEnglish(enquiry.page) && (
+            <span className={`${CHIP} bg-white/10 text-paper/80`}>Engelsk</span>
           )}
           {enquiry.mail_error && (
             <span className={`${CHIP} bg-amber-400/15 text-amber-200`}>Mailkopi fejlede</span>

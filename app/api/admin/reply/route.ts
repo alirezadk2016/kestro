@@ -12,6 +12,7 @@ import { seeOther } from "@/lib/redirect";
 import { crossSitePost } from "@/lib/same-site";
 import { looksLikeEmail, oneLine } from "@/lib/mail-safe";
 import { adminForm, enquiryIdValid } from "@/lib/admin-form";
+import { replyMail } from "@/lib/admin-reply";
 
 export const runtime = "nodejs";
 
@@ -82,18 +83,9 @@ export async function POST(request: Request) {
     return seeOther(`/admin/beskeder/${id}?fejl=mail`);
   }
 
-  /* The original underneath the reply, quoted. Without it the customer is
-     reading an answer to a message they sent days ago and no longer has in
-     front of them. */
-  const quoted = enquiry.message
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");
-
-  const text = `${body}\n\n---\nDu skrev til os ${new Date(enquiry.created_at).toLocaleDateString(
-    "da-DK",
-    { dateStyle: "long", timeZone: "Europe/Copenhagen" },
-  )}:\n\n${quoted}`;
+  /* The quoted original and the subject, in the language of the page the
+     customer wrote from (lib/admin-reply.ts). */
+  const { subject, text } = replyMail(enquiry, body);
 
   try {
     const response = await fetch(process.env.RESEND_ENDPOINT ?? "https://api.resend.com/emails", {
@@ -103,7 +95,7 @@ export async function POST(request: Request) {
         from,
         to: [enquiry.email],
         reply_to: process.env.CONTACT_TO ?? company.email,
-        subject: oneLine(`Sv: ${enquiry.subject || "Din henvendelse til Kestro"}`),
+        subject: oneLine(subject),
         text,
       }),
       signal: AbortSignal.timeout(10000),

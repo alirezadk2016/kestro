@@ -232,6 +232,16 @@ the work when the database or mail fails. A new page goes in the drawer
 only if the owner will open it every week; otherwise it hangs off the
 page it belongs to.
 
+What the privacy policy promises a customer, the inbox can do (11 December
+2026): correct an enquiry's name, company, email or phone ("Ret
+kontaktoplysninger", logged as "Kontakt rettet"), hand over everything
+kept from one address as one file (the contact page's "Hent kontaktens
+data", `/api/admin/contact-export`), and delete one enquiry or the whole
+contact for good after a confirming tick. Search finds a phone number
+however it is typed and the internal note. A reply follows the language
+of the page the customer wrote from (`lib/admin-reply.ts`, which has no
+imports so the verification loads it as it is).
+
 ---
 
 ## The installed app

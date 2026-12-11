@@ -1169,8 +1169,97 @@ try {
   /* Last, because it changes the counts every scenario above reads: an
      enquiry deleted for good, then everything from one address (11 December
      2026). Nothing goes without the box ticked. */
+  await scenario("a contact is corrected, found by phone and handed its data", async (page) => {
+    const id = "00000000-0000-4000-8000-000000000014";
+    await visit(page, `/admin/beskeder/${id}`);
+    const edit = page.locator("[data-contact-edit]");
+    await edit.locator("summary").click();
+    await edit.locator("input[name=phone]").fill("+45 12 34 56 78");
+    await edit.locator("input[name=email]").fill("fixture14b@example.invalid");
+    await edit.locator("[data-contact-save]").click();
+    await page.waitForURL((url) => url.searchParams.get("kontakt") === "rettet");
+    await page.locator("[data-contact-outcome=rettet]").waitFor();
+    assert.equal((await page.locator(`a[href="tel:+4512345678"]`).count()) > 0, true);
+
+    await page.locator("[data-contact-edit] summary").click();
+    await page.locator("[data-contact-edit] [data-contact-save]").click();
+    await page.waitForURL((url) => url.searchParams.get("kontakt") === "uaendret");
+
+    await page.locator("[data-contact-edit] summary").click();
+    await page.locator("[data-contact-edit] input[name=email]").evaluate((input) => {
+      input.type = "text";
+      input.value = "two@example.invalid, three@example.invalid";
+    });
+    await page.locator("[data-contact-edit] [data-contact-save]").click();
+    await page.waitForURL((url) => url.searchParams.get("kontakt") === "ugyldig");
+    assert.equal(
+      await page.locator("[data-contact-edit]").evaluate((details) => details.open),
+      true,
+      "a refused correction keeps the form open",
+    );
+
+    /* The number however it is typed: bare digits find "+45 12 34 56 78". */
+    await visit(page, "/admin/beskeder?status=all&q=12345678");
+    assert.equal(await page.locator(`a[href="/admin/beskeder/${id}"]`).count(), 1);
+
+    await visit(page, `/admin/kontakter/${id}`);
+    const href = await page.locator("[data-contact-export]").getAttribute("href");
+    assert.equal(href, `/api/admin/contact-export?id=${id}`);
+    const file = await page.request.get(`${base}${href}`, { headers: { cookie } });
+    assert.equal(file.status(), 200);
+    assert.match(file.headers()["content-type"], /application\/json/);
+    assert.match(file.headers()["cache-control"], /no-store/);
+    const data = await file.json();
+    assert.equal(data.email, "fixture14b@example.invalid");
+    assert.equal(data.enquiries.length, 1);
+    assert.equal(data.enquiries[0].phone, "+45 12 34 56 78");
+    assert.ok(
+      data.enquiries[0].history.some((entry) => entry.kind === "contact"),
+      "the correction is in the history",
+    );
+    const shut = await page.request.get(`${base}${href}`, { headers: { cookie: "" } });
+    assert.equal(shut.status(), 403, "no session, no file");
+
+    /* An enquiry from the English pages is marked, and answered in English. */
+    const english = "00000000-0000-4000-8000-000000000015";
+    await visit(page, "/admin/beskeder?status=all&q=Testkunde%2015");
+    assert.match(await page.locator(`a[href="/admin/beskeder/${english}"]`).innerText(), /Engelsk/);
+    await visit(page, `/admin/beskeder/${english}`);
+    await page.getByText("Engelsk side", { exact: true }).waitFor();
+    assert.equal(
+      await page.locator("#reply-body").getAttribute("placeholder"),
+      "Hi Testkunde,\n\n",
+    );
+    await page.locator("[data-reply-template]").first().click();
+    assert.match(await page.locator("#reply-body").inputValue(), /Thank you for contacting Kestro/);
+    const reply = await import(new URL("../../lib/admin-reply.ts", import.meta.url).href);
+    const frame = reply.replyMail(
+      {
+        subject: null,
+        message: "Hello\nthere",
+        created_at: "2026-10-18T12:00:00.000Z",
+        page: "/en/get-a-quote",
+      },
+      "Hi",
+    );
+    assert.equal(frame.subject, "Re: Your enquiry to Kestro");
+    assert.match(frame.text, /You wrote to us on 18 October 2026:\n\n> Hello\n> there$/);
+    const danish = reply.replyMail(
+      {
+        subject: "Tilbud",
+        message: "Hej",
+        created_at: "2026-10-18T12:00:00.000Z",
+        page: "/tilbud",
+      },
+      "Hej",
+    );
+    assert.equal(danish.subject, "Sv: Tilbud");
+    assert.match(danish.text, /Du skrev til os 18\. oktober 2026:/);
+    assert.equal(reply.writtenInEnglish("/engelsk"), false);
+  });
+
   await scenario("an enquiry is deleted for good only when confirmed", async (page) => {
-    const single = "00000000-0000-4000-8000-000000000080";
+    const single = "00000000-0000-4000-8000-000000000077";
     await visit(page, `/admin/beskeder/${single}`);
     const panel = page.locator("[data-delete]");
     await panel.locator("summary").click();
@@ -1184,9 +1273,15 @@ try {
     await panel.locator("input[name=confirm]").check();
     await panel.locator("[data-delete-submit]").click();
     await page.waitForURL((url) => url.searchParams.get("result") === "deleted");
-    assert.match(await page.locator("main").innerText(), /Henvendelsen er slettet permanent/);
-    const gone = await page.goto(`${base}/admin/beskeder/${single}`);
-    assert.equal(gone.status(), 404, "a deleted enquiry is gone");
+    await page.getByText("Henvendelsen er slettet permanent.").waitFor();
+    /* The panel streams (app/admin/loading.tsx), so Next has answered 200
+       before the page says "not found": read what the page shows. */
+    const isGone = async (id, message) => {
+      await page.goto(`${base}/admin/beskeder/${id}`);
+      await page.getByText("Siden blev ikke fundet").first().waitFor();
+      assert.equal(await page.locator("[data-delete]").count(), 0, message);
+    };
+    await isGone(single, "a deleted enquiry is gone");
 
     /* Everything from fixture1@example.invalid: enquiries 1, 5 and 9. */
     await visit(page, "/admin/beskeder/00000000-0000-4000-8000-000000000005");
@@ -1195,13 +1290,12 @@ try {
     await page.locator("[data-delete] input[name=confirm]").check();
     await page.locator("[data-delete] [data-delete-submit]").click();
     await page.waitForURL((url) => url.searchParams.get("result") === "deleted");
-    assert.match(await page.locator("main").innerText(), /3 henvendelser er slettet permanent/);
-    for (const id of ["001", "009"]) {
-      const response = await page.goto(
-        `${base}/admin/beskeder/00000000-0000-4000-8000-000000000${id}`,
+    await page.getByText("3 henvendelser er slettet permanent.").waitFor();
+    for (const id of ["001", "009"])
+      await isGone(
+        `00000000-0000-4000-8000-000000000${id}`,
+        "every enquiry from the address is gone",
       );
-      assert.equal(response.status(), 404, "every enquiry from the address is gone");
-    }
   });
 } finally {
   await browser.close();

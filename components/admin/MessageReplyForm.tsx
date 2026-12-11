@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { AlertIcon, SendIcon } from "@/components/admin/icons";
+import { replyTemplates } from "@/lib/admin-reply";
 import { looksLikeEmail } from "@/lib/mail-safe";
 
 /** Enhancement only: without JS the same form still posts to the guarded route.
@@ -14,11 +15,14 @@ export default function MessageReplyForm({
   name,
   email,
   mailReady,
+  english = false,
 }: {
   id: string;
   name: string;
   email: string;
   mailReady: boolean;
+  /** The customer wrote from the English pages. */
+  english?: boolean;
 }) {
   const router = useRouter();
   const [body, setBody] = useState("");
@@ -27,6 +31,7 @@ export default function MessageReplyForm({
   const posting = useRef(false);
   const firstName = name.trim().split(/\s+/)[0] || name;
   const recipientValid = looksLikeEmail(email);
+  const templates = replyTemplates(firstName, english);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,32 +106,22 @@ export default function MessageReplyForm({
       </label>
       <p id="reply-recipient" className="mt-1 break-words text-[13px] leading-5 text-paper/70">
         Sendes som e-mail til {email}.
+        {english &&
+          " Kunden skrev fra de engelske sider, så skabelonerne og citatet under svaret er på engelsk."}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={pending || body.trim().length > 0}
-          onClick={() =>
-            setBody(
-              `Hej ${firstName},\n\nTak for din henvendelse til Kestro.\n\nVenlig hilsen\nKestro`,
-            )
-          }
-          className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-white/15 px-3 text-xs font-medium text-paper/80 hover:border-white/30 hover:text-paper disabled:cursor-not-allowed disabled:text-paper/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
-        >
-          Bekræft modtagelse
-        </button>
-        <button
-          type="button"
-          disabled={pending || body.trim().length > 0}
-          onClick={() =>
-            setBody(
-              `Hej ${firstName},\n\nTak for din henvendelse. Vil du sende modelnavn og en kort beskrivelse af dit behov, så vi kan vurdere det nærmere?\n\nVenlig hilsen\nKestro`,
-            )
-          }
-          className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-white/15 px-3 text-xs font-medium text-paper/80 hover:border-white/30 hover:text-paper disabled:cursor-not-allowed disabled:text-paper/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
-        >
-          Bed om flere oplysninger
-        </button>
+        {templates.items.map((template) => (
+          <button
+            key={template.label}
+            type="button"
+            data-reply-template
+            disabled={pending || body.trim().length > 0}
+            onClick={() => setBody(template.text)}
+            className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-white/15 px-3 text-xs font-medium text-paper/80 hover:border-white/30 hover:text-paper disabled:cursor-not-allowed disabled:text-paper/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
+          >
+            {template.label}
+          </button>
+        ))}
       </div>
       <textarea
         id="reply-body"
@@ -141,7 +136,7 @@ export default function MessageReplyForm({
           setError("");
         }}
         aria-describedby="reply-recipient reply-help"
-        placeholder={`Hej ${firstName},\n\n`}
+        placeholder={templates.greeting}
         className="mt-3 w-full rounded-lg border border-white/15 bg-brand-950 px-4 py-3.5 text-sm leading-7 text-paper transition placeholder:text-paper/65 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-400/40"
       />
       <div

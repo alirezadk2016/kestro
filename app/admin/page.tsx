@@ -283,7 +283,7 @@ export default async function AdminHome() {
               <p className="px-5 py-6 text-sm leading-6 text-paper/70">
                 Intet at følge op i dag.{" "}
                 <Link
-                  href="/admin/opfoelgning?scope=planned"
+                  href="/admin/opfoelgning?scope=upcoming"
                   className="text-brand-200 underline underline-offset-4"
                 >
                   Se de kommende

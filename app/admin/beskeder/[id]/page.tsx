@@ -15,9 +15,11 @@ import MessageReplyForm from "@/components/admin/MessageReplyForm";
 import MessageNoteForm from "@/components/admin/MessageNoteForm";
 import MessageReadReceipt from "@/components/admin/MessageReadReceipt";
 import MessageFollowUpForm from "@/components/admin/MessageFollowUpForm";
-import { BUTTON, CARD, PRIMARY_BUTTON } from "@/components/admin/tokens";
+import { BUTTON, CARD, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
 import { MAIL_ERROR_COOKIE, requireAdmin } from "@/lib/admin-auth";
 import { enquiryIdValid } from "@/lib/admin-form";
+import { writtenInEnglish } from "@/lib/admin-reply";
+import { CONTACT_LIMITS } from "@/lib/contact";
 import { company } from "@/lib/company";
 import {
   countNew,
@@ -54,6 +56,7 @@ export default async function EnquiryPage(props: {
     note?: string;
     handling?: string;
     followup?: string;
+    kontakt?: string;
   }>;
 }) {
   // The layout is not the boundary: RSC can ask for this segment directly.
@@ -91,6 +94,12 @@ export default async function EnquiryPage(props: {
   const mailReady = Boolean(process.env.RESEND_API_KEY);
   const replyTo = process.env.CONTACT_TO ?? company.email;
   const safePhone = enquiry.phone?.replace(/[^+\d]/g, "") ?? "";
+  const english = writtenInEnglish(enquiry.page);
+  const contactOutcome = ["rettet", "uaendret", "ugyldig", "fejl"].includes(
+    searchParams.kontakt ?? "",
+  )
+    ? searchParams.kontakt
+    : null;
 
   return (
     <div>
@@ -127,6 +136,21 @@ export default async function EnquiryPage(props: {
           </p>
         </div>
       )}
+      {contactOutcome && (
+        <p
+          role={contactOutcome === "rettet" || contactOutcome === "uaendret" ? "status" : "alert"}
+          data-contact-outcome={contactOutcome}
+          className={`mt-5 rounded-lg border p-4 text-sm leading-6 ${contactOutcome === "rettet" || contactOutcome === "uaendret" ? "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-100" : "border-amber-400/25 bg-amber-400/[0.07] text-amber-100"}`}
+        >
+          {contactOutcome === "rettet"
+            ? "Kontaktoplysningerne er rettet. Rettelsen står i historikken."
+            : contactOutcome === "uaendret"
+              ? "Intet blev ændret: oplysningerne var de samme."
+              : contactOutcome === "ugyldig"
+                ? "Rettelsen blev ikke gemt. Navnet skal udfyldes, og e-mailen skal være én gyldig adresse."
+                : "Rettelsen kunne ikke gemmes. Prøv igen, eller kontrollér forbindelsen under System."}
+        </p>
+      )}
       {searchParams.result === "restored" && (
         <p
           role="status"
@@ -162,6 +186,9 @@ export default async function EnquiryPage(props: {
           >
             {STATUS[status]}
           </span>
+          {english && (
+            <span className="rounded-md border border-white/15 px-2.5 py-1">Engelsk side</span>
+          )}
         </div>
         <h1 className="mt-3 break-words font-display text-[1.75rem] font-extrabold tracking-tight [overflow-wrap:anywhere]">
           {enquiry.name}
@@ -250,8 +277,11 @@ export default async function EnquiryPage(props: {
             </h2>
             {!looksLikeEmail(enquiry.email) && (
               <p role="alert" className="mt-4 text-sm leading-6 text-amber-100">
-                Den gemte e-mailadresse er ikke gyldig. Kontrollér kundens kontaktoplysninger, før
-                du sender et svar.
+                Den gemte e-mailadresse er ikke gyldig.{" "}
+                <a href="#ret-kontakt" className="underline underline-offset-4">
+                  Ret adressen under Kontakt
+                </a>
+                , før du sender et svar.
               </p>
             )}
             <MessageReplyForm
@@ -259,6 +289,7 @@ export default async function EnquiryPage(props: {
               name={enquiry.name}
               email={enquiry.email}
               mailReady={mailReady}
+              english={english}
             />
             <p className="mt-4 break-words text-[13px] leading-5 text-paper/65">
               Kundens svar på din e-mail lander i {replyTo}. Panelet viser det senest sendte svar.
@@ -289,6 +320,7 @@ export default async function EnquiryPage(props: {
                               note: "Intern note",
                               follow_up: "Opfølgning",
                               reply: "Sendt svar",
+                              contact: "Kontakt rettet",
                             }[event.kind]
                           }
                         </h3>
@@ -374,6 +406,56 @@ export default async function EnquiryPage(props: {
                 </div>
               )}
             </dl>
+            {/* Correction, as the privacy policy promises (11 December 2026).
+                A mistyped address left a reply with nowhere to go. */}
+            <details
+              id="ret-kontakt"
+              data-contact-edit
+              open={contactOutcome === "ugyldig" || contactOutcome === "fejl"}
+              className="group mt-4 scroll-mt-6"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-brand-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300 [&::-webkit-details-marker]:hidden">
+                Ret kontaktoplysninger
+                <ChevronDownIcon className="h-4 w-4 transition group-open:rotate-180" />
+              </summary>
+              <form action="/api/admin/contact-details" method="post" className="mt-3 space-y-3">
+                <input type="hidden" name="id" value={enquiry.id} />
+                {(
+                  [
+                    ["name", "Navn", "text", enquiry.name, true],
+                    ["company", "Virksomhed", "text", enquiry.company ?? "", false],
+                    ["email", "E-mail", "email", enquiry.email, true],
+                    ["phone", "Telefon", "tel", enquiry.phone ?? "", false],
+                  ] as const
+                ).map(([field, label, type, value, required]) => (
+                  <div key={field}>
+                    <label
+                      htmlFor={`contact-${field}`}
+                      className="block text-xs font-medium text-paper/75"
+                    >
+                      {label}
+                    </label>
+                    <input
+                      id={`contact-${field}`}
+                      name={field}
+                      type={type}
+                      defaultValue={value}
+                      required={required}
+                      maxLength={CONTACT_LIMITS[field]}
+                      autoComplete="off"
+                      className={`${INPUT} mt-1 w-full`}
+                    />
+                  </div>
+                ))}
+                <p className="text-[13px] leading-5 text-paper/65">
+                  Ændrer du e-mailen, hører henvendelsen derefter til den kontakt, adressen
+                  tilhører.
+                </p>
+                <button data-contact-save className={secondaryButton}>
+                  Gem rettelsen
+                </button>
+              </form>
+            </details>
           </section>
 
           <section className="p-5">

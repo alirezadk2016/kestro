@@ -10,6 +10,8 @@ import type {
   StoredSearchConsoleReport,
 } from "@/lib/insights-types";
 import type { VisitAttribution } from "@/lib/visits";
+import { CONTACT_LIMITS } from "@/lib/contact";
+import { looksLikeEmail, oneLine } from "@/lib/mail-safe";
 import {
   bulkEnquiryIds,
   copenhagenToday,
@@ -285,11 +287,30 @@ async function createSchema(): Promise<void> {
       CREATE TABLE IF NOT EXISTS enquiry_events (
         id TEXT PRIMARY KEY,
         enquiry_id TEXT NOT NULL REFERENCES enquiries(id),
-        kind TEXT NOT NULL CHECK (kind IN ('status', 'note', 'follow_up', 'reply')),
+        kind TEXT NOT NULL CHECK (kind IN ('status', 'note', 'follow_up', 'reply', 'contact')),
         detail TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
   await sql`CREATE INDEX IF NOT EXISTS enquiry_events_enquiry_idx ON enquiry_events (enquiry_id, created_at DESC, id DESC)`;
+  /*
+   * A corrected name, company, email or phone is logged as 'contact'
+   * (11 December 2026). The table already exists in production with the
+   * four older kinds, so its check is widened once: the catalogue is read
+   * first, and a database that already allows 'contact' is left alone.
+   */
+  await sql`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conrelid = 'enquiry_events'::regclass AND contype = 'c'
+            AND pg_get_constraintdef(oid) LIKE '%contact%'
+        ) THEN
+          ALTER TABLE enquiry_events DROP CONSTRAINT IF EXISTS enquiry_events_kind_check;
+          ALTER TABLE enquiry_events ADD CONSTRAINT enquiry_events_kind_check
+            CHECK (kind IN ('status', 'note', 'follow_up', 'reply', 'contact'));
+        END IF;
+      END $$`;
 
   /* The inbox is always read newest first, and the unread count is read on
        every page of the panel. */
@@ -579,6 +600,93 @@ export async function deleteEnquiries(id: string, wholeContact: boolean): Promis
   }
 }
 
+export type ContactExportRow = Enquiry & {
+  events: { kind: EnquiryEvent["kind"]; detail: string; created_at: string }[];
+};
+
+/**
+ * Every enquiry from the same address as this one, oldest first, each with
+ * its history: what a person who asks for their data is owed (access and
+ * portability, as the privacy policy promises). One round trip.
+ */
+export async function exportContact(
+  id: string,
+): Promise<{ available: boolean; items: ContactExportRow[] }> {
+  await adminOnly("contact data export");
+  if (!sql) return { available: false, items: [] };
+  try {
+    await ensureSchema();
+    const items = (await sql`
+      SELECT e.*, coalesce((
+        SELECT json_agg(json_build_object('kind', v.kind, 'detail', v.detail, 'created_at', v.created_at)
+                        ORDER BY v.created_at, v.id)
+        FROM enquiry_events v WHERE v.enquiry_id = e.id), '[]'::json) AS events
+      FROM enquiries e, enquiries one
+      WHERE one.id = ${id} AND lower(btrim(e.email)) = lower(btrim(one.email))
+      ORDER BY e.created_at, e.id`) as ContactExportRow[];
+    return { available: true, items };
+  } catch {
+    console.error("exportContact failed");
+    return { available: false, items: [] };
+  }
+}
+
+/**
+ * Correct the name, company, email or phone of one enquiry, and log it.
+ * An email that is not one address is refused, as the contact form refuses
+ * it; a changed email moves the enquiry to the contact that address is.
+ */
+export async function updateEnquiryContact(
+  id: string,
+  input: { name: string; company: string; email: string; phone: string },
+): Promise<"saved" | "unchanged" | "invalid" | "missing" | null> {
+  await adminOnly("correcting contact details");
+  const name = oneLine(input.name.trim());
+  const company = oneLine(input.company.trim()) || null;
+  const email = input.email.trim();
+  const phone = oneLine(input.phone.trim()) || null;
+  if (
+    !name ||
+    name.length > CONTACT_LIMITS.name ||
+    (company?.length ?? 0) > CONTACT_LIMITS.company ||
+    email.length > CONTACT_LIMITS.email ||
+    !looksLikeEmail(email) ||
+    (phone?.length ?? 0) > CONTACT_LIMITS.phone
+  )
+    return "invalid";
+  if (!sql) return null;
+  try {
+    await ensureSchema();
+    const rows = (await sql`
+      WITH previous AS (
+        SELECT id, name, company, email, phone FROM enquiries WHERE id = ${id} FOR UPDATE
+      ),
+      changed AS (
+        UPDATE enquiries e SET name = ${name}, company = ${company}, email = ${email}, phone = ${phone}
+        FROM previous p
+        WHERE e.id = p.id
+          AND (p.name, p.company, p.email, p.phone)
+              IS DISTINCT FROM (${name}::text, ${company}::text, ${email}::text, ${phone}::text)
+        RETURNING e.id
+      ),
+      logged AS (
+        INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
+        SELECT ${randomUUID()}, id, 'contact', 'Kontaktoplysningerne er rettet.' FROM changed
+        RETURNING id
+      )
+      SELECT (SELECT count(*)::int FROM previous) AS matched,
+             (SELECT count(*)::int FROM changed) AS changed`) as {
+      matched: number;
+      changed: number;
+    }[];
+    if (!Number(rows[0]?.matched)) return "missing";
+    return Number(rows[0]?.changed) ? "saved" : "unchanged";
+  } catch {
+    console.error("updateEnquiryContact failed");
+    return null;
+  }
+}
+
 export async function updateEnquiryNote(id: string, note: string): Promise<boolean> {
   await adminOnly("internal enquiry notes");
   if (!sql || note.length > 5000) return false;
@@ -637,7 +745,7 @@ export async function searchEnquiries(options: EnquirySearch = {}): Promise<{
       sql`SELECT count(*)::int AS n FROM enquiries
         WHERE (${status} = 'all' OR (${status} = 'active' AND status <> 'archived') OR status = ${status})
           AND (${source} = '' OR source = ${source})
-          AND (${term} = '' OR concat_ws(' ', name, company, email, subject, message) ILIKE ${pattern})`,
+          AND (${term} = '' OR concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), subject, message, internal_note) ILIKE ${pattern})`,
       sql`SELECT status, count(*)::int AS n FROM enquiries GROUP BY status`,
     ]);
     for (const row of grouped as { status: EnquiryStatus; n: number }[]) {
@@ -652,7 +760,7 @@ export async function searchEnquiries(options: EnquirySearch = {}): Promise<{
       await sql`SELECT *, to_char(follow_up_on, 'YYYY-MM-DD') AS follow_up_on FROM enquiries
       WHERE (${status} = 'all' OR (${status} = 'active' AND status <> 'archived') OR status = ${status})
         AND (${source} = '' OR source = ${source})
-        AND (${term} = '' OR concat_ws(' ', name, company, email, subject, message) ILIKE ${pattern})
+        AND (${term} = '' OR concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), subject, message, internal_note) ILIKE ${pattern})
       ORDER BY CASE WHEN ${oldest} THEN created_at END ASC,
                CASE WHEN NOT ${oldest} THEN created_at END DESC, id ASC
       LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`;
@@ -667,7 +775,7 @@ export async function searchEnquiries(options: EnquirySearch = {}): Promise<{
 export type EnquiryEvent = {
   id: string;
   enquiry_id: string;
-  kind: "status" | "note" | "follow_up" | "reply";
+  kind: "status" | "note" | "follow_up" | "reply" | "contact";
   detail: string;
   created_at: string;
 };
@@ -817,7 +925,7 @@ export async function searchFollowUps(options: FollowUpSearch = {}): Promise<{
           OR (${scope} = 'overdue' AND follow_up_on < ${today}::date)
           OR (${scope} = 'upcoming' AND follow_up_on > ${today}::date)
           OR (${scope} = 'unscheduled' AND follow_up_on IS NULL))
-        AND (${term} = '' OR concat_ws(' ', name, company, email, subject, message) ILIKE ${pattern})`,
+        AND (${term} = '' OR concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), subject, message, internal_note) ILIKE ${pattern})`,
     ]);
     const total = Number((totals as { n: number }[])[0]?.n || 0);
     const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -832,7 +940,7 @@ export async function searchFollowUps(options: FollowUpSearch = {}): Promise<{
         OR (${scope} = 'overdue' AND follow_up_on < ${today}::date)
         OR (${scope} = 'upcoming' AND follow_up_on > ${today}::date)
         OR (${scope} = 'unscheduled' AND follow_up_on IS NULL))
-      AND (${term} = '' OR concat_ws(' ', name, company, email, subject, message) ILIKE ${pattern})
+      AND (${term} = '' OR concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g'), subject, message, internal_note) ILIKE ${pattern})
       ORDER BY enquiries.follow_up_on ASC NULLS LAST, (priority = 'high') DESC, created_at DESC, id ASC
       LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`) as Enquiry[];
     return {
@@ -882,7 +990,7 @@ export async function searchContacts(
     await ensureSchema();
     const totals = (await sql`SELECT count(*)::int AS n FROM (
       SELECT lower(btrim(email)) FROM enquiries WHERE btrim(email) <> '' GROUP BY lower(btrim(email))
-      HAVING (${term} = '' OR bool_or(concat_ws(' ', name, company, email, phone) ILIKE ${pattern}))
+      HAVING (${term} = '' OR bool_or(concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) ILIKE ${pattern}))
     ) contacts`) as { n: number }[];
     const total = Number(totals[0]?.n || 0);
     const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -899,7 +1007,7 @@ export async function searchContacts(
       count(*)::int AS "enquiryCount", count(*) FILTER (WHERE status IN ('new', 'read'))::int AS "pendingCount",
       max(created_at) AS "lastSeen"
       FROM enquiries WHERE btrim(email) <> '' GROUP BY lower(btrim(email))
-      HAVING (${term} = '' OR bool_or(concat_ws(' ', name, company, email, phone) ILIKE ${pattern}))
+      HAVING (${term} = '' OR bool_or(concat_ws(' ', name, company, email, phone, regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g')) ILIKE ${pattern}))
       ORDER BY max(created_at) DESC, lower(btrim(email)) ASC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`) as ContactSummary[];
     return { items, total, page, pageSize, pages, available: true };
   } catch {

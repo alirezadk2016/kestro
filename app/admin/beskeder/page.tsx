@@ -101,7 +101,9 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
         >
           {scalar(params.antal) === "1"
             ? "Henvendelsen er slettet permanent."
-            : `${/^\d{1,4}$/.test(scalar(params.antal)) ? scalar(params.antal) : "Henvendelserne"} henvendelser er slettet permanent.`}
+            : /^\d{1,4}$/.test(scalar(params.antal))
+              ? `${scalar(params.antal)} henvendelser er slettet permanent.`
+              : "Henvendelserne er slettet permanent."}
         </p>
       )}
       {["unread", "archived"].includes(scalar(params.result)) && (
