@@ -178,7 +178,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
         <Container>
           <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="t-h2 font-display font-extrabold tracking-display text-paper">{c.whatWeDo}</h2>
-            <Link href={localePath("/vejledninger", lang)+"#praktiske-guides"} className="text-sm font-semibold text-brand-200 underline underline-offset-4">{lang === "da" ? "Se praktiske guides" : "View practical guides"}</Link>
+            <Link href={localePath("/vejledninger", lang)+"#praktiske-guides"} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-200 underline underline-offset-4">{lang === "da" ? "Se praktiske guides" : "View practical guides"}</Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             {repairs.filter(r => r.slug in featureArt).map(r => (

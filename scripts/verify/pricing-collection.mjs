@@ -250,14 +250,23 @@ export async function verifyPricingCollection(browser, base, fail) {
         "there is no misleading purchase action",
       );
 
-      /* A price table, not a second products page: no pictures, no per-row
-         enquiry, one row header per model. Photographs and two buttons on each
-         row made /priser read as /produkter with prices (2026-11-17). */
-      assert.equal(
-        await section.locator("img").count(),
-        0,
-        "the price table carries no product pictures",
+      /* A price table, not a second products page: no per-row enquiry, one
+         row header per model. Photographs and two buttons on each row made
+         /priser read as /produkter with prices (2026-11-17). On 11 December
+         2026 the owner put a small thumbnail beside each model's name (commit
+         450757b): it may stand only inside the row's model link, one per row,
+         decorative (the name beside it says what it is). */
+      const thumbnails = await section.locator("img").evaluateAll((images) =>
+        images.map((image) => ({
+          inLink: Boolean(image.closest("a[data-budget-model-link]")),
+          alt: image.getAttribute("alt"),
+        })),
       );
+      assert.ok(thumbnails.length <= EXAMPLES.length, "at most one thumbnail per model row");
+      for (const thumbnail of thumbnails) {
+        assert.ok(thumbnail.inLink, "a thumbnail stands inside its model link");
+        assert.equal(thumbnail.alt, "", "a thumbnail beside the name is decorative");
+      }
       assert.equal(
         await section.locator("a[data-budget-enquiry]").count(),
         0,
