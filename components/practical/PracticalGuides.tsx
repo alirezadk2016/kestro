@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import Container from "@/components/Container";
@@ -100,6 +101,13 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
             </ul>
           </div>
         ))}
+        <details className="mt-8 border-t border-ink-900/15 pt-4 text-ink-900">
+          <summary className="cursor-pointer py-2 font-semibold">{lang === "da" ? "Hvad gør den røde knap på en ThinkPad?" : "What does the red button on a ThinkPad do?"}</summary>
+          <div className="mt-3 flex max-w-xl items-center gap-5">
+            <Image src="/thinkpad-t480-trackpoint.webp" width={120} height={80} alt="TrackPoint" className="w-24 rounded-sm" />
+            <p>{lang === "da" ? "Tryk let på TrackPoint i den retning, markøren skal bevæge sig. Brug knapperne over pegefeltet til at klikke." : "Press the TrackPoint gently in the direction you want the pointer to move. Click with the buttons above the touchpad."}</p>
+          </div>
+        </details>
       </Container>
     </section>
   );

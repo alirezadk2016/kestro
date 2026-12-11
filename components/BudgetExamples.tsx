@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { pricingMedia } from "@/lib/pricing-media";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { budgetExamples, budgetAmount, budgetReadOn, budgetSource, formatDkk } from "@/lib/pricing";
@@ -105,6 +107,16 @@ export default function BudgetExamples({ lang }: { lang: Lang }) {
                       href={localePath(`/modeller/${item.model}`, lang)}
                       className="inline-flex min-h-11 items-center whitespace-nowrap font-display text-base font-bold leading-snug text-paper underline decoration-white/25 underline-offset-4 hover:decoration-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                     >
+                      {pricingMedia[item.model] && (
+                        <Image
+                          src={pricingMedia[item.model].src}
+                          alt=""
+                          width={48}
+                          height={36}
+                          sizes="48px"
+                          className="mr-3 h-9 w-12 shrink-0 rounded bg-white object-contain p-1"
+                        />
+                      )}
                       {item.name}
                     </Link>
                   </th>
