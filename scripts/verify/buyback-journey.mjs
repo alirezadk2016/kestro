@@ -3,21 +3,21 @@ import { mkdir } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/* The top of /saelg-til-os since 11 December 2026: the repair page's header
-   (heading, one action, lead) and the fleet page's spine for the four steps.
-   The owner called the photographed machine on a lit stand "no good" and
-   asked for the section to match the site, so there is no picture here. */
+/* The top of /saelg-til-os as the owner rebuilt it on the morning of 11
+   December 2026: the heading, the lead and one action beside one picture of
+   the equipment, then the four steps of a sale, numbered, on one row from
+   1024px. What is checked is what a reader relies on: one h1, a described
+   picture that loads, the steps in the sale's order, the action early, and
+   nothing off the screen. */
 const LANGUAGES = [
   {
     code: "da",
     path: "/saelg-til-os",
-    stages: ["Udstyr", "Vurdering", "Afhentning", "Betaling"],
     titles: ["Beskriv udstyret", "Se vores vurdering", "Aftal afhentning", "Betaling som aftalt"],
   },
   {
     code: "en",
     path: "/en/sell-to-us",
-    stages: ["Equipment", "Assessment", "Collection", "Payment"],
     titles: [
       "Describe the equipment",
       "Review our assessment",
@@ -117,12 +117,17 @@ export async function verifyBuybackJourney(browser, base, fail) {
         assert.equal(await header.count(), 1, "one sell page header");
         assert.equal(await header.locator("h1").count(), 1, "the header carries the one h1");
         assert.equal(await page.locator("h1").count(), 1, "the page has one h1");
-        assert.equal(
-          await header.locator("img, picture, canvas, video, svg[role='img']").count(),
-          0,
-          "no picture in the header: the section matches the site's other interior pages",
+        const picture = header.locator("img");
+        assert.equal(await picture.count(), 1, "one picture of the equipment in the header");
+        assert.ok(
+          ((await picture.getAttribute("alt")) ?? "").trim().length > 20,
+          "the picture says what it shows",
         );
-        assert.equal(await journey.count(), 1, "one spine of steps");
+        assert.ok(
+          await picture.evaluate((image) => image.complete && image.naturalWidth > 0),
+          "the picture loads",
+        );
+        assert.equal(await journey.count(), 1, "one list of steps");
         assert.equal(
           await journey.locator("h2").evaluate((node) => node.id),
           "buyback-process-title",
@@ -130,7 +135,7 @@ export async function verifyBuybackJourney(browser, base, fail) {
         );
         assert.equal(await steps.count(), 4, "the four steps of a sale");
 
-        // Every step reads in full, in the sale's order, as on the fleet page.
+        // Every step reads in full, in the sale's order.
         for (let index = 0; index < 4; index++) {
           const step = steps.nth(index);
           assert.ok(await step.isVisible(), "every step is visible");
@@ -139,36 +144,35 @@ export async function verifyBuybackJourney(browser, base, fail) {
             language.titles[index],
             "the steps keep the sale's order and titles",
           );
-          const stage = (await step.locator("p").first().innerText()).replace(/\s+/g, " ").trim();
           assert.equal(
-            stage,
-            `${String(index + 1).padStart(2, "0")} ${language.stages[index]}`,
-            "each step names its stage, as the fleet page's steps do",
+            (await step.locator("[aria-hidden='true']").first().innerText()).trim(),
+            String(index + 1).padStart(2, "0"),
+            "each step carries its number, hidden from screen readers",
           );
           assert.ok(
-            (await step.locator("p").nth(1).innerText()).trim().length > 20,
+            (await step.locator("p").last().innerText()).trim().length > 20,
             "every step keeps its sentence",
-          );
-          assert.equal(
-            await step.locator(".mark-tile[aria-hidden='true'] svg").count(),
-            1,
-            "each step carries one of the site's marks, hidden from screen readers",
           );
         }
 
-        // The spine runs down on a phone and across from xl, as the fleet's.
+        // One row from 1024px, two from 640px, one column on a phone.
         const tops = await steps.evaluateAll((items) =>
           items.map((item) => Math.round(item.getBoundingClientRect().top)),
         );
-        if (options.width >= 1280 && !options.enlarged)
+        if (options.width >= 1024 && !options.enlarged)
           assert.ok(
             tops.every((top) => top === tops[0]),
-            "the four steps stand on one rail from xl",
+            "the four steps stand on one row from 1024px",
+          );
+        else if (options.width >= 640 && !options.enlarged)
+          assert.ok(
+            tops[0] === tops[1] && tops[2] === tops[3] && tops[2] > tops[0],
+            "the steps stand two by two from 640px",
           );
         else
           assert.ok(
             tops.every((top, index) => index === 0 || top > tops[index - 1]),
-            "the steps run down the page below xl",
+            "the steps run down the page on a phone",
           );
 
         // One action, in the first screen, before the steps.
