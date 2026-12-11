@@ -90,13 +90,13 @@ export default function BuybackJourney({
           </div>
           <Image
             priority
-            src="/buyback-handover.webp"
-            width={1536}
-            height={1024}
+            src="/buyback-fleet.webp"
+            width={1440}
+            height={810}
             alt={
               lang === "da"
-                ? "Illustration af to personer, der overdrager en kasse brugte bærbare."
-                : "Illustration of a box of used laptops being handed over."
+                ? "Brugte erhvervsbærbare og en strømforsyning samlet til vurdering."
+                : "Used business laptops and a power adapter grouped for valuation."
             }
             sizes="(min-width:768px) 48vw, 94vw"
             className="aspect-[1.9] w-full rounded-lg object-cover object-center md:aspect-[1.65] lg:max-h-[25rem]"
