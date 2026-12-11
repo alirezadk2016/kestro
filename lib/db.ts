@@ -547,6 +547,38 @@ export async function recordReply(id: string, body: string): Promise<boolean> {
   }
 }
 
+/**
+ * An enquiry deleted for good, or every enquiry from the same address
+ * (11 December 2026, a review of the panel: archiving keeps a person's
+ * name, address and words, and a request to be forgotten, or spam, needs
+ * them gone). Its history goes with it. Returns how many were deleted, or
+ * null when the archive could not be reached.
+ */
+export async function deleteEnquiries(id: string, wholeContact: boolean): Promise<number | null> {
+  await adminOnly("deleting enquiries");
+  if (!sql) return null;
+  try {
+    await ensureSchema();
+    const rows = (await sql`
+      WITH target AS (
+        SELECT e.id FROM enquiries e, enquiries one
+        WHERE one.id = ${id}
+          AND (e.id = one.id
+               OR (${wholeContact} AND lower(btrim(e.email)) = lower(btrim(one.email))))
+      ),
+      gone_events AS (
+        DELETE FROM enquiry_events WHERE enquiry_id IN (SELECT id FROM target) RETURNING id
+      ),
+      gone AS (DELETE FROM enquiries WHERE id IN (SELECT id FROM target) RETURNING id)
+      SELECT (SELECT count(*)::int FROM gone) AS n,
+             (SELECT count(*)::int FROM gone_events) AS events`) as { n: number }[];
+    return Number(rows[0]?.n ?? 0);
+  } catch {
+    console.error("deleteEnquiries failed");
+    return null;
+  }
+}
+
 export async function updateEnquiryNote(id: string, note: string): Promise<boolean> {
   await adminOnly("internal enquiry notes");
   if (!sql || note.length > 5000) return false;

@@ -7,6 +7,7 @@ import {
   ArchiveIcon,
   ArrowLeftIcon,
   CheckIcon,
+  ChevronDownIcon,
   SendIcon,
 } from "@/components/admin/icons";
 import { INBOX_SOURCE } from "@/components/admin/InboxRow";
@@ -66,9 +67,12 @@ export default async function EnquiryPage(props: {
 
   // Looking at an existing reply or an archived message never changes its state.
   const readSaved = enquiry.status === "new" ? await setEnquiryStatus(enquiry.id, "read") : true;
-  const unread = enquiry.status === "new" && readSaved ? await countNew() : undefined;
+  /* Both after the status is saved, and independent of each other: asked at once. */
+  const [unread, events] = await Promise.all([
+    enquiry.status === "new" && readSaved ? countNew() : Promise.resolve(undefined),
+    listEnquiryEvents(enquiry.id),
+  ]);
   const status = enquiry.status === "new" && readSaved ? "read" : enquiry.status;
-  const events = await listEnquiryEvents(enquiry.id);
   const key =
     searchParams.sendt === "1"
       ? "sendt"
@@ -422,6 +426,76 @@ export default async function EnquiryPage(props: {
                 </p>
               </div>
             )}
+            {/* Deleted for good (11 December 2026): a request to be forgotten,
+                or spam. Folded away and confirmed, so it is never one tap. */}
+            <details
+              id="slet"
+              className="group mt-4 border-t border-white/10 pt-3"
+              open={["bekraeft", "slet_fejl"].includes(searchParams.handling ?? "") || undefined}
+              data-delete
+            >
+              <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-sm font-medium text-paper/80 hover:text-paper [&::-webkit-details-marker]:hidden">
+                Slet permanent
+                <ChevronDownIcon className="h-4 w-4 transition-transform group-open:rotate-180" />
+              </summary>
+              <form action="/api/admin/delete" method="post" className="mt-2 space-y-3">
+                <input type="hidden" name="id" value={enquiry.id} />
+                <p className="text-[13px] leading-5 text-paper/70">
+                  Til en anmodning om sletning eller spam. Det kan ikke fortrydes; vil du kunne
+                  finde beskeden igen, så arkivér den. Kopier i jeres e-mail slettes ikke herfra.
+                </p>
+                <fieldset className="space-y-1 text-sm">
+                  <legend className="sr-only">Hvad skal slettes?</legend>
+                  <label className="flex min-h-[44px] items-center gap-2">
+                    <input
+                      type="radio"
+                      name="scope"
+                      value="enquiry"
+                      defaultChecked
+                      className="h-4 w-4 accent-red-400"
+                    />
+                    Kun denne henvendelse
+                  </label>
+                  <label className="flex min-h-[44px] items-center gap-2">
+                    <input
+                      type="radio"
+                      name="scope"
+                      value="contact"
+                      className="h-4 w-4 accent-red-400"
+                    />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      Alle henvendelser fra {enquiry.email.trim()}
+                    </span>
+                  </label>
+                </fieldset>
+                <label className="flex min-h-[44px] items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="confirm"
+                    required
+                    className="mt-1 h-4 w-4 flex-none accent-red-400"
+                  />
+                  Jeg forstår, at det ikke kan fortrydes.
+                </label>
+                {searchParams.handling === "bekraeft" && (
+                  <p role="alert" className="text-[13px] leading-5 text-amber-100">
+                    Sæt hak, før du sletter.
+                  </p>
+                )}
+                {searchParams.handling === "slet_fejl" && (
+                  <p role="alert" className="text-[13px] leading-5 text-amber-100">
+                    Sletningen kunne ikke gennemføres. Intet er slettet; prøv igen, eller kontrollér
+                    forbindelsen under System.
+                  </p>
+                )}
+                <button
+                  className={`${secondaryButton} border-red-400/40 text-red-100 hover:border-red-300/70`}
+                  data-delete-submit
+                >
+                  Slet permanent
+                </button>
+              </form>
+            </details>
           </section>
 
           <section className="p-5">

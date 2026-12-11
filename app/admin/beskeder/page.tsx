@@ -94,6 +94,16 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
         </nav>
       </header>
 
+      {scalar(params.result) === "deleted" && (
+        <p
+          role="status"
+          className="mt-5 rounded-lg border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-sm text-emerald-100"
+        >
+          {scalar(params.antal) === "1"
+            ? "Henvendelsen er slettet permanent."
+            : `${/^\d{1,4}$/.test(scalar(params.antal)) ? scalar(params.antal) : "Henvendelserne"} henvendelser er slettet permanent.`}
+        </p>
+      )}
       {["unread", "archived"].includes(scalar(params.result)) && (
         <p
           role="status"

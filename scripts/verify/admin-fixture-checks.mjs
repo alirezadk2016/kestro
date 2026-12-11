@@ -1165,6 +1165,44 @@ try {
       assert.match(await totals.innerText(), /Ingen samlet ejendomsmåling/);
     },
   );
+
+  /* Last, because it changes the counts every scenario above reads: an
+     enquiry deleted for good, then everything from one address (11 December
+     2026). Nothing goes without the box ticked. */
+  await scenario("an enquiry is deleted for good only when confirmed", async (page) => {
+    const single = "00000000-0000-4000-8000-000000000080";
+    await visit(page, `/admin/beskeder/${single}`);
+    const panel = page.locator("[data-delete]");
+    await panel.locator("summary").click();
+    const refused = await page.request.post(`${base}/api/admin/delete`, {
+      form: { id: single, scope: "enquiry" },
+      headers: { cookie, origin: base, "sec-fetch-site": "same-origin" },
+      maxRedirects: 0,
+    });
+    assert.equal(refused.status(), 303);
+    assert.match(refused.headers().location, /handling=bekraeft/, "nothing goes unconfirmed");
+    await panel.locator("input[name=confirm]").check();
+    await panel.locator("[data-delete-submit]").click();
+    await page.waitForURL((url) => url.searchParams.get("result") === "deleted");
+    assert.match(await page.locator("main").innerText(), /Henvendelsen er slettet permanent/);
+    const gone = await page.goto(`${base}/admin/beskeder/${single}`);
+    assert.equal(gone.status(), 404, "a deleted enquiry is gone");
+
+    /* Everything from fixture1@example.invalid: enquiries 1, 5 and 9. */
+    await visit(page, "/admin/beskeder/00000000-0000-4000-8000-000000000005");
+    await page.locator("[data-delete] summary").click();
+    await page.locator("[data-delete] input[value=contact]").check();
+    await page.locator("[data-delete] input[name=confirm]").check();
+    await page.locator("[data-delete] [data-delete-submit]").click();
+    await page.waitForURL((url) => url.searchParams.get("result") === "deleted");
+    assert.match(await page.locator("main").innerText(), /3 henvendelser er slettet permanent/);
+    for (const id of ["001", "009"]) {
+      const response = await page.goto(
+        `${base}/admin/beskeder/00000000-0000-4000-8000-000000000${id}`,
+      );
+      assert.equal(response.status(), 404, "every enquiry from the address is gone");
+    }
+  });
 } finally {
   await browser.close();
 }

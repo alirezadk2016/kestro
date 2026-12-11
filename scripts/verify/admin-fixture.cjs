@@ -333,6 +333,24 @@ function sql({ query, params = [] }) {
   }
   if (text.includes("FROM search_console_reports"))
     return result(searchReport ? [{ report: searchReport, importedAt: searchImportedAt }] : []);
+  /* Deleted for good (11 December 2026): one enquiry, or every one from its
+     address, with their history. */
+  if (text.startsWith("WITH target AS") && text.includes("DELETE FROM enquiries")) {
+    const one = enquiries.find((row) => row.id === params[0]);
+    if (!one) return result([{ n: 0, events: 0 }]);
+    const whole = params[1] === true || params[1] === "true";
+    const address = one.email.trim().toLowerCase();
+    const gone = enquiries.filter(
+      (row) => row.id === one.id || (whole && row.email.trim().toLowerCase() === address),
+    );
+    const ids = new Set(gone.map((row) => row.id));
+    const before = events.length;
+    for (let index = events.length - 1; index >= 0; index--)
+      if (ids.has(events[index].enquiry_id)) events.splice(index, 1);
+    for (let index = enquiries.length - 1; index >= 0; index--)
+      if (ids.has(enquiries[index].id)) enquiries.splice(index, 1);
+    return result([{ n: gone.length, events: before - events.length }]);
+  }
   if (text.startsWith("WITH") && text.includes("INSERT INTO enquiry_events")) {
     if (text.startsWith("WITH requested")) {
       const ids = String(params[0]).match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi) || [];
