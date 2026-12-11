@@ -3,18 +3,9 @@ import { ArrowDown } from "lucide-react";
 import Container from "./Container";
 import PageHeader from "./PageHeader";
 import Button from "./Button";
-import FleetRollout, { type RolloutPhase } from "./FleetRollout";
+import type { RolloutPhase } from "./FleetRollout";
 import type { Lang } from "@/lib/i18n";
 
-/*
- * The top of /saelg-til-os, built from the site's own parts (11 December
- * 2026). The owner called the machine on its lit turntable "no good" and
- * asked for the section to match the site: no other interior page stands a
- * product on a stage. So it is the repair page's header (the heading and its
- * one action on the left, the lead on the right from lg) and the fleet page's
- * spine for the four steps, each a mark, a word for the stage, a title and a
- * sentence. The four T480 pictures it held went with the stage.
- */
 const steps: RolloutPhase[] = [
   {
     step: { da: "Udstyr", en: "Equipment" },
@@ -79,38 +70,70 @@ export default function BuybackJourney({
   const c = copy[lang];
   return (
     <>
-      <section className="buyback-hero py-10 sm:py-20" data-buyback-journey>
-        <Container className="grid items-center gap-8 md:grid-cols-2 lg:gap-16">
+      <section className="buyback-hero border-b border-white/10 py-8 sm:py-12" data-buyback-journey>
+        <Container className="grid items-center gap-6 md:grid-cols-[.9fr_1.1fr] lg:gap-14">
           <div>
-          <PageHeader
-            title={title}
-            description={c.lead}
-            lang={lang}
-            href="/saelg-til-os"
-            crumb={c.crumb}
-            wide
-          />
-          <Button
-            href="#saelg-formular"
-            className="mt-6 w-full sm:w-auto"
-            icon={<ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-          >
-            {action}
-          </Button>
+            <PageHeader
+              title={title}
+              description={c.lead}
+              lang={lang}
+              href="/saelg-til-os"
+              crumb={c.crumb}
+            />
+            <Button
+              href="#saelg-formular"
+              className="mt-6 w-full sm:w-auto"
+              icon={<ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+            >
+              {action}
+            </Button>
           </div>
-          <figure className="mx-auto w-full max-w-lg">
-            <Image src="/thinkpad-t480-2-cutout.webp" width={640} height={360} alt="" sizes="(min-width: 768px) 40vw, 90vw" className="h-40 w-full object-contain sm:h-56 lg:h-64" />
-            <figcaption className="mt-2 text-center text-xs text-paper/65">Lenovo ThinkPad T480</figcaption>
-          </figure>
+          <Image
+            priority
+            src="/buyback-handover.webp"
+            width={1536}
+            height={1024}
+            alt={
+              lang === "da"
+                ? "Illustration af to personer, der overdrager en kasse brugte bærbare."
+                : "Illustration of a box of used laptops being handed over."
+            }
+            sizes="(min-width:768px) 48vw, 94vw"
+            className="aspect-[1.9] w-full rounded-lg object-cover object-center md:aspect-[1.65] lg:max-h-[25rem]"
+          />
         </Container>
       </section>
-      <FleetRollout
-        lang={lang}
-        title={howTitle}
-        phases={steps}
-        id="buyback-process"
-        journey="sell"
-      />
+      <section className="py-9 sm:py-12" aria-labelledby="buyback-process-title" data-sell-journey>
+        <Container>
+          <h2
+            id="buyback-process-title"
+            className="font-display t-h2 font-extrabold tracking-display text-paper"
+          >
+            {howTitle}
+          </h2>
+          <ol className="mt-6 grid gap-x-7 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step, index) => (
+              <li
+                key={step.step.da}
+                id={`buyback-process-step-${index + 1}`}
+                data-journey-step
+                className="border-t border-white/15 py-4"
+              >
+                <div className="flex items-baseline gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="text-sm font-semibold tabular-nums text-brand-300"
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="font-display text-lg font-bold text-paper">{step.title[lang]}</h3>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-paper/75">{step.body[lang]}</p>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
     </>
   );
 }
