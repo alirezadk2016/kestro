@@ -1,0 +1,28 @@
+# The time clock's reminders (11 December 2026): before a shift, when nobody
+# has clocked in for one, and when a clock-out is forgotten. The site sends
+# them when /api/cron/staff is called; this calls it every ten minutes.
+# GitHub may start a scheduled run some minutes late, which the reminders'
+# windows allow for. If CRON_SECRET is set on Vercel, set the same value as
+# this repository's Actions secret CRON_SECRET.
+name: Staff reminders
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ask the time clock to send what is due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          status=$(curl --silent --show-error --max-time 60 -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" https://www.kestro.dk/api/cron/staff)
+          echo "status ${status}"
+          test "${status}" = "204"
