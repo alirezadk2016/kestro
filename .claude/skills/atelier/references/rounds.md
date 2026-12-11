@@ -551,3 +551,23 @@ lg (`lg:sticky lg:top-28 lg:self-start`).
 Lesson: a sticky column must clear the site header, which is itself sticky
 once the page scrolls; `top-8` slid the heading under it, `top-28` (7rem,
 as the model page's photograph uses) does not.
+
+## Round 14 — 11 December 2026 (whole-site sweep after the product and sell page work)
+
+A fresh build, `inspect.mjs` and `tells.mjs` over every template in Danish
+and English, and the `webapp-testing` run (98 page loads at 390 and 1440,
+the menus and the contact form): no console errors, no failed requests.
+
+One fault: on /kvalitet the notice under the grade panels used 20px padding
+and a 12px gap after its icon, where the grade panel uses 22px on a phone,
+40 from sm and 16 after the icon, so the two rows missed each other by 6px
+on a phone and 20 on a desktop. Same measures now; the icon stands on the
+grade's own left edge.
+
+Looked at and left, as earlier rounds decided: numbers on the guide's and
+the fleet rollout's ordered steps, the battery command in monospace, the
+front page's three entrances (the owner's page), one shadow for every
+`.plate` (the system), "Brugte bærbare / computere" (the balanced break),
+the about page's centred quote, the products hub's 13px photo credit, and
+the "refurbished or new" article's sentence that makes two claims rather
+than a reveal.
