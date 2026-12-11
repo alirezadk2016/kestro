@@ -156,11 +156,11 @@ export function LeaderNews({
           </div>
         )}
         <div>
-          <label htmlFor="leader-news-title" className={fieldLabel}>
+          <label htmlFor="leader-news-headline" className={fieldLabel}>
             {t.leaderNewsTitle}
           </label>
           <input
-            id="leader-news-title"
+            id="leader-news-headline"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={120}

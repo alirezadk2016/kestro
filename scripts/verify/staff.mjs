@@ -2580,10 +2580,14 @@ await step(
     const o = await context();
     await signIn(o.page, otto);
     await openTab(o.page, "vagter");
+    /* The plan shows one week at a time, and next Monday is in the next one. */
+    while ((await o.page.locator(`[data-plan-day='${monday}']`).count()) === 0) {
+      await o.page.click("[data-plan-step=next]");
+    }
     await o.page.waitForSelector(`[data-shift-open='${monday}']`);
 
     /* A notice to Butik: Otto reads it with Ida's name; Anna, elsewhere, does not. */
-    await i.page.fill("#leader-news-title", "Kassen tælles kl. 17");
+    await i.page.fill("#leader-news-headline", "Kassen tælles kl. 17");
     await i.page.fill("#leader-news-body", "Fra mandag tæller vi kassen kl. 17 hver dag.");
     await i.page.click("[data-leader-news-form] button[type=submit]");
     await i.page.waitForSelector("[data-leader-news-item]");
