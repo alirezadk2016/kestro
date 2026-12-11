@@ -490,6 +490,45 @@ export async function verifyAdmin(browser, base, fail) {
     );
   });
 
+  await scenario("two doors on top, everything else in one drawer", async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await visit(page, "/admin/beskeder");
+    const sidebar = page.locator("nav[aria-label='Panel']").first();
+    assert.deepEqual(
+      await sidebar
+        .getByRole("list", { name: "Arbejde", exact: true })
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      ["/admin/beskeder", "/admin/medarbejdere"],
+      "Beskeder and Medarbejdere stand alone at the top",
+    );
+    const drawer = sidebar.locator("[data-admin-drawer]");
+    assert.equal(await drawer.evaluate((node) => node.open), false, "the drawer starts folded");
+    await drawer.locator("summary").click();
+    const inside = drawer.getByRole("list", { name: "Administration", exact: true });
+    assert.deepEqual(await inside.getByRole("link").allInnerTexts(), [
+      "Oversigt",
+      "Trafik",
+      "Google & SEO",
+      "Team",
+      "System",
+    ]);
+    for (const link of await inside.getByRole("link").all()) {
+      const box = await link.boundingBox();
+      assert.ok(box && box.y + box.height <= 900, "the drawer fits a 900px screen");
+      await target(link, "drawer link");
+    }
+    await visit(page, "/admin/trafik");
+    assert.equal(
+      await page
+        .locator("nav[aria-label='Panel'] [data-admin-drawer]")
+        .first()
+        .evaluate((node) => node.open),
+      true,
+      "a page inside the drawer opens it",
+    );
+  });
+
   await scenario("follow-up and contacts are views of the inbox", async (page) => {
     await visit(page, "/admin/beskeder");
     const views = page.getByRole("navigation", { name: "Indbakkens visninger", exact: true });

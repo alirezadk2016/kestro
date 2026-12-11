@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 import { useInboxCount } from "@/components/admin/InboxCount";
 import {
+  ChevronDownIcon,
   DeviceIcon,
   ExternalIcon,
   GaugeIcon,
@@ -20,35 +21,25 @@ import {
 import styles from "@/components/admin/admin-shell.module.css";
 
 /*
- * Seven places, two groups (11 December 2026, the owner: the panel had
- * become crowded). Twelve entries in four groups no longer fitted a
- * 900px-high screen: the last group's two fell below the sidebar. The content
- * and media browsers and the campaign-link builder are gone; follow-up and
- * contacts are reached from the inbox and an enquiry, and light the inbox.
+ * Two doors and one drawer (11 December 2026, the owner: the panel was
+ * crowded; Beskeder and Medarbejdere alone at the top, easy to walk into,
+ * everything else needed gathered in one group that folds away). The
+ * content and media browsers and the campaign-link builder went; follow-up
+ * and contacts are views of the inbox, opened from its header, and light it.
  */
-const groups = [
-  {
-    label: "Arbejde",
-    items: [
-      { href: "/admin", label: "Oversigt", Icon: GaugeIcon },
-      { href: "/admin/beskeder", label: "Beskeder", Icon: InboxIcon },
-      /* "Medarbejdere" is cut to "Medarbejd…" in a fifth of a phone. */
-      { href: "/admin/medarbejdere", label: "Medarbejdere", short: "Ansatte", Icon: StaffIcon },
-    ],
-  },
-  {
-    label: "Websted",
-    items: [
-      { href: "/admin/trafik", label: "Trafik", Icon: PulseIcon },
-      { href: "/admin/seo", label: "Google & SEO", Icon: SearchIcon },
-      { href: "/admin/team", label: "Team", Icon: TeamIcon },
-      { href: "/admin/system", label: "System", Icon: DeviceIcon },
-    ],
-  },
+const main = [
+  { href: "/admin/beskeder", label: "Beskeder", Icon: InboxIcon },
+  { href: "/admin/medarbejdere", label: "Medarbejdere", Icon: StaffIcon },
 ];
-const items = groups.flatMap((group) => group.items);
-/* The phone's bottom bar: the four places the work happens, then Menu. */
-const primary = items.slice(0, 4);
+const ADMIN_LABEL = "Administration";
+const admin = [
+  { href: "/admin", label: "Oversigt", Icon: GaugeIcon },
+  { href: "/admin/trafik", label: "Trafik", Icon: PulseIcon },
+  { href: "/admin/seo", label: "Google & SEO", Icon: SearchIcon },
+  { href: "/admin/team", label: "Team", Icon: TeamIcon },
+  { href: "/admin/system", label: "System", Icon: DeviceIcon },
+];
+const items = [...main, ...admin];
 /* Follow-up and contacts belong to the inbox: they light it. */
 const INBOX_PARTS = ["/admin/beskeder", "/admin/opfoelgning", "/admin/kontakter"];
 const activePath = (pathname: string, href: string) =>
@@ -66,7 +57,13 @@ export default function AdminNav() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const current = items.find((item) => activePath(pathname, item.href));
-  const secondaryActive = Boolean(current && !primary.includes(current));
+  const secondaryActive = Boolean(current && !main.includes(current));
+  const adminActive = admin.some((item) => activePath(pathname, item.href));
+  /* The drawer folds away, and opens by itself on a page that lives in it. */
+  const [adminOpen, setAdminOpen] = useState(adminActive);
+  useEffect(() => {
+    if (adminActive) setAdminOpen(true);
+  }, [adminActive]);
 
   function closeMenu() {
     menu.current?.close();
@@ -97,7 +94,7 @@ export default function AdminNav() {
     };
   }, [menuOpen]);
 
-  function destination(item: (typeof items)[number], inMenu = false, inBar = false) {
+  function destination(item: (typeof items)[number], inMenu = false, door = false) {
     const active = activePath(pathname, item.href);
     return (
       <li key={item.href}>
@@ -106,10 +103,10 @@ export default function AdminNav() {
           prefetch={false}
           aria-current={active ? "page" : undefined}
           onClick={inMenu ? closeMenu : undefined}
-          className={`${styles.destination} ${active ? styles.destinationActive : ""}`}
+          className={`${styles.destination} ${door ? styles.door : ""} ${active ? styles.destinationActive : ""}`}
         >
           <item.Icon className={styles.destinationIcon} />
-          <span>{inBar && "short" in item ? item.short : item.label}</span>
+          <span>{item.label}</span>
           {item.href === "/admin/beskeder" && unread > 0 && (
             <span className={styles.unread} aria-label={`${unread} nye beskeder`}>
               {unread > 99 ? "99+" : unread}
@@ -120,15 +117,43 @@ export default function AdminNav() {
     );
   }
 
+  /* The two doors, then the drawer. In the phone's sheet the drawer is
+     simply open: the sheet is already the place one goes to for more. */
   function sections(inMenu = false) {
-    return groups.map((group) => (
-      <div key={group.label} className={styles.navGroup}>
-        <p className={styles.navLabel}>{group.label}</p>
-        <ul className={styles.destinations} aria-label={group.label}>
-          {group.items.map((item) => destination(item, inMenu))}
+    const drawer = (
+      <ul className={styles.destinations} aria-label={ADMIN_LABEL}>
+        {admin.map((item) => destination(item, inMenu))}
+      </ul>
+    );
+    return (
+      <>
+        <ul className={styles.doors} aria-label="Arbejde">
+          {main.map((item) => destination(item, inMenu, true))}
         </ul>
-      </div>
-    ));
+        {inMenu ? (
+          <div className={styles.navGroup}>
+            <p className={styles.navLabel}>{ADMIN_LABEL}</p>
+            {drawer}
+          </div>
+        ) : (
+          <details
+            className={`group ${styles.drawer}`}
+            open={adminOpen}
+            onToggle={(event) => setAdminOpen(event.currentTarget.open)}
+            data-admin-drawer
+          >
+            <summary className={styles.drawerSummary}>
+              <span>{ADMIN_LABEL}</span>
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform duration-150 group-open:rotate-180"
+              />
+            </summary>
+            {drawer}
+          </details>
+        )}
+      </>
+    );
   }
 
   const actions = (
@@ -198,7 +223,7 @@ export default function AdminNav() {
 
         <nav aria-label="Panel" className={styles.mobileNavigation}>
           <ul className={styles.primaryDestinations}>
-            {primary.map((item) => destination(item, false, true))}
+            {main.map((item) => destination(item))}
             <li className={styles.mobileMenuItem}>
               <button
                 type="button"
@@ -228,34 +253,15 @@ export default function AdminNav() {
         </nav>
 
         <noscript>
-          <style>{`.${styles.navInner}>noscript{display:contents}.${styles.mobileMenuItem}{display:none!important}.${styles.primaryDestinations}{grid-template-columns:repeat(4,minmax(0,1fr))}`}</style>
+          <style>{`.${styles.navInner}>noscript{display:contents}.${styles.mobileMenuItem}{display:none!important}.${styles.primaryDestinations}{grid-template-columns:repeat(2,minmax(0,1fr))}`}</style>
           <nav aria-label="Flere sektioner" className={styles.noScriptNavigation}>
-            {items.slice(4).map((item) => (
+            {admin.map((item) => (
               <Link key={item.href} href={item.href} className={styles.noScriptLink}>
                 {item.label}
               </Link>
             ))}
           </nav>
         </noscript>
-
-        <div className={styles.session}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="5.5" y="10" width="13" height="10" rx="2" />
-            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2" />
-          </svg>
-          <div>
-            <p>Logget ind</p>
-            <span>Fælles administratoradgang</span>
-          </div>
-        </div>
 
         <div className={styles.actions}>{actions}</div>
       </div>

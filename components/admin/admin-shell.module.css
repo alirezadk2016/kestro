@@ -84,13 +84,12 @@
   font-size: 12px;
   line-height: 1.4;
 }
-.desktopNavigation,
-.session {
+.desktopNavigation {
   display: none;
 }
 /*
  * The phone's navigation, 2026-11-21: a bar at the bottom of the screen,
- * where a thumb is, with the four places the work happens and Menu. It was a
+ * where a thumb is, with the two doors and Menu (since 11 December 2026). It was a
  * 140px block under the logo, so every page started a screen-third down and
  * the menu was out of reach of the hand holding the phone.
  */
@@ -144,7 +143,7 @@
 }
 .primaryDestinations {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   list-style: none;
 }
@@ -152,8 +151,59 @@
 .mobileMenuItem {
   min-width: 0;
 }
-.navGroup + .navGroup {
-  margin-top: 16px;
+.navGroup,
+.drawer {
+  margin-top: 20px;
+}
+/* The two doors: the inbox and the staff, a step larger than the rest and
+   on a surface of their own, so the eye finds them before anything else. */
+.doors {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.destination.door {
+  min-height: 52px;
+  font-size: 15px;
+}
+.destination.door:not(.destinationActive) {
+  border-color: rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 3%);
+}
+.destination.door:not(.destinationActive):hover {
+  background: rgb(255 255 255 / 6%);
+}
+.door .destinationIcon {
+  height: 20px;
+  width: 20px;
+}
+.drawerSummary {
+  display: flex;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: rgb(255 255 255 / 70%);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 150ms;
+}
+.drawerSummary::-webkit-details-marker {
+  display: none;
+}
+.drawerSummary:hover {
+  color: #fff;
+}
+.drawerSummary:focus-visible {
+  outline: 2px solid #93aefb;
+  outline-offset: -2px;
+}
+.drawer[open] > .drawerSummary {
+  margin-bottom: 4px;
 }
 .navLabel {
   margin: 0 12px 8px;
@@ -550,37 +600,13 @@
   .noScriptNavigation {
     display: none;
   }
-  .session {
-    display: flex;
-    flex: none;
-    align-items: flex-start;
-    gap: 10px;
-    border-top: 1px solid rgb(255 255 255 / 9%);
-    padding: 16px 12px 12px;
-  }
-  .session svg {
-    height: 17px;
-    width: 17px;
-    flex: none;
-    margin-top: 2px;
-    color: #93aefb;
-  }
-  .session p {
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .session span {
-    display: block;
-    margin-top: 4px;
-    color: rgb(255 255 255 / 65%);
-    font-size: 12px;
-    line-height: 1.5;
-  }
   .actions {
     display: grid;
     flex: none;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
+    border-top: 1px solid rgb(255 255 255 / 9%);
+    padding-top: 12px;
   }
   .action {
     width: 100%;

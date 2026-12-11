@@ -250,6 +250,20 @@ await step("departments group the directory and filter it", async () => {
     1,
     "a group per department",
   );
+  /* The views in two parts (11 December 2026): the days, then the set-up. */
+  const views = manager.page.getByRole("navigation", { name: "Visninger", exact: true });
+  for (const [part, names] of [
+    ["Daglig drift", ["Personale", "Vagtplan", "Anmodninger", "Beskeder"]],
+    ["Administration", ["Afdelinger", "Stempelure", "Løn-eksport"]],
+  ])
+    assert.deepEqual(
+      await views
+        .getByRole("group", { name: part, exact: true })
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.firstChild.textContent.trim())),
+      names,
+      `${part} holds its views`,
+    );
   const id = await manager.page
     .locator("#staff-department-filter option", { hasText: "Klargøring" })
     .getAttribute("value");

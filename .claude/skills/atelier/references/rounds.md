@@ -621,6 +621,18 @@ already show.
 6. On the phone bar "Medarbejdere" was cut to "Medarbejd…"; it reads
    "Ansatte" there, the full word in the menu.
 
+Then the owner, the same day, on the menu itself: Beskeder and
+Medarbejdere alone at the top, easy to walk into; everything else that is
+needed gathered in one group that folds away; and Medarbejdere in two
+parts, admin and the employees. So the sidebar became two doors (52px, on
+a surface of their own) and one drawer, Administration, a `<details>`
+folded unless the page open is in it; the phone bar became the two doors
+and Menu, three to a row, so "Medarbejdere" fits whole and the short
+"Ansatte" went. The "Logget ind · Fælles administratoradgang" box above
+"Se sitet" and "Log ud" went too: it said the same on every page. The staff
+page's seven tabs became two labelled parts, Daglig drift and
+Administration.
+
 Lesson: crowding in a panel is counted in places, not pixels. Before
 restyling a crowded screen, ask of each part whether the owner opens it
 every week; if not, it hangs off the page it belongs to or goes.

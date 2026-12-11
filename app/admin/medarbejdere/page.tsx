@@ -94,6 +94,13 @@ const VIEWS = [
   ["stempelure", "Stempelure"],
   ["eksport", "Løn-eksport"],
 ] as const;
+/* Two parts (11 December 2026, the owner: "two sections, admin and the
+   employees"): the people and their days, used daily, and the set-up and
+   payroll, used now and then. */
+const VIEW_PARTS = [
+  { label: "Daglig drift", views: ["personale", "vagtplan", "fravaer", "beskeder"] },
+  { label: "Administration", views: ["afdelinger", "stempelure", "eksport"] },
+] as const;
 const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 const WARNING_TEXT: Record<PlanWarning, string> = {
   leave: "Har fravær",
@@ -490,19 +497,33 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </p>
       )}
 
-      <nav aria-label="Visninger" className={TAB_BAR}>
-        {VIEWS.map(([key, label]) => (
-          <Link
-            key={key}
-            href={href(key)}
-            aria-current={view === key ? "page" : undefined}
-            className={tabClass(view === key)}
-          >
-            {label}
-            {tabCounts[key] !== undefined && (
-              <span className={tabCount(view === key)}>{tabCounts[key]}</span>
-            )}
-          </Link>
+      <nav
+        aria-label="Visninger"
+        className="grid gap-3 lg:flex lg:items-end lg:gap-10 lg:border-b lg:border-white/10"
+      >
+        {VIEW_PARTS.map((part) => (
+          <div key={part.label} role="group" aria-label={part.label} className="min-w-0">
+            <p aria-hidden="true" className="mb-1 px-3 text-xs font-medium text-paper/65">
+              {part.label}
+            </p>
+            <div className={`${TAB_BAR} lg:border-b-0`}>
+              {VIEWS.filter(([key]) => (part.views as readonly string[]).includes(key)).map(
+                ([key, label]) => (
+                  <Link
+                    key={key}
+                    href={href(key)}
+                    aria-current={view === key ? "page" : undefined}
+                    className={tabClass(view === key)}
+                  >
+                    {label}
+                    {tabCounts[key] !== undefined && (
+                      <span className={tabCount(view === key)}>{tabCounts[key]}</span>
+                    )}
+                  </Link>
+                ),
+              )}
+            </div>
+          </div>
         ))}
       </nav>
 

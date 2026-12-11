@@ -214,15 +214,23 @@ bodies.
 
 ## The panel's shape
 
-Since 11 December 2026 (the owner: "very crowded") the panel's menu is seven
-places in two groups: Arbejde (Oversigt, Beskeder, Medarbejdere) and Websted
-(Trafik, Google & SEO, Team, System). Opfølgning and Kontakter are views of
-the inbox, opened from its header and an enquiry, and light Beskeder. The
-content and media browsers and the campaign-link builder went (git history
-has them; `attack.mjs` keeps their addresses shut). The overview says nothing
-about the machinery while it works: one notice above the work when the
-database or mail fails. A new page earns a place in the menu only if the
-owner will open it every week; otherwise it hangs off the page it belongs to.
+Since 11 December 2026 (the owner: "very crowded"; Beskeder and
+Medarbejdere "alone at the top, easy to walk into", the rest that is
+needed "gathered in one group that folds away") the sidebar is two doors
+and one drawer: Beskeder and Medarbejdere a step larger on top, then
+Administration (Oversigt, Trafik, Google & SEO, Team, System) in a
+`<details>` that is folded unless the page open lives in it. On a phone
+the bar is the two doors and Menu, whose sheet lists everything. Opfølgning
+and Kontakter are views of the inbox, opened from its header and an
+enquiry, and light Beskeder. The staff page's views are two parts, Daglig
+drift (Personale, Vagtplan, Anmodninger, Beskeder) and Administration
+(Afdelinger, Stempelure, Løn-eksport): the owner asked for "admin and the
+employees". The content and media browsers and the campaign-link builder
+went (git history has them; `attack.mjs` keeps their addresses shut). The
+overview says nothing about the machinery while it works: one notice above
+the work when the database or mail fails. A new page goes in the drawer
+only if the owner will open it every week; otherwise it hangs off the
+page it belongs to.
 
 ---
 
