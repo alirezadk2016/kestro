@@ -1,4 +1,3 @@
-import ProductEditorial from "@/components/ProductEditorial";
 import type { Metadata } from "next";
 import PracticalGuides from "@/components/practical/PracticalGuides";
 import { practicalGuides } from "@/lib/practical-guides";
@@ -179,8 +178,6 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
       <PracticalGuides lang={lang} />
 
       {/* Compact navigation to the topic sections, without repeating their artwork and descriptions. */}
-      <ProductEditorial kind="guides" lang={lang} />
-
       <section id="artikler" className="scroll-mt-28 border-b border-white/10 py-8 sm:py-10">
         <Container>
           <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">

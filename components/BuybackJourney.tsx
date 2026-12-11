@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowDown } from "lucide-react";
 import Container from "./Container";
 import PageHeader from "./PageHeader";
@@ -79,7 +80,8 @@ export default function BuybackJourney({
   return (
     <>
       <section className="buyback-hero py-10 sm:py-20" data-buyback-journey>
-        <Container>
+        <Container className="grid items-center gap-8 md:grid-cols-2 lg:gap-16">
+          <div>
           <PageHeader
             title={title}
             description={c.lead}
@@ -95,6 +97,11 @@ export default function BuybackJourney({
           >
             {action}
           </Button>
+          </div>
+          <figure className="mx-auto w-full max-w-lg">
+            <Image src="/thinkpad-t480-2-cutout.webp" width={640} height={360} alt="" sizes="(min-width: 768px) 40vw, 90vw" className="h-40 w-full object-contain sm:h-56 lg:h-64" />
+            <figcaption className="mt-2 text-center text-xs text-paper/65">Lenovo ThinkPad T480</figcaption>
+          </figure>
         </Container>
       </section>
       <FleetRollout

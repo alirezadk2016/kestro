@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { pricingMedia } from "@/lib/pricing-media";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { budgetExamples, budgetAmount, budgetReadOn, budgetSource, formatDkk } from "@/lib/pricing";

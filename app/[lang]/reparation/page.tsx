@@ -1,4 +1,4 @@
-import ProductEditorial from "@/components/ProductEditorial";
+import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
@@ -159,7 +159,8 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
           does not exist; they went on 28 November 2026, because a laptop on
           this site is a real one. The repair is described in words below. */}
       <section className="py-10 sm:py-20">
-        <Container>
+        <Container className="grid items-center gap-8 md:grid-cols-2 lg:gap-16">
+          <div>
           <PageHeader
             title={c.title}
             description={c.description}
@@ -177,10 +178,13 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
           >
             {c.formTitle}
           </Button>
+          </div>
+          <figure className="mx-auto w-full max-w-lg">
+            <Image src="/thinkpad-t480-keyboard.webp" width={640} height={360} alt="" sizes="(min-width: 768px) 40vw, 90vw" className="h-40 w-full object-contain sm:h-56 lg:h-64" />
+            <figcaption className="mt-2 text-center text-xs text-paper/65">Lenovo ThinkPad T480</figcaption>
+          </figure>
         </Container>
       </section>
-
-      <ProductEditorial kind="repair" lang={lang} />
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
