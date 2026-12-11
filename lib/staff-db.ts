@@ -745,6 +745,30 @@ async function adminOnly(what: string): Promise<void> {
   throw new Error(`staff-db: refused ${what} without an admin session`);
 }
 
+/* The day after the last working day the employee is gone (11 December
+   2026): signing in, the tablet, a code by email and an open session all
+   answer as if the number did not exist, even before the sweep below has
+   unticked "Aktiv". The manager no longer has to remember the day. */
+function hasLeft(person: { ended_on: string | null }, today = localDate(new Date())): boolean {
+  return Boolean(person.ended_on && person.ended_on < today);
+}
+
+/* What unticking "Aktiv" does, done for everyone whose last day has passed:
+   a new PIN generation signs out every phone, the calendar link and the
+   push subscriptions, and leading ends as it does on leaving. */
+async function retireEnded(today = localDate(new Date())): Promise<void> {
+  if (!sql) return;
+  const gone = (await sql`
+    UPDATE staff SET active = false, pin_version = pin_version + 1
+    WHERE active AND ended_on IS NOT NULL AND ended_on < ${today}::date
+    RETURNING id`) as { id: string }[];
+  for (const { id } of gone) {
+    await sql`DELETE FROM staff_department_leaders WHERE staff_id = ${id}`;
+    await sql`DELETE FROM staff_leader_rights WHERE staff_id = ${id}`;
+    await audit(id, "system", "staff:ended");
+  }
+}
+
 async function staffOnly(): Promise<StaffRow> {
   const session = readStaffSession((await cookies()).get(STAFF_COOKIE)?.value);
   if (!session || !sql) throw new StaffDenied("no staff session");
@@ -752,6 +776,10 @@ async function staffOnly(): Promise<StaffRow> {
   const me = await staffById(session.id);
   if (!me || !me.active || me.pin_version !== session.version) {
     throw new StaffDenied("staff session no longer valid");
+  }
+  if (hasLeft(me)) {
+    await retireEnded();
+    throw new StaffDenied("employment ended");
   }
   return me;
 }
@@ -1085,7 +1113,8 @@ async function checkPin(
         ? await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE lower(username) = ${where.username} AND active`
         : await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${where.id} AND active`
   ) as Record<string, unknown>[];
-  const staff = rows[0] ? staffRow(rows[0]) : null;
+  const found = rows[0] ? staffRow(rows[0]) : null;
+  const staff = found && !hasLeft(found) ? found : null;
   if (staff?.locked_until && Date.parse(staff.locked_until) > Date.now()) {
     return { ok: false, reason: "locked" };
   }
@@ -1177,7 +1206,8 @@ async function activeByIdentifier(
       ? await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE number = ${identifier.number} AND active`
       : await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE lower(username) = ${identifier.username} AND active`
   ) as Record<string, unknown>[];
-  return rows[0] ? staffRow(rows[0]) : null;
+  const found = rows[0] ? staffRow(rows[0]) : null;
+  return found && !hasLeft(found) ? found : null;
 }
 
 /** A code to the employee's email, if there is one. The answer never says which. */
@@ -1225,7 +1255,7 @@ export async function adminInviteStaff(
   await ensureSchema();
   const rows = (await sql`
     SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${id} AND active`) as Record<string, unknown>[];
-  const staff = rows[0] ? staffRow(rows[0]) : null;
+  const staff = rows[0] && !hasLeft(staffRow(rows[0])) ? staffRow(rows[0]) : null;
   if (!staff) return "missing";
   if (!staff.email) return "email";
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -1476,8 +1506,10 @@ export async function myChangePin(
 export async function terminalRoster(): Promise<{ id: string; label: string }[]> {
   await terminalOnly();
   if (!sql) return [];
+  const today = localDate(new Date());
   const rows = (await sql`
-    SELECT id, name FROM staff WHERE active ORDER BY name
+    SELECT id, name FROM staff
+    WHERE active AND (ended_on IS NULL OR ended_on >= ${today}::date) ORDER BY name
   `) as { id: string; name: string }[];
   return rows.map((row) => {
     const parts = row.name.trim().split(/\s+/);
@@ -1613,36 +1645,41 @@ export type StaffDetail = {
   unavailable: (Unavailability & { repeating: boolean })[];
   /** The employee's repeating rules. */
   availabilityRules: AvailabilityRule[];
+  /** Phones with notices on for the current PIN generation: 0 means no reminders reach them. */
+  pushDevices: number;
 };
 
 export async function adminStaffDetail(id: string): Promise<StaffDetail | null> {
   await adminOnly("an employee's record");
   if (!sql) return null;
   await ensureSchema();
-  const rows = (await sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${id}`) as Record<
-    string,
-    unknown
-  >[];
+  const today = localDate(new Date());
+  /* Seven reads that do not wait on each other: one round trip's time
+     (11 December 2026; they ran one after another until then). */
+  const [rows, auditRows, shiftRows, events, absences, own, pushRows] = await Promise.all([
+    rowsOf(sql`SELECT ${STAFF_COLUMNS} FROM staff WHERE id = ${id}`),
+    rowsOf(sql`
+      SELECT at, actor, action, detail FROM staff_audit
+      WHERE staff_id = ${id} ORDER BY at DESC LIMIT 60`),
+    rowsOf(sql`
+      SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id, task
+      FROM staff_shifts WHERE staff_id = ${id} ORDER BY date`),
+    eventsFor(id),
+    absencesFor(id),
+    availabilityOf(id, today, addDays(today, AHEAD_DAYS)),
+    rowsOf<{ n: number }>(sql`
+      SELECT count(*)::int AS n FROM staff_push p JOIN staff s ON s.id = p.staff_id
+      WHERE p.staff_id = ${id} AND p.pin_version = s.pin_version`),
+  ]);
   if (!rows[0]) return null;
-  const auditRows = (await sql`
-    SELECT at, actor, action, detail FROM staff_audit
-    WHERE staff_id = ${id} ORDER BY at DESC LIMIT 60`) as Record<string, unknown>[];
-  const shiftRows = (await sql`
-    SELECT staff_id, date::text AS date, start_time, end_time, break_minutes, note, type_id, task
-    FROM staff_shifts WHERE staff_id = ${id} ORDER BY date`) as Record<string, unknown>[];
   return {
     staff: publicStaff(staffRow(rows[0])),
-    events: await eventsFor(id),
-    absences: await absencesFor(id),
+    events,
+    absences,
     shifts: shiftRows.map(shiftRow),
-    ...(await (async () => {
-      const today = localDate(new Date());
-      const own = await availabilityOf(id, today, addDays(today, AHEAD_DAYS));
-      return {
-        unavailable: unavailableBetween(today, addDays(today, AHEAD_DAYS), own.days, own.rules),
-        availabilityRules: own.rules,
-      };
-    })()),
+    unavailable: unavailableBetween(today, addDays(today, AHEAD_DAYS), own.days, own.rules),
+    availabilityRules: own.rules,
+    pushDevices: pushRows[0]?.n ?? 0,
     audit: auditRows.map((row) => ({
       at: iso(row.at),
       actor: String(row.actor),
@@ -1809,6 +1846,11 @@ export async function adminUpdateStaff(
     if (!input.active) {
       await sql`DELETE FROM staff_department_leaders WHERE staff_id = ${id}`;
       await sql`DELETE FROM staff_leader_rights WHERE staff_id = ${id}`;
+    }
+    /* A last working day saved in the past takes effect now, not at the
+       next sweep. */
+    if (input.active && input.endedOn && input.endedOn < localDate(new Date())) {
+      await retireEnded();
     }
   }
   return rows.length > 0;
@@ -2977,21 +3019,26 @@ export async function adminWeekPlan(monday: string): Promise<WeekPlan> {
   }
   await ensureSchema();
   const sunday = addDays(monday, 6);
-  const staffRows = (await sql`
-    SELECT ${STAFF_COLUMNS} FROM staff
-    WHERE active AND started_on <= ${sunday}::date AND (ended_on IS NULL OR ended_on >= ${monday}::date)
-    ORDER BY name`) as Record<string, unknown>[];
-  const { shifts, changed } = await plannedBetween(monday, sunday);
-  const pending = (await sql`SELECT count(*)::int AS n FROM staff_shift_drafts`) as { n: number }[];
-  const absences = (await sql`
-    SELECT id, staff_id, kind, from_date::text AS from_date, to_date::text AS to_date, half_day,
-           note, status, requested_at, requested_by, decided_at, decision_note
-    FROM staff_absence WHERE status IN ('approved', 'requested')
-      AND from_date <= ${sunday}::date AND to_date >= ${monday}::date`) as Record<
-    string,
-    unknown
-  >[];
-  const marks = await availabilityOf(null, monday, sunday);
+  /* Seven reads, none waiting on another: one wave (11 December 2026; the
+     manager's most used screen ran them one after another until then). */
+  const [staffRows, { shifts, changed }, pending, absences, marks, earlier, locked] =
+    await Promise.all([
+      rowsOf(sql`
+        SELECT ${STAFF_COLUMNS} FROM staff
+        WHERE active AND started_on <= ${sunday}::date
+          AND (ended_on IS NULL OR ended_on >= ${monday}::date)
+        ORDER BY name`),
+      plannedBetween(monday, sunday),
+      rowsOf<{ n: number }>(sql`SELECT count(*)::int AS n FROM staff_shift_drafts`),
+      rowsOf(sql`
+        SELECT id, staff_id, kind, from_date::text AS from_date, to_date::text AS to_date,
+               half_day, note, status, requested_at, requested_by, decided_at, decision_note
+        FROM staff_absence WHERE status IN ('approved', 'requested')
+          AND from_date <= ${sunday}::date AND to_date >= ${monday}::date`),
+      availabilityOf(null, monday, sunday),
+      plannedBetween(addDays(monday, -6), addDays(monday, -1)),
+      touchesLocked(monday, sunday),
+    ]);
   const unavailable = [
     ...new Set([...marks.days, ...marks.rules].map((item) => item.staff_id)),
   ].flatMap((staffId) =>
@@ -3009,8 +3056,8 @@ export async function adminWeekPlan(monday: string): Promise<WeekPlan> {
     pending: Number(pending[0]?.n ?? 0),
     absences: absences.map(absenceRow),
     unavailable,
-    before: (await plannedBetween(addDays(monday, -6), addDays(monday, -1))).shifts,
-    locked: await touchesLocked(monday, sunday),
+    before: earlier.shifts,
+    locked,
   };
 }
 
@@ -5493,23 +5540,40 @@ function reminderSettingsFrom(rows: { key: string; value: string }[]): ReminderS
 /** The reminders as the manager set them, and when the sweep last ran. */
 export const NOTICE_DAYS = [0, 7, 14, 21, 28] as const;
 
+/** How many of the active employees a reminder can reach: push is the only way it goes. */
+export type PushReach = { configured: boolean; on: number; active: number };
+
 export async function adminReminderSettings(): Promise<
-  ReminderSettings & { lastRun: string | null; noticeDays: number }
+  ReminderSettings & { lastRun: string | null; noticeDays: number; push: PushReach }
 > {
   await adminOnly("the reminder settings");
-  if (!sql) return { ...REMINDER_DEFAULTS, lastRun: null, noticeDays: 0 };
+  const configured = pushPublicKey() !== null;
+  if (!sql) {
+    return {
+      ...REMINDER_DEFAULTS,
+      lastRun: null,
+      noticeDays: 0,
+      push: { configured, on: 0, active: 0 },
+    };
+  }
   await ensureSchema();
-  const rows = (await sql`
-    SELECT key, value FROM staff_settings
-    WHERE key LIKE 'reminder%' OR key = 'plan_notice_days'`) as {
-    key: string;
-    value: string;
-  }[];
+  const [rows, reach] = await Promise.all([
+    rowsOf<{ key: string; value: string }>(sql`
+      SELECT key, value FROM staff_settings
+      WHERE key LIKE 'reminder%' OR key = 'plan_notice_days'`),
+    rowsOf<{ on: number; active: number }>(sql`
+      SELECT count(*) FILTER (WHERE EXISTS (
+               SELECT 1 FROM staff_push p
+               WHERE p.staff_id = s.id AND p.pin_version = s.pin_version))::int AS on,
+             count(*)::int AS active
+      FROM staff s WHERE s.active`),
+  ]);
   const notice = Number(rows.find((row) => row.key === "plan_notice_days")?.value ?? 0);
   return {
     ...reminderSettingsFrom(rows),
     lastRun: rows.find((row) => row.key === "reminders_run")?.value ?? null,
     noticeDays: (NOTICE_DAYS as readonly number[]).includes(notice) ? notice : 0,
+    push: { configured, on: reach[0]?.on ?? 0, active: reach[0]?.active ?? 0 },
   };
 }
 
@@ -5572,6 +5636,7 @@ export async function runReminders(token: string | null, now = new Date()): Prom
   await sweepOnly(token);
   if (!sql) return 0;
   const today = localDate(now);
+  await retireEnded(today);
   const monday = weekStart(today);
   /* Five reads that do not wait on each other: one round trip's time. */
   const [settingsRows, staffRows, shifts, eventRows, leaveRows] = await Promise.all([

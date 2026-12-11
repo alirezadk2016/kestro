@@ -19,6 +19,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "username:set": "Brugernavn ændret",
   "staff:create": "Oprettet",
   "staff:invite": "Fik en invitation på e-mail",
+  "staff:ended": "Sidste arbejdsdag passeret: logget ud for godt",
   "reminders:save": "Påmindelser gemt",
   "reminders:sent": "Påmindelser sendt",
   "department:staffing": "Afdelingens bemanding gemt",

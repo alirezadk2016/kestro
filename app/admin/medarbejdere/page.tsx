@@ -280,6 +280,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const withinNotice = (date: string) =>
     reminders.noticeDays > 0 && date >= today && date < addDays(today, reminders.noticeDays);
   const shortNotice = draftReview.filter((draft) => withinNotice(draft.date)).length;
+  /* The sweep runs every ten minutes; half an hour without a run means it
+     has stopped (the schedule paused, a wrong key), and nothing is sent. */
+  const runHealth: "ok" | "late" | "never" = !reminders.lastRun
+    ? "never"
+    : now.getTime() - Date.parse(reminders.lastRun) > 30 * 60_000
+      ? "late"
+      : "ok";
   const changedCells = new Set(plan.changed);
   const planned = plan.staff.filter(
     (person) => !departmentFilter || person.department_id === departmentFilter,
@@ -315,7 +322,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       if (shift) {
         const length = planMinutes(shift);
         minutes += length;
-        dayTotals[index].people += 1;
+        /* Someone on approved leave that day is planned but not there: the
+           staffing count reads who will be in (11 December 2026). */
+        if (absence?.status !== "approved") dayTotals[index].people += 1;
         dayTotals[index].minutes += length;
         dayTotals[index].ore += person.hourly_rate_ore
           ? Math.round((length / 60) * person.hourly_rate_ore)
@@ -1993,7 +2002,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                               max={99}
                               defaultValue={department.staffing[day] ?? ""}
                               aria-label={`${department.name}, ${DAY_SHORT[Number(day) % 7]}`}
-                              className={`${INPUT} w-full px-1 text-center tabular-nums`}
+                              className={`${INPUT} w-full !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                             />
                           </label>
                         ))}
@@ -2174,12 +2183,38 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <span>{label}</span>
               </label>
             ))}
+            {/* Whom a reminder can reach, and whether the sweep runs at all
+                (11 December 2026): both were invisible, so a manager could
+                set everything up and nobody would ever get a reminder. */}
+            {(reminders.leadMinutes > 0 || reminders.notIn || reminders.notOut) && (
+              <p
+                className={`text-[13px] ${
+                  !reminders.push.configured || reminders.push.on < reminders.push.active
+                    ? "text-amber-300"
+                    : "text-paper/75"
+                }`}
+                data-push-reach={reminders.push.configured ? reminders.push.on : "off"}
+              >
+                {!reminders.push.configured
+                  ? "Beskeder til telefonen er ikke sat op på serveren, så ingen påmindelser kan sendes."
+                  : reminders.push.active === 0
+                    ? "Ingen aktive medarbejdere endnu."
+                    : reminders.push.on === reminders.push.active
+                      ? `Alle ${reminders.push.active} medarbejdere har slået beskeder til på telefonen.`
+                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button className={PRIMARY_BUTTON}>Gem påmindelserne</button>
-              <span className="text-[13px] text-paper/75" data-reminder-last-run>
+              <span
+                className={`text-[13px] ${runHealth === "ok" ? "text-paper/75" : "text-amber-300"}`}
+                data-reminder-last-run={runHealth}
+              >
                 {reminders.lastRun
                   ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
                   : "Har ikke kørt endnu"}
+                {runHealth !== "ok" &&
+                  ". Den skal køre hvert tiende minut, og indtil den gør, sendes ingen påmindelser."}
               </span>
             </div>
           </form>

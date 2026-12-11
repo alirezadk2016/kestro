@@ -692,6 +692,19 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   rest of the screen ticks every 30 seconds, because a tick at the top
   re-rendered every tab every second. A new read goes into the existing
   `Promise.all`, not after it.
+- **The last working day closes the clock by itself** (11 December 2026):
+  from the day after "Sidste arbejdsdag", signing in, the tablet, a code
+  by email, an invitation and an open session answer as if the number did
+  not exist (`hasLeft()` in `lib/staff-db.ts`), and the reminder sweep, a
+  profile saved with a past last day, or the employee's next request
+  unticks "Aktiv" as the manager would (`retireEnded()`: a new PIN
+  generation, leading ended, logged "staff:ended").
+- **The panel says whom a reminder reaches** (11 December 2026): reminders
+  go by push only, so the employee's Adgang section says on how many
+  phones notices are on, the reminders card counts "X af Y", and the card
+  turns amber when the sweep has never run or has not run for half an
+  hour. The staffing count under a day leaves out who is on approved
+  leave that day.
 - **Departments** group the directory and the export. One is deleted only
   when nobody, former employees included, is in it.
 - **No language prefix, no index, no sitemap, no offline copy**: middleware

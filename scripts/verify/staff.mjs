@@ -2015,6 +2015,16 @@ await step("a notice reaches the phone as an encrypted push, and only that phone
     .notice_devices;
   assert.equal(devices.length, 1, "a phone its service dropped is forgotten");
 
+  /* The panel says who a reminder can reach (11 December 2026). */
+  await manager.page.goto(emil.url);
+  assert.equal(await manager.page.getAttribute("[data-access-push]", "data-access-push"), "1");
+  assert.match(await manager.page.innerText("[data-access-push]"), /én telefon/);
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=stempelure`);
+  assert.ok(
+    Number(await manager.page.getAttribute("[data-push-reach]", "data-push-reach")) >= 1,
+    "the reminders card counts the phones with notices on",
+  );
+
   /* A message from the manager: the notice says that there is one, not what. */
   await manager.page.goto(emil.url);
   await manager.page.fill("#reply-body", "Hemmeligt indhold om din løn");
@@ -2034,6 +2044,11 @@ await step("a notice reaches the phone as an encrypted push, and only that phone
   });
   assert.ok(revoke.status() < 400, `sign out everywhere: ${revoke.status()}`);
   await manager.page.goto(emil.url);
+  assert.equal(
+    await manager.page.getAttribute("[data-access-push]", "data-access-push"),
+    "0",
+    "a phone signed out everywhere no longer counts",
+  );
   await manager.page.fill("#reply-body", "Endnu en besked");
   await manager.page.click("form[action='/api/admin/medarbejdere/message'] button");
   await manager.page.waitForLoadState("networkidle");
@@ -2642,6 +2657,32 @@ await step(
     await Promise.all([i.ctx.close(), o.ctx.close(), a.ctx.close()]);
   },
 );
+
+await step("the day after the last working day the clock is closed by itself", async () => {
+  const leaver = await createEmployee("Lone Afgang", "37");
+  const phone = await context();
+  await signIn(phone.page, leaver);
+  /* The manager saves yesterday as the last day and forgets "Aktiv". */
+  await manager.page.goto(`${leaver.url}#profil`);
+  await manager.page.fill("#staff-ended", cphDate(-1));
+  await manager.page.click("button:has-text('Gem profil')");
+  await manager.page.waitForURL(/gemt=profil/);
+  assert.equal(
+    await manager.page.isChecked("input[name=active]"),
+    false,
+    "a last day in the past ends the employment at once",
+  );
+  /* The phone that was signed in is signed out, and the PIN no longer opens. */
+  await phone.page.goto(`${base}/medarbejder`);
+  await phone.page.waitForSelector("#staff-number");
+  assert.equal(await phone.page.locator("[data-staff-state]").count(), 0);
+  await phone.page.fill("#staff-number", leaver.number);
+  await phone.page.fill("#staff-pin", leaver.pin);
+  await phone.page.click("main button[type=submit]");
+  await phone.page.locator("main [role=alert]").first().waitFor();
+  assert.equal(await phone.page.locator("[data-staff-state]").count(), 0, "the PIN is refused");
+  await phone.ctx.close();
+});
 
 await step(
   "the day's task: planned with the shift, and seen by the employee and the team today",
@@ -3262,6 +3303,18 @@ await step(
 
     /* Staffing: a department that needs more than it has says so under the day. */
     await manager.page.goto(`${base}/admin/medarbejdere?vis=afdelinger`);
+    /* On a phone each of the seven boxes is about 40px wide: the number
+       has to fit in it (it did not, under the panel's 12px padding). */
+    await manager.page.setViewportSize({ width: 390, height: 844 });
+    const room = await manager.page
+      .locator("[data-department-staffing] input[name=need_1]")
+      .first()
+      .evaluate((input) => {
+        const style = getComputedStyle(input);
+        return input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      });
+    assert.ok(room >= 18, `a staffing box leaves ${room}px for its number on a phone`);
+    await manager.page.setViewportSize({ width: 1440, height: 1000 });
     const staffing = manager.page.locator("[data-department-staffing]").first();
     const department = await staffing.getAttribute("data-department-staffing");
     await staffing.locator("input[name=need_1]").fill("40");
@@ -3280,6 +3333,11 @@ await step(
 
     /* The notice period: a change closer than it is pointed out before sending. */
     await manager.page.goto(`${base}/admin/medarbejdere?vis=stempelure`);
+    assert.equal(
+      await manager.page.getAttribute("[data-reminder-last-run]", "data-reminder-last-run"),
+      "never",
+      "a sweep that has never run is said in amber",
+    );
     await manager.page.selectOption("#plan-notice", "28");
     await manager.page.click("[data-reminder-settings] button:has-text('Gem påmindelserne')");
     await manager.page.waitForURL(/gemt=paamindelser/);
@@ -3329,7 +3387,41 @@ await step(
       assert.equal((await manager.page.request.get(`${base}/api/cron/staff`)).status(), 204);
       await manager.page.goto(`${base}/admin/medarbejdere?vis=stempelure`);
       assert.match(await manager.page.innerText("[data-reminder-last-run]"), /Senest kørt/);
+      assert.equal(
+        await manager.page.getAttribute("[data-reminder-last-run]", "data-reminder-last-run"),
+        "ok",
+      );
     }
+
+    /* Someone on approved leave that day is planned but not there: the
+       staffing count leaves them out (11 December 2026). Three weeks ahead,
+       clear of the checks above. */
+    const later = mondayOf(cphDate(21));
+    const people = async () =>
+      Number(
+        (await manager.page.locator(`[data-plan-total='${later}']`).innerText()).match(
+          /(\d+) (?:af|person)/,
+        )[1],
+      );
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${later}`);
+    const without = await people();
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+      form: { op: "set", id: veraId, date: later, start: "08:00", end: "16:00", break: "30" },
+      maxRedirects: 0,
+    });
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${later}`);
+    assert.equal(await people(), without + 1, "a planned shift counts");
+    const leave = await manager.page.request.post(`${base}/api/admin/medarbejdere/absence`, {
+      form: { op: "add", id: veraId, kind: "ferie", from: later, to: later },
+      maxRedirects: 0,
+    });
+    assert.match(leave.headers().location ?? "", /gemt=fravaer/, "the leave is registered");
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${later}`);
+    assert.equal(await people(), without, "a planned shift on approved leave does not");
+    await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {
+      form: { op: "discard" },
+      maxRedirects: 0,
+    });
     await vera.ctx.close();
   },
 );

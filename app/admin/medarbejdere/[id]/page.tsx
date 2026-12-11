@@ -40,6 +40,7 @@ import {
   adminStaffDetail,
 } from "@/lib/staff-db";
 import { staffEmailConfigured } from "@/lib/staff-notify";
+import { pushPublicKey } from "@/lib/web-push";
 import {
   ABSENCE_KINDS,
   AVERAGE_LIMIT_MINUTES,
@@ -110,17 +111,17 @@ export default async function StaffDetailPage({
   await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [detail, departments, locks] = await Promise.all([
+  /* One wave, not two: none of these waits on another (11 December 2026). */
+  const [detail, departments, locks, requests, messages, leads] = await Promise.all([
     adminStaffDetail(id),
     adminDepartments(),
     adminLockedMonths(),
-  ]);
-  if (!detail) notFound();
-  const [requests, messages, leads] = await Promise.all([
     adminRequests(id),
     adminMessages(id),
     adminLeaderships(id),
   ]);
+  if (!detail) notFound();
+  const pushOn = pushPublicKey() !== null;
   const query = await searchParams;
 
   const { events, absences, audit, shifts, unavailable, availabilityRules } = detail;
@@ -1153,13 +1154,36 @@ export default async function StaffDetailPage({
                   : "Ingen"}
             </dd>
             <dt className="text-paper/75">Glemt PIN-kode</dt>
-            <dd className={staff.email ? "break-all" : "text-amber-300"} data-access-email>
-              {staff.email
-                ? `Koden sendes kun til ${staff.email}`
-                : "Ingen e-mail: medarbejderen kan ikke selv få en ny PIN-kode. Tilføj den under profilen."}
+            <dd className={staff.email ? "" : "text-amber-300"} data-access-email>
+              {staff.email ? (
+                <>
+                  Koden sendes kun til{" "}
+                  <span className="block [overflow-wrap:anywhere]">{staff.email}</span>
+                </>
+              ) : (
+                "Ingen e-mail: medarbejderen kan ikke selv få en ny PIN-kode. Tilføj den under profilen."
+              )}
+            </dd>
+            {/* Reminders and notices go to the phone only (11 December 2026):
+                without this line the manager could not know who gets none. */}
+            <dt className="text-paper/75">Beskeder</dt>
+            <dd
+              className={pushOn && detail.pushDevices === 0 && staff.active ? "text-amber-300" : ""}
+              data-access-push={detail.pushDevices}
+            >
+              {!pushOn
+                ? "Ikke sat op på serveren"
+                : detail.pushDevices === 0
+                  ? "Ikke slået til: påmindelser og beskeder når ikke frem. Medarbejderen slår dem til under Mig."
+                  : detail.pushDevices === 1
+                    ? "Slået til på én telefon"
+                    : `Slået til på ${detail.pushDevices} telefoner`}
             </dd>
             <dt className="text-paper/75">Logger ind på</dt>
-            <dd className="break-all">{SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder</dd>
+            <dd className="[overflow-wrap:anywhere]">
+              {SITE_ORIGIN.replace(/^https?:\/\//, "")}/<wbr />
+              medarbejder
+            </dd>
           </dl>
           <form
             method="post"
