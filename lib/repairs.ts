@@ -704,6 +704,10 @@ export const repairs: Repair[] = [
         da: "Vi sætter den op, så den er klar til at blive brugt.",
         en: "We set it up so it is ready to be used.",
       },
+      {
+        da: "Skal den tidligere ejers filer være væk, installerer vi Windows forfra, så disken slettes og systemet sættes op fra bunden.",
+        en: "If the previous owner's files should be gone, we reinstall Windows from scratch, so the drive is wiped and the system set up anew.",
+      },
     ],
     needs: [
       {
