@@ -43,7 +43,7 @@ const UPDATED = legalUpdated["/handelsbetingelser"];
 
 const commercialCopy = {
   da: {
-    metaTitle: "Handelsbetingelser for erhvervskunder | Kestro",
+    metaTitle: "Handelsbetingelser for erhvervskunder (B2B) | Kestro",
     metaDescription:
       "Kestros salgs- og leveringsbetingelser: tilbud, betaling netto 14 dage, levering, stand, reklamation og ansvar. Kun salg til virksomheder.",
     title: "Handelsbetingelser",
@@ -55,7 +55,7 @@ const commercialCopy = {
     detailsTitle: "Virksomhedsoplysninger",
   },
   en: {
-    metaTitle: "Terms of sale for business customers | Kestro",
+    metaTitle: "Terms of sale for business customers (B2B) | Kestro",
     metaDescription:
       "Kestro's terms of sale and delivery: quotes, payment 14 days net, delivery, condition, defects and liability. Business customers only.",
     title: "Terms of sale",

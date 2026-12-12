@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Check, Smartphone, Watch, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Check, Smartphone, Watch, ChevronDown } from "lucide-react";
 import Button from "@/components/Button";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -480,7 +480,6 @@ export default async function CategoryPage(props: {
                             <Smartphone size={22} strokeWidth={1.6} aria-hidden="true" />
                           )}
                           <span>{brand}</span>
-                          <ArrowUpRight size={18} aria-hidden="true" />
                         </Link>
                       ) : (
                         brand

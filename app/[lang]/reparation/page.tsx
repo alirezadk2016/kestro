@@ -9,7 +9,6 @@ import ContactForm from "@/components/ContactForm";
 import Faq from "@/components/Faq";
 import CtaSection from "@/components/CtaSection";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
-import { ArrowUpRight } from "lucide-react";
 import { repairs } from "@/lib/repairs";
 import PageSchema from "@/components/PageSchema";
 import FactNote from "@/components/FactNote";
@@ -165,7 +164,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
     <>
       <PageSchema lang={lang} route="/reparation" name={c.title} description={c.description} />
 
-      <section data-repair-studio className="overflow-hidden border-b border-white/10 bg-[#090f1b] py-8 sm:py-12">
+      <section data-repair-studio className="overflow-hidden border-b border-white/10 bg-[#090f1b] py-10 sm:py-12">
         <Container className="grid items-center gap-5 md:grid-cols-[.9fr_1.1fr] lg:gap-10">
           <div>
             <PageHeader title={c.title} description={c.description} lang={lang} href="/reparation" crumb={lang === "da" ? "Reparation" : "Repairs"} />
@@ -185,7 +184,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
               <Link key={r.slug} href={localePath(("/reparation/"+r.slug) as `/reparation/${string}`, lang)} className="plate group overflow-hidden focus-visible:outline-2 focus-visible:outline-brand-300">
                 <Image src={"/repair-studio/"+featureArt[r.slug]+".webp"} alt="" width={680} height={450} sizes="(min-width:640px) 30vw, 92vw" className="aspect-[2.4/1] w-full object-cover" />
                 <div className="p-5">
-                  <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold text-paper">{r.name[lang]}<ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-brand-300" /></h3>
+                  <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold text-paper">{r.name[lang]}</h3>
                   <p className="mt-2 text-sm leading-6 text-paper/75">{r.summary[lang]}</p>
                 </div>
               </Link>
@@ -197,7 +196,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
                 <h3 className="mb-2 font-display text-lg font-bold text-paper">{group[lang]}</h3>
                 <ul className="divide-y divide-white/10 border-y border-white/10">
                   {repairs.filter(r => group.slugs.includes(r.slug)).map(r => (
-                    <li key={r.slug}><Link className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm text-paper/85 hover:text-brand-200" href={localePath(("/reparation/"+r.slug) as `/reparation/${string}`, lang)}>{r.name[lang]}<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+                    <li key={r.slug}><Link className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm text-paper/85 hover:text-brand-200" href={localePath(("/reparation/"+r.slug) as `/reparation/${string}`, lang)}>{r.name[lang]}</Link></li>
                   ))}
                 </ul>
               </div>

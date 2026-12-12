@@ -70,7 +70,7 @@ export default function BuybackJourney({
   const c = copy[lang];
   return (
     <>
-      <section className="buyback-hero border-b border-white/10 py-8 sm:py-12" data-buyback-journey>
+      <section className="buyback-hero border-b border-white/10 py-10 sm:py-12" data-buyback-journey>
         <Container className="grid items-center gap-6 md:grid-cols-[.9fr_1.1fr] lg:gap-14">
           <div>
             <PageHeader

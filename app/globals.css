@@ -2014,11 +2014,6 @@ html[data-lang-hint="on"] .lang-hint {
   flex: none;
   color: #93aefb;
 }
-.phone-brand-links a > svg:last-child {
-  flex: none;
-  margin-left: auto;
-  color: #becffd;
-}
 .phone-brand-links a:hover {
   border-color: #6690f9;
   background: rgb(59 130 246 / 0.12);

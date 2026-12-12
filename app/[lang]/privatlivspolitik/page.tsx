@@ -22,7 +22,7 @@ const UPDATED = legalUpdated["/privatlivspolitik"];
 
 const copy = {
   da: {
-    metaTitle: "Privatlivspolitik | Kestro",
+    metaTitle: "Privatlivspolitik: formularer, besøgstal og cookies | Kestro",
     metaDescription:
       "Sådan behandler Kestro personoplysninger: kontaktformularerne, cookiefri besøgstal og den statistik fra Google, der kun kører, hvis I selv siger ja.",
     title: "Privatlivspolitik",
@@ -31,7 +31,7 @@ const copy = {
     updated: "Senest opdateret",
   },
   en: {
-    metaTitle: "Privacy policy | Kestro",
+    metaTitle: "Privacy policy: forms, visit counts and cookies | Kestro",
     metaDescription:
       "How Kestro handles personal data: the contact forms, what is stored locally, cookieless visit counts, and statistics that only run if you accept them.",
     title: "Privacy policy",

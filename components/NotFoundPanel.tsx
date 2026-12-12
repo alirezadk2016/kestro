@@ -57,8 +57,8 @@ export default function NotFoundPanel() {
                 Siden blev ikke fundet
               </h1>
               <p className="mx-auto mt-4 text-base leading-[1.75] text-paper/75">
-                Siden findes ikke, eller den er flyttet. Prøv et af links herunder, eller skriv til
-                os — så finder vi det, I leder efter.
+                Siden findes ikke, eller den er flyttet. Prøv et af linkene herunder, eller skriv
+                til os – så finder vi det, I leder efter.
               </p>
 
               {/* The English line as the second voice, not a second heading

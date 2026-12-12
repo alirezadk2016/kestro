@@ -636,3 +636,50 @@ Administration.
 Lesson: crowding in a panel is counted in places, not pixels. Before
 restyling a crowded screen, ask of each part whether the owner opens it
 every week; if not, it hangs off the page it belongs to or goes.
+
+## Round 17 — 12 December 2026 (the whole site, section by section)
+
+The owner: go through every page, part by part, find what is broken in
+the bugs, the design and the SEO, and make it very professional. A fresh
+build; every template shot at 390, 1440 and 1920; `inspect.mjs` and
+`tells.mjs` in both languages; the `webapp-testing` run (98 page loads, no
+console errors, no failed requests); a crawl of all 202 sitemap pages
+(links, images, canonicals, hreflang pairs, JSON-LD, duplicate ids: none
+broken); Lighthouse on 29 pages (accessibility, best practices and SEO 100
+everywhere; performance 94–98, /maskinen 66 for its software-drawn 3D);
+`mak run`. What it found:
+
+1. **Three header rhythms on a phone** (article, sell, repair): the
+   breadcrumb stood 24, 32 and 32px under the site header where every
+   other interior page has 40. The article still pulled itself 65px up
+   under the header, a leftover of the glass card round 7 removed; the
+   sell and repair headers (the owner's, 11 December) used 32. All 40
+   now; on a desktop the two headers that share their row with a picture
+   keep their centred composition.
+2. **The external-link arrow on internal links** (the repair page's three
+   cards and nine rows, the smartphone category's brand links): ↗ means
+   another site here. Gone; the rows keep their hover colour.
+3. **The one bare disclosure on the site** (the guides hub's "Hvad gør den
+   røde knap på en ThinkPad?", the owner's): the browser's own triangle on
+   a hairline, 4px off the cards' edge, and an image alt of one word. The
+   same sheet and chevron as every question on a light band; the alt says
+   what the photograph shows, in each language.
+4. **The 404's Danish line**: "Prøv et af links herunder" is not Danish
+   ("et af linkene"), and its dash was the only em dash in Danish copy.
+5. **Two photo credits with double spaces** (the source titles of two
+   LaptopMedia photographs): collapsed.
+6. **The legal pages' titles** at 26 and 46 characters: "Privatlivspolitik:
+   formularer, besøgstal og cookies" and "Handelsbetingelser for
+   erhvervskunder (B2B)", both measured under 580px, English mirrored.
+
+Looked at and left, as earlier rounds decided: the numbered ordered steps,
+the battery command in monospace, the front page's entrances and
+pictures, one shadow for every `.plate`, the about page's centred quote,
+the 404 centred at 1920, "Modelreference" tiles where a model has no real
+photograph, five descriptions at the pixel limit, and the H1s of /,
+/flaadeloesninger and /kontakt.
+
+Lesson: a page that one person rebuilt by hand on a busy morning is where
+the system's small rules slip first (rhythm, arrows, disclosures). After
+anyone's hand edit, measure the header offsets and grep for `ArrowUpRight`
+on internal links before calling the page done.
