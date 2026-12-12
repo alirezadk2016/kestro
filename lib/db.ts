@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { neon } from "@neondatabase/serverless";
 
@@ -293,6 +293,20 @@ async function createSchema(): Promise<void> {
       )`;
   await sql`CREATE INDEX IF NOT EXISTS enquiry_events_enquiry_idx ON enquiry_events (enquiry_id, created_at DESC, id DESC)`;
   /*
+   * Who has sent the form lately (12 December 2026): the limit the route's
+   * in-memory map cannot be, shared by every server instance. A sender and
+   * an email are kept only as hashes under the day's random salt, the same
+   * one the visit counter uses, and rows go after a day.
+   */
+  await sql`
+      CREATE TABLE IF NOT EXISTS enquiry_attempts (
+        sender TEXT NOT NULL,
+        email  TEXT NOT NULL,
+        at     TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+  await sql`CREATE INDEX IF NOT EXISTS enquiry_attempts_sender_idx ON enquiry_attempts (sender, at)`;
+  await sql`CREATE INDEX IF NOT EXISTS enquiry_attempts_email_idx ON enquiry_attempts (email, at)`;
+  /*
    * A corrected name, company, email or phone is logged as 'contact'
    * (11 December 2026). The table already exists in production with the
    * four older kinds, so its check is widened once: the catalogue is read
@@ -444,20 +458,76 @@ export async function saveEnquiry(
     | "priority"
     | "follow_up_on"
   >,
+  /** Why it looks automated (lib/enquiry-guard.ts): then it goes straight to the archive. */
+  suspicion: string[] = [],
 ): Promise<boolean> {
   if (!sql) return false;
+  const held = suspicion.length > 0;
+  const note = held
+    ? `Lagt i arkivet automatisk som mulig spam: ${suspicion.join(", ")}. Er den ægte, så flyt den tilbage til indbakken.`
+    : null;
   try {
     await ensureSchema();
     await sql`
-      INSERT INTO enquiries (id, name, company, email, phone, subject, message, page, source)
+      INSERT INTO enquiries (id, name, company, email, phone, subject, message, page, source,
+                             status, internal_note)
       VALUES (${enquiry.id}, ${enquiry.name}, ${enquiry.company}, ${enquiry.email},
               ${enquiry.phone}, ${enquiry.subject}, ${enquiry.message}, ${enquiry.page},
-              ${enquiry.source})
+              ${enquiry.source}, ${held ? "archived" : "new"}, ${note})
       ON CONFLICT (id) DO NOTHING`;
     return true;
   } catch (error) {
     console.error("saveEnquiry failed", error);
     return false;
+  }
+}
+
+/*
+ * One more try at the form from this sender and this email, and whether it
+ * is still within the limits: five in ten minutes and twenty a day from one
+ * address, five a day for one email. Shared by every instance, unlike the
+ * route's own map. A public path like saveEnquiry: it reads no enquiry and
+ * returns nothing but yes or no. Without a database, or if the database
+ * fails, it says yes: a lost enquiry costs more than a spam one.
+ */
+export async function enquiryAttemptAllowed(sender: string, email: string): Promise<boolean> {
+  if (!sql) return true;
+  try {
+    await ensureSchema();
+    const salt = await dailySalt();
+    if (!salt) return true;
+    const key = (kind: string, value: string) =>
+      createHash("sha256").update(`${salt}|${kind}|${value}`).digest("base64url");
+    const senderKey = key("sender", sender);
+    const emailKey = key("email", email.trim().toLowerCase());
+    /* The counts are read before this attempt is added (a statement sees the
+       table as it was when it began), so they are the attempts before it. */
+    const rows = (await sql`
+      WITH added AS (
+        INSERT INTO enquiry_attempts (sender, email) VALUES (${senderKey}, ${emailKey})
+        RETURNING 1
+      )
+      SELECT
+        (SELECT count(*) FROM enquiry_attempts
+          WHERE sender = ${senderKey} AND at > now() - interval '10 minutes')::int AS recent,
+        (SELECT count(*) FROM enquiry_attempts
+          WHERE sender = ${senderKey} AND at > now() - interval '1 day')::int AS today,
+        (SELECT count(*) FROM enquiry_attempts
+          WHERE email = ${emailKey} AND at > now() - interval '1 day')::int AS by_email,
+        (SELECT count(*) FROM added)::int AS added`) as {
+      recent: number;
+      today: number;
+      by_email: number;
+    }[];
+    if (Math.random() < 0.05) {
+      await sql`DELETE FROM enquiry_attempts WHERE at < now() - interval '1 day'`;
+    }
+    const counts = rows[0];
+    if (!counts) return true;
+    return counts.recent < 5 && counts.today < 20 && counts.by_email < 5;
+  } catch (error) {
+    console.error("enquiryAttemptAllowed failed", error);
+    return true;
   }
 }
 

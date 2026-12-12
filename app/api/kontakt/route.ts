@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { company } from "@/lib/company";
 import { isSameSite } from "@/lib/same-site";
-import { noteMailFailure, saveEnquiry } from "@/lib/db";
+import { enquiryAttemptAllowed, noteMailFailure, saveEnquiry } from "@/lib/db";
+import { spamSignals } from "@/lib/enquiry-guard";
 import { displayName, oneLine } from "@/lib/mail-safe";
 import { validateContactPayload } from "@/lib/contact";
 
@@ -157,7 +158,30 @@ export async function POST(request: Request) {
       { status: 422 },
     );
   const { name, company: organisation, email, phone, message, page, kind } = validated.value;
-  const subject = validated.value.subject || "Henvendelse via kestro.dk";
+
+  /*
+   * The limit every instance shares (12 December 2026). The map above only
+   * counts what reaches one instance, so a program spread over several, or
+   * simply retrying, walked past it. This one is counted in the database:
+   * five tries in ten minutes and twenty a day from one address, five a day
+   * for one email. The visitor over it is told, and the form hands them
+   * their message to send from their own mail.
+   */
+  if (!(await enquiryAttemptAllowed(clientKey(request), email))) {
+    return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
+  }
+
+  /* Looks sent by a program (lib/enquiry-guard.ts): kept in the archive,
+     mailed to nobody, answered like any other. */
+  const suspicion = spamSignals({
+    name,
+    company: organisation,
+    message,
+    elapsed: payload.elapsed,
+  });
+  const subject =
+    (suspicion.length ? "Mulig spam: " : "") +
+    (validated.value.subject || "Henvendelse via kestro.dk");
 
   const lines = [
     `Navn: ${name}`,
@@ -187,17 +211,25 @@ export async function POST(request: Request) {
    * and answer it.
    */
   const id = crypto.randomUUID();
-  const stored = await saveEnquiry({
-    id,
-    name,
-    company: organisation || null,
-    email,
-    phone: phone || null,
-    subject: subject || null,
-    message,
-    page: page || null,
-    source: kind,
-  });
+  const stored = await saveEnquiry(
+    {
+      id,
+      name,
+      company: organisation || null,
+      email,
+      phone: phone || null,
+      subject: subject || null,
+      message,
+      page: page || null,
+      source: kind,
+    },
+    suspicion,
+  );
+
+  /* Held in the archive: no mail, no CRM, and the same answer a person gets. */
+  if (stored && suspicion.length) {
+    return NextResponse.json({ ok: true, configured: true });
+  }
 
   const apiKey = process.env.RESEND_API_KEY;
   /*

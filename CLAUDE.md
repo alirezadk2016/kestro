@@ -207,6 +207,17 @@ bodies.
   pass. The count is not written down here on purpose — it only goes up, and a
   number in a document is a thing that goes stale the first time somebody does
   the right thing.
+- **The enquiry form holds what looks automated** (12 December 2026, after
+  two days of automated visits to the quote form): besides the same-site
+  check, the hidden trap field and the per-instance map, a limit every
+  instance shares (`enquiryAttemptAllowed()` in `lib/db.ts`: five tries in
+  ten minutes and twenty a day from one address, five a day for one
+  email, counted as salted daily hashes and kept a day), and
+  `lib/enquiry-guard.ts`: sent within three seconds of the form appearing,
+  more than two links, or a link for a name. Such a message is never
+  dropped: it is saved straight to the archive with the reasons as its
+  internal note, mailed to nobody, and answered like any other. Only the
+  trap field drops a message outright.
 - **A new POST endpoint gets `crossSitePost()`** from `lib/same-site.ts` unless
   there is a reason it must accept a cross-origin post.
 - **`npm audit` is at zero and stays there.** `postcss` is pinned past Next's

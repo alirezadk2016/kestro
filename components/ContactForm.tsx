@@ -227,7 +227,13 @@ export default function ContactForm({
   const [invalidFields, setInvalidFields] = useState<ContactField[]>([]);
   const [validationError, setValidationError] = useState("");
   const started = useRef(false);
-  useEffect(() => setReady(true), []);
+  /* When the form appeared, so the server can tell a person from a program
+     that fills and sends it in a second (lib/enquiry-guard.ts). */
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = Date.now();
+    setReady(true);
+  }, []);
 
   /*
    * Where submitting lands you.
@@ -405,6 +411,7 @@ export default function ContactForm({
       page: window.location.pathname,
       kind: quote ? "quote" : "contact",
       website: values.website,
+      elapsed: shownAt.current ? Date.now() - shownAt.current : undefined,
     };
     const validated = validateContactPayload(payload);
     if (!validated.ok) {

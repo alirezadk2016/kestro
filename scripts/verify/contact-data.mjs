@@ -122,13 +122,17 @@ export async function verifyContactData() {
     "next/server": { NextResponse: Response },
     "@/lib/company": { company: { email: "synthetic@example.invalid" } },
     "@/lib/db": {
-      saveEnquiry: async (value) => {
-        stored.push(value);
+      saveEnquiry: async (value, suspicion = []) => {
+        stored.push({ ...value, suspicion });
         return true;
       },
       noteMailFailure: async () => {},
+      /* The shared limit (12 December 2026): this address stands for a
+         sender the database has already counted past the limit. */
+      enquiryAttemptAllowed: async (_sender, email) => email !== "limited@example.invalid",
     },
   });
+  const guard = loadTypeScript("lib/enquiry-guard.ts");
   let sequence = 0;
   const post = (body, headers = {}) =>
     route.POST(
@@ -177,6 +181,50 @@ export async function verifyContactData() {
       );
     assert.equal((await post(sample(), { "x-real-ip": "synthetic-rate" })).status, 429);
     assert.equal(stored.length, before);
+  });
+  await check("the limit every instance shares refuses and stores nothing", async () => {
+    const before = stored.length;
+    const response = await post(sample({ email: "limited@example.invalid" }));
+    assert.equal(response.status, 429);
+    assert.equal((await response.json()).error, "rate_limited");
+    assert.equal(stored.length, before);
+  });
+  await check("a message sent a second after the form appeared is held, not lost", async () => {
+    const response = await post(sample({ elapsed: 800 }));
+    assert.equal(response.status, 200, "answered like any other");
+    assert.equal((await response.json()).ok, true);
+    const held = stored.at(-1);
+    assert.match(held.suspicion.join(" "), /0,8 sekunder/);
+    assert.match(held.subject, /^Mulig spam: /);
+  });
+  await check("link stuffing and a link for a name are held as well", async () => {
+    await post(
+      sample({
+        message: "Cheap deals https://a.example http://b.example www.c.example today",
+      }),
+    );
+    assert.match(stored.at(-1).suspicion.join(" "), /3 links/);
+    await post(sample({ name: "Visit https://spam.example" }));
+    assert.match(stored.at(-1).suspicion.join(" "), /link i navnet/);
+  });
+  await check("a person's message is not held", async () => {
+    for (const change of [
+      { elapsed: 45000 },
+      {},
+      {
+        message: "Se gerne https://www.kestro.dk/modeller og vores udbud https://example.com/udbud",
+      },
+    ]) {
+      const response = await post(sample(change));
+      assert.equal(response.status, 200);
+      assert.equal(stored.at(-1).suspicion.length, 0, JSON.stringify(change));
+      assert.ok(!/^Mulig spam/.test(stored.at(-1).subject));
+    }
+    assert.equal(
+      guard.spamSignals({ name: "A", company: "", message: "x", elapsed: "800" }).length,
+      0,
+      "a time that is not a number is not a reason",
+    );
   });
   return checked;
 }
