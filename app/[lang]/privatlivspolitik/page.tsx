@@ -94,6 +94,10 @@ const sections: Section[] = [
         en: "We process: name, company, email address, phone number if given, the content of the message, and which page on kestro.dk it was sent from. On the quote form, also what you fill in about quantity, model, memory, storage, keyboard and preferred delivery date.",
       },
       {
+        da: "For at stoppe automatiske beskeder gemmer vi i et døgn to tal, dannet ud fra jeres IP-adresse og e-mailadressen sammen med en tilfældig værdi, der udskiftes hvert døgn, så samme afsender ikke kan sende mange beskeder i træk. Selve IP-adressen gemmes ikke. En besked, der ligner automatisk spam, lægges direkte i vores arkiv i stedet for indbakken; den slettes ikke.",
+        en: "To stop automated messages we keep, for one day, two numbers derived from your IP address and the email address together with a random value that is replaced every 24 hours, so the same sender cannot send many messages in a row. The IP address itself is not stored. A message that looks like automated spam goes straight to our archive instead of the inbox; it is not deleted.",
+      },
+      {
         da: "Kan formularen ikke sende, viser den beskeden, så I kan kopiere den eller åbne den i jeres eget mailprogram. I det tilfælde forlader oplysningerne ikke jeres browser, før I selv sender dem.",
         en: "If the form cannot send, it shows you the message so you can copy it or open it in your own mail client. In that case the details do not leave your browser until you send them yourself.",
       },
