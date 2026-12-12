@@ -1775,7 +1775,7 @@ export const lenovoBusinessModels: Model[] = [
       en: 'A small 13.3" with a 16:10 screen — Intel 11th gen or Ryzen 5000.',
     },
     metaTitle: {
-      da: "Brugt ThinkPad X13 Gen 2: specs, fordele og ulemper | Kestro",
+      da: "Brugt Lenovo ThinkPad X13 Gen 2: fordele og ulemper | Kestro",
       en: "Refurbished ThinkPad X13 Gen 2: pros and cons | Kestro",
     },
     metaDescription: {
@@ -3879,7 +3879,7 @@ export const lenovoBusinessModels: Model[] = [
       en: "A full workstation: HX processor, four RAM slots and up to 128 GB.",
     },
     metaTitle: {
-      da: "Brugt ThinkPad P16 Gen 1: specs, fordele og ulemper | Kestro",
+      da: "Brugt Lenovo ThinkPad P16 Gen 1: fordele og ulemper | Kestro",
       en: "Refurbished ThinkPad P16 Gen 1: pros and cons | Kestro",
     },
     metaDescription: {
@@ -3954,7 +3954,7 @@ export const lenovoBusinessModels: Model[] = [
       en: "Up to 192 GB of RAM and NVIDIA RTX 5000 Ada in a laptop.",
     },
     metaTitle: {
-      da: "Brugt ThinkPad P16 Gen 2: specs, fordele og ulemper | Kestro",
+      da: "Brugt Lenovo ThinkPad P16 Gen 2: fordele og ulemper | Kestro",
       en: "Refurbished ThinkPad P16 Gen 2: pros and cons | Kestro",
     },
     metaDescription: {

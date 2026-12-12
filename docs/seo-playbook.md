@@ -1842,3 +1842,55 @@ IndexNow; "request indexing" in Search Console stays the way there.
 **Waits on the owner:** Bing Webmaster Tools, importing the property from
 Search Console (it needs the owner's sign-in), and Brave's own
 `search.brave.com/submit-url`, which Claude's web search reads.
+
+## mak run — 12 December 2026
+
+The owner asked for the SEO to be checked, made more professional and
+updated, after a scare about falling visits. Read first: Search Console
+through Windsor (the free plan reads the last 30 days) and Vercel's own
+visit counts. As before, the figures stay out of this public file.
+
+**Visits did not fall.** Google impressions kept rising through 9 December
+and clicks held; visitors from Denmark and Norway and visitors from search
+engines were steady. What looked like a drop was the end of two days, 7
+and 8 December, of automated visits from Singapore and China: no referrer,
+one page each, mostly the quote form. The form now holds what looks
+automated (CLAUDE.md, Security).
+
+**The run on a fresh build:** 202 sitemap pages, 0 failures. One H1 each,
+canonical = the page and charset early on all of them, no skipped heading
+level, every description within 920 px, no orphan page.
+
+**Rule 5, the model titles carry the brand.** Search Console shows the
+Danish model pages found for "lenovo thinkpad t480", "lenovo t480",
+"lenovo thinkpad p16 gen 1", "lenovo p16 gen 2" and "lenovo thinkpad x13
+gen 2", at positions around 6 to 12, while their titles began "Brugt
+ThinkPad". The four with those searches now begin "Brugt Lenovo ThinkPad"
+(553–562 px, 60 characters, measured); the P16 and X13 Gen 2 titles gave
+up "specs" for the room, the T480 kept it ("lenovo t480 specs" is one of
+its searches). The English titles stay: their searches name no brand.
+
+**Rule 12, the used-equipment page.** Its graph asked for data erasure. The
+page now says that the previous owner's files can be removed with a clean
+Windows install, which the Windows installation page already offers; no new
+claim.
+
+**Left as they are, on purpose:**
+
+- Five descriptions under 145 characters (the X1 Carbon, WD19, HP USB-C
+  Dock G5, repair-or-replace and Windows 11 pages) are already at or near
+  the 920 px limit, which is the binding one.
+- The laptop category's title is 62 characters but 554 px.
+- The H1 warnings on /, /kontakt and /flaadeloesninger: their titles carry
+  the keyword; the front page's headline and the fleet page's header are
+  the owner's design, and the contact page's local keyword waits on a CVR
+  number and an address.
+- The battery page's graph asks about a warranty on the battery. The site
+  states no such fact, so it is a question for the owner, not a sentence.
+- Two new topics the keyword map lists ("it til mindre virksomheder",
+  "leasing eller køb af firmacomputere") are guides that would need new
+  routes, which wait for the owner's yes.
+
+**Checked and not a problem:** the half-Danish English addresses that still
+take impressions (/en/produkter/…, /en/repairs/batteriskift) already answer
+a single 301 to their English pages; the impressions are from before.

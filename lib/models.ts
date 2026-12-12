@@ -120,7 +120,7 @@ export const models: Model[] = [
       en: "The workhorse of the T series, easy to repair and with room for 32 GB of memory.",
     },
     metaTitle: {
-      da: "Brugt ThinkPad T480: specs, fordele og ulemper | Kestro",
+      da: "Brugt Lenovo ThinkPad T480: specs, fordele, ulemper | Kestro",
       en: "Refurbished ThinkPad T480: specs, pros and cons | Kestro",
     },
     metaDescription: {
