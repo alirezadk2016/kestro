@@ -2,7 +2,12 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { ArrowLeftIcon } from "@/components/admin/icons";
+import Confirm from "@/components/admin/Confirm";
+import LeaveConfirm from "@/components/staff/LeaveConfirm";
+import KeepScroll from "@/components/admin/KeepScroll";
+import Decide from "@/components/admin/Decide";
+import LeaderCrown from "@/components/admin/LeaderCrown";
+import { ArrowLeftIcon, ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
   CARD,
@@ -81,9 +86,11 @@ const WEEKDAY_NAMES: Record<(typeof WEEKDAY_KEYS)[number], string> = {
   "6": "Lørdag",
   "7": "Søndag",
 };
+/* Who did it (13 December 2026): the panel was "leder" too, the same word
+   as a department's leader, and a line could not say which. */
 const ACTOR_TEXT = (actor: string) =>
   actor === "admin"
-    ? "leder"
+    ? "administrator"
     : actor === "staff"
       ? "medarbejder"
       : actor.startsWith("terminal:")
@@ -163,6 +170,19 @@ export default async function StaffDetailPage({
   const pinCookie = (await cookies()).get(PIN_COOKIE)?.value ?? "";
   const newPin = pinCookie.startsWith(`${id}:`) ? pinCookie.slice(id.length + 1) : null;
   const departmentName = departments.find((item) => item.id === staff.department_id)?.name ?? null;
+  const shiftOn = new Map(shifts.map((shift) => [shift.date, shift]));
+  const waitingAbsences = absences.filter((item) => item.status === "requested");
+  const waitingRequests = requests.filter((item) => item.status === "requested");
+  const shiftDates = new Set(shiftOn.keys());
+  const requestDates = new Set(requests.map((item) => item.date));
+  /* The fixed week's suggested end time on a weekday, from the contract. */
+  const suggestedDay = (() => {
+    if (staff.employment === "timeloen" || !staff.weekly_minutes) return null;
+    const work = Math.round(staff.weekly_minutes / 5 / 15) * 15;
+    const end = 8 * 60 + work + 30;
+    if (end >= 24 * 60) return null;
+    return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
+  })();
   const locked = Boolean(staff.locked_until && Date.parse(staff.locked_until) > Date.now());
   const when = (value: string | null) =>
     value ? `${shortDate(localDate(value), "da")} kl. ${localTime(value)}` : null;
@@ -197,6 +217,7 @@ export default async function StaffDetailPage({
 
   return (
     <div className="space-y-6">
+      <KeepScroll />
       <header>
         <Link
           href="/admin/medarbejdere"
@@ -206,37 +227,58 @@ export default async function StaffDetailPage({
           Medarbejdere
         </Link>
         <h1 className={`${PAGE_TITLE} mt-1`}>{staff.name}</h1>
-        <p className="mt-1 text-sm text-paper/75">
+        {/* Two short lines instead of one run of twelve facts (13 December
+            2026): the contract first, the login and the balance under it. */}
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-paper/85">
+          {leads.length > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-amber-200">
+              <LeaderCrown />
+              Leder for {leads.join(" og ")}.
+            </span>
+          )}
+          <span>
+            {[
+              staff.title,
+              staff.department_id && departmentName ? departmentName : null,
+              EMPLOYMENT_LABEL.da[staff.employment].toLowerCase(),
+              staff.employment === "timeloen"
+                ? null
+                : `${formatMinutes(staff.weekly_minutes)} timer om ugen`,
+              staff.country === "DK" ? "Danmark" : "Norge",
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            {staff.active ? "" : ", fratrådt"}
+          </span>
+        </p>
+        <p className="mt-0.5 text-[13px] text-paper/70">
           Nr. {staff.number}
           {staff.username ? `, brugernavn ${staff.username}` : ""}
-          {staff.title ? `, ${staff.title}` : ""}
-          {staff.department_id && departmentName ? `, ${departmentName}` : ""}
-          {leads.length ? `, leder for ${leads.join(" og ")}` : ""},{" "}
-          {EMPLOYMENT_LABEL.da[staff.employment].toLowerCase()},{" "}
-          {staff.country === "DK" ? "Danmark" : "Norge"}
-          {staff.employment === "timeloen"
-            ? ""
-            : `, ${formatMinutes(staff.weekly_minutes)} timer om ugen`}
-          {staff.active ? "" : ", fratrådt"}
           {staff.counts_from > staff.started_on
-            ? `, saldoen tæller fra ${shortDate(staff.counts_from, "da")}, da medarbejderen kom på stempeluret`
+            ? `. Saldoen tæller fra ${shortDate(staff.counts_from, "da")}`
             : ""}
           {staff.locked_until && Date.parse(staff.locked_until) > Date.now()
-            ? ", låst efter forkerte PIN-koder"
+            ? ". Låst efter forkerte PIN-koder"
             : ""}
         </p>
-        <nav aria-label="Gå til" className="mt-4" data-profile-jumps>
-          <ul className="flex flex-wrap gap-2">
+        {/* One row that scrolls sideways on a phone (13 December 2026):
+            eleven links wrapped into three rows before any content. */}
+        <nav
+          aria-label="Gå til"
+          className="relative -mx-4 mt-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:[mask-image:none]"
+          data-profile-jumps
+        >
+          <ul className="flex gap-2 sm:flex-wrap">
             {jumps.map(([anchor, label, count]) => (
               <li key={anchor}>
                 <a
                   href={`#${anchor}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-sm text-paper/80 ring-1 ring-white/10 transition-colors hover:bg-white/[0.06] hover:text-paper"
+                  className="inline-flex min-h-[44px] flex-none items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm text-paper/80 ring-1 ring-inset ring-white/10 transition-colors hover:bg-white/[0.06] hover:text-paper"
                   data-jump={anchor}
                 >
                   {label}
                   {count > 0 && (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-[13px] font-bold text-white">
                       {count}
                       <span className="sr-only"> venter på dig</span>
                     </span>
@@ -287,6 +329,15 @@ export default async function StaffDetailPage({
             <dt className="text-paper/75">PIN-kode</dt>
             <dd className="font-semibold tabular-nums">{newPin}</dd>
           </dl>
+          {/* The step the new-employee form cannot take (13 December 2026). */}
+          {!staff.schedule && staff.employment !== "timeloen" && (
+            <a
+              href="#arbejdstid"
+              className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
+            >
+              Sæt fast arbejdstid nu, hvis dagene ligger fast
+            </a>
+          )}
         </section>
       )}
 
@@ -297,6 +348,57 @@ export default async function StaffDetailPage({
         >
           {problem ?? saved}
         </p>
+      )}
+
+      {/* What waits for an answer, first (13 December 2026): a leave request
+          sat halfway down, below the time table and the working-time rules. */}
+      {(waitingAbsences.length > 0 || waitingRequests.length > 0 || unreadMessages.length > 0) && (
+        <section
+          aria-labelledby="waiting-title"
+          className={`${CARD} border-brand-400/40 p-4`}
+          data-profile-waiting
+        >
+          <h2 id="waiting-title" className="text-sm font-semibold">
+            Venter på dig
+          </h2>
+          <ul className="mt-1 flex flex-wrap gap-x-4 text-sm">
+            {waitingAbsences.map((item) => (
+              <li key={item.id}>
+                <a
+                  href="#fravaer"
+                  className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
+                >
+                  {ABSENCE_LABEL.da[item.kind]}{" "}
+                  {item.from_date === item.to_date
+                    ? shortDate(item.from_date, "da")
+                    : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                </a>
+              </li>
+            ))}
+            {waitingRequests.map((item) => (
+              <li key={item.id}>
+                <a
+                  href="#anmodninger"
+                  className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
+                >
+                  Rettelse {shortDate(item.date, "da")}
+                </a>
+              </li>
+            ))}
+            {unreadMessages.length > 0 && (
+              <li>
+                <a
+                  href="#beskeder"
+                  className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
+                >
+                  {unreadMessages.length === 1
+                    ? "1 ulæst besked"
+                    : `${unreadMessages.length} ulæste beskeder`}
+                </a>
+              </li>
+            )}
+          </ul>
+        </section>
       )}
 
       <dl className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
@@ -337,21 +439,24 @@ export default async function StaffDetailPage({
         <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
           <dt className={EYEBROW}>Fravær i {today.slice(0, 4)}</dt>
           <dd className="mt-1 text-sm leading-6">
-            {/* A number and its unit never part over two lines. */}
-            {[
-              ["Ferie", year.absenceDays.ferie + year.absenceDays.feriefridag],
-              ["sygdom", year.absenceDays.syg + year.absenceDays.barn_syg],
-              ["afspadsering", year.absenceDays.afspadsering],
-              [
-                "andet",
-                year.absenceDays.omsorgsdag +
-                  year.absenceDays.kursus +
-                  year.absenceDays.barsel +
-                  year.absenceDays.fri,
-              ],
-            ]
-              .map(([label, days]) => `${label} ${String(days).replace(".", ",")}\u00a0d.`)
-              .join(", ")}
+            {/* A number and its unit never part over two lines; a year
+                without any says so in two words (13 December 2026). */}
+            {Object.values(year.absenceDays).every((value) => !value)
+              ? "Intet fravær endnu"
+              : [
+                  ["Ferie", year.absenceDays.ferie + year.absenceDays.feriefridag],
+                  ["sygdom", year.absenceDays.syg + year.absenceDays.barn_syg],
+                  ["afspadsering", year.absenceDays.afspadsering],
+                  [
+                    "andet",
+                    year.absenceDays.omsorgsdag +
+                      year.absenceDays.kursus +
+                      year.absenceDays.barsel +
+                      year.absenceDays.fri,
+                  ],
+                ]
+                  .map(([label, days]) => `${label} ${String(days).replace(".", ",")}\u00a0d.`)
+                  .join(", ")}
           </dd>
         </div>
       </dl>
@@ -433,15 +538,11 @@ export default async function StaffDetailPage({
         </section>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
-        {/* From xl the card stands beside the requests and the next 14 days and is
-            as tall as they are; the reply box sits at its foot, as in a chat,
-            instead of floating halfway down above an empty card (round 6). */}
-        <section
-          id="beskeder"
-          aria-labelledby="messages-title"
-          className={`${CARD} min-w-0 p-5 xl:flex xl:flex-col`}
-        >
+      {/* The cards keep their own height (13 December 2026): stretched to
+          the column beside it, the messages card had 400px of nothing
+          between the thread and the reply box. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
+        <section id="beskeder" aria-labelledby="messages-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="messages-title" className="font-semibold">
             Beskeder
           </h2>
@@ -473,7 +574,7 @@ export default async function StaffDetailPage({
                       data-message={item.sender}
                     >
                       <p className="whitespace-pre-wrap break-words">{item.body}</p>
-                      <p className={`mt-1 text-xs ${mine ? "text-white/80" : "text-paper/75"}`}>
+                      <p className={`mt-1 text-[13px] ${mine ? "text-white/80" : "text-paper/75"}`}>
                         {mine ? "Dig" : staff.name.split(/\s+/)[0]}, {when(item.at)}
                       </p>
                     </div>
@@ -497,18 +598,21 @@ export default async function StaffDetailPage({
                 <input key={message.id} type="hidden" name="message" value={message.id} />
               ))}
               <p className="mb-2 text-sm text-paper/75">
-                {unreadMessages.length} ulæste i de viste beskeder. De markeres først, når du
-                trykker her.
+                {unreadMessages.length === 1
+                  ? "1 ulæst besked"
+                  : `${unreadMessages.length} ulæste beskeder`}
+                . Et svar herunder markerer {unreadMessages.length === 1 ? "den" : "dem"} som læst.
               </p>
-              <button className={BUTTON}>Markér viste beskeder som læst</button>
+              <button className={BUTTON}>Markér som læst uden at svare</button>
             </form>
           )}
-          <form
-            method="post"
-            action="/api/admin/medarbejdere/message"
-            className="mt-4 grid gap-2 xl:mt-auto xl:pt-4"
-          >
+          <form method="post" action="/api/admin/medarbejdere/message" className="mt-4 grid gap-2">
             <input type="hidden" name="id" value={id} />
+            {/* Answering reads what was shown, and only that: a message that
+                arrives while this is typed stays unread. */}
+            {unreadMessages.map((message) => (
+              <input key={message.id} type="hidden" name="message" value={message.id} />
+            ))}
             <label htmlFor="reply-body" className={EYEBROW}>
               Skriv til {staff.name.split(/\s+/)[0]}
             </label>
@@ -549,39 +653,14 @@ export default async function StaffDetailPage({
                     </p>
                     <p className="text-paper/75">{item.reason}</p>
                     {item.status === "requested" ? (
-                      <form
-                        method="post"
-                        action="/api/admin/medarbejdere/request"
-                        className="mt-2 flex flex-wrap items-center gap-2"
-                      >
-                        <input type="hidden" name="request" value={item.id} />
-                        <input type="hidden" name="from" value="staff" />
-                        <label className="sr-only" htmlFor={`req-${item.id}`}>
-                          Bemærkning til medarbejderen
-                        </label>
-                        <input
-                          id={`req-${item.id}`}
-                          name="note"
-                          maxLength={300}
-                          placeholder="Bemærkning (valgfri)"
-                          className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
-                        />
-                        <button
-                          name="op"
-                          value="approve"
-                          disabled={absenceLocked(item.date, item.date)}
-                          className={PRIMARY_BUTTON}
-                        >
-                          Godkend
-                        </button>
-                        <button
-                          name="op"
-                          value="reject"
-                          disabled={absenceLocked(item.date, item.date)}
-                          className={BUTTON}
-                        >
-                          Afvis
-                        </button>
+                      <div>
+                        {!absenceLocked(item.date, item.date) && (
+                          <Decide
+                            action="/api/admin/medarbejdere/request"
+                            fields={{ request: item.id, from: "staff", staff: id }}
+                            id={`req-${item.id}`}
+                          />
+                        )}
                         {absenceLocked(item.date, item.date) && (
                           <p className="basis-full text-sm text-amber-200">
                             Måneden er låst.{" "}
@@ -594,7 +673,7 @@ export default async function StaffDetailPage({
                             for at godkende.
                           </p>
                         )}
-                      </form>
+                      </div>
                     ) : (
                       <p className="mt-1 text-paper/75">
                         {item.status === "approved" ? "Godkendt" : "Afvist"}
@@ -639,9 +718,9 @@ export default async function StaffDetailPage({
                         ? `${dayPlan.start}–${dayPlan.end}${staff.planned[date] ? "" : " (fast)"}`
                         : norm > 0
                           ? `Normtid ${formatMinutes(norm)}`
-                          : "Fri"}
+                          : "Ingen vagt"}
                       {shifts.find((shift) => shift.date === date)?.task && (
-                        <span className="block text-xs font-semibold text-brand-200">
+                        <span className="block text-[13px] font-semibold text-brand-200">
                           {shifts.find((shift) => shift.date === date)?.task}
                         </span>
                       )}
@@ -650,7 +729,7 @@ export default async function StaffDetailPage({
                         .map((item) => (
                           <span
                             key={`${item.start}`}
-                            className="block text-xs text-rose-200"
+                            className="block text-[13px] text-rose-200"
                             data-detail-unavailable
                           >
                             Kan ikke {item.start ? `${item.start}–${item.end}` : "hele dagen"}
@@ -682,7 +761,7 @@ export default async function StaffDetailPage({
                         .filter(Boolean)
                         .join(", ")}
                       {rule.note && (
-                        <span className="block text-xs text-paper/75">{rule.note}</span>
+                        <span className="block text-[13px] text-paper/75">{rule.note}</span>
                       )}
                     </li>
                   ))}
@@ -759,7 +838,14 @@ export default async function StaffDetailPage({
             for at rette registreringerne.
           </p>
         )}
-        <div className="mt-3 overflow-x-auto">
+        {/* Reachable by keyboard when it scrolls sideways on a phone
+            (axe, 13 December 2026: scrollable-region-focusable). */}
+        <div
+          className="relative mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
+          tabIndex={0}
+          role="region"
+          aria-label={`Tidsregistrering, ${monthName(month, "da")}`}
+        >
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="text-paper/75">
               <tr className="border-b border-white/10">
@@ -788,7 +874,17 @@ export default async function StaffDetailPage({
                 .filter((day) => day.date <= today)
                 .map((day) => {
                   const dayEvents = monthEvents.filter((event) => localDate(event.at) === day.date);
-                  if (!dayEvents.length && !day.owedMinutes && !day.absence && !day.holiday)
+                  /* A planned day or a day with a request shows even before
+                     the balance counts it (13 December 2026): the day a
+                     correction was asked for was missing from the table. */
+                  if (
+                    !dayEvents.length &&
+                    !day.owedMinutes &&
+                    !day.absence &&
+                    !day.holiday &&
+                    !shiftDates.has(day.date) &&
+                    !requestDates.has(day.date)
+                  )
                     return null;
                   return (
                     <tr
@@ -814,6 +910,12 @@ export default async function StaffDetailPage({
                         ))}
                       </th>
                       <td className="px-3 py-2.5">
+                        {!dayEvents.length && shiftOn.get(day.date) && (
+                          <span className="text-paper/75" data-day-planned>
+                            Planlagt {shiftOn.get(day.date)?.start}–{shiftOn.get(day.date)?.end},
+                            ingen stempling
+                          </span>
+                        )}
                         <ul className="space-y-1">
                           {dayEvents.map((event) => (
                             <li key={event.id} className={event.voided_at ? "text-paper/65" : ""}>
@@ -842,7 +944,7 @@ export default async function StaffDetailPage({
                                 </span>
                               ) : !monthLocked ? (
                                 <details className="mt-0.5">
-                                  <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs text-brand-200 hover:text-paper">
+                                  <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[13px] text-brand-200 hover:text-paper">
                                     Annullér
                                   </summary>
                                   <form
@@ -909,73 +1011,78 @@ export default async function StaffDetailPage({
             </tfoot>
           </table>
         </div>
+        {/* Folded until it is needed (13 December 2026): open, the two
+            forms of this page made it nine screens long on a phone. */}
         {!monthLocked && (
-          <form
-            method="post"
-            action="/api/admin/medarbejdere/entry"
-            className="grid gap-3 border-t border-white/10 p-5 sm:grid-cols-2 lg:grid-cols-5"
-            aria-labelledby="add-title"
-          >
-            <h3 id="add-title" className="font-semibold sm:col-span-2 lg:col-span-5">
+          <details className="group border-t border-white/10" data-add-entry>
+            <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold hover:text-brand-200 [&::-webkit-details-marker]:hidden">
               Tilføj en glemt registrering
-            </h3>
-            <input type="hidden" name="op" value="add" />
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="month" value={month} />
-            <div>
-              <label htmlFor="add-kind" className={EYEBROW}>
-                Type
-              </label>
-              <select id="add-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
-                {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
-                  <option key={kind} value={kind}>
-                    {KIND_LABEL.da[kind]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="add-date" className={EYEBROW}>
-                Dato
-              </label>
-              <input
-                id="add-date"
-                name="date"
-                type="date"
-                required
-                max={today}
-                defaultValue={today}
-                className={`${INPUT} mt-1 block w-full`}
-              />
-            </div>
-            <div>
-              <label htmlFor="add-time" className={EYEBROW}>
-                Klokken
-              </label>
-              <input
-                id="add-time"
-                name="time"
-                type="time"
-                required
-                className={`${INPUT} mt-1 block w-full`}
-              />
-            </div>
-            <div className="lg:col-span-2">
-              <label htmlFor="add-reason" className={EYEBROW}>
-                Begrundelse (medarbejderen kan se den)
-              </label>
-              <input
-                id="add-reason"
-                name="reason"
-                required
-                maxLength={300}
-                className={`${INPUT} mt-1 block w-full`}
-              />
-            </div>
-            <div className="sm:col-span-2 lg:col-span-5">
-              <button className={PRIMARY_BUTTON}>Tilføj registrering</button>
-            </div>
-          </form>
+              <ChevronDownIcon className="h-4 w-4 text-brand-200 transition-transform group-open:rotate-180" />
+            </summary>
+            <form
+              method="post"
+              action="/api/admin/medarbejdere/entry"
+              className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-5"
+              aria-label="Tilføj en glemt registrering"
+            >
+              <input type="hidden" name="op" value="add" />
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="month" value={month} />
+              <div>
+                <label htmlFor="add-kind" className={EYEBROW}>
+                  Type
+                </label>
+                <select id="add-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
+                  {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KIND_LABEL.da[kind]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="add-date" className={EYEBROW}>
+                  Dato
+                </label>
+                <input
+                  id="add-date"
+                  name="date"
+                  type="date"
+                  required
+                  max={today}
+                  defaultValue={today}
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div>
+                <label htmlFor="add-time" className={EYEBROW}>
+                  Klokken
+                </label>
+                <input
+                  id="add-time"
+                  name="time"
+                  type="time"
+                  required
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <label htmlFor="add-reason" className={EYEBROW}>
+                  Begrundelse (medarbejderen kan se den)
+                </label>
+                <input
+                  id="add-reason"
+                  name="reason"
+                  required
+                  maxLength={300}
+                  className={`${INPUT} mt-1 block w-full`}
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-5">
+                <button className={PRIMARY_BUTTON}>Tilføj registrering</button>
+              </div>
+            </form>
+          </details>
         )}
       </section>
 
@@ -998,7 +1105,7 @@ export default async function StaffDetailPage({
                       : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
                     {item.half_day ? " (halv dag)" : ""},{" "}
                     {STATUS_LABEL.da[item.status].toLowerCase()}
-                    {item.requested_by === "admin" ? ", registreret af leder" : ""}
+                    {item.requested_by === "admin" ? ", registreret af administrator" : ""}
                   </span>
                   {item.note && <span className="block text-paper/75">{item.note}</span>}
                 </span>
@@ -1013,27 +1120,24 @@ export default async function StaffDetailPage({
                     </Link>
                   </span>
                 ) : item.status === "requested" ? (
-                  <form
-                    method="post"
-                    action="/api/admin/medarbejdere/absence"
-                    className="flex gap-2"
-                  >
-                    <input type="hidden" name="absence" value={item.id} />
-                    <input type="hidden" name="back" value="staff" />
-                    <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                      Godkend
-                    </button>
-                    <button name="op" value="reject" className={BUTTON}>
-                      Afvis
-                    </button>
-                  </form>
+                  /* The same answer as under Anmodninger, with a message and a
+                     reason to reject (13 December 2026). */
+                  <div className="basis-full">
+                    <Decide
+                      action="/api/admin/medarbejdere/absence"
+                      fields={{ absence: item.id, back: "staff", staff: id }}
+                      id={item.id}
+                    />
+                  </div>
                 ) : item.status === "approved" ? (
-                  <form method="post" action="/api/admin/medarbejdere/absence">
-                    <input type="hidden" name="op" value="cancel" />
-                    <input type="hidden" name="id" value={id} />
-                    <input type="hidden" name="absence" value={item.id} />
-                    <button className={BUTTON}>Annullér</button>
-                  </form>
+                  <Confirm
+                    label="Annullér"
+                    action="/api/admin/medarbejdere/absence"
+                    fields={{ op: "cancel", id, absence: item.id }}
+                    note="Fraværet fjernes, og dagene tæller igen som arbejdsdage."
+                    tick={`Annullér ${ABSENCE_LABEL.da[item.kind].toLowerCase()} ${shortDate(item.from_date, "da")}`}
+                    align="right"
+                  />
                 ) : null}
               </li>
             ))}
@@ -1041,62 +1145,68 @@ export default async function StaffDetailPage({
         ) : (
           <p className="mt-2 text-sm text-paper/75">Intet fravær registreret.</p>
         )}
-        <form
-          method="post"
-          action="/api/admin/medarbejdere/absence"
-          className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <h3 className="font-semibold sm:col-span-2 lg:col-span-4">Registrér fravær</h3>
-          <input type="hidden" name="op" value="add" />
-          <input type="hidden" name="id" value={id} />
-          <div>
-            <label htmlFor="abs-kind" className={EYEBROW}>
-              Type
+        <details className="group mt-4 border-t border-white/10" data-add-absence>
+          <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 font-semibold hover:text-brand-200 [&::-webkit-details-marker]:hidden">
+            Registrér fravær
+            <ChevronDownIcon className="h-4 w-4 text-brand-200 transition-transform group-open:rotate-180" />
+          </summary>
+          <form
+            method="post"
+            action="/api/admin/medarbejdere/absence"
+            className="grid gap-3 pb-1 sm:grid-cols-2 lg:grid-cols-4"
+            aria-label="Registrér fravær"
+          >
+            <input type="hidden" name="op" value="add" />
+            <input type="hidden" name="id" value={id} />
+            <div>
+              <label htmlFor="abs-kind" className={EYEBROW}>
+                Type
+              </label>
+              <select id="abs-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
+                {ABSENCE_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {ABSENCE_LABEL.da[kind]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="abs-from" className={EYEBROW}>
+                Fra
+              </label>
+              <input
+                id="abs-from"
+                name="from"
+                type="date"
+                required
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <div>
+              <label htmlFor="abs-to" className={EYEBROW}>
+                Til og med
+              </label>
+              <input id="abs-to" name="to" type="date" className={`${INPUT} mt-1 block w-full`} />
+            </div>
+            <label className="flex min-h-11 items-center gap-2 self-end text-sm">
+              <input type="checkbox" name="half" className="check" /> Halv dag
             </label>
-            <select id="abs-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
-              {ABSENCE_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {ABSENCE_LABEL.da[kind]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="abs-from" className={EYEBROW}>
-              Fra
-            </label>
-            <input
-              id="abs-from"
-              name="from"
-              type="date"
-              required
-              className={`${INPUT} mt-1 block w-full`}
-            />
-          </div>
-          <div>
-            <label htmlFor="abs-to" className={EYEBROW}>
-              Til og med
-            </label>
-            <input id="abs-to" name="to" type="date" className={`${INPUT} mt-1 block w-full`} />
-          </div>
-          <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-            <input type="checkbox" name="half" className="check" /> Halv dag
-          </label>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label htmlFor="abs-note" className={EYEBROW}>
-              Bemærkning (valgfri)
-            </label>
-            <input
-              id="abs-note"
-              name="note"
-              maxLength={500}
-              className={`${INPUT} mt-1 block w-full`}
-            />
-          </div>
-          <div className="self-end">
-            <button className={PRIMARY_BUTTON}>Registrér</button>
-          </div>
-        </form>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label htmlFor="abs-note" className={EYEBROW}>
+                Bemærkning (valgfri)
+              </label>
+              <input
+                id="abs-note"
+                name="note"
+                maxLength={500}
+                className={`${INPUT} mt-1 block w-full`}
+              />
+            </div>
+            <div className="self-end">
+              <button className={PRIMARY_BUTTON}>Registrér</button>
+            </div>
+          </form>
+        </details>
       </section>
 
       <section id="profil" aria-labelledby="profile-title" className={`${CARD} p-5`}>
@@ -1112,9 +1222,25 @@ export default async function StaffDetailPage({
           <input type="hidden" name="id" value={id} />
           <StaffFields today={today} departments={departments} values={staff} />
           <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-            <input type="checkbox" name="active" defaultChecked={staff.active} className="check" />{" "}
+            <input
+              id="staff-active"
+              type="checkbox"
+              name="active"
+              defaultChecked={staff.active}
+              className="check"
+            />{" "}
             Aktiv (kan stemple)
           </label>
+          {staff.active && (
+            <>
+              <input type="hidden" name="was_active" value="1" />
+              <LeaveConfirm
+                name={staff.name}
+                leads={leads.length > 0}
+                coming={shifts.filter((shift) => shift.date > today).length}
+              />
+            </>
+          )}
           <div className="sm:col-span-2">
             <button className={PRIMARY_BUTTON}>Gem profil</button>
           </div>
@@ -1138,7 +1264,7 @@ export default async function StaffDetailPage({
             <dd>
               {staff.pin_changed_at
                 ? `Valgt af medarbejderen ${when(staff.pin_changed_at)}`
-                : "Udleveret af leder, ikke skiftet endnu"}
+                : "Udleveret af administrator, ikke skiftet endnu"}
             </dd>
             <dt className="text-paper/75">Sidste login</dt>
             <dd>{when(staff.last_login_at) ?? "Aldrig"}</dd>
@@ -1216,12 +1342,10 @@ export default async function StaffDetailPage({
               bogstaver.
             </p>
           </form>
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-4">
-            <form method="post" action="/api/admin/medarbejdere/staff">
-              <input type="hidden" name="op" value="pin" />
-              <input type="hidden" name="id" value={id} />
-              <button className={BUTTON}>Lav ny PIN-kode</button>
-            </form>
+          {/* The everyday action first, the two that sign the employee out
+              behind a confirmation (13 December 2026): all four looked
+              alike, and one press of either ended every session. */}
+          <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-white/10 pt-4">
             {(locked || staff.failed_pins > 0) && (
               <form method="post" action="/api/admin/medarbejdere/staff">
                 <input type="hidden" name="op" value="unlock" />
@@ -1238,16 +1362,23 @@ export default async function StaffDetailPage({
                 </button>
               </form>
             )}
-            <form method="post" action="/api/admin/medarbejdere/staff">
-              <input type="hidden" name="op" value="signout" />
-              <input type="hidden" name="id" value={id} />
-              <button className={BUTTON}>Log ud på alle enheder</button>
-            </form>
+            <Confirm
+              label="Lav ny PIN-kode"
+              action="/api/admin/medarbejdere/staff"
+              fields={{ op: "pin", id }}
+              note="Den nye kode vises én gang her. Den gamle holder op med at virke, og medarbejderen logges ud på alle telefoner og tablets."
+              tick={`${staff.name} skal have en ny PIN-kode`}
+            />
+            <Confirm
+              label="Log ud på alle enheder"
+              action="/api/admin/medarbejdere/staff"
+              fields={{ op: "signout", id }}
+              note="Til en mistet telefon. PIN-koden er den samme; medarbejderen logger ind igen på sin nye."
+              tick={`Log ${staff.name} ud overalt`}
+            />
           </div>
           <p className="mt-3 text-sm text-paper/75">
-            En ny PIN-kode vises én gang og logger ud overalt. En invitation sender en kode, så
-            medarbejderen selv vælger sin PIN-kode. Log ud på alle enheder bruges ved en mistet
-            telefon, uden ny kode.
+            En invitation sender en kode, så medarbejderen selv vælger sin PIN-kode.
           </p>
         </section>
 
@@ -1261,6 +1392,9 @@ export default async function StaffDetailPage({
               : staff.schedule
                 ? `Fast arbejdstid, ${formatMinutes(staff.weekly_minutes)} timer om ugen. Normtiden og »mødt for sent« følger den; helligdage er fri.`
                 : `Ingen fast arbejdstid: ${formatMinutes(staff.weekly_minutes)} timer om ugen fordelt på mandag til fredag. Sæt dage og tider her for deltid, skæve uger eller »mødt for sent«.`}
+          </p>
+          <p className="mt-1 text-[13px] text-paper/75">
+            Kun dage med hak tæller; tiderne på de andre er et forslag.
           </p>
           <form method="post" action="/api/admin/medarbejdere/staff" className="mt-3">
             <input type="hidden" name="op" value="schedule" />
@@ -1282,13 +1416,17 @@ export default async function StaffDetailPage({
               <ul>
                 {WEEKDAY_KEYS.map((key) => {
                   const plan = staff.schedule?.[key];
-                  const weekday = Number(key) <= 5;
+                  /* A suggestion from the contract, not 08–16 for everyone
+                     (13 December 2026): the weekly hours over Monday to
+                     Friday from 08:00 with half an hour's break, so a
+                     30-hour week proposes 08:00–14:30. Hourly staff get none. */
+                  const weekday = Number(key) <= 5 && suggestedDay !== null;
                   const name = WEEKDAY_NAMES[key];
                   return (
                     <li
                       key={key}
                       data-schedule-day={key}
-                      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-end gap-x-2 gap-y-1 border-t border-white/10 py-2 sm:items-center ${SCHEDULE_COLUMNS}`}
+                      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-end gap-x-2 gap-y-1 border-t border-white/10 py-2 transition-opacity has-[.check:not(:checked)]:opacity-60 sm:items-center ${SCHEDULE_COLUMNS}`}
                     >
                       <label className="col-span-2 inline-flex min-h-11 items-center gap-2 sm:col-span-1">
                         <input
@@ -1305,7 +1443,7 @@ export default async function StaffDetailPage({
                       <div className="min-w-0">
                         <label
                           htmlFor={`d${key}-start`}
-                          className="text-xs text-paper/75 sm:sr-only"
+                          className="text-[13px] text-paper/75 sm:sr-only"
                         >
                           <span className="sr-only">{name}, </span>Møder
                         </label>
@@ -1318,21 +1456,24 @@ export default async function StaffDetailPage({
                         />
                       </div>
                       <div className="min-w-0">
-                        <label htmlFor={`d${key}-end`} className="text-xs text-paper/75 sm:sr-only">
+                        <label
+                          htmlFor={`d${key}-end`}
+                          className="text-[13px] text-paper/75 sm:sr-only"
+                        >
                           <span className="sr-only">{name}, </span>Går
                         </label>
                         <input
                           id={`d${key}-end`}
                           name={`d${key}_end`}
                           type="time"
-                          defaultValue={plan?.end ?? (weekday ? "16:00" : "")}
+                          defaultValue={plan?.end ?? (weekday ? (suggestedDay ?? "") : "")}
                           className={`${INPUT} block w-full min-w-0 pl-2.5 pr-1.5`}
                         />
                       </div>
                       <div className="min-w-0">
                         <label
                           htmlFor={`d${key}-break`}
-                          className="text-xs text-paper/75 sm:sr-only"
+                          className="text-[13px] text-paper/75 sm:sr-only"
                         >
                           <span className="sr-only">{name}, </span>Pause (min.)
                         </label>

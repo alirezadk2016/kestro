@@ -72,6 +72,7 @@ import {
   secondaryButton,
   smallButton,
 } from "./ui";
+import LeaderCrown from "@/components/admin/LeaderCrown";
 
 export type ShiftDay = {
   date: string;
@@ -135,6 +136,8 @@ export type PlanTools = {
   };
   /** The last day a day can be marked or a shift offered. */
   until: string;
+  /** The time the page was made ("14:05"): today's shift can be released before it starts. */
+  nowTime: string;
   /** Colleagues' offers waiting for this employee's answer. */
   offers: { id: string; name: string; shift: string; back: string | null; note: string | null }[];
   /** Swaps this employee offered, and answered ones offered to them. */
@@ -174,6 +177,8 @@ export type StaffView = {
     status: { kind: "now" | "today" | "next" | "none"; text: string };
     /** Null when there is none, or its owner hides it from colleagues. */
     phone: string | null;
+    /** Leads a department: a crown beside the name. */
+    leader: boolean;
   }[];
   /** The employee's reports of shortages and faults, newest first. */
   reports: ReportItem[];
@@ -795,7 +800,12 @@ function ColleaguesView({ view }: { view: StaffView }) {
                       >
                         <Initials name={person.name} />
                         <span className="min-w-0 flex-1">
-                          <span className="block font-semibold text-ink-900">{person.name}</span>
+                          <span className="flex items-center gap-1.5 font-semibold text-ink-900">
+                            {person.name}
+                            {person.leader && (
+                              <LeaderCrown className="text-amber-600" label={t.crownLabel} />
+                            )}
+                          </span>
                           <span className="flex items-center gap-1.5 text-sm text-ink-600">
                             <span
                               aria-hidden="true"
@@ -943,6 +953,20 @@ export default function StaffClock({ view }: { view: StaffView }) {
     window.scrollTo({ top: 0 });
     if (focus) tabButtons.current[next]?.focus();
   }
+
+  /* Today's own shift, not begun, not clocked in and not already offered:
+     "Jeg kan ikke komme i dag" sits under it on the first screen. */
+  const todayShift = view.todayTeam.mine?.time.split("–")[0] ?? "";
+  const todayReleasable =
+    Boolean(todayShift) &&
+    view.planTools.nowTime < todayShift &&
+    view.state === "out" &&
+    !view.planTools.releases.some(
+      (item) =>
+        item.date === view.today &&
+        (item.status === "open" || item.status === "requested"),
+    ) &&
+    !view.planTools.openOffers.includes(view.today);
 
   const elapsed = Math.max(0, Math.floor((now - Date.parse(view.serverNow)) / 60_000));
   const workedToday = view.todayWorked + (view.state === "in" ? elapsed : 0);
@@ -1486,7 +1510,31 @@ export default function StaffClock({ view }: { view: StaffView }) {
             {/* Who works today and what each does: part of today, so here. */}
             {(view.todayTeam.mine || view.todayTeam.crew.length > 0) && (
               <div className="min-w-0">
-                <TodayTeam lang={view.lang} team={view.todayTeam} />
+                <TodayTeam
+                  lang={view.lang}
+                  team={view.todayTeam}
+                  onRelease={
+                    todayReleasable
+                      ? () => {
+                          setShiftsView("mine");
+                          choose("vagter");
+                          /* The sheet lives in Mine vagter: open it once that is drawn. */
+                          window.setTimeout(() => {
+                            document
+                              .querySelector<HTMLButtonElement>(
+                                `[data-shift-open="${view.today}"]`,
+                              )
+                              ?.click();
+                            document
+                              .querySelector<HTMLButtonElement>(
+                                `[data-release-open="${view.today}"]`,
+                              )
+                              ?.click();
+                          }, 0);
+                        }
+                      : undefined
+                  }
+                />
               </div>
             )}
           </div>

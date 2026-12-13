@@ -199,23 +199,46 @@ export default function AdminNav() {
         >
           <SearchIcon className="h-5 w-5" />
         </Link>
-        <form
-          action="/admin/beskeder"
-          method="get"
-          className={styles.quickSearch}
-          aria-label="Hurtig søgning"
-        >
-          <input type="hidden" name="status" value="all" />
-          <SearchIcon className={styles.quickSearchIcon} />
-          <input
-            type="search"
-            name="q"
-            maxLength={120}
-            aria-label="Find en besked"
-            placeholder="Søg i beskeder"
-            className={styles.quickSearchInput}
-          />
-        </form>
+        {/* On the staff pages the quick search finds an employee (13 December
+            2026): it searched the customers' messages only, so a name typed
+            there found nothing. */}
+        {pathname.startsWith("/admin/medarbejdere") ? (
+          <form
+            action="/admin/medarbejdere"
+            method="get"
+            className={styles.quickSearch}
+            aria-label="Hurtig søgning"
+          >
+            <input type="hidden" name="vis" value="personale" />
+            <SearchIcon className={styles.quickSearchIcon} />
+            <input
+              type="search"
+              name="q"
+              maxLength={80}
+              aria-label="Find en medarbejder"
+              placeholder="Søg i medarbejdere"
+              className={styles.quickSearchInput}
+            />
+          </form>
+        ) : (
+          <form
+            action="/admin/beskeder"
+            method="get"
+            className={styles.quickSearch}
+            aria-label="Hurtig søgning"
+          >
+            <input type="hidden" name="status" value="all" />
+            <SearchIcon className={styles.quickSearchIcon} />
+            <input
+              type="search"
+              name="q"
+              maxLength={120}
+              aria-label="Find en besked"
+              placeholder="Søg i beskeder"
+              className={styles.quickSearchInput}
+            />
+          </form>
+        )}
 
         <nav aria-label="Panel" className={styles.desktopNavigation}>
           {sections()}

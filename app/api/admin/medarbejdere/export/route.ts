@@ -75,8 +75,13 @@ export async function GET(request: Request) {
     timeloen: "Timelønnet",
   };
 
+  /* One department, "ingen" for those in none, or everyone (13 December 2026). */
+  const only = query.get("afdeling") ?? "";
   const people = data.staff.filter(
-    (person) => person.started_on <= last && (!person.ended_on || person.ended_on >= first),
+    (person) =>
+      person.started_on <= last &&
+      (!person.ended_on || person.ended_on >= first) &&
+      (!only || (only === "ingen" ? !person.department_id : person.department_id === only)),
   );
   const rows: (string | number | null)[][] = [];
 
@@ -201,10 +206,24 @@ export async function GET(request: Request) {
     }
   }
 
+  const scope = !only
+    ? ""
+    : `-${
+        (only === "ingen" ? "uden-afdeling" : (department.get(only) ?? "afdeling"))
+          .toLowerCase()
+          .replace(/æ/g, "ae")
+          .replace(/ø/g, "oe")
+          .replace(/å/g, "aa")
+          .normalize("NFKD")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "afdeling"
+      }`;
   return new Response(csv(rows), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="kestro-tid-${month}-${type === "days" ? "dage" : "oversigt"}.csv"`,
+      /* A file for one department says so in its name (13 December 2026):
+         one department's file sent as the whole payroll leaves people out. */
+      "content-disposition": `attachment; filename="kestro-tid-${month}-${type === "days" ? "dage" : "oversigt"}${scope}.csv"`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "x-robots-tag": "noindex, nofollow",

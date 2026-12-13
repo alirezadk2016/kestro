@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
 import { field, staffAdminForm, uuid } from "@/lib/staff-admin-form";
-import { adminDeleteNews, adminPostNews } from "@/lib/staff-db";
+import { adminDeleteNews, adminEditNews, adminPostNews } from "@/lib/staff-db";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,12 @@ export async function POST(request: Request) {
       uuid(field(form, "for", 36)),
     );
     return back(problem ? `fejl=${problem}` : "gemt=nyt");
+  }
+  if (op === "edit") {
+    const id = uuid(field(form, "id", 36));
+    if (!id) return new NextResponse("invalid id", { status: 422 });
+    const problem = await adminEditNews(id, field(form, "title", 120), field(form, "body", 2000));
+    return back(problem ? `fejl=${problem}` : "gemt=nyt_rettet");
   }
   if (op === "delete") {
     const id = uuid(field(form, "id", 36));

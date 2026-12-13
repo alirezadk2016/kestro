@@ -3,6 +3,8 @@ import { EMPLOYMENT_LABEL } from "@/lib/staff-copy";
 import type { Department, StaffMember } from "@/lib/staff-db";
 import { EMPLOYMENTS, formatMinutes } from "@/lib/staff-time";
 
+import EmploymentHint from "./EmploymentHint";
+
 /*
  * The profile and contract fields, shared by "new employee" and an
  * employee's own page (28 November 2026). The weekly hours are typed only
@@ -19,12 +21,19 @@ export default function StaffFields({
   values?: StaffMember;
 }) {
   const hours = values ? (values.weekly_minutes / 60).toString().replace(".", ",") : "37";
-  const field = (id: string, label: string, input: React.ReactNode, wide = false) => (
+  const field = (
+    id: string,
+    label: string,
+    input: React.ReactNode,
+    wide = false,
+    help?: React.ReactNode,
+  ) => (
     <div className={wide ? "sm:col-span-2" : ""}>
       <label htmlFor={id} className={EYEBROW}>
         {label}
       </label>
       <div className="mt-1">{input}</div>
+      {help}
     </div>
   );
   return (
@@ -69,6 +78,12 @@ export default function StaffFields({
             </option>
           ))}
         </select>,
+        false,
+        !values && departments.length > 0 ? (
+          <p className="mt-1 text-[13px] text-paper/70">
+            Vælg afdelingen, så dens ledere og vagtplan får medarbejderen med.
+          </p>
+        ) : null,
       )}
       {field(
         "staff-employment",
@@ -89,7 +104,7 @@ export default function StaffFields({
       )}
       {field(
         "staff-email",
-        "E-mail (koden til en glemt PIN-kode går kun hertil)",
+        "E-mail",
         <input
           id="staff-email"
           name="email"
@@ -97,8 +112,13 @@ export default function StaffFields({
           required
           maxLength={200}
           defaultValue={values?.email ?? ""}
+          aria-describedby="staff-email-use"
           className={`${INPUT} block w-full`}
         />,
+        false,
+        <p id="staff-email-use" className="mt-1 text-[13px] text-paper/70">
+          Påkrævet. Invitationen og koden til en glemt PIN-kode går kun hertil.
+        </p>,
       )}
       {field(
         "staff-phone",
@@ -173,6 +193,7 @@ export default function StaffFields({
           />,
         )
       )}
+      <EmploymentHint />
       {field(
         "staff-rate",
         "Timeløn i kr. (valgfri)",

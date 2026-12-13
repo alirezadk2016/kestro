@@ -25,6 +25,18 @@ export async function POST(request: Request) {
     return seeOther(`/admin/medarbejdere/${id}?gemt=laest#beskeder`);
   }
   const problem = await adminSendMessage(id, field(form, "body", 2000));
+  /* A reply reads the messages it answered (13 December 2026), the ones the
+     page showed; the list's inline reply names none. */
+  const shown = form
+    .getAll("message")
+    .filter((value): value is string => typeof value === "string" && /^[1-9]\d{0,18}$/.test(value))
+    .slice(0, 100);
+  if (!problem && shown.length) await adminReadMessages(id, shown);
+  if (field(form, "back", 10) === "list") {
+    return seeOther(
+      `/admin/medarbejdere?vis=beskeder&${problem ? `fejl=${problem}` : "gemt=besked"}#beskeder`,
+    );
+  }
   return seeOther(
     `/admin/medarbejdere/${id}?${problem ? `fejl=${problem}` : "gemt=besked"}#beskeder`,
   );

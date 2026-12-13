@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import LeaderCrown from "@/components/admin/LeaderCrown";
 import { REPORT_KIND_LABEL, STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 import type { LeaderRights } from "@/lib/staff-rights";
 import { LeaderHours, LeaderNews, LeaderPlanView } from "./LeaderTools";
@@ -58,7 +59,7 @@ export type LeaderData = {
     };
   }[];
   waiting: {
-    kind: "absence" | "request";
+    kind: "absence" | "request" | "open";
     id: string;
     name: string;
     title: string;
@@ -82,6 +83,8 @@ export type TodayTeamData = {
     task: string | null;
     phone: string | null;
     own: boolean;
+    /** Leads a department: a crown beside the name. */
+    leader: boolean;
     state: "now" | "later" | "done";
   }[];
 };
@@ -296,7 +299,16 @@ const crewDot: Record<TodayTeamData["crew"][number]["state"], string> = {
  * another on something else). The employee's own task first, as large as
  * a heading; then the team, each with time, task and a tap to call.
  */
-export function TodayTeam({ lang, team }: { lang: StaffLang; team: TodayTeamData }) {
+export function TodayTeam({
+  lang,
+  team,
+  onRelease,
+}: {
+  lang: StaffLang;
+  team: TodayTeamData;
+  /** Today's shift can still be given away: opens its details on Vagter. */
+  onRelease?: () => void;
+}) {
   const t = STAFF_COPY[lang];
   return (
     <Section id="today-team" title={t.todayTeamTitle}>
@@ -318,6 +330,17 @@ export function TodayTeam({ lang, team }: { lang: StaffLang; team: TodayTeamData
               {team.mine.time}
             </span>
           </span>
+          {onRelease && (
+            <button
+              type="button"
+              onClick={onRelease}
+              className="-ml-1 mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-1 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              data-today-release
+            >
+              <Icon name="release" className="h-4 w-4" />
+              {t.sheetReleaseToday}
+            </button>
+          )}
         </div>
       )}
       {team.crew.length === 0 ? (
@@ -333,7 +356,12 @@ export function TodayTeam({ lang, team }: { lang: StaffLang; team: TodayTeamData
               <Initials name={person.name} />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold text-ink-900">{person.name}</span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-ink-900">
+                    {person.name}
+                    {person.leader && (
+                      <LeaderCrown className="text-amber-600" label={t.crownLabel} />
+                    )}
+                  </span>
                   {person.task && (
                     <span
                       className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800"
@@ -410,18 +438,23 @@ function WaitingItem({ lang, item }: { lang: StaffLang; item: LeaderData["waitin
           {item.note && <p className="mt-1 break-words text-sm text-ink-600">{item.note}</p>}
         </div>
       </div>
-      <label htmlFor={`note-${item.id}`} className="sr-only">
-        {t.leaderNote}
-      </label>
-      <input
-        id={`note-${item.id}`}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        maxLength={300}
-        placeholder={t.leaderNote}
-        className={`${field} mt-3`}
-      />
-      <div className="mt-2 flex flex-wrap gap-2">
+      {/* A shift is given or not: the answer is the notice, no words with it. */}
+      {item.kind !== "open" && (
+        <>
+          <label htmlFor={`note-${item.id}`} className="sr-only">
+            {t.leaderNote}
+          </label>
+          <input
+            id={`note-${item.id}`}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={300}
+            placeholder={t.leaderNote}
+            className={`${field} mt-3`}
+          />
+        </>
+      )}
+      <div className={`${item.kind === "open" ? "mt-3" : "mt-2"} flex flex-wrap gap-2`}>
         <button
           type="button"
           disabled={busy}

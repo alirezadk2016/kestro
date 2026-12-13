@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   leaderDecideAbsence,
+  leaderDecideOpenShift,
   leaderDecideRequest,
   leaderDeleteNews,
   leaderDiscardPlan,
@@ -23,7 +24,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
  * A department leader's answers (1 December 2026): leave and corrections
  * approved or turned down, a report taken or closed; and since 11 December
  * 2026, by the rights the panel gives, the department's shifts planned and
- * sent, and a notice to it. Each function in lib/staff-db.ts asks first
+ * sent, and a notice to it; and since 13 December 2026, with the plan right,
+ * a colleague's request for a released shift answered. Each function in lib/staff-db.ts asks first
  * whether the employee signed in leads the department the person belongs
  * to, and whether they have that right, and refuses their own.
  */
@@ -79,6 +81,9 @@ export async function POST(request: Request) {
           body.op === "absence"
             ? await leaderDecideAbsence(id, body.approve, note)
             : await leaderDecideRequest(id, body.approve, note);
+      } else if (body.op === "open") {
+        if (typeof body.approve !== "boolean") return reply({ ok: false, reason: "approve" }, 422);
+        problem = await leaderDecideOpenShift(id, body.approve);
       } else if (body.op === "report") {
         problem = await leaderUpdateReport(id, text(body.status, 10), note);
       } else {

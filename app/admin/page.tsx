@@ -11,7 +11,14 @@ import {
   searchFollowUps,
 } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
-import { adminStaffBoard, adminWaiting } from "@/lib/staff-db";
+import {
+  adminOpenRequests,
+  adminReports,
+  adminStaffBoard,
+  adminSwaps,
+  adminWaiting,
+} from "@/lib/staff-db";
+import { waitingTotal } from "@/lib/staff-waiting";
 import { absenceOn, localDate } from "@/lib/staff-time";
 import { decimal } from "@/lib/format";
 
@@ -45,7 +52,17 @@ const dayLabel = (date: string, today: string) =>
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [queue, followUps, traffic, database, staffBoard, staffWaiting] = await Promise.all([
+  const [
+    queue,
+    followUps,
+    traffic,
+    database,
+    staffBoard,
+    staffWaiting,
+    staffSwaps,
+    staffOpenAsked,
+    staffReports,
+  ] = await Promise.all([
     searchEnquiries({ status: "active", pageSize: 6 }),
     searchFollowUps({ scope: "due", pageSize: 5 }),
     getAcquisitionStats({ days: 7 }),
@@ -55,17 +72,21 @@ export default async function AdminHome() {
        the overview still loads. */
     adminStaffBoard(new Date(Date.now() - 40 * 3_600_000).toISOString()).catch(() => null),
     adminWaiting().catch(() => null),
+    /* Counted as the staff page counts (lib/staff-waiting.ts). */
+    adminSwaps().catch(() => null),
+    adminOpenRequests().catch(() => null),
+    adminReports().catch(() => null),
   ]);
   const staffToday = localDate(new Date());
   const staffActive = staffBoard?.filter((person) => person.active) ?? [];
   const staffIn = staffActive.filter((person) => person.state.state !== "out").length;
   const staffOff = staffActive.filter((person) => absenceOn(staffToday, person.absences)).length;
-  const staffWaitingTotal = staffWaiting
-    ? Object.values(staffWaiting).reduce(
-        (sum, item) => sum + item.requests + item.absences + item.unread,
-        0,
-      )
-    : 0;
+  const staffWaitingTotal = waitingTotal({
+    waiting: staffWaiting,
+    swaps: staffSwaps,
+    openAsked: staffOpenAsked,
+    reports: staffReports,
+  });
   const mailReady = Boolean(process.env.RESEND_API_KEY);
   const active = queue.counts.new + queue.counts.read + queue.counts.replied;
   const overdue = followUps.available ? followUps.counts.overdue : 0;
@@ -113,14 +134,18 @@ export default async function AdminHome() {
         compactMobile
         description="Det, der venter på svar, og hvordan sitet har det."
         actions={
-          <Link
-            href="/admin/beskeder?status=new"
-            className={PRIMARY_BUTTON}
-            aria-label="Åbn nye beskeder"
-          >
-            <InboxIcon /> <span className="sm:hidden">Nye beskeder</span>
-            <span className="hidden sm:inline">Åbn nye beskeder</span>
-          </Link>
+          /* The main button only while there is something new to open
+             (13 December 2026): it pointed at an empty list. */
+          queue.counts.new > 0 ? (
+            <Link
+              href="/admin/beskeder?status=new"
+              className={PRIMARY_BUTTON}
+              aria-label="Åbn nye beskeder"
+            >
+              <InboxIcon /> <span className="sm:hidden">Nye beskeder</span>
+              <span className="hidden sm:inline">Åbn nye beskeder</span>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -338,15 +363,21 @@ export default async function AdminHome() {
                     <span className={`${FIGURE} block text-4xl leading-none`}>
                       {decimal(visits)}
                     </span>
-                    <span className="mt-2 block text-xs leading-5 text-paper/65">
-                      {change === null
+                    <span className="mt-2 block text-[13px] leading-5 text-paper/70">
+                      {visits === 0 && before === 0
+                        ? "Ingen besøg registreret endnu"
+                        : change === null
                         ? `${decimal(before)} ugen før`
                         : `${change > 0 ? "+" : ""}${change} % mod ugen før (${decimal(before)})`}
                     </span>
                   </p>
                   {/* Seven days as seven bars: the shape of the week, not a
-                      chart to read. The numbers are on the traffic page. */}
-                  <span aria-hidden="true" className="flex h-12 items-end gap-1">
+                      chart to read. The numbers are on the traffic page.
+                      A week without visits draws nothing (13 December 2026). */}
+                  <span
+                    aria-hidden="true"
+                    className={`h-12 items-end gap-1 ${visits > 0 ? "flex" : "hidden"}`}
+                  >
                     {traffic.daily.map((day) => (
                       <span
                         key={day.day}

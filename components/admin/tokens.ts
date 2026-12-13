@@ -23,7 +23,7 @@ export const HAIRLINE = "border-[color:var(--admin-border)]";
 
 /** A small label. Sentence case, like the site: tracked capitals on every
     label were a third of what made the panel read as a template. */
-export const EYEBROW = "text-xs font-medium text-[color:var(--admin-muted)]";
+export const EYEBROW = "text-[13px] font-medium text-[color:var(--admin-muted)]";
 
 /** Any figure. Tight tracking because these are set large, and tabular so a
     number changing under a live update does not shift the layout. */
@@ -53,7 +53,7 @@ export const tabClass = (active: boolean) =>
   `-mb-px inline-flex min-h-[44px] flex-none items-center gap-2 border-b-2 px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${active ? "border-brand-400 font-semibold text-paper" : "border-transparent text-paper/70 hover:text-paper"}`;
 
 export const tabCount = (active: boolean) =>
-  `tabular-nums text-xs ${active ? "text-brand-200" : "text-paper/65"}`;
+  `tabular-nums text-[13px] ${active ? "text-brand-200" : "text-paper/65"}`;
 
 /*
  * A list's filters under its search line (round 6, 9 December 2026): the

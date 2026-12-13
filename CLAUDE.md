@@ -513,7 +513,18 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   ("Frigiv vagten", with a reason) and it stays theirs until it is given
   away; a colleague asks for one under Vagter, Ledige; the manager approves
   under Anmodninger, and only then does it move, checked as a swap is
-  (`takeProblem`). It expires when its day comes.
+  (`takeProblem`). It expires when its day comes. Since 13 December 2026
+  (the owner: an employee who cannot go that day puts it in the app and a
+  colleague takes it) today's shift can be released too, until it starts
+  and before a clock-in ("Jeg kan ikke komme i dag" under the employee's
+  own shift on the first screen opens it); a release tells the colleagues
+  who could take it (same department, free that day, not on leave) by
+  push, the department's planning leaders, and on the day itself the
+  manager by email. A leader with the plan right answers a request in a
+  department they lead (`leaderDecideOpenShift`), never one they released
+  or asked for, never one posted for everyone. The panel and a leader
+  answering at once give the shift once: one advisory lock per request,
+  every write only while it still waits (`decideOpenShift`).
 - **A shift is one tap**: a day in "Mine vagter" opens its details (time,
   hours, type, department, note, who else is on, when it was last sent) and
   the two things to do with it, send it to a colleague or release it. The
@@ -677,8 +688,15 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   medarbejderne" (`publishDrafts`, which sends only their people's); with
   news they write to a department they lead (ten a day, signed with their
   name); with hours they see the team's worked against expected for the
-  week and month, never pay. Swaps, open shifts, the fixed week and the
-  export stay with the panel.
+  week and month, never pay; with the plan right they also answer a
+  colleague's request for a released shift (above). Swaps, open shifts
+  posted for everyone, the fixed week and the export stay with the panel.
+  A leader wears a crown (`components/admin/LeaderCrown.tsx`) wherever
+  names stand: the panel's list, plan, Ledere and Afdelinger, an
+  employee's page, and in the clock Kolleger, På arbejde i dag and the
+  department's week (13 December 2026, the owner: a crown beside every
+  admin). The panel's list says "Vagt i dag 08:00–16:00" on everyone who
+  works today, and filters on it ("På vagt i dag").
 - **Mangler og fejl** (`staff_reports`, 1 December 2026, the owner: if the
   meat runs out or a chair breaks, the employee writes it straight to their
   boss): something short, broken or else, a line of text, ten an hour at
@@ -725,7 +743,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   not exist (`hasLeft()` in `lib/staff-db.ts`), and the reminder sweep, a
   profile saved with a past last day, or the employee's next request
   unticks "Aktiv" as the manager would (`retireEnded()`: a new PIN
-  generation, leading ended, logged "staff:ended").
+  generation, leading ended, logged "staff:ended"). Unticking "Aktiv" on
+  an active employee asks for its own tick (`LeaveConfirm`, the server
+  refuses the save without it), and a leaver's coming shifts become open
+  shifts in their department (`freeLeaverShifts`, logged
+  "staff:shifts_freed"; 13 December 2026: left under a name that could no
+  longer clock in, they were holes in the week nobody saw).
 - **The panel says whom a reminder reaches** (11 December 2026): reminders
   go by push only, so the employee's Adgang section says on how many
   phones notices are on, the reminders card counts "X af Y", and the card

@@ -8,6 +8,7 @@ import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
 import { CARD, DateBadge, EmptyState, Icon, Initials, StripeCard, WeekHeading } from "./look";
 import type { PlanTools } from "./StaffClock";
 import { field, fieldLabel, post, primaryButton, quietButton, smallButton } from "./ui";
+import LeaderCrown from "@/components/admin/LeaderCrown";
 
 /*
  * The employee's side of the plan beyond reading it (29 November 2026): the
@@ -361,6 +362,10 @@ export function DayActions({
   /* A shift planned into a time the employee said they cannot work: the
      manager was warned while planning; the employee is told here. */
   const [shiftStart, shiftEnd] = detail.time.split("–");
+  /* Today's shift can be given away until it starts (13 December 2026, the
+     owner: an employee who cannot go that day puts it in the app). A swap
+     with one colleague still needs a day ahead. */
+  const todayOpen = date === today && Boolean(shiftStart) && tools.nowTime < shiftStart;
   const clashes = tools.unavailableAhead
     .filter(
       (item) =>
@@ -502,17 +507,19 @@ export function DayActions({
           </button>
         )}
 
-        {future && !release && !offered && mode === "view" && (
+        {(future || todayOpen) && !release && !offered && mode === "view" && (
           <div className="mt-5 grid gap-2">
-            <button
-              type="button"
-              className="inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full bg-brand-100 px-5 font-semibold text-brand-800 transition hover:bg-brand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:active:scale-[0.98]"
-              onClick={() => setMode("send")}
-              data-swap-open={date}
-            >
-              <Icon name="swap" className="h-5 w-5" />
-              {t.sheetSend}
-            </button>
+            {future && (
+              <button
+                type="button"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full bg-brand-100 px-5 font-semibold text-brand-800 transition hover:bg-brand-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:active:scale-[0.98]"
+                onClick={() => setMode("send")}
+                data-swap-open={date}
+              >
+                <Icon name="swap" className="h-5 w-5" />
+                {t.sheetSend}
+              </button>
+            )}
             <button
               type="button"
               className="inline-flex min-h-[54px] w-full items-center justify-center gap-3 rounded-full bg-brand-950 px-5 font-semibold text-white transition hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-safe:active:scale-[0.98]"
@@ -520,11 +527,11 @@ export function DayActions({
               data-release-open={date}
             >
               <Icon name="release" className="h-5 w-5" />
-              {t.sheetRelease}
+              {todayOpen ? t.sheetReleaseToday : t.sheetRelease}
             </button>
             <p className="mt-1 flex gap-2.5 text-[13px] leading-[1.55] text-ink-600">
               <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
-              {t.releaseInfo}
+              {todayOpen ? t.releaseTodayInfo : t.releaseInfo}
             </p>
           </div>
         )}
@@ -553,7 +560,7 @@ export function DayActions({
             </div>
             <p className="flex gap-2.5 text-[13px] leading-[1.55] text-ink-600">
               <Icon name="info" className="mt-px h-4 w-4 text-ink-600" />
-              {t.releaseInfo}
+              {todayOpen ? t.releaseTodayInfo : t.releaseInfo}
             </p>
             {problem && (
               <p role="alert" className="text-sm text-amber-800">
@@ -829,7 +836,14 @@ export type TeamWeek = {
     date: string;
     label: string;
     today: boolean;
-    people: { name: string; time: string; task?: string | null; me: boolean }[];
+    people: {
+      name: string;
+      time: string;
+      task?: string | null;
+      me: boolean;
+      /** Leads a department: a crown beside the name. */
+      leader?: boolean;
+    }[];
   }[];
 };
 
@@ -897,9 +911,12 @@ export function TeamPlanView({
                       <Initials name={person.name} size="sm" me={person.me} />
                       <span className="min-w-0 lg:block">
                         <span
-                          className={`block truncate ${person.me ? "font-semibold text-brand-700" : "text-ink-700"}`}
+                          className={`flex min-w-0 items-center gap-1 ${person.me ? "font-semibold text-brand-700" : "text-ink-700"}`}
                         >
-                          {person.me ? t.teamYou : person.name}
+                          <span className="truncate">{person.me ? t.teamYou : person.name}</span>
+                          {person.leader && (
+                            <LeaderCrown className="text-amber-600" label={t.crownLabel} />
+                          )}
                         </span>
                         {person.task && (
                           <span

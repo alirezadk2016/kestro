@@ -1,5 +1,6 @@
 "use client";
 
+import { Crown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { BUTTON, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
@@ -58,6 +59,8 @@ export type PlannerCell = {
 export type PlannerRow = {
   id: string;
   name: string;
+  /** A department leader: a crown beside the name (13 December 2026). */
+  leader?: boolean;
   /** "37:00 t." planned this week. */
   planned: string;
   cost: string | null;
@@ -65,7 +68,12 @@ export type PlannerRow = {
   cells: PlannerCell[];
 };
 
-export type PlannerGroup = { name: string | null; rows: PlannerRow[] };
+export type PlannerGroup = {
+  name: string | null;
+  rows: PlannerRow[];
+  /** Per day, the department's own count against its need (13 December 2026). */
+  days?: { people: number; needed: number | null }[];
+};
 
 /** An open shift on the plan: posted by the manager, or released by its owner. */
 export type PlannerOpen = {
@@ -114,12 +122,15 @@ export default function ShiftPlanner({
   types,
   locked,
   costs,
+  partialCost = false,
   department,
   title,
   openDays,
   departments,
   tasks,
 }: {
+  /** Some planned people have no hourly rate, so the kroner are not the whole cost. */
+  partialCost?: boolean;
   /** Tasks used lately ("Kasse", "Lager"): offered as the manager types one. */
   tasks: string[];
   /** "Vagtplan, uge 49, 30. nov. – 6. dec.": the printed page's heading. */
@@ -160,15 +171,27 @@ export default function ShiftPlanner({
 
   return (
     <>
-      <div className="flex justify-end print:hidden">
-        <button type="button" onClick={print} className={BUTTON} data-plan-print>
+      {/* The week's own bar (13 December 2026): "Udskriv ugen" floated alone
+          between the tools and the table, and on a phone, where nobody
+          prints, it sat under the bottom bar. A phone is told the week
+          scrolls sideways instead. */}
+      <div className="flex min-h-11 items-center justify-between gap-3 print:hidden">
+        <p className="text-[13px] text-paper/75 sm:hidden" data-plan-scroll-hint>
+          Stryg til siden for resten af ugen
+        </p>
+        <button
+          type="button"
+          onClick={print}
+          className={`${BUTTON} ml-auto hidden sm:inline-flex`}
+          data-plan-print
+        >
           Udskriv ugen
         </button>
       </div>
       {/* The table alone on paper: the panel around it is hidden by
           [data-print-area] in globals.css. */}
       <div
-        className="overflow-x-auto rounded-xl border border-[color:var(--admin-border)] bg-[var(--admin-panel)]"
+        className="relative overflow-x-auto rounded-xl border border-[color:var(--admin-border)] bg-[var(--admin-panel)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none]"
         data-print-area
       >
         <p className="hidden px-3 pt-3 text-lg font-bold print:block">{title}</p>
@@ -187,7 +210,7 @@ export default function ShiftPlanner({
             <tr className="border-b border-[color:var(--admin-border)]">
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2.5 text-left text-xs font-medium text-[color:var(--admin-muted)]"
+                className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2.5 text-left text-[13px] font-medium text-[color:var(--admin-muted)]"
               >
                 Medarbejder
               </th>
@@ -195,7 +218,7 @@ export default function ShiftPlanner({
                 <th
                   key={day.date}
                   scope="col"
-                  className={`px-1.5 py-2.5 text-left text-xs font-semibold ${day.today ? "text-brand-200" : "text-paper"}`}
+                  className={`px-1.5 py-2.5 text-left text-[13px] font-semibold ${day.today ? "text-brand-200" : "text-paper"}`}
                 >
                   {day.label}
                   {day.holiday && (
@@ -208,7 +231,7 @@ export default function ShiftPlanner({
           {/* Open shifts first, as the planning apps list "Ledige vagter":
               nobody's yet, so above everybody. */}
           <tbody data-open-row>
-            <tr className="border-b border-[color:var(--admin-border)] bg-amber-400/[0.04]">
+            <tr className="border-b border-[color:var(--admin-border)]">
               <th
                 scope="row"
                 className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-left align-top font-normal"
@@ -216,7 +239,7 @@ export default function ShiftPlanner({
                 <span className="flex min-h-[44px] items-center font-semibold text-paper">
                   Ledige vagter
                 </span>
-                <span className="block text-xs text-paper/75">Til den, der beder om dem</span>
+                <span className="block text-[13px] text-paper/75">Til den, der beder om dem</span>
               </th>
               {days.map((day, index) => {
                 const items = openDays[index] ?? [];
@@ -227,7 +250,13 @@ export default function ShiftPlanner({
                       disabled={locked}
                       onClick={() => setOpenDay(index)}
                       aria-label={`Ledige vagter, ${day.label}: ${items.length || "ingen"}`}
-                      className="relative block min-h-[60px] w-full rounded-lg border border-dashed border-amber-300/30 px-2 py-1.5 text-left transition-colors hover:border-amber-300/70 disabled:cursor-default"
+                      className={`relative block min-h-[60px] w-full rounded-lg border border-dashed px-2 py-1.5 text-left transition-colors disabled:cursor-default ${
+                        /* Amber only where an open shift waits (13 December
+                           2026): seven empty amber boxes warned about nothing. */
+                        items.length
+                          ? "border-amber-300/60 hover:border-amber-300"
+                          : "border-white/15 hover:border-white/40"
+                      }`}
                       data-open-day
                     >
                       {items.length ? (
@@ -236,7 +265,7 @@ export default function ShiftPlanner({
                             <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
                               {item.start}–{item.end}
                             </span>
-                            <span className="block truncate text-xs text-amber-200">
+                            <span className="block truncate text-[13px] text-amber-200">
                               {item.requester
                                 ? `${item.requester} beder om den`
                                 : item.owner
@@ -264,12 +293,26 @@ export default function ShiftPlanner({
               {groups.length > 1 && (
                 <tr>
                   <th
-                    scope="colgroup"
-                    colSpan={days.length + 1}
-                    className="sticky left-0 bg-[var(--admin-inset)] px-3 py-1.5 text-left text-xs font-semibold text-paper/85"
+                    scope="row"
+                    className="sticky left-0 z-10 bg-[var(--admin-inset)] px-3 py-1.5 text-left text-[13px] font-semibold text-paper/85"
                   >
                     {group.name ?? "Uden afdeling"}
                   </th>
+                  {days.map((day, index) => {
+                    const own = group.days?.[index];
+                    const short = own && typeof own.needed === "number" && own.people < own.needed;
+                    return (
+                      <td
+                        key={day.date}
+                        className={`bg-[var(--admin-inset)] px-1.5 py-1.5 text-[13px] tabular-nums ${short ? "font-semibold text-amber-200" : "text-paper/75"}`}
+                        data-group-day={`${group.name ?? "none"}:${day.date}`}
+                      >
+                        {own && typeof own.needed === "number"
+                          ? `${own.people} af ${own.needed}`
+                          : ""}
+                      </td>
+                    );
+                  })}
                 </tr>
               )}
               {group.rows.map((row) => (
@@ -287,13 +330,21 @@ export default function ShiftPlanner({
                       className="inline-flex min-h-[44px] items-center font-semibold text-paper hover:text-brand-200"
                     >
                       {row.name}
+                      {row.leader && (
+                        <Crown
+                          aria-label="Leder"
+                          role="img"
+                          className="ml-1.5 h-4 w-4 flex-none text-amber-300"
+                          strokeWidth={2}
+                        />
+                      )}
                     </a>
-                    <span className="block text-xs tabular-nums text-paper/75">
+                    <span className="block text-[13px] tabular-nums text-paper/75">
                       {row.planned}
                       {row.cost ? `, ${row.cost}` : ""}
                     </span>
                     {row.over48 && (
-                      <span className="block text-xs text-amber-200">Over 48 timer</span>
+                      <span className="block text-[13px] text-amber-200">Over 48 timer</span>
                     )}
                   </th>
                   {row.cells.map((cell, index) => (
@@ -315,14 +366,19 @@ export default function ShiftPlanner({
             <tr className="border-t border-[color:var(--admin-border)] bg-[var(--admin-inset)]">
               <th
                 scope="row"
-                className="sticky left-0 z-10 bg-[var(--admin-inset)] px-3 py-2.5 text-left text-xs font-semibold"
+                className="sticky left-0 z-10 bg-[var(--admin-inset)] px-3 py-2.5 text-left text-[13px] font-semibold"
               >
                 I alt
+                {costs && partialCost && (
+                  <span className="block font-normal text-paper/70" data-plan-cost-partial>
+                    Kr. kun for dem med timeløn
+                  </span>
+                )}
               </th>
               {days.map((day) => (
                 <td
                   key={day.date}
-                  className="px-1.5 py-2.5 text-xs tabular-nums text-paper/85"
+                  className="px-1.5 py-2.5 text-[13px] tabular-nums text-paper/85"
                   data-plan-total={day.date}
                 >
                   <span className="block font-semibold text-paper">
@@ -335,8 +391,15 @@ export default function ShiftPlanner({
                       Mangler {day.needed - day.people}
                     </span>
                   )}
-                  {day.hours}
-                  {costs && day.cost && <span className="block">{day.cost}</span>}
+                  {typeof day.needed === "number" && day.people > day.needed && (
+                    <span className="block text-brand-200" data-plan-over={day.date}>
+                      {day.people - day.needed} over
+                    </span>
+                  )}
+                  {/* A day nobody works says so once, not "0:00 t." and
+                      "0,00 kr." under it (13 December 2026). */}
+                  {day.people > 0 && day.hours}
+                  {costs && day.cost && day.people > 0 && <span className="block">{day.cost}</span>}
                 </td>
               ))}
             </tr>
@@ -409,36 +472,41 @@ function Cell({
           <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
             {cell.shift.start}–{cell.shift.end}
           </span>
-          <span className="block truncate text-xs text-paper/85">
+          <span className="block truncate text-[13px] text-paper/85">
             {type ? type.name : cell.shift.break ? `Pause ${cell.shift.break} min.` : ""}
           </span>
           {cell.shift.task && (
-            <span className="block truncate text-xs font-semibold text-brand-200" data-plan-task>
+            <span
+              className="block truncate text-[13px] font-semibold text-brand-200"
+              data-plan-task
+            >
               {cell.shift.task}
             </span>
           )}
           {cell.shift.note && (
-            <span className="block truncate text-xs text-paper/75" data-plan-note>
+            <span className="block truncate text-[13px] text-paper/75" data-plan-note>
               {cell.shift.note}
             </span>
           )}
         </span>
       ) : cell.norm ? (
-        <span className="block text-xs tabular-nums text-paper/75">{cell.norm}</span>
-      ) : (
+        <span className="block text-[13px] tabular-nums text-paper/75">{cell.norm}</span>
+      ) : cell.off ? null : (
+        /* No plus on a day of leave or sickness (13 December 2026): it read
+           as an invitation to plan over it. The cell still opens. */
         <span aria-hidden="true" className="block text-lg leading-none text-paper/65">
           +
         </span>
       )}
-      {cell.off && <span className="block truncate text-xs text-amber-200">{cell.off}</span>}
+      {cell.off && <span className="block truncate text-[13px] text-amber-200">{cell.off}</span>}
       {cell.unavailable && (
-        <span className="block text-xs leading-tight text-rose-200" data-plan-unavailable>
+        <span className="block text-[13px] leading-tight text-rose-200" data-plan-unavailable>
           {cell.unavailable}
         </span>
       )}
       {cell.warnings.length > 0 && (
         <span
-          className="mt-0.5 block truncate text-xs font-semibold text-amber-200"
+          className="mt-0.5 block truncate text-[13px] font-semibold text-amber-200"
           data-plan-warning
         >
           {cell.warnings[0]}
@@ -559,7 +627,7 @@ function DayEditor({
         <label htmlFor="plan-task" className="text-sm font-semibold">
           Opgave (valgfri)
         </label>
-        <p className="text-xs text-paper/85">
+        <p className="text-[13px] text-paper/85">
           Hvad {row.name.split(" ")[0]} laver{wholeWeek ? " hver dag" : " den dag"}, fx kasse eller
           lager. Holdet ser det.
         </p>
@@ -612,7 +680,7 @@ function DayEditor({
                 />
                 <span className="min-w-0">
                   <span className="block font-semibold">{type.name}</span>
-                  <span className="block text-xs tabular-nums text-paper/85">
+                  <span className="block text-[13px] tabular-nums text-paper/85">
                     {type.start}–{type.end}
                   </span>
                 </span>
@@ -632,7 +700,7 @@ function DayEditor({
               >
                 <span>
                   <span className="block">Fast tid</span>
-                  <span className="block text-xs font-normal tabular-nums text-paper/85">
+                  <span className="block text-[13px] font-normal tabular-nums text-paper/85">
                     {cell.fixed.start}–{cell.fixed.end}
                   </span>
                 </span>
@@ -661,7 +729,7 @@ function DayEditor({
           </summary>
           <form method="post" action={ENDPOINT} className="mt-2 grid grid-cols-2 gap-2">
             {hidden}
-            <label className="text-xs text-paper/85">
+            <label className="text-[13px] text-paper/85">
               Møder
               <input
                 name="start"
@@ -671,7 +739,7 @@ function DayEditor({
                 className={`${INPUT} mt-1 block w-full`}
               />
             </label>
-            <label className="text-xs text-paper/85">
+            <label className="text-[13px] text-paper/85">
               Går
               <input
                 name="end"
@@ -681,7 +749,7 @@ function DayEditor({
                 className={`${INPUT} mt-1 block w-full`}
               />
             </label>
-            <label className="text-xs text-paper/85">
+            <label className="text-[13px] text-paper/85">
               Pause (min.)
               <input
                 name="break"
@@ -691,7 +759,7 @@ function DayEditor({
                 className={`${INPUT} mt-1 block w-full`}
               />
             </label>
-            <label className="text-xs text-paper/85">
+            <label className="text-[13px] text-paper/85">
               Note (valgfri)
               <input
                 name="note"
@@ -780,21 +848,23 @@ function OpenEditor({
                   {item.start}–{item.end}
                   {item.typeId && typeName.get(item.typeId) ? ` ${typeName.get(item.typeId)}` : ""}
                 </span>
-                <span className="block text-xs text-paper/85">
+                <span className="block text-[13px] text-paper/85">
                   {item.owner ? `Frigivet af ${item.owner}` : "Lagt op af dig"}
                   {item.department
                     ? `, for ${departments.find((entry) => entry.id === item.department)?.name ?? "en afdeling"}`
                     : ""}
                 </span>
                 {item.requester && (
-                  <span className="block text-xs text-amber-200">
+                  <span className="block text-[13px] text-amber-200">
                     {item.requester} beder om den. Svar under Anmodninger.
                   </span>
                 )}
                 {item.task && (
-                  <span className="block text-xs font-semibold text-brand-200">{item.task}</span>
+                  <span className="block text-[13px] font-semibold text-brand-200">
+                    {item.task}
+                  </span>
                 )}
-                {item.note && <span className="block text-xs text-paper/75">{item.note}</span>}
+                {item.note && <span className="block text-[13px] text-paper/75">{item.note}</span>}
               </span>
               <form method="post" action="/api/admin/medarbejdere/open">
                 {hidden}
@@ -811,7 +881,7 @@ function OpenEditor({
       <form method="post" action="/api/admin/medarbejdere/open" className="grid grid-cols-2 gap-2">
         {hidden}
         <p className="col-span-2 text-sm font-semibold">Læg en ledig vagt op</p>
-        <label className="col-span-2 text-xs text-paper/85">
+        <label className="col-span-2 text-[13px] text-paper/85">
           Vagt
           <select
             name="type"
@@ -835,7 +905,7 @@ function OpenEditor({
             <option value="">Andet tidspunkt</option>
           </select>
         </label>
-        <label className="text-xs text-paper/85">
+        <label className="text-[13px] text-paper/85">
           Møder
           <input
             name="start"
@@ -847,7 +917,7 @@ function OpenEditor({
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
-        <label className="text-xs text-paper/85">
+        <label className="text-[13px] text-paper/85">
           Går
           <input
             name="end"
@@ -859,7 +929,7 @@ function OpenEditor({
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
-        <label className="text-xs text-paper/85">
+        <label className="text-[13px] text-paper/85">
           Pause (min.)
           <input
             name="break"
@@ -871,7 +941,7 @@ function OpenEditor({
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
-        <label className="text-xs text-paper/85">
+        <label className="text-[13px] text-paper/85">
           For
           <select name="for" defaultValue="" className={`${INPUT} mt-1 block w-full`}>
             <option value="">Alle</option>
@@ -882,7 +952,7 @@ function OpenEditor({
             ))}
           </select>
         </label>
-        <label className="col-span-2 text-xs text-paper/85">
+        <label className="col-span-2 text-[13px] text-paper/85">
           Opgave (valgfri)
           <input
             name="task"
@@ -892,7 +962,7 @@ function OpenEditor({
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
-        <label className="col-span-2 text-xs text-paper/85">
+        <label className="col-span-2 text-[13px] text-paper/85">
           Note (valgfri)
           <input name="note" maxLength={120} className={`${INPUT} mt-1 block w-full`} />
         </label>

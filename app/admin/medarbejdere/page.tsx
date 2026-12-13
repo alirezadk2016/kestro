@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
@@ -12,12 +11,15 @@ import {
   INPUT,
   PAGE_TITLE,
   PRIMARY_BUTTON,
-  TAB_BAR,
   tabClass,
   tabCount,
 } from "@/components/admin/tokens";
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
 import { Initials } from "@/components/staff/look";
+import Confirm from "@/components/admin/Confirm";
+import KeepScroll from "@/components/admin/KeepScroll";
+import LeaderCrown from "@/components/admin/LeaderCrown";
+import Decide from "@/components/admin/Decide";
 import { SWATCH } from "@/components/staff/shift-colors";
 import ShiftPlanner, {
   type PlannerCell,
@@ -28,7 +30,6 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { SITE_ORIGIN } from "@/lib/site";
 import {
   ABSENCE_LABEL,
-  EMPLOYMENT_LABEL,
   KIND_LABEL,
   REPORT_KIND_LABEL,
   REPORT_STATUS_LABEL,
@@ -40,6 +41,8 @@ import {
 import {
   adminReminderSettings,
   adminDepartments,
+  adminExportMonth,
+  adminHolidayLeft,
   adminLeaders,
   adminLockedMonths,
   adminRecentTasks,
@@ -81,81 +84,31 @@ import {
   WEEK_WARN_MINUTES,
   weekStart,
   weekday,
-  type PlanWarning,
 } from "@/lib/staff-time";
-import { DEFAULT_RIGHTS, LEADER_RIGHTS, RIGHT_COPY, type LeaderRights } from "@/lib/staff-rights";
+import { DEFAULT_RIGHTS, LEADER_RIGHTS, RIGHT_COPY } from "@/lib/staff-rights";
+import { waitingTotal as countWaiting } from "@/lib/staff-waiting";
+import { Directory } from "./_parts/Directory";
+import { ExportPreview } from "./_parts/ExportPreview";
+import { LeaderForm } from "./_parts/LeaderForm";
+import { AbsenceContext, CorrectionContext } from "./_parts/RequestContext";
+import {
+  type Query,
+  type View,
+  scalar,
+  STATE,
+  DAY_SHORT,
+  hm,
+  dated,
+  upperFirst,
+  names,
+  VIEWS,
+  VIEW_PARTS,
+  WARNING_TEXT,
+  SWAP_STATUS,
+  COLOR_NAME,
+} from "./_parts/shared";
 
 export const dynamic = "force-dynamic";
-
-type Query = Record<string, string | string[] | undefined>;
-const scalar = (value: Query[string]) => (typeof value === "string" ? value : "");
-
-const STATE: Record<BoardRow["state"]["state"], { label: string; dot: string }> = {
-  in: { label: "Inde", dot: "bg-emerald-400" },
-  break: { label: "Pause", dot: "bg-amber-400" },
-  out: { label: "Ude", dot: "bg-white/40" },
-};
-const VIEWS = [
-  ["personale", "Personale"],
-  ["vagtplan", "Vagtplan"],
-  ["fravaer", "Anmodninger"],
-  ["beskeder", "Beskeder"],
-  ["ledere", "Ledere"],
-  ["afdelinger", "Afdelinger"],
-  ["stempelure", "Stempelure"],
-  ["eksport", "Løn-eksport"],
-] as const;
-/* Two parts (11 December 2026, the owner: "two sections, admin and the
-   employees"): the people and their days, used daily, and the set-up and
-   payroll, used now and then. */
-const VIEW_PARTS = [
-  { label: "Daglig drift", views: ["personale", "vagtplan", "fravaer", "beskeder"] },
-  { label: "Administration", views: ["ledere", "afdelinger", "stempelure", "eksport"] },
-] as const;
-const DAY_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
-const WARNING_TEXT: Record<PlanWarning, string> = {
-  leave: "Har fravær",
-  asked_leave: "Har bedt om fri",
-  unavailable: "Ligger i en tid, der ikke passer",
-  rest: "Under 11 timers hvile",
-  seventh: "7. dag i træk",
-};
-const SWAP_STATUS: Record<string, string> = {
-  offered: "Venter på kollegaen",
-  accepted: "Venter på dig",
-  approved: "Godkendt",
-  rejected: "Afvist",
-  declined: "Kollegaen sagde nej",
-  cancelled: "Trukket tilbage",
-  expired: "Udløbet",
-};
-const COLOR_NAME: Record<keyof typeof SWATCH, string> = {
-  blue: "Blå",
-  green: "Grøn",
-  amber: "Gul",
-  violet: "Lilla",
-  rose: "Rød",
-  teal: "Turkis",
-};
-/** "08:00" as "08", "07:30" as it is. */
-const hm = (time: string) => (time.endsWith(":00") ? time.slice(0, 2) : time);
-const dated = (date: string) => `${shortDate(date, "da")} ${date.slice(0, 4)}`;
-const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const names = (people: { name: string }[], max = 4) =>
-  people.length
-    ? `${people
-        .slice(0, max)
-        .map((person) => person.name)
-        .join(", ")}${people.length > max ? ` og ${people.length - max} mere` : ""}`
-    : "Ingen";
-type View = (typeof VIEWS)[number][0];
-
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/);
-  return (
-    (words[0]?.[0] ?? "?") + (words.length > 1 ? (words.at(-1)?.[0] ?? "") : "")
-  ).toLocaleUpperCase("da-DK");
-};
 
 /*
  * The staff directory (28 November 2026; tabs, departments, search and the
@@ -197,6 +150,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     draftReview,
     leaders,
     reminders,
+    holidayLeft,
+    exportPreview,
   ] = await Promise.all([
     adminStaffBoard(since),
     adminDepartments(),
@@ -216,6 +171,23 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     adminPlanDraftReview(),
     adminLeaders(),
     adminReminderSettings(),
+    /* Read only where a leave request is answered. */
+    view === "fravaer" ? adminHolidayLeft() : Promise.resolve({} as Record<string, number>),
+    /* The chosen month's sums, shown before the file is fetched (13 December
+       2026): the export could only be checked by downloading it. */
+    view === "eksport"
+      ? (() => {
+          const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(scalar(params.maaned))
+            ? scalar(params.maaned)
+            : today.slice(0, 7);
+          const [y, m] = month.split("-").map(Number);
+          const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
+          return adminExportMonth(
+            (copenhagenInstant(`${month}-01`, "00:00") as Date).toISOString(),
+            (copenhagenInstant(next, "00:00") as Date).toISOString(),
+          ).then((data) => ({ month, data }));
+        })()
+      : Promise.resolve(null),
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
@@ -243,14 +215,52 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   };
   const href = (next: View, extra = "") => `/admin/medarbejdere?vis=${next}${extra}`;
   const openRequests = requests.filter((item) => item.status === "requested");
+  /* What a request needs beside it to be answered well (13 December 2026):
+     how long it has waited, who else is away, which shifts it empties, what
+     was planned and stamped that day, and whether a leader can answer too. */
+  const personById = new Map(board.map((person) => [person.id, person]));
+  const waitedSince = (at: string) => {
+    const days = Math.floor((now.getTime() - Date.parse(at)) / 86_400_000);
+    return days < 1 ? "Kom i dag" : days === 1 ? "Har ventet 1 dag" : `Har ventet ${days} dage`;
+  };
+  const leadersFor = (staffId: string, right: "absence" | "corrections" | "reports") => {
+    const department = personById.get(staffId)?.department_id;
+    return department
+      ? leaders
+          .filter(
+            (leader) =>
+              leader.id !== staffId &&
+              leader.rights[right] &&
+              leader.departments.some((item) => item.id === department),
+          )
+          .map((leader) => leader.name)
+      : [];
+  };
+  const shiftsIn = (staffId: string, from: string, to: string) =>
+    Object.entries(personById.get(staffId)?.planned ?? {})
+      .filter(([date]) => date >= from && date <= to)
+      .sort(([a], [b]) => a.localeCompare(b));
+  const awayToo = (staffId: string, from: string, to: string) =>
+    board
+      .filter(
+        (person) =>
+          person.id !== staffId &&
+          person.active &&
+          person.absences.some(
+            (item) => item.status !== "rejected" && item.from_date <= to && item.to_date >= from,
+          ),
+      )
+      .map((person) => person.name);
   /* A swap waits for the manager once the colleague has said yes. */
   const swapsWaiting = swaps.filter((swap) => swap.status === "accepted");
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
   /* Shortages and faults: open ones first; a new one waits for someone to take it. */
   const openReports = reports.filter((item) => item.status !== "done");
   const newReports = openReports.filter((item) => item.status === "new");
+  /* A count beside a tab is work waiting (13 December 2026): the number of
+     people, departments and tablets beside the others read as a to-do and
+     "Stempelure 0" as a zero to act on. */
   const tabCounts: Partial<Record<View, number>> = {
-    personale: active.length,
     fravaer:
       pending.length +
       openRequests.length +
@@ -258,8 +268,6 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       openAsked.length +
       newReports.length,
     beskeder: unread,
-    afdelinger: departments.length,
-    stempelure: terminals.filter((terminal) => !terminal.revoked_at).length,
   };
 
   /* The week's plan as one table: a row per employee, a cell per day. */
@@ -297,6 +305,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     (person) => !departmentFilter || person.department_id === departmentFilter,
   );
   const plannerCosts = planned.some((person) => person.hourly_rate_ore);
+  const plannerPartialCost = plannerCosts && planned.some((person) => !person.hourly_rate_ore);
+  const leaderIdSet = new Set(leaders.map((leader) => leader.id));
   const dayTotals = weekDates.map(() => ({ people: 0, minutes: 0, ore: 0 }));
   const plannerRows = planned.map((person) => {
     const own = plan.shifts.filter((shift) => shift.staff_id === person.id);
@@ -383,6 +393,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     return {
       id: person.id,
       name: person.name,
+      leader: leaderIdSet.has(person.id),
       department: person.department_id,
       /* Planned against contracted, as a planner reads a row; hourly staff
          have no contracted hours. */
@@ -398,12 +409,30 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       cells,
     };
   });
+  /* Each department's own count against its own need, on its heading row
+     (13 December 2026): the total under the table mixed them. */
+  const groupDays = (rows: typeof plannerRows, department: (typeof departments)[number]) =>
+    weekDates.map((date, index) => ({
+      /* Planned and not on approved leave, as the day's total counts. */
+      people: rows.filter((row) => {
+        const cell = row.cells[index];
+        return cell.shift && !(cell.off && !cell.off.includes("(ønsket)"));
+      }).length,
+      needed:
+        department.staffing[
+          String(((weekday(date) + 6) % 7) + 1) as (typeof WEEKDAY_KEYS)[number]
+        ] ?? null,
+    }));
   const plannerGroups: PlannerGroup[] =
     departments.length && !departmentFilter
       ? [
           ...departments.map((department) => ({
             name: department.name,
             rows: plannerRows.filter((row) => row.department === department.id),
+            days: groupDays(
+              plannerRows.filter((row) => row.department === department.id),
+              department,
+            ),
           })),
           { name: null, rows: plannerRows.filter((row) => !row.department) },
         ].filter((group) => group.rows.length)
@@ -462,14 +491,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       now,
     ).days.some((day) => day.flags.includes("missing_end")),
   );
-  const waitingTotal =
-    Object.values(waiting).reduce(
-      (sum, item) => sum + item.requests + item.absences + item.unread,
-      0,
-    ) +
-    swapsWaiting.length +
-    openAsked.length +
-    newReports.length;
+  const waitingTotal = countWaiting({ waiting, swaps, openAsked, reports });
   const attentionIds = new Set([
     ...Object.entries(waiting)
       .filter(([, item]) => item.requests + item.absences + item.unread > 0)
@@ -502,40 +524,71 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     ]),
   );
   const overviewHref = (status: string) => href("personale", `&status=${status}#personale`);
+  /* Months that can be approved: the last six that are over, but none
+     before anyone was employed (13 December 2026: June to October 2026 were
+     offered for a team that started in November). */
+  const firstMonth = board.reduce(
+    (min, person) => (person.started_on.slice(0, 7) < min ? person.started_on.slice(0, 7) : min),
+    today.slice(0, 7),
+  );
   const lockMonths = [
     ...new Set([
       ...Array.from({ length: 6 }, (_, index) => {
         const [y, m] = today.slice(0, 7).split("-").map(Number);
         return new Date(Date.UTC(y, m - 2 - index, 1)).toISOString().slice(0, 7);
-      }),
+      }).filter((month) => month >= firstMonth),
       ...locks.map((lock) => lock.month),
     ]),
   ].sort((a, b) => b.localeCompare(a));
+  /* The month payroll reads: the last one that is over. */
+  const payrollMonth = (() => {
+    const [y, m] = today.slice(0, 7).split("-").map(Number);
+    return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  })();
+  const payrollLocked = locks.some((lock) => lock.month === payrollMonth);
+  /* What still waits in a month: it cannot be locked until answered. */
+  const openInMonth = (month: string) =>
+    openRequests.filter((item) => item.date.slice(0, 7) === month).length +
+    pending.filter(
+      ({ item }) => item.from_date.slice(0, 7) <= month && item.to_date.slice(0, 7) >= month,
+    ).length;
 
   return (
     <div className="space-y-6">
+      <KeepScroll />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className={PAGE_TITLE}>Medarbejdere</h1>
           {/* Said once, on the first view: the others go straight to their work. */}
           {view === "personale" && (
             <p className="mt-2 max-w-2xl text-sm leading-6 text-paper/75">
-              Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på{" "}
+              <span className="hidden sm:inline">
+                Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på{" "}
+              </span>
+              <span className="sm:hidden">Log ind: </span>
               <span className="font-semibold text-paper">
                 {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
-              </span>{" "}
-              med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.
+              </span>
+              <span className="hidden sm:inline">
+                {" "}
+                med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.
+              </span>
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`${href("ledere")}#ny-leder`} className={BUTTON}>
-            Ny leder
-          </Link>
-          <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
-            Ny medarbejder
-          </Link>
-        </div>
+        {/* Where people are added and leaders named (13 December 2026): on
+            every view the pair pushed the plan and the payroll a row down on
+            a phone. They stay together, as the owner set them. */}
+        {(view === "personale" || view === "ledere") && (
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${href("ledere")}#ny-leder`} className={BUTTON}>
+              Ny leder
+            </Link>
+            <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
+              Ny medarbejder
+            </Link>
+          </div>
+        )}
       </header>
 
       {(saved || problem) && (
@@ -547,16 +600,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </p>
       )}
 
+      {/* One row on a phone, scrolling sideways, the two parts divided by a
+          hairline (13 December 2026): two rows, each cut at the edge, took
+          140px before any work. The part names show from lg. */}
       <nav
         aria-label="Visninger"
-        className="grid gap-3 lg:flex lg:items-end lg:gap-10 lg:border-b lg:border-white/10"
+        className="relative -mx-4 flex overflow-x-auto border-b border-white/10 px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 sm:[mask-image:none] lg:items-end lg:gap-10 lg:overflow-visible"
       >
-        {VIEW_PARTS.map((part) => (
-          <div key={part.label} role="group" aria-label={part.label} className="min-w-0">
-            <p aria-hidden="true" className="mb-1 px-3 text-xs font-medium text-paper/65">
+        {VIEW_PARTS.map((part, index) => (
+          <div
+            key={part.label}
+            role="group"
+            aria-label={part.label}
+            className={`flex flex-none flex-col ${index ? "ml-2 border-l border-white/10 pl-2 lg:ml-0 lg:border-0 lg:pl-0" : ""}`}
+          >
+            <p
+              aria-hidden="true"
+              className="mb-1 hidden px-3 text-[13px] font-medium text-paper/65 lg:block"
+            >
               {part.label}
             </p>
-            <div className={`${TAB_BAR} lg:border-b-0`}>
+            <div className="flex gap-1">
               {VIEWS.filter(([key]) => (part.views as readonly string[]).includes(key)).map(
                 ([key, label]) => (
                   <Link
@@ -566,7 +630,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     className={tabClass(view === key)}
                   >
                     {label}
-                    {tabCounts[key] !== undefined && (
+                    {Boolean(tabCounts[key]) && (
                       <span className={tabCount(view === key)}>{tabCounts[key]}</span>
                     )}
                   </Link>
@@ -583,9 +647,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <h2 id="today-title" className="sr-only">
               I dag
             </h2>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
+            {/* Three to a row on a phone (13 December 2026): two to a row
+                made the six tiles three rows and pushed the list a screen and
+                a half down. */}
+            <dl className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
               {(["in", "break", "out"] as const).map((key) => (
-                <div key={key} className={`${CARD} min-w-0 p-3 sm:p-4`}>
+                <div key={key} className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
                   <dt className={`${EYEBROW} inline-flex items-center gap-2`}>
                     <span aria-hidden="true" className={`h-2 w-2 rounded-full ${STATE[key].dot}`} />
                     <Link
@@ -595,32 +662,34 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       {STATE[key].label} nu
                     </Link>
                   </dt>
-                  <dd className={`${FIGURE} mt-1 text-2xl`} data-staff-count={key}>
+                  <dd className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl`} data-staff-count={key}>
                     {counts[key]}
                   </dd>
-                  {key !== "out" && (
-                    <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
-                      {names(active.filter((person) => person.state.state === key))}
-                    </dd>
-                  )}
+                  <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                    {names(
+                      active.filter((person) => person.state.state === key),
+                      3,
+                    )}
+                  </dd>
                 </div>
               ))}
-              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+              <div className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
                 <dt className={EYEBROW}>
                   <Link
                     href={overviewHref("mangler")}
                     className="inline-flex min-h-[44px] items-center hover:text-paper"
                   >
-                    Ikke mødt efter planen
+                    <span className="sm:hidden">Ikke mødt</span>
+                    <span className="hidden sm:inline">Ikke mødt efter planen</span>
                   </Link>
                 </dt>
                 <dd
-                  className={`${FIGURE} mt-1 text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
+                  className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
                   data-today-missing={missingToday.length}
                 >
                   {missingToday.length}
                 </dd>
-                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
+                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
                   {missingToday.length
                     ? names(missingToday)
                     : lateToday.length
@@ -628,7 +697,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       : "Alle efter planen"}
                 </dd>
               </div>
-              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+              <div className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
                 <dt className={EYEBROW}>
                   <Link
                     href={overviewHref("fravaer")}
@@ -637,14 +706,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     Fravær i dag
                   </Link>
                 </dt>
-                <dd className={`${FIGURE} mt-1 text-2xl`} data-today-off={offToday.length}>
+                <dd
+                  className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl`}
+                  data-today-off={offToday.length}
+                >
                   {offToday.length}
                 </dd>
-                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
-                  {names(offToday)}
+                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                  {names(offToday, 3)}
                 </dd>
               </div>
-              <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
+              <div className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
                 <dt className={EYEBROW}>
                   <Link
                     href={href("fravaer")}
@@ -654,26 +726,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   </Link>
                 </dt>
                 <dd
-                  className={`${FIGURE} mt-1 text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
+                  className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
                   data-today-waiting={waitingTotal}
                 >
                   {waitingTotal}
                 </dd>
-                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
-                  {forgot.length
-                    ? `Glemt udstempling: ${names(forgot, 2)}`
-                    : "Anmodninger og beskeder"}
-                </dd>
-                {unread > 0 && (
-                  <dd>
+                {/* One line under the figure, as in the other tiles: a second
+                    link here made this tile set the height of all six. */}
+                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                  {forgot.length ? (
+                    `Glemt udstempling: ${names(forgot, 2)}`
+                  ) : unread > 0 ? (
                     <Link
                       href={href("beskeder")}
-                      className="inline-flex min-h-[44px] items-center text-xs font-semibold text-brand-200 hover:text-paper"
+                      className="font-semibold text-brand-200 hover:text-paper"
                     >
                       {unread} {unread === 1 ? "ulæst besked" : "ulæste beskeder"}
                     </Link>
-                  </dd>
-                )}
+                  ) : (
+                    "Anmodninger og beskeder"
+                  )}
+                </dd>
               </div>
             </dl>
             {reasonsToday.length > 0 && (
@@ -702,6 +775,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             attentionNotes={attentionNotes}
             missingIds={missingToday.map((person) => person.id)}
             offIds={offToday.map((person) => person.id)}
+            leaderIds={leaders.map((leader) => leader.id)}
             board={board}
             departments={departments}
             departmentName={departmentName}
@@ -723,8 +797,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm text-paper/75">
                   {shortDate(week, "da")} – {shortDate(addDays(week, 6), "da").replace(/\.$/, "")}.
-                  Tryk på en dag for at lægge en vagt. Ændringer når først medarbejderne, når du
-                  sender dem.
+                  <span className="hidden sm:inline">
+                    {" "}
+                    Tryk på en dag for at lægge en vagt. Ændringer når først medarbejderne, når du
+                    sender dem.
+                  </span>
                 </p>
               </div>
               {/* Where to look: the week and, with departments, which of them.
@@ -743,18 +820,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     Næste uge
                   </Link>
                 </nav>
+                {/* One form, one button (13 December 2026): "Gå til uge" and
+                    "Vis" were two forms side by side, and which one moved the
+                    week and which the department was a guess. */}
                 <form
                   method="get"
                   action="/admin/medarbejdere"
-                  className="flex min-w-0 items-center gap-2"
+                  className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:basis-auto"
                   data-week-jump
                 >
                   <input type="hidden" name="vis" value="vagtplan" />
-                  {departmentFilter && (
-                    <input type="hidden" name="afdeling" value={departmentFilter} />
-                  )}
                   <label htmlFor="plan-week" className="sr-only">
-                    Gå til uge med dato
+                    Uge med dato
                   </label>
                   <input
                     id="plan-week"
@@ -762,37 +839,30 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     type="date"
                     required
                     defaultValue={week}
-                    className={`${INPUT} min-w-0`}
+                    className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
                   />
-                  <button className={BUTTON}>Gå til uge</button>
+                  {departments.length > 0 && (
+                    <>
+                      <label className="sr-only" htmlFor="plan-department">
+                        Afdeling
+                      </label>
+                      <select
+                        id="plan-department"
+                        name="afdeling"
+                        defaultValue={departmentFilter ?? ""}
+                        className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
+                      >
+                        <option value="">Alle afdelinger</option>
+                        {departments.map((department) => (
+                          <option key={department.id} value={department.id}>
+                            {department.name}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                  <button className={BUTTON}>Vis</button>
                 </form>
-                {departments.length > 0 && (
-                  <form
-                    method="get"
-                    action="/admin/medarbejdere"
-                    className="flex min-w-0 basis-full gap-2 sm:basis-auto"
-                  >
-                    <input type="hidden" name="vis" value="vagtplan" />
-                    <input type="hidden" name="uge" value={week} />
-                    <label className="sr-only" htmlFor="plan-department">
-                      Afdeling
-                    </label>
-                    <select
-                      id="plan-department"
-                      name="afdeling"
-                      defaultValue={departmentFilter ?? ""}
-                      className={`${INPUT} min-w-0 flex-1`}
-                    >
-                      <option value="">Alle afdelinger</option>
-                      {departments.map((department) => (
-                        <option key={department.id} value={department.id}>
-                          {department.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button className={BUTTON}>Vis</button>
-                  </form>
-                )}
               </div>
             </div>
 
@@ -823,18 +893,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   {plan.pending === 1
                     ? "1 ændring er ikke sendt til medarbejderne."
                     : `${plan.pending} ændringer er ikke sendt til medarbejderne.`}
-                  <span className="mt-1 block text-xs text-paper/85">
+                  <span className="mt-1 block text-[13px] text-paper/85">
                     Gælder alle uger og afdelinger, også uden for denne visning.
                   </span>
                   {shortNotice > 0 && (
-                    <span className="mt-1 block text-xs text-amber-200" data-short-notice>
+                    <span className="mt-1 block text-[13px] text-amber-200" data-short-notice>
                       {shortNotice === 1
                         ? `1 ændring ligger inden for varslet på ${reminders.noticeDays} dage.`
                         : `${shortNotice} ændringer ligger inden for varslet på ${reminders.noticeDays} dage.`}{" "}
                       Sig det til medarbejderne, før du sender.
                     </span>
                   )}
-                  <span className="mt-1 block text-xs text-paper/85" id="draft-publish-status">
+                  <span className="mt-1 block text-[13px] text-paper/85" id="draft-publish-status">
                     {publishableDrafts} kan sendes nu.
                     {blockedDrafts > 0 &&
                       ` ${blockedDrafts} ligger i låste måneder og bliver som kladder, indtil måneden åbnes eller du fortryder ændringerne.`}
@@ -898,12 +968,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <span className="tabular-nums text-paper/85">
                           {draft.removed ? "Vagten fjernes" : `${draft.start}–${draft.end}`}
                           {lockedPlanMonths.has(draft.date.slice(0, 7)) && (
-                            <span className="block text-xs text-amber-200">
+                            <span className="block text-[13px] text-amber-200">
                               Låst måned, forbliver kladde
                             </span>
                           )}
                           {withinNotice(draft.date) && (
-                            <span className="block text-xs text-amber-200">Inden for varslet</span>
+                            <span className="block text-[13px] text-amber-200">
+                              Inden for varslet
+                            </span>
                           )}
                         </span>
                       </li>
@@ -913,141 +985,157 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               </div>
             )}
 
-            {plan.locked ? (
-              <p className="mt-3 text-sm text-amber-200">
-                Ugen ligger i en godkendt måned og kan ikke ændres.
-              </p>
-            ) : (
-              <details className="mt-4" data-week-tools>
-                <summary
-                  className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+            {/* The legend and the week's tools on one line (13 December
+                2026): "Fyld eller ryd ugen" stood alone on a row of its own. */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {types.length > 0 && (
+                <ul
+                  aria-label="Vagttyper"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-paper/85"
                 >
-                  Fyld eller ryd ugen
-                </summary>
-                <p className="mt-3 text-sm text-paper/75">
-                  Fyld, kopiér og gentag lægger kun vagter på tomme dage
-                  {departmentFilter
-                    ? `, og kun i ${departmentName.get(departmentFilter) ?? "afdelingen"}`
-                    : ""}
-                  .
-                </p>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
-                    <form method="post" action="/api/admin/medarbejdere/shift">
-                      <input type="hidden" name="date" value={week} />
-                      <input type="hidden" name="from" value="schedule" />
-                      {departmentFilter && (
-                        <input type="hidden" name="afdeling" value={departmentFilter} />
-                      )}
-                      <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
-                        Fyld ud fra fast arbejdstid
-                      </button>
-                    </form>
-                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                      Den faste uge for hver, der har en, uden helligdage.
-                    </p>
+                  {types.map((type) => (
+                    <li key={type.id} className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2.5 w-2.5 rounded-full ${SWATCH[type.color]}`}
+                      />
+                      {type.name} {hm(type.start)}–{hm(type.end)}
+                    </li>
+                  ))}
+                  <li className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-white/25" />
+                    Andet tidspunkt
                   </li>
-                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
-                    <form method="post" action="/api/admin/medarbejdere/shift">
-                      <input type="hidden" name="date" value={week} />
-                      <input type="hidden" name="from" value="previous" />
-                      {departmentFilter && (
-                        <input type="hidden" name="afdeling" value={departmentFilter} />
-                      )}
-                      <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
-                        Kopiér forrige uge
-                      </button>
-                    </form>
-                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                      Vagterne fra uge {isoWeek(addDays(week, -7))}, på de samme ugedage.
-                    </p>
+                  <li className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300" />
+                    Ikke sendt
                   </li>
-                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/shift"
-                      className="flex gap-2"
+                  <li>
+                    <a
+                      href="#vagttyper"
+                      className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                     >
-                      <input type="hidden" name="date" value={week} />
-                      {departmentFilter && (
-                        <input type="hidden" name="afdeling" value={departmentFilter} />
-                      )}
-                      <label className="sr-only" htmlFor="repeat-weeks">
-                        Antal uger
-                      </label>
-                      <select
-                        id="repeat-weeks"
-                        name="weeks"
-                        defaultValue="4"
-                        className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
-                      >
-                        {[1, 2, 3, 4, 6, 8].map((count) => (
-                          <option key={count} value={count}>
-                            {count} {count === 1 ? "uge" : "uger"} frem
-                          </option>
-                        ))}
-                      </select>
-                      <button name="op" value="repeat" className={BUTTON}>
-                        Gentag ugen
-                      </button>
-                    </form>
-                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                      Vagterne fra uge {isoWeek(week)} i de næste uger.
-                    </p>
+                      Ret vagttyperne
+                    </a>
                   </li>
-                  <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
-                    <details>
-                      <summary
-                        className={`${BUTTON} w-full cursor-pointer list-none sm:w-auto [&::-webkit-details-marker]:hidden`}
-                      >
-                        Ryd ugen
-                      </summary>
+                </ul>
+              )}
+              {plan.locked ? (
+                <p className="mt-3 text-sm text-amber-200">
+                  Ugen ligger i en godkendt måned og kan ikke ændres.
+                </p>
+              ) : (
+                <details className="group/tools open:basis-full" data-week-tools>
+                  <summary
+                    className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                  >
+                    Fyld eller ryd ugen
+                  </summary>
+                  <p className="mt-3 text-sm text-paper/75">
+                    Fyld, kopiér og gentag lægger kun vagter på tomme dage
+                    {departmentFilter
+                      ? `, og kun i ${departmentName.get(departmentFilter) ?? "afdelingen"}`
+                      : ""}
+                    .
+                  </p>
+                  <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                      <form method="post" action="/api/admin/medarbejdere/shift">
+                        <input type="hidden" name="date" value={week} />
+                        <input type="hidden" name="from" value="schedule" />
+                        {departmentFilter && (
+                          <input type="hidden" name="afdeling" value={departmentFilter} />
+                        )}
+                        <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
+                          Fyld ud fra fast arbejdstid
+                        </button>
+                      </form>
+                      <p className="mt-2 text-[13px] leading-5 text-paper/75">
+                        Den faste uge for hver, der har en, uden helligdage.
+                      </p>
+                    </li>
+                    <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                      <form method="post" action="/api/admin/medarbejdere/shift">
+                        <input type="hidden" name="date" value={week} />
+                        <input type="hidden" name="from" value="previous" />
+                        {departmentFilter && (
+                          <input type="hidden" name="afdeling" value={departmentFilter} />
+                        )}
+                        <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
+                          Kopiér forrige uge
+                        </button>
+                      </form>
+                      <p className="mt-2 text-[13px] leading-5 text-paper/75">
+                        Vagterne fra uge {isoWeek(addDays(week, -7))}, på de samme ugedage.
+                      </p>
+                    </li>
+                    <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
                       <form
                         method="post"
                         action="/api/admin/medarbejdere/shift"
-                        className="mt-2 text-sm"
+                        className="flex gap-2"
                       >
                         <input type="hidden" name="date" value={week} />
                         {departmentFilter && (
                           <input type="hidden" name="afdeling" value={departmentFilter} />
                         )}
-                        <p>
-                          {departmentFilter
-                            ? `Fjern afdelingens vagter i uge ${isoWeek(week)}?`
-                            : `Fjern alle vagter i uge ${isoWeek(week)}?`}
-                        </p>
-                        <button name="op" value="clear" className={`${BUTTON} mt-2`}>
-                          Ja, ryd ugen
+                        <label className="sr-only" htmlFor="repeat-weeks">
+                          Antal uger
+                        </label>
+                        <select
+                          id="repeat-weeks"
+                          name="weeks"
+                          defaultValue="4"
+                          className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
+                        >
+                          {[1, 2, 3, 4, 6, 8].map((count) => (
+                            <option key={count} value={count}>
+                              {count} {count === 1 ? "uge" : "uger"} frem
+                            </option>
+                          ))}
+                        </select>
+                        <button name="op" value="repeat" className={BUTTON}>
+                          Gentag ugen
                         </button>
                       </form>
-                    </details>
-                    <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                      Tømmer ugen for vagter.
-                    </p>
-                  </li>
-                </ul>
-              </details>
-            )}
-            {types.length > 0 && (
-              <ul
-                aria-label="Vagttyper"
-                className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-paper/85"
-              >
-                {types.map((type) => (
-                  <li key={type.id} className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className={`h-2.5 w-2.5 rounded-full ${SWATCH[type.color]}`}
-                    />
-                    {type.name} {hm(type.start)}–{hm(type.end)}
-                  </li>
-                ))}
-                <li className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300" />
-                  Ikke sendt
-                </li>
-              </ul>
-            )}
+                      <p className="mt-2 text-[13px] leading-5 text-paper/75">
+                        Vagterne fra uge {isoWeek(week)} i de næste uger.
+                      </p>
+                    </li>
+                    <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
+                      <details>
+                        <summary
+                          className={`${BUTTON} w-full cursor-pointer list-none sm:w-auto [&::-webkit-details-marker]:hidden`}
+                        >
+                          Ryd ugen
+                        </summary>
+                        <form
+                          method="post"
+                          action="/api/admin/medarbejdere/shift"
+                          className="mt-2 text-sm"
+                        >
+                          <input type="hidden" name="date" value={week} />
+                          {departmentFilter && (
+                            <input type="hidden" name="afdeling" value={departmentFilter} />
+                          )}
+                          <p>
+                            {departmentFilter
+                              ? `Fjern afdelingens vagter i uge ${isoWeek(week)}?`
+                              : `Fjern alle vagter i uge ${isoWeek(week)}?`}
+                          </p>
+                          <button name="op" value="clear" className={`${BUTTON} mt-2`}>
+                            Ja, ryd ugen
+                          </button>
+                        </form>
+                      </details>
+                      <p className="mt-2 text-[13px] leading-5 text-paper/75">
+                        Tømmer ugen for vagter.
+                      </p>
+                    </li>
+                  </ul>
+                </details>
+              )}
+            </div>
           </div>
 
           <>
@@ -1058,6 +1146,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               types={types}
               locked={plan.locked}
               costs={plannerCosts}
+              partialCost={plannerPartialCost}
               department={departmentFilter}
               departments={departments.map((item) => ({ id: item.id, name: item.name }))}
               tasks={recentTasks}
@@ -1092,7 +1181,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             )}
           </>
 
-          <details className={`${CARD} p-5`} data-shift-types>
+          <details id="vagttyper" className={`${CARD} scroll-mt-6 p-5`} data-shift-types>
             <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">
               Vagttyper ({types.length})
             </summary>
@@ -1210,32 +1299,64 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             Beskeder fra medarbejdere
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Hver medarbejder har én samtale med lederen. Svar på medarbejderens side; kun
-            medarbejderen og panelet kan læse den.
+            Hver medarbejder har én samtale med lederen; kun medarbejderen og panelet kan læse den.
+            Svar her, eller åbn samtalen.
           </p>
           {threads.length ? (
             <ul className="mt-4 divide-y divide-white/10">
               {threads.map((thread) => (
-                <li key={thread.staff_id} data-thread-row={thread.name}>
+                <li key={thread.staff_id} data-thread-row={thread.name} className="py-2.5">
                   <Link
                     href={`/admin/medarbejdere/${thread.staff_id}#beskeder`}
-                    className="flex min-h-[56px] items-center justify-between gap-3 py-2.5 hover:text-brand-200"
+                    className="flex min-h-[44px] items-start justify-between gap-3 hover:text-brand-200"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{thread.name}</span>
-                      <span className="block text-xs text-paper/75">
-                        {thread.last_sender === "staff" ? "Medarbejderen skrev" : "Du skrev"}{" "}
+                      {/* The newest words, so a message is known before it is
+                          opened (13 December 2026). */}
+                      <span className="mt-0.5 block line-clamp-2 text-sm text-paper/85">
+                        {thread.last_sender === "admin" ? "Dig: " : ""}
+                        {thread.last_body}
+                      </span>
+                      <span className="block text-[13px] text-paper/70">
                         {localDate(thread.last_at) === today
-                          ? `i dag kl. ${localTime(thread.last_at)}`
+                          ? `I dag kl. ${localTime(thread.last_at)}`
                           : `${shortDate(localDate(thread.last_at), "da")} kl. ${localTime(thread.last_at)}`}
                       </span>
                     </span>
                     {thread.unread > 0 && (
-                      <span className="flex-none rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white">
+                      <span className="flex-none rounded-full bg-brand-600 px-2.5 py-1 text-[13px] font-bold text-white">
                         {thread.unread} {thread.unread === 1 ? "ny" : "nye"}
                       </span>
                     )}
                   </Link>
+                  <details className="group mt-1">
+                    <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center text-sm font-semibold text-brand-200 hover:text-paper [&::-webkit-details-marker]:hidden">
+                      Svar {thread.name.split(/\s+/)[0]}
+                    </summary>
+                    <form
+                      method="post"
+                      action="/api/admin/medarbejdere/message"
+                      className="grid gap-2 sm:max-w-2xl"
+                    >
+                      <input type="hidden" name="id" value={thread.staff_id} />
+                      <input type="hidden" name="back" value="list" />
+                      <label htmlFor={`reply-${thread.staff_id}`} className="sr-only">
+                        Svar til {thread.name}
+                      </label>
+                      <textarea
+                        id={`reply-${thread.staff_id}`}
+                        name="body"
+                        required
+                        maxLength={2000}
+                        rows={2}
+                        className={`${INPUT} min-h-[72px]`}
+                      />
+                      <div>
+                        <button className={PRIMARY_BUTTON}>Send svar</button>
+                      </div>
+                    </form>
+                  </details>
                 </li>
               ))}
             </ul>
@@ -1246,12 +1367,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <form
               method="post"
               action="/api/admin/medarbejdere/message"
-              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-xl"
+              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-2xl"
             >
+              <input type="hidden" name="back" value="list" />
               <label htmlFor="new-message-to" className={EYEBROW}>
                 Skriv til
               </label>
-              <select id="new-message-to" name="id" required className={INPUT}>
+              {/* Nobody is chosen until the manager chooses (13 December
+                  2026): the first name stood ready, and a message could go
+                  to the wrong person. */}
+              <select id="new-message-to" name="id" required defaultValue="" className={INPUT}>
+                <option value="" disabled>
+                  Vælg en medarbejder
+                </option>
                 {active.map((person) => (
                   <option key={person.id} value={person.id}>
                     {person.name}
@@ -1285,23 +1413,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             Nyt til alle medarbejdere eller én afdeling. Det står under Beskeder i stempeluret, med
             et mærke, til det er læst.
           </p>
+          {/* Labels that stay when the field is filled, and the width of
+              the message form above (13 December 2026). */}
           <form
             method="post"
             action="/api/admin/medarbejdere/news"
-            className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+            className="mt-3 grid gap-x-2 gap-y-1 sm:max-w-2xl sm:grid-cols-[minmax(0,1fr)_12rem]"
           >
-            <label htmlFor="news-heading" className="sr-only">
+            <label htmlFor="news-heading" className={EYEBROW}>
               Overskrift
             </label>
-            <input
-              id="news-heading"
-              name="title"
-              required
-              maxLength={120}
-              placeholder="Overskrift"
-              className={INPUT}
-            />
-            <label htmlFor="news-for" className="sr-only">
+            <label htmlFor="news-for" className={`${EYEBROW} hidden sm:block`}>
+              Til
+            </label>
+            <input id="news-heading" name="title" required maxLength={120} className={INPUT} />
+            <label htmlFor="news-for" className={`${EYEBROW} mt-1 sm:hidden`}>
               Til
             </label>
             <select id="news-for" name="for" defaultValue="" className={INPUT}>
@@ -1312,8 +1438,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </option>
               ))}
             </select>
-            <label htmlFor="news-body" className="sr-only">
-              Tekst
+            <label htmlFor="news-body" className={`${EYEBROW} mt-2 sm:col-span-2`}>
+              Hvad skal medarbejderne vide?
             </label>
             <textarea
               id="news-body"
@@ -1321,13 +1447,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               required
               maxLength={2000}
               rows={3}
-              placeholder="Hvad skal medarbejderne vide?"
               className={`${INPUT} sm:col-span-2`}
             />
             <button
               name="op"
               value="post"
-              className={`${PRIMARY_BUTTON} sm:col-span-2 sm:justify-self-start`}
+              className={`${PRIMARY_BUTTON} mt-2 sm:col-span-2 sm:justify-self-start`}
             >
               Læg nyheden op
             </button>
@@ -1342,7 +1467,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   <span className="min-w-0">
                     <span className="block font-semibold">{item.title}</span>
-                    <span className="block text-xs text-paper/75">
+                    <span className="block text-[13px] text-paper/75">
                       {shortDate(localDate(item.created_at), "da")} {localTime(item.created_at)}
                       {item.department_id
                         ? `, til ${departmentName.get(item.department_id) ?? "en afdeling"}`
@@ -1361,12 +1486,58 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       </span>
                     )}
                   </span>
-                  <form method="post" action="/api/admin/medarbejdere/news">
-                    <input type="hidden" name="id" value={item.id} />
-                    <button name="op" value="delete" className={BUTTON}>
-                      Slet
-                    </button>
-                  </form>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <details className="group" data-news-edit>
+                      <summary
+                        className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
+                      >
+                        Ret
+                      </summary>
+                      <form
+                        method="post"
+                        action="/api/admin/medarbejdere/news"
+                        className={`${CARD} mt-2 grid w-full max-w-md gap-2 p-4`}
+                      >
+                        <input type="hidden" name="id" value={item.id} />
+                        <label htmlFor={`edit-title-${item.id}`} className={EYEBROW}>
+                          Overskrift
+                        </label>
+                        <input
+                          id={`edit-title-${item.id}`}
+                          name="title"
+                          required
+                          maxLength={120}
+                          defaultValue={item.title}
+                          className={INPUT}
+                        />
+                        <label htmlFor={`edit-body-${item.id}`} className={EYEBROW}>
+                          Tekst
+                        </label>
+                        <textarea
+                          id={`edit-body-${item.id}`}
+                          name="body"
+                          required
+                          maxLength={2000}
+                          rows={4}
+                          defaultValue={item.body}
+                          className={INPUT}
+                        />
+                        <div>
+                          <button name="op" value="edit" className={PRIMARY_BUTTON}>
+                            Gem rettelsen
+                          </button>
+                        </div>
+                      </form>
+                    </details>
+                    <Confirm
+                      label="Slet"
+                      action="/api/admin/medarbejdere/news"
+                      fields={{ op: "delete", id: item.id }}
+                      note="Nyheden forsvinder fra stempeluret hos alle, der kunne se den."
+                      tick={`Slet »${item.title}«`}
+                      align="right"
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -1389,9 +1560,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 aria-labelledby="pending-title"
                 className={`${CARD} p-5`}
               >
-                <h2 id="pending-title" className="font-semibold">
-                  Fravær, der venter på svar
-                </h2>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 id="pending-title" className="font-semibold">
+                    Fravær, der venter på svar
+                  </h2>
+                  {pending.length > 1 && (
+                    <Confirm
+                      label={`Godkend alle ${pending.length}`}
+                      action="/api/admin/medarbejdere/absence"
+                      fields={{ op: "approve_all" }}
+                      tick="Jeg har læst dem alle"
+                      note="Det er det samme som at godkende dem en ad gangen, uden besked med svaret."
+                      align="right"
+                    >
+                      {pending.map(({ item }) => (
+                        <input key={item.id} type="hidden" name="absence" value={item.id} />
+                      ))}
+                    </Confirm>
+                  )}
+                </div>
                 {pending.length ? (
                   <ul className="mt-3 space-y-3">
                     {pending.map(({ person, item }) => (
@@ -1399,6 +1586,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         key={item.id}
                         className="flex gap-3 rounded-lg bg-[var(--admin-inset)] p-3 text-sm"
                         data-pending-absence={item.id}
+                        data-absence-of={person.name}
                       >
                         <Initials name={person.name} tone="dark" />
                         <div className="min-w-0 flex-1">
@@ -1420,29 +1608,20 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             {item.half_day ? " (halv dag)" : ""}
                           </p>
                           {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
-                          <form
-                            method="post"
+                          <AbsenceContext
+                            item={item}
+                            person={person}
+                            left={holidayLeft[person.id]}
+                            waited={waitedSince(item.requested_at)}
+                            shifts={shiftsIn(person.id, item.from_date, item.to_date)}
+                            awayToo={awayToo(person.id, item.from_date, item.to_date)}
+                            leaders={leadersFor(person.id, "absence")}
+                          />
+                          <Decide
                             action="/api/admin/medarbejdere/absence"
-                            className="mt-2 flex flex-wrap items-center gap-2"
-                          >
-                            <input type="hidden" name="absence" value={item.id} />
-                            <label className="sr-only" htmlFor={`note-${item.id}`}>
-                              Bemærkning til medarbejderen
-                            </label>
-                            <input
-                              id={`note-${item.id}`}
-                              name="note"
-                              maxLength={300}
-                              placeholder="Bemærkning (valgfri)"
-                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
-                            />
-                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                              Godkend
-                            </button>
-                            <button name="op" value="reject" className={BUTTON}>
-                              Afvis
-                            </button>
-                          </form>
+                            fields={{ absence: item.id }}
+                            id={item.id}
+                          />
                         </div>
                       </li>
                     ))}
@@ -1460,9 +1639,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 aria-labelledby="corrections-title"
                 className={`${CARD} p-5`}
               >
-                <h2 id="corrections-title" className="font-semibold">
-                  Rettelser fra medarbejdere
-                </h2>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 id="corrections-title" className="font-semibold">
+                    Rettelser fra medarbejdere
+                  </h2>
+                  {openRequests.length > 1 && (
+                    <Confirm
+                      label={`Godkend alle ${openRequests.length}`}
+                      action="/api/admin/medarbejdere/request"
+                      fields={{ op: "approve_all" }}
+                      tick="Jeg har læst dem alle"
+                      note="Hver rettelse skrives i tidsregistreringen med medarbejderens begrundelse."
+                      align="right"
+                    >
+                      {openRequests.map((item) => (
+                        <input key={item.id} type="hidden" name="request" value={item.id} />
+                      ))}
+                    </Confirm>
+                  )}
+                </div>
                 {openRequests.length > 0 && (
                   <p className="mt-1 max-w-2xl text-sm text-paper/75">
                     En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens
@@ -1491,29 +1686,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             <time dateTime={item.date}>{dated(item.date)}</time>
                           </p>
                           <p className="mt-1 text-paper/75">{item.reason}</p>
-                          <form
-                            method="post"
+                          <CorrectionContext
+                            item={item}
+                            person={personById.get(item.staff_id) ?? null}
+                            eventsFrom={firstDay}
+                            waited={waitedSince(item.requested_at)}
+                            leaders={leadersFor(item.staff_id, "corrections")}
+                          />
+                          <Decide
                             action="/api/admin/medarbejdere/request"
-                            className="mt-2 flex flex-wrap items-center gap-2"
-                          >
-                            <input type="hidden" name="request" value={item.id} />
-                            <label className="sr-only" htmlFor={`rnote-${item.id}`}>
-                              Bemærkning til medarbejderen
-                            </label>
-                            <input
-                              id={`rnote-${item.id}`}
-                              name="note"
-                              maxLength={300}
-                              placeholder="Bemærkning (valgfri)"
-                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
-                            />
-                            <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                              Godkend
-                            </button>
-                            <button name="op" value="reject" className={BUTTON}>
-                              Afvis
-                            </button>
-                          </form>
+                            fields={{ request: item.id }}
+                            id={item.id}
+                          />
                         </div>
                       </li>
                     ))}
@@ -1560,19 +1744,23 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             {item.department ? `, ${item.department}` : ""}:{" "}
                             {REPORT_KIND_LABEL.da[item.kind]}
                             <span
-                              className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-[13px] font-semibold ${
                                 item.status === "new"
                                   ? "bg-brand-600 text-white"
                                   : "bg-amber-400/15 text-amber-100"
                               }`}
                             >
-                              {REPORT_STATUS_LABEL.da[item.status]}
+                              {/* From the manager's side a new report is new,
+                                  not "Sendt" as the employee reads it. */}
+                              {item.status === "new" ? "Ny" : REPORT_STATUS_LABEL.da[item.status]}
                             </span>
                           </p>
                           <p className="mt-1 whitespace-pre-line break-words">{item.body}</p>
-                          <p className="mt-1 text-xs text-paper/75">
+                          <p className="mt-1 text-[13px] text-paper/75">
                             {shortDate(localDate(item.created_at), "da")} kl.{" "}
-                            {localTime(item.created_at)}
+                            {localTime(item.created_at)}.{" "}
+                            {leadersFor(item.staff_id, "reports").length > 0 &&
+                              `${leadersFor(item.staff_id, "reports").join(" og ")} kan også svare, som leder.`}
                           </p>
                           {item.reply && <p className="mt-1 text-paper/85">Svar: {item.reply}</p>}
                           <form
@@ -1581,19 +1769,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             className="mt-2 flex flex-wrap items-center gap-2"
                           >
                             <input type="hidden" name="report" value={item.id} />
-                            <label className="sr-only" htmlFor={`report-${item.id}`}>
-                              Svar til medarbejderen
+                            <label
+                              className="basis-full text-[13px] text-paper/75"
+                              htmlFor={`report-${item.id}`}
+                            >
+                              Svar til medarbejderen (valgfrit)
                             </label>
                             <input
                               id={`report-${item.id}`}
                               name="reply"
                               maxLength={300}
-                              placeholder="Svar (valgfrit)"
-                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
+                              className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1`}
                             />
                             {item.status === "new" && (
                               <button name="status" value="working" className={BUTTON}>
-                                Tag den
+                                Sæt i gang
                               </button>
                             )}
                             <button name="status" value="done" className={PRIMARY_BUTTON}>
@@ -1788,21 +1978,30 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 ([, section]) => section,
               )}
               <section aria-labelledby="upcoming-title" className={`${CARD} p-5`}>
+                {/* Sickness is reported, not approved (13 December 2026): the
+                    heading said "approved" over a sick day. */}
                 <h2 id="upcoming-title" className="font-semibold">
-                  Godkendt fravær de næste 30 dage
+                  Fravær de næste 30 dage
                 </h2>
                 {upcoming.length ? (
                   <ul className="mt-3 divide-y divide-white/10 text-sm">
                     {upcoming.map(({ person, item }) => (
-                      <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
+                      <li
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-x-2 py-1"
+                      >
                         <Link
                           href={`/admin/medarbejdere/${person.id}#fravaer`}
-                          className="font-semibold hover:text-brand-200"
+                          className="inline-flex min-h-11 items-center font-semibold hover:text-brand-200"
                         >
                           {person.name}
                         </Link>
                         <span className="text-paper/75">
-                          {ABSENCE_LABEL.da[item.kind]},{" "}
+                          {ABSENCE_LABEL.da[item.kind]}
+                          {item.kind === "syg" || item.kind === "barn_syg"
+                            ? " (meldt)"
+                            : " (godkendt)"}
+                          ,{" "}
                           {item.from_date === item.to_date
                             ? shortDate(item.from_date, "da")
                             : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
@@ -1820,7 +2019,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
 
       {view === "ledere" && (
         <section id="ledere" aria-labelledby="leaders-title" className="space-y-4">
-          <div className={`${CARD} p-5`}>
+          {/* A heading and its lead, not a card of text on its own
+              (13 December 2026). */}
+          <div>
             <h2 id="leaders-title" className="font-semibold">
               Ledere og rettigheder
             </h2>
@@ -1846,13 +2047,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   {leaders.map((leader) => (
                     <li key={leader.id} className={`${CARD} p-5`} data-leader={leader.name}>
                       <div className="flex items-start gap-3">
-                        <Initials name={leader.name} />
+                        <Initials name={leader.name} tone="dark" />
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/admin/medarbejdere/${leader.id}`}
-                            className="font-semibold hover:text-brand-200"
+                            className="inline-flex items-center gap-1.5 font-semibold hover:text-brand-200"
                           >
                             {leader.name}
+                            <LeaderCrown />
                           </Link>
                           <p className="text-sm text-paper/75">
                             Leder af {leader.departments.map((item) => item.name).join(", ")}
@@ -1863,7 +2065,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         {LEADER_RIGHTS.filter((right) => leader.rights[right]).map((right) => (
                           <li
                             key={right}
-                            className="rounded-full bg-brand-400/15 px-2.5 py-1 text-xs font-medium text-brand-100"
+                            className="rounded-full bg-brand-400/15 px-2.5 py-1 text-[13px] font-medium text-brand-100"
                           >
                             {RIGHT_COPY[right].label}
                           </li>
@@ -1888,13 +2090,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           person={leader.id}
                         />
                       </details>
-                      <form method="post" action="/api/admin/medarbejdere/leader" className="mt-2">
-                        <input type="hidden" name="op" value="remove" />
-                        <input type="hidden" name="staff" value={leader.id} />
-                        <button className={BUTTON} aria-label={`Fjern ${leader.name} som leder`}>
-                          Fjern som leder
-                        </button>
-                      </form>
+                      <div className="mt-2">
+                        <Confirm
+                          label="Fjern som leder"
+                          action="/api/admin/medarbejdere/leader"
+                          fields={{ op: "remove", staff: leader.id }}
+                          note="Din afdeling forsvinder fra lederens stempelur med det samme. Rettighederne glemmes."
+                          tick={`${leader.name} er ikke længere leder`}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -1946,41 +2150,79 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   className="flex flex-wrap items-center gap-2 py-3"
                   data-department={department.name}
                 >
-                  <form
-                    method="post"
-                    action="/api/admin/medarbejdere/department"
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                  >
-                    <input type="hidden" name="department" value={department.id} />
-                    <label className="sr-only" htmlFor={`dep-${department.id}`}>
-                      Navn
-                    </label>
-                    <input
-                      id={`dep-${department.id}`}
-                      name="name"
-                      required
-                      maxLength={60}
-                      defaultValue={department.name}
-                      className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1`}
-                    />
-                    <span className="text-sm text-paper/75">
-                      {department.members} {department.members === 1 ? "aktiv" : "aktive"}
-                      {department.former
-                        ? `, ${department.former} ${department.former === 1 ? "fratrådt" : "fratrådte"}`
-                        : ""}
-                    </span>
-                    <button name="op" value="rename" className={BUTTON}>
-                      Omdøb
-                    </button>
-                    <button
-                      name="op"
-                      value="delete"
-                      className={BUTTON}
-                      disabled={department.members + department.former > 0}
-                    >
-                      Slet
-                    </button>
-                  </form>
+                  {/* The name is a heading, renamed behind its own step, and
+                      deleting asks once (13 December 2026): the name stood
+                      in an open field with two buttons, every visit. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                    <h3 className="min-w-0 font-semibold">
+                      {department.name}
+                      <span className="ml-2 text-sm font-normal text-paper/75">
+                        {department.members} {department.members === 1 ? "aktiv" : "aktive"}
+                        {department.former
+                          ? `, ${department.former} ${department.former === 1 ? "fratrådt" : "fratrådte"}`
+                          : ""}
+                      </span>
+                    </h3>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <details className="group">
+                        <summary
+                          className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
+                        >
+                          Omdøb
+                        </summary>
+                        <form
+                          method="post"
+                          action="/api/admin/medarbejdere/department"
+                          className={`${CARD} mt-2 flex w-full max-w-sm flex-wrap items-end gap-2 p-4`}
+                        >
+                          <input type="hidden" name="department" value={department.id} />
+                          <div className="min-w-0 flex-1">
+                            <label className={EYEBROW} htmlFor={`dep-${department.id}`}>
+                              Nyt navn
+                            </label>
+                            <input
+                              id={`dep-${department.id}`}
+                              name="name"
+                              required
+                              maxLength={60}
+                              defaultValue={department.name}
+                              className={`${INPUT} mt-1 block w-full`}
+                            />
+                          </div>
+                          <button name="op" value="rename" className={PRIMARY_BUTTON}>
+                            Gem navnet
+                          </button>
+                        </form>
+                      </details>
+                      {department.members + department.former > 0 ? (
+                        <span className="inline-flex items-center gap-2">
+                          <button
+                            name="op"
+                            value="delete"
+                            className={BUTTON}
+                            disabled
+                            aria-describedby={`dep-delete-${department.id}`}
+                          >
+                            Slet
+                          </button>
+                          <span
+                            id={`dep-delete-${department.id}`}
+                            className="max-w-[12rem] text-[13px] leading-5 text-paper/70"
+                          >
+                            Kan slettes, når ingen er i den, heller ikke fratrådte
+                          </span>
+                        </span>
+                      ) : (
+                        <Confirm
+                          label="Slet"
+                          action="/api/admin/medarbejdere/department"
+                          fields={{ op: "delete", department: department.id }}
+                          tick={`Slet afdelingen ${department.name}`}
+                          align="right"
+                        />
+                      )}
+                    </div>
+                  </div>
                   {/* How many it needs each weekday (11 December 2026): the plan
                       shows planned against needed under each day. */}
                   <form
@@ -1996,7 +2238,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         {WEEKDAY_KEYS.map((day) => (
                           <label
                             key={day}
-                            className="grid gap-0.5 text-center text-xs text-paper/75"
+                            className="grid gap-0.5 text-center text-[13px] text-paper/75"
                           >
                             {upperFirst(DAY_SHORT[Number(day) % 7])}
                             <input
@@ -2005,7 +2247,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                               inputMode="numeric"
                               min={0}
                               max={99}
-                              defaultValue={department.staffing[day] ?? ""}
+                              defaultValue={department.staffing[day] ?? 0}
                               aria-label={`${department.name}, ${DAY_SHORT[Number(day) % 7]}`}
                               className={`${INPUT} w-full !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                             />
@@ -2017,70 +2259,29 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       Gem bemanding
                     </button>
                   </form>
-                  {/* Who leads it: they answer for it in the clock, on their own phone. */}
+                  {/* Who leads it, with a crown; leaders and their rights are
+                      set in one place, under Ledere (13 December 2026): here
+                      a leader was made without rights and could differ from
+                      what Ledere showed. */}
                   <div className="basis-full" data-department-leaders={department.leaders.length}>
-                    <p className="text-sm text-paper/75">
-                      {department.leaders.length ? "Ledere:" : "Ingen leder endnu."}
-                    </p>
-                    {department.leaders.length > 0 && (
-                      <ul className="mt-1 flex flex-wrap gap-2">
-                        {department.leaders.map((leader) => (
-                          <li key={leader.id}>
-                            <form
-                              method="post"
-                              action="/api/admin/medarbejdere/department"
-                              className="inline-flex items-center gap-1 rounded-full bg-[var(--admin-inset)] pl-3 text-sm"
-                            >
-                              <input type="hidden" name="department" value={department.id} />
-                              <input type="hidden" name="staff" value={leader.id} />
-                              <span className="font-semibold">{leader.name}</span>
-                              <button
-                                name="op"
-                                value="unlead"
-                                aria-label={`Fjern ${leader.name} som leder af ${department.name}`}
-                                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-paper/80 hover:text-paper"
-                              >
-                                Fjern
-                              </button>
-                            </form>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <form
-                      method="post"
-                      action="/api/admin/medarbejdere/department"
-                      className="mt-2 flex flex-wrap gap-2"
-                    >
-                      <input type="hidden" name="department" value={department.id} />
-                      <label className="sr-only" htmlFor={`lead-${department.id}`}>
-                        Ny leder af {department.name}
-                      </label>
-                      <select
-                        id={`lead-${department.id}`}
-                        name="staff"
-                        required
-                        defaultValue=""
-                        className={`${INPUT} min-w-0 basis-full sm:basis-56 sm:flex-none`}
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-paper/80">
+                      {department.leaders.length ? (
+                        department.leaders.map((leader) => (
+                          <span key={leader.id} className="inline-flex items-center gap-1.5">
+                            <LeaderCrown />
+                            <span className="font-semibold text-paper">{leader.name}</span>
+                          </span>
+                        ))
+                      ) : (
+                        <span>Ingen leder endnu.</span>
+                      )}
+                      <Link
+                        href={`${href("ledere")}#ny-leder`}
+                        className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                       >
-                        <option value="" disabled>
-                          Vælg en medarbejder
-                        </option>
-                        {active
-                          .filter(
-                            (person) =>
-                              !department.leaders.some((leader) => leader.id === person.id),
-                          )
-                          .map((person) => (
-                            <option key={person.id} value={person.id}>
-                              {person.name}
-                            </option>
-                          ))}
-                      </select>
-                      <button name="op" value="lead" className={BUTTON}>
-                        Gør til leder
-                      </button>
-                    </form>
+                        {department.leaders.length ? "Ret ledere og rettigheder" : "Vælg en leder"}
+                      </Link>
+                    </p>
                   </div>
                 </li>
               ))}
@@ -2120,6 +2321,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
             Stempeluret sender dem selv som besked til medarbejderens telefon. Afdelingens ledere
             får besked, når nogen ikke er stemplet ind til en vagt.
+          </p>
+          {/* Whether the sweep runs, said first and once (13 December 2026):
+              it stood under the save button, after a second amber line. */}
+          <p
+            className={`mt-3 text-[13px] ${runHealth === "ok" ? "text-paper/75" : "rounded-lg bg-amber-400/[0.08] p-3 text-amber-200"}`}
+            data-reminder-last-run={runHealth}
+          >
+            {reminders.lastRun
+              ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
+              : "Har ikke kørt endnu"}
+            {runHealth !== "ok" &&
+              ". Den skal køre hvert 20. minut fra morgen til midnat, og indtil den gør, sendes ingen påmindelser."}
           </p>
           <form
             method="post"
@@ -2206,21 +2419,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     ? "Ingen aktive medarbejdere endnu."
                     : reminders.push.on === reminders.push.active
                       ? `Alle ${reminders.push.active} medarbejdere har slået beskeder til på telefonen.`
-                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}
+                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}{" "}
+                {reminders.push.configured &&
+                  reminders.push.active > 0 &&
+                  reminders.push.on < reminders.push.active && (
+                    <Link
+                      href={`${href("beskeder")}#nyt`}
+                      className="inline-flex min-h-11 items-center font-semibold text-brand-200 underline hover:text-paper"
+                    >
+                      Bed dem om det i et firmanyt
+                    </Link>
+                  )}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div>
               <button className={PRIMARY_BUTTON}>Gem påmindelserne</button>
-              <span
-                className={`text-[13px] ${runHealth === "ok" ? "text-paper/75" : "text-amber-300"}`}
-                data-reminder-last-run={runHealth}
-              >
-                {reminders.lastRun
-                  ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
-                  : "Har ikke kørt endnu"}
-                {runHealth !== "ok" &&
-                  ". Den skal køre hvert 20. minut fra morgen til midnat, og indtil den gør, sendes ingen påmindelser."}
-              </span>
             </div>
           </form>
         </section>
@@ -2308,12 +2521,33 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 id="export-month"
                 name="maaned"
                 type="month"
-                defaultValue={today.slice(0, 7)}
+                defaultValue={payrollMonth}
                 max={today.slice(0, 7)}
                 required
                 className={`${INPUT} mt-1 block`}
               />
             </div>
+            {departments.length > 0 && (
+              <div>
+                <label htmlFor="export-department" className={EYEBROW}>
+                  Afdeling
+                </label>
+                <select
+                  id="export-department"
+                  name="afdeling"
+                  defaultValue=""
+                  className={`${INPUT} mt-1 block`}
+                >
+                  <option value="">Alle</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+                  <option value="ingen">Uden afdeling</option>
+                </select>
+              </div>
+            )}
             <button name="type" value="summary" className={PRIMARY_BUTTON}>
               Hent oversigt
             </button>
@@ -2321,6 +2555,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               Hent dag for dag
             </button>
           </form>
+          {/* Payroll reads a month that is over and approved (13 December
+              2026: the form opened on the running month, whose hours still
+              move, and said nothing of whether it was approved). */}
+          <p
+            className="mt-2 text-[13px] text-paper/75"
+            data-export-locked={payrollLocked ? "yes" : "no"}
+          >
+            {upperFirst(monthName(payrollMonth, "da"))}{" "}
+            {payrollLocked
+              ? "er godkendt og låst: tallene ændrer sig ikke."
+              : "er ikke godkendt endnu: tallene kan stadig ændre sig. Godkend den herunder, før den sendes til løn."}
+          </p>
+          {exportPreview && <ExportPreview preview={exportPreview} />}
         </section>
       )}
 
@@ -2367,6 +2614,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           id={`unlock-${month}`}
                           name="reason"
                           required
+                          minLength={3}
                           maxLength={300}
                           placeholder="Begrundelse"
                           className={`${INPUT} placeholder:text-paper/65`}
@@ -2376,13 +2624,23 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         </button>
                       </form>
                     </details>
+                  ) : openInMonth(month) ? (
+                    <Link
+                      href={href("fravaer")}
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-200 hover:text-paper"
+                      data-lock-blocked={openInMonth(month)}
+                    >
+                      {openInMonth(month)}{" "}
+                      {openInMonth(month) === 1 ? "anmodning venter" : "anmodninger venter"}
+                    </Link>
                   ) : (
-                    <form method="post" action="/api/admin/medarbejdere/lock">
-                      <input type="hidden" name="month" value={month} />
-                      <button name="op" value="lock" className={BUTTON}>
-                        Godkend og lås
-                      </button>
-                    </form>
+                    <Confirm
+                      label="Godkend og lås"
+                      action="/api/admin/medarbejdere/lock"
+                      fields={{ month, op: "lock" }}
+                      tick={`Timerne for ${monthName(month, "da")} er tjekket`}
+                      note="Ingen rettelse, intet fravær og ingen anmodning kan derefter ændre måneden, før den åbnes igen med en begrundelse."
+                    />
                   )}
                 </li>
               );
@@ -2391,389 +2649,5 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </section>
       )}
     </div>
-  );
-}
-
-function Directory({
-  waiting,
-  attentionIds,
-  attentionNotes,
-  missingIds,
-  offIds,
-  board,
-  departments,
-  departmentName,
-  params,
-  today,
-  monday,
-  now,
-}: {
-  waiting: Record<string, { requests: number; absences: number; unread: number }>;
-  attentionIds: string[];
-  attentionNotes: Record<string, string>;
-  missingIds: string[];
-  offIds: string[];
-  board: BoardRow[];
-  departments: { id: string; name: string }[];
-  departmentName: Map<string, string>;
-  params: Query;
-  today: string;
-  monday: string;
-  now: Date;
-}) {
-  const q = scalar(params.q).trim().toLowerCase().slice(0, 80);
-  const department = scalar(params.afdeling);
-  const status = [
-    "aktive",
-    "inde",
-    "pause",
-    "ude",
-    "mangler",
-    "fravaer",
-    "handling",
-    "fratraadte",
-    "alle",
-  ].includes(scalar(params.status))
-    ? scalar(params.status)
-    : "aktive";
-  const shown = board.filter((person) => {
-    if (status === "aktive" && !person.active) return false;
-    if (status === "fratraadte" && person.active) return false;
-    if (status === "inde" && (!person.active || person.state.state !== "in")) return false;
-    if (status === "pause" && (!person.active || person.state.state !== "break")) return false;
-    if (status === "ude" && (!person.active || person.state.state !== "out")) return false;
-    if (status === "mangler" && !missingIds.includes(person.id)) return false;
-    if (status === "fravaer" && !offIds.includes(person.id)) return false;
-    if (status === "handling" && !attentionIds.includes(person.id)) return false;
-    if (department === "ingen" && person.department_id) return false;
-    if (department && department !== "ingen" && person.department_id !== department) return false;
-    if (q) {
-      const haystack = [
-        person.name,
-        person.title,
-        person.username,
-        String(person.number),
-        person.email,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(q)) return false;
-    }
-    return true;
-  });
-  const groups = [
-    ...departments.map((item) => ({ key: item.id, name: item.name })),
-    { key: "", name: "Uden afdeling" },
-  ]
-    .map((group) => ({
-      ...group,
-      people: shown.filter((person) => (person.department_id ?? "") === group.key),
-    }))
-    .filter((group) => group.people.length);
-
-  return (
-    <div id="personale" className="space-y-5">
-      <form
-        role="search"
-        aria-label="Søg i medarbejdere"
-        method="get"
-        action="/admin/medarbejdere"
-        className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
-      >
-        <input type="hidden" name="vis" value="personale" />
-        <div className="min-w-0">
-          <label htmlFor="staff-search" className="sr-only">
-            Søg efter navn, nummer, brugernavn eller stilling
-          </label>
-          <input
-            id="staff-search"
-            type="search"
-            name="q"
-            defaultValue={q}
-            maxLength={80}
-            placeholder="Navn, nummer, brugernavn eller stilling"
-            className={`${INPUT} w-full placeholder:text-paper/65`}
-          />
-        </div>
-        <label className="sr-only" htmlFor="staff-department-filter">
-          Afdeling
-        </label>
-        <select
-          id="staff-department-filter"
-          name="afdeling"
-          defaultValue={department}
-          className={INPUT}
-        >
-          <option value="">Alle afdelinger</option>
-          {departments.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-          <option value="ingen">Uden afdeling</option>
-        </select>
-        <label className="sr-only" htmlFor="staff-status-filter">
-          Status
-        </label>
-        <select id="staff-status-filter" name="status" defaultValue={status} className={INPUT}>
-          <option value="aktive">Aktive</option>
-          <option value="inde">Inde lige nu</option>
-          <option value="pause">På pause</option>
-          <option value="ude">Ude lige nu</option>
-          <option value="mangler">Ikke mødt efter planen</option>
-          <option value="fravaer">Fravær i dag</option>
-          <option value="handling">Kræver handling</option>
-          <option value="fratraadte">Fratrådte</option>
-          <option value="alle">Alle</option>
-        </select>
-        <button className={BUTTON}>Vis</button>
-      </form>
-
-      {status === "handling" && (
-        <p className="text-sm text-paper/75" data-attention-filter>
-          Anmodninger, ulæste beskeder, manglende fremmøde og dage med bemærkninger.{" "}
-          <Link
-            href="/admin/medarbejdere?vis=fravaer"
-            className="inline-flex min-h-[44px] items-center font-semibold text-brand-200 hover:text-paper"
-          >
-            Besvar anmodninger
-          </Link>
-        </p>
-      )}
-
-      <p className="text-sm tabular-nums text-paper/75" data-staff-shown={shown.length}>
-        {shown.length} {shown.length === 1 ? "medarbejder" : "medarbejdere"}, uge {isoWeek(today)}{" "}
-        indtil nu
-      </p>
-
-      {groups.length ? (
-        groups.map((group) => (
-          <section
-            key={group.key || "none"}
-            aria-labelledby={`group-${group.key || "none"}`}
-            className={`${CARD} overflow-hidden`}
-          >
-            <h2
-              id={`group-${group.key || "none"}`}
-              className="flex items-baseline justify-between gap-2 px-5 pt-4 font-semibold"
-            >
-              {group.name}
-              <span className="text-sm font-normal text-paper/70">{group.people.length}</span>
-            </h2>
-            <ul className="mt-2">
-              {group.people.map((person) => {
-                const week = summarize(monday, today, person.events, person.absences, person, now);
-                const todayMinutes = buildShifts(person.events, now)
-                  .filter((shift) => shift.date === today)
-                  .reduce((sum, shift) => sum + shift.workedMinutes, 0);
-                const locked =
-                  person.locked_until && Date.parse(person.locked_until) > now.getTime();
-                const waits = waiting[person.id];
-                const waitText = waits
-                  ? [
-                      waits.unread
-                        ? `${waits.unread} ${waits.unread === 1 ? "ny besked" : "nye beskeder"}`
-                        : "",
-                      waits.requests + waits.absences
-                        ? `${waits.requests + waits.absences} ${waits.requests + waits.absences === 1 ? "anmodning" : "anmodninger"}`
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(", ")
-                  : "";
-                return (
-                  <li
-                    key={person.id}
-                    className="border-t border-white/10"
-                    data-staff-row={person.name}
-                  >
-                    <Link
-                      href={`/admin/medarbejdere/${person.id}`}
-                      className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`grid h-10 w-10 place-items-center rounded-full text-sm font-semibold ${
-                          person.active
-                            ? "bg-brand-500/15 text-brand-200"
-                            : "bg-white/5 text-paper/70"
-                        }`}
-                      >
-                        {initials(person.name)}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">
-                          {person.name}
-                          {!person.active && (
-                            <span className="font-normal text-paper/70"> (fratrådt)</span>
-                          )}
-                        </span>
-                        <span className="block truncate text-xs leading-5 text-paper/70">
-                          Nr. {person.number}
-                          {person.username ? `, ${person.username}` : ""}
-                          {person.title ? `, ${person.title}` : ""}
-                          {`, ${EMPLOYMENT_LABEL.da[person.employment].toLowerCase()}`}
-                          {locked ? ", låst" : ""}
-                        </span>
-                      </span>
-                      <span className="col-start-2 inline-flex items-center gap-2 text-sm sm:col-start-auto">
-                        <span
-                          aria-hidden="true"
-                          className={`h-2 w-2 rounded-full ${STATE[person.state.state].dot}`}
-                        />
-                        {STATE[person.state.state].label}
-                        {person.state.since ? ` siden ${localTime(person.state.since)}` : ""}
-                      </span>
-                      <span className="col-start-2 text-sm tabular-nums text-paper/85 sm:col-start-auto sm:text-right">
-                        I dag {formatMinutes(todayMinutes)}, ugen{" "}
-                        {formatMinutes(week.workedMinutes)}
-                        {person.employment !== "timeloen" && (
-                          <>
-                            {" "}
-                            af {formatMinutes(week.owedMinutes)}, saldo{" "}
-                            <span
-                              className={
-                                week.balanceMinutes < 0
-                                  ? "text-amber-300"
-                                  : week.balanceMinutes > 0
-                                    ? "text-emerald-300"
-                                    : ""
-                              }
-                            >
-                              {formatMinutes(week.balanceMinutes, true)}
-                            </span>
-                          </>
-                        )}
-                        {waitText && (
-                          <span
-                            className="block text-xs font-semibold text-brand-200"
-                            data-waiting={waitText}
-                          >
-                            {waitText}
-                          </span>
-                        )}
-                        {status === "handling" && attentionNotes[person.id] && (
-                          <span className="block text-xs text-amber-200">
-                            {attentionNotes[person.id]}
-                          </span>
-                        )}
-                        {week.flagged ? (
-                          <span className="block text-xs text-amber-300">
-                            {week.flagged === 1 ? "1 dag" : `${week.flagged} dage`} med bemærkning
-                          </span>
-                        ) : null}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      ) : (
-        <p className={`${CARD} p-5 text-sm text-paper/75`}>
-          {board.length
-            ? "Ingen medarbejdere passer til søgningen."
-            : "Der er ingen medarbejdere endnu. Opret den første med knappen øverst."}
-        </p>
-      )}
-      {departmentName.size === 0 && board.length > 0 && (
-        <p className="text-sm text-paper/75">
-          Tip: opret afdelinger under fanen Afdelinger, så oversigten grupperes efter dem.
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** One leader's departments and rights, new or changed: a plain form, no script. */
-function LeaderForm({
-  id,
-  departments,
-  people,
-  chosen,
-  rights,
-  person,
-}: {
-  id: string;
-  departments: { id: string; name: string }[];
-  people: { id: string; name: string }[];
-  chosen: string[];
-  rights: LeaderRights;
-  /** The leader being changed; null for a new one, chosen in the form. */
-  person: string | null;
-}) {
-  return (
-    <form method="post" action="/api/admin/medarbejdere/leader" className="mt-4 space-y-4">
-      <input type="hidden" name="op" value="save" />
-      {person ? (
-        <input type="hidden" name="staff" value={person} />
-      ) : (
-        <div>
-          <label htmlFor={`${id}-staff`} className={EYEBROW}>
-            Medarbejder
-          </label>
-          <select
-            id={`${id}-staff`}
-            name="staff"
-            required
-            defaultValue=""
-            className={`${INPUT} mt-1 block w-full sm:max-w-sm`}
-          >
-            <option value="" disabled>
-              Vælg en medarbejder
-            </option>
-            {people.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      <fieldset>
-        <legend className={EYEBROW}>Leder af</legend>
-        <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-          {departments.map((department) => (
-            <label
-              key={department.id}
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm"
-            >
-              <input
-                type="checkbox"
-                name="department"
-                value={department.id}
-                defaultChecked={chosen.includes(department.id)}
-                className="h-4 w-4 accent-brand-400"
-              />
-              {department.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className={EYEBROW}>Må</legend>
-        <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-          {LEADER_RIGHTS.map((right) => (
-            <li key={right}>
-              <label className="flex min-h-[44px] items-start gap-3 rounded-lg px-2 py-2 text-sm hover:bg-white/[0.03]">
-                <input
-                  type="checkbox"
-                  name={`right_${right}`}
-                  defaultChecked={rights[right]}
-                  className="mt-0.5 h-4 w-4 flex-none accent-brand-400"
-                />
-                <span>
-                  <span className="block font-medium text-paper">{RIGHT_COPY[right].label}</span>
-                  <span className="block text-paper/75">{RIGHT_COPY[right].detail}</span>
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
-      <button className={PRIMARY_BUTTON}>{person ? "Gem ændringerne" : "Gør til leder"}</button>
-    </form>
   );
 }

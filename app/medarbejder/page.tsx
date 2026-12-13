@@ -341,6 +341,7 @@ export default async function StaffPage({
       tomorrow: addDays(today, 1),
     },
     until: addDays(today, 56),
+    nowTime,
     offers: extras.swaps
       .filter((swap) => swap.to_staff === record.me.id && swap.status === "offered")
       .map((swap) => ({
@@ -439,6 +440,7 @@ export default async function StaffPage({
                 time: `${shift.start}–${shift.end}`,
                 task: shift.task,
                 me: false,
+                leader: person.leader,
               })),
           ),
           ...(shiftOn.get(day.date)
@@ -448,6 +450,7 @@ export default async function StaffPage({
                   time: `${shiftOn.get(day.date)?.start}–${shiftOn.get(day.date)?.end}`,
                   task: shiftOn.get(day.date)?.task ?? null,
                   me: true,
+                  leader: extras.iLead,
                 },
               ]
             : []),
@@ -477,6 +480,7 @@ export default async function StaffPage({
             phone: person.phone,
             own:
               Boolean(record.me.department_id) && person.department_id === record.me.department_id,
+            leader: person.leader,
             state: (nowTime < shift.start ? "later" : nowTime < shift.end ? "now" : "done") as
               "now" | "later" | "done",
           },
@@ -531,6 +535,7 @@ export default async function StaffPage({
       own: Boolean(record.me.department_id) && person.department_id === record.me.department_id,
       status,
       phone: person.phone,
+      leader: person.leader,
     };
   });
 
@@ -578,6 +583,16 @@ export default async function StaffPage({
             title: `${t.leaderCorrection}: ${KIND_LABEL[lang][item.event_kind]} ${item.time}`,
             detail: shortDate(item.date, lang),
             note: item.reason,
+          })),
+          /* A colleague asks for a released or open shift; with the plan
+             right the leader answers it (13 December 2026). */
+          ...led.openShifts.map((item) => ({
+            kind: "open" as const,
+            id: item.id,
+            name: item.requester_name ?? "",
+            title: `${t.leaderOpenShift}: ${shiftLabel(item.date)} ${item.start}–${item.end}`,
+            detail: item.owner_name ? t.openFrom.replace("{name}", item.owner_name) : t.openFree,
+            note: item.note,
           })),
         ];
         const nameOf = new Map(led.team.map((person) => [person.id, person.name]));

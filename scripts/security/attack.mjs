@@ -1525,6 +1525,12 @@ async function main() {
         "/api/medarbejder/leder",
         { op: "news", department: "00000000-0000-4000-8000-000000000001", title: "x", body: "x" },
       ],
+      /* 13 December 2026: a leader with the plan right answers a request for
+         a released shift; nobody else does. */
+      [
+        "/api/medarbejder/leder",
+        { op: "open", id: "00000000-0000-4000-8000-000000000001", approve: true },
+      ],
     ]) {
       for (const cookie of [
         undefined,

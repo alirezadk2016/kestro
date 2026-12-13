@@ -393,86 +393,90 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
         <EmptyState icon="people" text={t.leaderTeamNone} />
       ) : (
         <div className="mt-2 grid gap-x-5 gap-y-4 lg:grid-cols-2">
-          {days.map((date) => {
-            const past = date < plan.today;
-            return (
-              <section key={date} aria-labelledby={`lp-${date}`} data-leader-day={date}>
-                <h3
-                  id={`lp-${date}`}
-                  className={`text-sm font-semibold ${date === plan.today ? "text-brand-700" : "text-ink-700"}`}
-                >
-                  {upperFirst(dayLabel(date, lang))}
-                  {date === plan.today ? `, ${t.leaderPlanToday}` : ""}
-                </h3>
-                <ul className="mt-1.5 grid gap-1.5">
-                  {plan.team.map((person) => {
-                    const employed = person.from <= date && (!person.to || person.to >= date);
-                    if (!employed) return null;
-                    const shift = shiftOf(person.id, date);
-                    const away = awayOf(person.id, date);
-                    const cannot = cannotOf(person.id, date);
-                    const unsent = plan.changed.includes(`${person.id}:${date}`);
-                    const disabled = past || plan.locked || busy;
-                    const detail = shift
-                      ? `${shift.start}–${shift.end}${shift.task ? `, ${shift.task}` : ""}`
-                      : t.leaderPlanFree;
-                    return (
-                      <li key={person.id}>
-                        <button
-                          type="button"
-                          disabled={disabled}
-                          onClick={(event) => open({ staff: person, date }, event.currentTarget)}
-                          aria-haspopup="dialog"
-                          className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left ring-1 ring-ink-200/70 transition hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:hover:ring-ink-200/70 ${past ? "opacity-[0.85]" : ""}`}
-                          data-leader-cell={`${person.name}:${date}`}
-                        >
-                          <Initials name={person.name} size="sm" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold text-ink-900">
-                              {person.name}
-                              {several && person.department_id
-                                ? `, ${departmentName.get(person.department_id) ?? ""}`
-                                : ""}
-                            </span>
-                            {(away || cannot.length > 0) && (
-                              <span className="block text-xs text-rose-700">
-                                {away
-                                  ? away.asked
-                                    ? t.leaderPlanAsked
-                                    : t.leaderPlanAway
-                                  : cannot
-                                      .map((item) =>
-                                        item.start
-                                          ? `${t.leaderPlanCannot} ${item.start}–${item.end}`
-                                          : t.leaderPlanCannot,
-                                      )
-                                      .join(", ")}
+          {/* The days still to come (13 December 2026): on a Sunday the week
+              opened on six days that had passed and could not be changed. */}
+          {days
+            .filter((date) => date >= plan.today)
+            .map((date) => {
+              const past = date < plan.today;
+              return (
+                <section key={date} aria-labelledby={`lp-${date}`} data-leader-day={date}>
+                  <h3
+                    id={`lp-${date}`}
+                    className={`text-sm font-semibold ${date === plan.today ? "text-brand-700" : "text-ink-700"}`}
+                  >
+                    {upperFirst(dayLabel(date, lang))}
+                    {date === plan.today ? `, ${t.leaderPlanToday}` : ""}
+                  </h3>
+                  <ul className="mt-1.5 grid gap-1.5">
+                    {plan.team.map((person) => {
+                      const employed = person.from <= date && (!person.to || person.to >= date);
+                      if (!employed) return null;
+                      const shift = shiftOf(person.id, date);
+                      const away = awayOf(person.id, date);
+                      const cannot = cannotOf(person.id, date);
+                      const unsent = plan.changed.includes(`${person.id}:${date}`);
+                      const disabled = past || plan.locked || busy;
+                      const detail = shift
+                        ? `${shift.start}–${shift.end}${shift.task ? `, ${shift.task}` : ""}`
+                        : t.leaderPlanFree;
+                      return (
+                        <li key={person.id}>
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={(event) => open({ staff: person, date }, event.currentTarget)}
+                            aria-haspopup="dialog"
+                            className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left ring-1 ring-ink-200/70 transition hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:hover:ring-ink-200/70 ${past ? "opacity-[0.85]" : ""}`}
+                            data-leader-cell={`${person.name}:${date}`}
+                          >
+                            <Initials name={person.name} size="sm" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-semibold text-ink-900">
+                                {person.name}
+                                {several && person.department_id
+                                  ? `, ${departmentName.get(person.department_id) ?? ""}`
+                                  : ""}
                               </span>
-                            )}
-                          </span>
-                          <span className="flex-none text-right">
-                            <span
-                              className={`block text-sm tabular-nums ${shift ? "font-semibold text-ink-900" : "text-ink-600"}`}
-                            >
-                              {detail}
+                              {(away || cannot.length > 0) && (
+                                <span className="block text-xs text-rose-700">
+                                  {away
+                                    ? away.asked
+                                      ? t.leaderPlanAsked
+                                      : t.leaderPlanAway
+                                    : cannot
+                                        .map((item) =>
+                                          item.start
+                                            ? `${t.leaderPlanCannot} ${item.start}–${item.end}`
+                                            : t.leaderPlanCannot,
+                                        )
+                                        .join(", ")}
+                                </span>
+                              )}
                             </span>
-                            {unsent && (
+                            <span className="flex-none text-right">
                               <span
-                                className="block text-xs font-semibold text-amber-800"
-                                data-leader-unsent
+                                className={`block text-sm tabular-nums ${shift ? "font-semibold text-ink-900" : "text-ink-600"}`}
                               >
-                                {t.leaderPlanUnsent}
+                                {detail}
                               </span>
-                            )}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
+                              {unsent && (
+                                <span
+                                  className="block text-xs font-semibold text-amber-800"
+                                  data-leader-unsent
+                                >
+                                  {t.leaderPlanUnsent}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
         </div>
       )}
 

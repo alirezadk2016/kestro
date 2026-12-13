@@ -78,11 +78,24 @@ export async function POST(request: Request) {
     const input = staffInputFrom(form);
     const problem = staffInputProblem(input);
     if (problem) return seeOther(`/admin/medarbejdere/${id}?fejl=${problem}#profil`);
+    /* A leaving asks for its own tick (components/staff/LeaveConfirm.tsx). */
+    if (
+      field(form, "active", 3) !== "on" &&
+      field(form, "was_active", 1) === "1" &&
+      field(form, "leave_confirm", 3) !== "on"
+    ) {
+      return seeOther(`/admin/medarbejdere/${id}?fejl=confirm_leave#profil`);
+    }
     const saved = await adminUpdateStaff(id, {
       ...input,
       active: field(form, "active", 3) === "on",
     });
     return seeOther(`/admin/medarbejdere/${id}?${saved ? "gemt=profil" : "fejl=staff"}#profil`);
+  }
+  /* Both sign the employee out of every phone: they ask for a tick
+     (components/admin/Confirm.tsx, 13 December 2026). */
+  if ((op === "pin" || op === "signout") && field(form, "confirm", 3) !== "on") {
+    return seeOther(`/admin/medarbejdere/${id}?fejl=confirm#adgang`);
   }
   if (op === "pin") {
     const pin = await adminResetPin(id);

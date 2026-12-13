@@ -1,5 +1,6 @@
 /* What the panel's time-clock forms say after they post back. */
 export const SAVED: Record<string, string> = {
+  nyt_rettet: "Nyheden er rettet.",
   profil: "Profilen er gemt.",
   pin: "Der er lavet en ny PIN-kode, og medarbejderen er logget ud alle steder.",
   registrering: "Registreringen er tilføjet.",
@@ -92,6 +93,14 @@ export const PROBLEM: Record<string, string> = {
   department_taken: "Der findes allerede en afdeling med det navn.",
   department_in_use: "Afdelingen har stadig medarbejdere, også fratrådte. Flyt dem først.",
   locked: "Måneden er godkendt og låst. Åbn den under Løn-eksport, hvis der skal rettes.",
+  open_requests:
+    "Måneden har anmodninger, der venter på svar. Besvar dem under Anmodninger, før den låses.",
+  confirm: "Sæt hak for at bekræfte, og tryk igen.",
+  approve_some:
+    "Nogle kunne ikke godkendes, fordi måneden er låst eller noget har ændret sig. De står stadig herunder.",
+  confirm_leave:
+    "Profilen blev ikke gemt. Fjernes hakket ved Aktiv, skal fratrædelsen bekræftes med hakket under det.",
+  reject_reason: "Skriv kort hvorfor, når du afviser: medarbejderen ser svaret.",
   shift: "Tjek vagten: sluttid efter starttid, og pausen kortere end vagten.",
   date: "Tjek datoen.",
   request: "Anmodningen findes ikke eller er allerede besvaret.",

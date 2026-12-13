@@ -12,10 +12,14 @@ export async function POST(request: Request) {
   if (form instanceof NextResponse) return form;
   const month = field(form, "month", 7);
   const op = field(form, "op", 10);
+  /* Locking asks for a tick (13 December 2026): one press closed a month
+     for every employee. */
   const problem =
     op === "unlock"
       ? await adminUnlockMonth(month, field(form, "reason", 300))
-      : await adminLockMonth(month);
+      : field(form, "confirm", 3) !== "on"
+        ? "confirm"
+        : await adminLockMonth(month);
   const saved = op === "unlock" ? "aabnet" : "laast";
   return seeOther(
     `/admin/medarbejdere?vis=eksport&maaned=${encodeURIComponent(month)}&${problem ? `fejl=${problem}` : `gemt=${saved}`}#laas`,

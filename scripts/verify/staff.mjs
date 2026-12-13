@@ -145,7 +145,35 @@ const openTab = async (page, id) => {
 };
 const noOverflow = async (page, label) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  assert.ok(width <= page.viewportSize().width, `${label}: page is ${width}px wide`);
+  /* A failure names what sticks out, so it can be found without a rerun. */
+  const culprits =
+    width > page.viewportSize().width
+      ? await page.evaluate((limit) => {
+          const out = [];
+          for (const element of document.querySelectorAll("body *")) {
+            const box = element.getBoundingClientRect();
+            if (box.right <= limit + 1 || box.width === 0) continue;
+            let clipped = false;
+            for (let up = element.parentElement; up; up = up.parentElement) {
+              const style = getComputedStyle(up);
+              if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
+                clipped = up !== document.body && up !== document.documentElement;
+                if (clipped) break;
+              }
+            }
+            if (clipped) continue;
+            out.push(
+              `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 80)} ${Math.round(box.right)}px "${(element.textContent ?? "").trim().slice(0, 40)}"`,
+            );
+            if (out.length > 4) break;
+          }
+          return out;
+        }, page.viewportSize().width)
+      : [];
+  assert.ok(
+    width <= page.viewportSize().width,
+    `${label}: page is ${width}px wide${culprits.length ? `\n    ${culprits.join("\n    ")}` : ""}`,
+  );
 };
 /* Optional visual QA from these synthetic records, using the browser already
    running the checks. No captures are written unless the runner asks for them. */
@@ -195,9 +223,7 @@ async function createEmployee(name, hours, startedOn = "2026-11-02") {
   await manager.page.click("button:has-text('Opret medarbejder')");
   await manager.page.waitForURL(/\/admin\/medarbejdere\/[0-9a-f-]{36}\?ny=1/);
   const pin = (await manager.page.locator("[data-pin-value]").textContent()).trim();
-  const number = (await manager.page.locator("header p").first().textContent()).match(
-    /Nr\. (\d+)/,
-  )[1];
+  const number = (await manager.page.locator("header").first().innerText()).match(/Nr\. (\d+)/)[1];
   assert.match(pin, /^\d{6}$/, "a six-digit PIN is shown once");
   assert.ok(!manager.page.url().includes(pin), "the PIN is not in the address");
   return { name, pin, number, url: manager.page.url().split("?")[0] };
@@ -209,6 +235,22 @@ async function signIn(page, person) {
   await page.fill("#staff-pin", person.pin);
   await page.click("main button[type=submit]");
   await page.waitForSelector("[data-staff-state]");
+}
+
+/* The employee page's forgotten-stamp form is folded (13 December 2026). */
+async function openAddEntry(page) {
+  const fold = page.locator("[data-add-entry]");
+  if (!(await fold.evaluate((node) => node.open))) await fold.locator("summary").click();
+}
+
+/* An action behind Confirm (components/admin/Confirm.tsx, 13 December
+   2026): open it, tick it, send it. */
+async function confirmAction(page, label, scope = "") {
+  const box = page.locator(`${scope} [data-confirm='${label}']`.trim()).first();
+  await box.locator("summary").click();
+  const tick = box.locator("input[name=confirm]");
+  if (await tick.count()) await tick.check();
+  await box.locator("[data-confirm-submit]").click();
 }
 
 await step("the working-time rules hold on known cases", verifyStaffRules);
@@ -260,7 +302,7 @@ await step("departments group the directory and filter it", async () => {
   const views = manager.page.getByRole("navigation", { name: "Visninger", exact: true });
   for (const [part, names] of [
     ["Daglig drift", ["Personale", "Vagtplan", "Anmodninger", "Beskeder"]],
-    ["Administration", ["Ledere", "Afdelinger", "Stempelure", "Løn-eksport"]],
+    ["Administration", ["Ledere", "Afdelinger", "Påmindelser og ure", "Løn-eksport"]],
   ])
     assert.deepEqual(
       await views
@@ -297,8 +339,12 @@ await step("departments group the directory and filter it", async () => {
 await step("a fixed working week sets the norm", async () => {
   await manager.page.goto(people.bo.url);
   for (const key of ["1", "2", "3", "4"]) await manager.page.check(`input[name=d${key}]`);
-  await manager.page.fill("input[name=d1_start]", "08:00");
-  await manager.page.fill("input[name=d1_end]", "16:00");
+  /* A ticked day is offered a fifth of the week (13 December 2026); four
+     days of 7:30 are typed. */
+  for (const key of ["1", "2", "3", "4"]) {
+    await manager.page.fill(`input[name=d${key}_start]`, "08:00");
+    await manager.page.fill(`input[name=d${key}_end]`, "16:00");
+  }
   await manager.page.click("button:has-text('Gem arbejdstid')");
   await manager.page.waitForURL(/gemt=arbejdstid/);
   assert.match(
@@ -487,6 +533,7 @@ await step("the manager approves, corrects and voids, and the employee sees why"
   await manager.page.click("#fravaer button[value=approve]");
   await manager.page.waitForURL(/gemt=approve/);
   await manager.page.goto(people.anna.url);
+  await openAddEntry(manager.page);
   await manager.page.selectOption("#add-kind", "in");
   await manager.page.fill("#add-date", "2026-11-27");
   await manager.page.fill("#add-time", "08:00");
@@ -494,6 +541,7 @@ await step("the manager approves, corrects and voids, and the employee sees why"
   await manager.page.click("button:has-text('Tilføj registrering')");
   await manager.page.waitForURL(/gemt=registrering/);
   assert.equal(new URL(manager.page.url()).searchParams.get("maaned"), "2026-11");
+  await openAddEntry(manager.page);
   await manager.page.selectOption("#add-kind", "out");
   await manager.page.fill("#add-date", "2026-11-27");
   await manager.page.fill("#add-time", "16:00");
@@ -597,14 +645,23 @@ await step("a new PIN signs every other phone out", async () => {
 
 await step("a manager's reset and a deactivation close the door", async () => {
   await manager.page.goto(people.bo.url);
-  await manager.page.click("button:has-text('Lav ny PIN-kode')");
+  await confirmAction(manager.page, "Lav ny PIN-kode");
   await manager.page.waitForURL(/gemt=pin/);
   const fresh = (await manager.page.locator("[data-pin-value]").textContent()).trim();
   assert.notEqual(fresh, people.bo.pin);
   const stale = await postJson(bo.page, "/api/medarbejder/stamp", { kind: "in" });
   assert.equal(stale.status, 401, "the reset signs Bo out");
   people.bo.pin = fresh;
+  /* A leaving asks for its own tick: without it nothing is saved. */
   await manager.page.uncheck("#profil input[name=active]");
+  await manager.page.locator("[data-leave-confirm]").evaluate((box) => {
+    box.removeAttribute("required");
+  });
+  await manager.page.click("button:has-text('Gem profil')");
+  await manager.page.waitForURL(/fejl=confirm_leave/);
+  assert.equal(await manager.page.isChecked("#profil input[name=active]"), true, "not saved");
+  await manager.page.uncheck("#profil input[name=active]");
+  await manager.page.check("[data-leave-confirm]");
   await manager.page.click("button:has-text('Gem profil')");
   await manager.page.waitForURL(/gemt=profil/);
   await bo.page.goto(base + "/medarbejder");
@@ -686,7 +743,7 @@ await step("five wrong PINs lock the employee, even against the right one", asyn
   assert.deepEqual(statuses, [401, 401, 401, 401, 401]);
   assert.equal(right.status, 429, "locked for fifteen minutes");
   await manager.page.goto(people.anna.url);
-  assert.match(await manager.page.locator("header p").first().innerText(), /låst/);
+  assert.match(await manager.page.locator("header").first().innerText(), /låst/i);
   assert.equal(await manager.page.getAttribute("[data-access-lock]", "data-access-lock"), "locked");
   await manager.page.click("#adgang button:has-text('Ophæv lås')");
   await manager.page.waitForURL(/gemt=laast_op/);
@@ -751,7 +808,7 @@ await step("a username is never digits only, and a new one signs in", async () =
 
 await step("signing out everywhere ends every session", async () => {
   await manager.page.goto(people.anna.url);
-  await manager.page.click("#adgang button:has-text('Log ud på alle enheder')");
+  await confirmAction(manager.page, "Log ud på alle enheder", "#adgang");
   await manager.page.waitForURL(/gemt=logget_ud/);
   const stale = await postJson(anna.page, "/api/medarbejder/stamp", { kind: "out" });
   assert.equal(stale.status, 401, "the phone is signed out");
@@ -784,6 +841,7 @@ await step("a forgotten clock-out is said on the clock, and the next clock-in wo
     timeZone: "Europe/Copenhagen",
   });
   await manager.page.goto(carl.url);
+  await openAddEntry(manager.page);
   await manager.page.selectOption("#add-kind", "in");
   await manager.page.fill("#add-date", yesterday);
   await manager.page.fill("#add-time", "08:00");
@@ -1659,7 +1717,7 @@ await step(
     const third = await linkOf(phone.page);
     assert.equal((await fetchFeed(third)).status, 200);
     const revoke = await manager.page.request.post(`${base}/api/admin/medarbejdere/staff`, {
-      form: { op: "signout", id: idOf(carl) },
+      form: { op: "signout", id: idOf(carl), confirm: "on" },
       maxRedirects: 0,
     });
     assert.ok(revoke.status() < 400, `sign out everywhere: ${revoke.status()}`);
@@ -1819,7 +1877,8 @@ await step("the holiday balance shows, and the manager can carry days over", asy
 await step("an approved month is locked until it is opened with a reason", async () => {
   const previousMonth = plusDays(`${cphDate().slice(0, 7)}-01`, -1).slice(0, 7);
   await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
-  await manager.page.click(`[data-lock-month='${previousMonth}'] button[value=lock]`);
+  /* Locking takes a tick that the hours were checked (13 December 2026). */
+  await confirmAction(manager.page, "Godkend og lås", `[data-lock-month='${previousMonth}']`);
   await manager.page.waitForURL(/gemt=laast/);
   const refused = await manager.page.request.post(`${base}/api/admin/medarbejdere/entry`, {
     form: {
@@ -2053,7 +2112,7 @@ await step("a notice reaches the phone as an encrypted push, and only that phone
   /* "Log ud på alle enheder" silences the phone it signed out. */
   const before = received.length;
   const revoke = await manager.page.request.post(`${base}/api/admin/medarbejdere/staff`, {
-    form: { op: "signout", id: emil.url.split("/").pop() },
+    form: { op: "signout", id: emil.url.split("/").pop(), confirm: "on" },
     maxRedirects: 0,
   });
   assert.ok(revoke.status() < 400, `sign out everywhere: ${revoke.status()}`);
@@ -2104,7 +2163,7 @@ await step(
     const gry = {
       url: manager.page.url().split("?")[0],
       pin: (await manager.page.locator("[data-pin-value]").textContent()).trim(),
-      number: (await manager.page.locator("header p").first().textContent()).match(/Nr\. (\d+)/)[1],
+      number: (await manager.page.locator("header").first().innerText()).match(/Nr\. (\d+)/)[1],
     };
     const oldPhone = await context();
     await signIn(oldPhone.page, gry);
@@ -2369,11 +2428,26 @@ await step(
       await manager.page.click("button:has-text('Gem profil')");
       await manager.page.waitForURL(/gemt=profil/);
     }
+    /* Leaders are named in one place, under Ledere (13 December 2026);
+       Afdelinger shows them, crowned, and links there. */
     await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
     const lager = manager.page.locator("[data-department='Lager']");
-    await lager.locator("select[name=staff]").selectOption({ label: "Mette Lund" });
-    await lager.locator("button[value=lead]").click();
+    /* The link is followed by its address: a click on it while the page
+       was still starting was sometimes not a navigation at all. */
+    const toLeaders = await lager.locator("a", { hasText: "Vælg en leder" }).getAttribute("href");
+    assert.match(toLeaders ?? "", /vis=ledere#ny-leder$/);
+    await manager.page.goto(base + toLeaders);
+    const leaderForm = manager.page.locator("#ny-leder form");
+    await leaderForm.locator("select[name=staff]").selectOption({ label: "Mette Lund" });
+    await leaderForm.locator("label", { hasText: "Lager" }).locator("input").check();
+    await leaderForm.locator("button", { hasText: "Gør til leder" }).click();
     await manager.page.waitForURL(/gemt=leder/);
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    assert.equal(
+      await manager.page.locator("[data-department='Lager'] [data-leader-crown]").count(),
+      1,
+      "the department shows its leader with a crown",
+    );
 
     /* Jonas reports a broken chair and asks for leave. He leads nothing:
      no leader part on his screen, and the leader's door answers as to nobody. */
@@ -2451,10 +2525,9 @@ await step(
     const absenceOf = async (name) => {
       await manager.page.goto(`${base}/admin/medarbejdere?vis=fravaer`);
       return manager.page
-        .locator("#fravaer li", { hasText: name })
+        .locator(`[data-absence-of='${name}']`)
         .first()
-        .locator("input[name=absence]")
-        .getAttribute("value");
+        .getAttribute("data-pending-absence");
     };
     for (const [name, why] of [
       ["Anna Jensen", "another department's leave"],
@@ -2506,12 +2579,10 @@ await step(
 
     /* No longer a leader: the part goes, and the door shuts. */
     const annaAbsence = await absenceOf("Anna Jensen");
-    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
-    await manager.page
-      .locator("[data-department='Lager'] form", { hasText: "Mette Lund" })
-      .locator("button[value=unlead]")
-      .click();
-    await manager.page.waitForURL(/gemt=leder_fjernet/);
+    /* Leaders are taken off where they are named, under Ledere. */
+    await manager.page.goto(base + "/admin/medarbejdere?vis=ledere");
+    await confirmAction(manager.page, "Fjern som leder", "[data-leader='Mette Lund']");
+    await manager.page.waitForURL(/gemt=leder_ingen/);
     await m.page.reload();
     assert.equal(await m.page.locator("#panel-leder").count(), 0);
     const after = await postJson(m.page, "/api/medarbejder/leder", {
@@ -2647,7 +2718,7 @@ await step(
 
     /* The panel takes the plan back: the part goes, and the door shuts. */
     await manager.page.goto(base + "/admin/medarbejdere?vis=ledere");
-    await card.locator("summary").click();
+    await card.locator("summary", { hasText: "Ret leder og rettigheder" }).click();
     await card.locator("input[name=right_plan]").uncheck();
     await card.locator("button", { hasText: "Gem ændringerne" }).click();
     await manager.page.waitForURL(/gemt=leder_gemt/);
@@ -2662,9 +2733,7 @@ await step(
 
     /* Removed as a leader: Din afdeling goes. */
     await manager.page.goto(base + "/admin/medarbejdere?vis=ledere");
-    await manager.page
-      .locator("[data-leader='Ida Krogh'] button", { hasText: "Fjern som leder" })
-      .click();
+    await confirmAction(manager.page, "Fjern som leder", "[data-leader='Ida Krogh']");
     await manager.page.waitForURL(/gemt=leder_ingen/);
     await i.page.reload();
     assert.equal(await i.page.locator("#panel-leder").count(), 0);
@@ -2672,8 +2741,210 @@ await step(
   },
 );
 
+/*
+ * Today's shift given away (13 December 2026, the owner: an employee who
+ * cannot go that day puts it in the app and a colleague takes it). Until it
+ * starts it can be released from the first screen; colleagues free that day
+ * see it under Ledige; a leader with the plan right gives it on; leaders
+ * wear a crown wherever names stand; the panel marks who works today.
+ */
+await step(
+  "today's shift is given away before it starts, and a planning leader gives it on",
+  async () => {
+    const now = new Date().toLocaleTimeString("sv-SE", {
+      timeZone: "Europe/Copenhagen",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const today = cphDate();
+    const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const hhmm = (total) =>
+      `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
+    await manager.page.fill("#new-department", "Café");
+    await manager.page.click("button:has-text('Opret afdeling')");
+    await manager.page.waitForURL(/gemt=afdeling/);
+    const signe = await createEmployee("Signe Dahl", "37");
+    const rasmus = await createEmployee("Rasmus Kjær", "37");
+    const nanna = await createEmployee("Nanna Bech", "37");
+    for (const person of [signe, rasmus, nanna]) {
+      await manager.page.goto(person.url);
+      await manager.page.selectOption("#staff-department", { label: "Café" });
+      await manager.page.click("button:has-text('Gem profil')");
+      await manager.page.waitForURL(/gemt=profil/);
+    }
+    const idOf = (person) => person.url.split("/").pop();
+    await manager.page.goto(base + "/admin/medarbejdere?vis=ledere#ny-leder");
+    const form = manager.page.locator("#ny-leder form");
+    await form.locator("select[name=staff]").selectOption({ label: "Signe Dahl" });
+    await form.locator("label", { hasText: "Café" }).locator("input").check();
+    await form.locator("input[name=right_plan]").check();
+    await form.locator("button", { hasText: "Gør til leder" }).click();
+    await manager.page.waitForURL(/gemt=leder_gemt/);
+
+    /* Colleagues see the crown; nobody else wears one. */
+    const n = await context();
+    await signIn(n.page, nanna);
+    await n.page.click("[data-menu-open]");
+    await n.page.click("[data-menu-item=kolleger]");
+    assert.equal(
+      await n.page.locator("[data-colleague='Signe D.'] [data-leader-crown]").count(),
+      1,
+    );
+    assert.equal(
+      await n.page.locator("[data-colleague='Rasmus K.'] [data-leader-crown]").count(),
+      0,
+    );
+
+    /* The day must leave an hour before a shift can start: late at night
+       the giving away is checked on a shift that has already begun only. */
+    const start = Math.ceil((minutes(now) + 60) / 15) * 15;
+    const planShift = (form) =>
+      manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, { form, maxRedirects: 0 });
+    const r = await context();
+    await signIn(r.page, rasmus);
+    if (start + 60 <= 23 * 60 + 45) {
+      await planShift({
+        op: "set",
+        id: idOf(rasmus),
+        date: today,
+        start: hhmm(start),
+        end: hhmm(start + 60),
+        break: "0",
+      });
+      await planShift({ op: "publish" });
+
+      /* The panel marks who works today, and filters on it. */
+      await manager.page.goto(base + "/admin/medarbejdere?vis=personale&status=vagt");
+      assert.match(
+        await manager.page.locator("[data-shift-today='Rasmus Kjær']").innerText(),
+        new RegExp(`Vagt i dag ${hhmm(start)}–${hhmm(start + 60)}`),
+      );
+      assert.equal(await manager.page.locator("[data-staff-row='Nanna Bech']").count(), 0);
+
+      /* Rasmus cannot come: one tap under today's shift opens its release. */
+      await r.page.reload();
+      await r.page.click("[data-today-release]");
+      await r.page.locator(`#release-note-${today}`).fill("Sygt barn");
+      await r.page.click(`[data-plan-day='${today}'] [data-release-confirm]`);
+      await r.page.waitForSelector(`[data-plan-day='${today}'] [data-released=open]`);
+
+      /* Nanna, free today and in Café, asks for it. */
+      await n.page.goto(base + "/medarbejder");
+      await openTab(n.page, "vagter");
+      await n.page.click("[data-segment=open]");
+      const offered = n.page.locator("[data-open-shift]", { hasText: "Frigivet af Rasmus K." });
+      assert.match(await offered.innerText(), /Sygt barn/);
+      await offered.locator("[data-open-take]").click();
+      await n.page.waitForSelector("[data-open-asked]");
+
+      /* Signe answers it in Din afdeling; the shift moves. */
+      const g = await context();
+      await signIn(g.page, signe);
+      await g.page.click("[data-menu-open]");
+      await g.page.click("[data-menu-item=leder]");
+      const request = g.page.locator("[data-leader-waiting=open]", { hasText: "Nanna Bech" });
+      assert.match(await request.innerText(), /Vil tage en vagt/);
+      await request.locator("[data-leader-approve]").click();
+      await request.waitFor({ state: "detached" });
+      const shiftsOf = async (page) =>
+        (await (await page.request.get(`${base}/api/medarbejder/data`)).json()).shifts.map(
+          (shift) => shift.date,
+        );
+      assert.ok((await shiftsOf(n.page)).includes(today), "given to Nanna");
+      assert.ok(!(await shiftsOf(r.page)).includes(today), "gone from Rasmus");
+      await manager.page.goto(nanna.url);
+      assert.match(await manager.page.locator("#log").innerText(), /afdelingsleder|Signe/i);
+      await g.ctx.close();
+    }
+
+    /* A shift that has begun is not given away: the leader is called. */
+    if (minutes(now) >= 30) {
+      await planShift({
+        op: "set",
+        id: idOf(rasmus),
+        date: today,
+        start: "00:00",
+        end: hhmm(Math.min(minutes(now) + 120, 23 * 60 + 45)),
+        break: "0",
+      });
+      await planShift({ op: "publish" });
+      const late = await postJson(r.page, "/api/medarbejder/plan", {
+        op: "release",
+        date: today,
+        note: "",
+      });
+      assert.equal(late.status, 422);
+      assert.equal(late.body.reason, "started");
+    }
+    /* A leader's answer to a shift that is not there, or not theirs, is refused. */
+    const g2 = await context();
+    await signIn(g2.page, signe);
+    const none = await postJson(g2.page, "/api/medarbejder/leder", {
+      op: "open",
+      id: "00000000-0000-4000-8000-000000000000",
+      approve: true,
+    });
+    assert.equal(none.status, 409);
+    await Promise.all([n.ctx.close(), r.ctx.close(), g2.ctx.close()]);
+  },
+);
+
+/*
+ * Answers go back where they were given, and a file for one department
+ * says so in its name (13 December 2026).
+ */
+await step(
+  "a refusal returns to the employee's page, and a department's file is named",
+  async () => {
+    const id = people.anna.url.split("/").pop();
+    for (const [endpoint, form, hash] of [
+      [
+        "request",
+        { request: id, op: "reject", from: "staff", staff: id, note: "" },
+        "#anmodninger",
+      ],
+      ["absence", { absence: id, op: "reject", back: "staff", staff: id, note: "" }, "#fravaer"],
+    ]) {
+      const response = await adminStaffPost(endpoint, form);
+      assert.equal(
+        response.headers().location,
+        `/admin/medarbejdere/${id}?fejl=reject_reason${hash}`,
+        `a ${endpoint} turned down without a reason stays on the employee's page`,
+      );
+    }
+    await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
+    const department = await manager.page
+      .locator("#export-department option", { hasText: "Klargøring" })
+      .getAttribute("value");
+    const month = cphDate().slice(0, 7);
+    const file = await manager.page.request.get(
+      `${base}/api/admin/medarbejdere/export?maaned=${month}&type=summary&afdeling=${department}`,
+    );
+    assert.match(file.headers()["content-disposition"] ?? "", /oversigt-klargoering\.csv/);
+    assert.match(
+      await manager.page.locator("[data-export-locked]").innerText(),
+      /godkendt/,
+      "the form says whether last month is approved",
+    );
+  },
+);
+
 await step("the day after the last working day the clock is closed by itself", async () => {
   const leaver = await createEmployee("Lone Afgang", "37");
+  /* A shift planned for her after the last day: it becomes an open shift. */
+  const ahead = cphDate(2);
+  const planned = (form) =>
+    manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, { form, maxRedirects: 0 });
+  await planned({
+    op: "set",
+    id: leaver.url.split("/").pop(),
+    date: ahead,
+    start: "09:15",
+    end: "13:45",
+    break: "0",
+  });
+  await planned({ op: "publish" });
   const phone = await context();
   await signIn(phone.page, leaver);
   /* The manager saves yesterday as the last day and forgets "Aktiv". */
@@ -2696,6 +2967,14 @@ await step("the day after the last working day the clock is closed by itself", a
   await phone.page.locator("main [role=alert]").first().waitFor();
   assert.equal(await phone.page.locator("[data-staff-state]").count(), 0, "the PIN is refused");
   await phone.ctx.close();
+  await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${mondayOf(ahead)}`);
+  assert.match(
+    await manager.page.locator(`[data-open-cell='${ahead}']`).innerText(),
+    /09:15–13:45/,
+    "her coming shift is open for the others",
+  );
+  await manager.page.goto(leaver.url);
+  assert.match(await manager.page.locator("#log").innerText(), /Kommende vagter gjort ledige/);
 });
 
 await step(
@@ -3127,7 +3406,7 @@ await step(
 
 await step("a payroll lock older than six months stays available to reopen", async () => {
   const month = `${Number(cphDate().slice(0, 4)) - 1}-01`;
-  const response = await adminStaffPost("lock", { op: "lock", month });
+  const response = await adminStaffPost("lock", { op: "lock", month, confirm: "on" });
   assert.match(response.headers().location ?? "", /gemt=laast/);
   await manager.page.goto(`${base}/admin/medarbejdere?vis=eksport`);
   const row = manager.page.locator(`[data-lock-month='${month}']`);
@@ -3164,7 +3443,8 @@ await step(
     await adminStaffPost("shift", { op: "publish", date: lockedDay });
     await shift(lockedDay, "10:00", "14:00");
     await shift(openDay, "09:00", "13:00");
-    await adminStaffPost("lock", { op: "lock", month });
+    const lockedResponse = await adminStaffPost("lock", { op: "lock", month, confirm: "on" });
+    assert.match(lockedResponse.headers().location ?? "", /gemt=laast/, "the month locks");
     const published = await adminStaffPost("shift", { op: "publish", date: openDay });
     assert.equal(new URL(published.headers().location, base).searchParams.get("antal"), "1");
     const phone = await context();
@@ -3252,7 +3532,7 @@ await step(
     await manager.page.click("button:has-text('Opret medarbejder')");
     await manager.page.waitForURL(/gemt=invitation/);
     const veraId = manager.page.url().split("?")[0].split("/").pop();
-    const number = (await manager.page.locator("header p").first().textContent()).match(
+    const number = (await manager.page.locator("header").first().innerText()).match(
       /Nr\. (\d+)/,
     )[1];
     const mail = await mailTo("vera.lind@example.invalid", before);
