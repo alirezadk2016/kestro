@@ -683,3 +683,36 @@ Lesson: a page that one person rebuilt by hand on a busy morning is where
 the system's small rules slip first (rhythm, arrows, disclosures). After
 anyone's hand edit, measure the header offsets and grep for `ArrowUpRight`
 on internal links before calling the page done.
+
+## Round 18 (13 December 2026): the strict hundred, and the second look
+
+The owner asked for a strict review that names a hundred faults, every
+one fixed, then a second review of the result. About half were code; the
+rest wait on the owner (registration, CVR, address, delivery and payment
+terms, photographs, keys) or are earlier rounds' deliberate choices. The
+code half shipped in two commits (text, then interface and infrastructure).
+Among them: one label per action, 13px as the floor for small text, the
+section rhythm on the practical guides, budget examples and price drivers,
+the repair hub's prices as a plate, the form's pre-launch line said once,
+sitemap lastmod from the pages' own dates, and an uptime workflow.
+
+The second look, on a fresh build, found two of my own:
+
+1. **The products hub's caption grew into running text at 13px** when the
+   tablets-and-smartphones sentence joined the photo note. The sentence
+   is now its own paragraph at 14px under the caption row; the caption
+   stays a caption.
+2. **The red-button question sat 3px off the guide cards' text line** (its
+   padding was 20/24, the cards' text starts at 1 + 16 and 1 + 20). Its
+   padding now copies theirs.
+
+Axe found nothing on any template in either language at 390 or 1440;
+Lighthouse on the twelve pages this round touched: accessibility, best
+practice and SEO 100, performance 94–98, layout shift 0.
+
+Reverted on the way: "Om os" in the main navigation. The owner's own test
+(`site-ux.mjs`) keeps company information out of the primary bar, and it
+stays in the footer.
+
+Lesson: a sentence added to a caption changes what the caption is. When a
+line of small print grows, measure it again as running text.

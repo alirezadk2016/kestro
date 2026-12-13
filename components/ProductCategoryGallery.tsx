@@ -143,22 +143,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
         <p className="max-w-2xl pt-3">
           {da
             ? "Bærbaren og docken er referencefotos, de øvrige tegninger. De viser udstyrstypen – ikke lager eller den enkelte enheds stand."
-            : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}{" "}
-          {da ? "Vi skaffer også " : "We also source "}
-          <Link
-            href={localePath("/produkter/tablets", lang)}
-            className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
-          >
-            {da ? "tablets" : "tablets"}
-          </Link>
-          {da ? " og " : " and "}
-          <Link
-            href={localePath("/produkter/smartphones", lang)}
-            className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
-          >
-            {da ? "smartphones" : "smartphones"}
-          </Link>
-          {da ? " på forespørgsel." : " on request."}
+            : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}
         </p>
         <details data-category-photo-credit className="group">
           {/* The catalogue's credit disclosure, chevron included. */}
@@ -196,6 +181,26 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
           </div>
         </details>
       </div>
+      {/* Tablets and smartphones are sourced on request and left the menu
+          and the footer: said here once, in reading size, not in the
+          photo caption above. */}
+      <p className="mt-4 text-sm leading-6 text-paper/80">
+        {da ? "Vi skaffer også " : "We also source "}
+        <Link
+          href={localePath("/produkter/tablets", lang)}
+          className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+        >
+          tablets
+        </Link>
+        {da ? " og " : " and "}
+        <Link
+          href={localePath("/produkter/smartphones", lang)}
+          className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+        >
+          smartphones
+        </Link>
+        {da ? " på forespørgsel." : " on request."}
+      </p>
     </section>
   );
 }

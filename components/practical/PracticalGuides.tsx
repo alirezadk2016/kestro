@@ -106,10 +106,14 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
             December 2026). It wore the browser's own triangle on a hairline,
             4px off the cards' edge, the only bare disclosure on the site: now
             the same sheet and chevron as every question on a light band. */}
-        <details className="sheet group mt-8 px-5 text-ink-900 sm:px-6">
+        {/* Its text on the cards' text line: their 1px border plus 16px
+            padding below lg and 20px from it (practical.module.css). */}
+        <details className="sheet group mt-8 px-[17px] text-ink-900 lg:px-[21px]">
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 [&::-webkit-details-marker]:hidden">
             <h3 className="text-base font-semibold leading-snug text-ink-900 group-open:text-brand-700 group-hover:text-brand-700">
-              {lang === "da" ? "Hvad gør den røde knap på en ThinkPad?" : "What does the red button on a ThinkPad do?"}
+              {lang === "da"
+                ? "Hvad gør den røde knap på en ThinkPad?"
+                : "What does the red button on a ThinkPad do?"}
             </h3>
             <ChevronDown
               className="h-5 w-5 flex-none text-ink-600 transition-transform duration-200 group-open:rotate-180"
@@ -122,7 +126,11 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
               src="/thinkpad-t480-trackpoint.webp"
               width={120}
               height={83}
-              alt={lang === "da" ? "Den røde TrackPoint midt på tastaturet af en Lenovo ThinkPad T480" : "The red TrackPoint in the middle of a Lenovo ThinkPad T480 keyboard"}
+              alt={
+                lang === "da"
+                  ? "Den røde TrackPoint midt på tastaturet af en Lenovo ThinkPad T480"
+                  : "The red TrackPoint in the middle of a Lenovo ThinkPad T480 keyboard"
+              }
               className="w-24 flex-none rounded-sm"
             />
             <p className="text-base leading-[1.7] text-ink-700">
