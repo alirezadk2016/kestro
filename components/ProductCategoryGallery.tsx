@@ -14,7 +14,9 @@ import styles from "./ProductCategoryGallery.module.css";
  *
  * It was seven equal tiles; two of them, tablets and smartphones, had no
  * model and no picture, and the owner asked for them to go (2026-11-14).
- * Their pages stay, linked from the footer (lib/categories.ts).
+ * Their pages stay, linked once from the note under the row (12 December
+ * 2026; until then from the footer of every page, which spent a sitewide
+ * link on two categories with no models).
  *
  * For one evening laptops led as a large card beside a 2x2 grid. At 1920 the
  * grid ran past the screen and the owner found it too big and ugly
@@ -141,7 +143,22 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
         <p className="max-w-2xl pt-3">
           {da
             ? "Bærbaren og docken er referencefotos, de øvrige tegninger. De viser udstyrstypen – ikke lager eller den enkelte enheds stand."
-            : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}
+            : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}{" "}
+          {da ? "Vi skaffer også " : "We also source "}
+          <Link
+            href={localePath("/produkter/tablets", lang)}
+            className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+          >
+            {da ? "tablets" : "tablets"}
+          </Link>
+          {da ? " og " : " and "}
+          <Link
+            href={localePath("/produkter/smartphones", lang)}
+            className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+          >
+            {da ? "smartphones" : "smartphones"}
+          </Link>
+          {da ? " på forespørgsel." : " on request."}
         </p>
         <details data-category-photo-credit className="group">
           {/* The catalogue's credit disclosure, chevron included. */}

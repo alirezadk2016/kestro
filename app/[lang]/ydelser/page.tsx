@@ -20,7 +20,7 @@ const copy = {
     metaDescription:
       "Alle Kestros ydelser: indkøb af renoveret IT, flådeleverancer, klargøring med dansk tastatur, reparation, opkøb af brugt udstyr og nye arbejdspladser.",
     stepLink: "Læs mere",
-    title: "Det hjælper vi med",
+    title: "Ydelser inden for brugt erhvervs-IT",
     /* Answer first, with the two counts the page actually lists. */
     description: `Kestro er leverandør af brugt erhvervs-IT: ${serviceList.length} ydelser fra indkøb til opstart af nye arbejdspladser og et værksted med ${repairs.length} slags reparationer. Vi køber ind, sælger videre, opgraderer og tager gammelt udstyr retur – og I skal kun forholde jer til ét sted.`,
     processTitle: "Sådan foregår en leverance",
@@ -36,7 +36,7 @@ const copy = {
     metaDescription:
       "All Kestro services: sourcing refurbished IT, fleet deliveries, Nordic keyboards, repairs and upgrades, buying used equipment and new workstations.",
     stepLink: "Read more",
-    title: "What we help with",
+    title: "Services for used business IT",
     description: `Kestro is a supplier of used business IT: ${serviceList.length} services from purchasing to setting up new workstations, and a workshop with ${repairs.length} kinds of repair. We buy in, sell on, upgrade and take old equipment back — and you only have one place to deal with.`,
     processTitle: "How a delivery works",
     processSub:

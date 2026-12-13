@@ -36,7 +36,7 @@ const copy = {
     metaDescription: `${lines.length} brugte erhvervsmodeller fra Lenovo, HP og Dell, én pr. serie: specifikationer, fordele og ulemper for pc'er, skærme og docks. Spørg til en model.`,
     title: "Brugte erhvervsmodeller: ThinkPad, EliteBook, Latitude og OptiPlex",
     /* Answer first, with the counts the page actually shows. */
-    description: `Sammenlign ${lines.length} brugte erhvervsmodeller, én pr. serie, i ${modelGroups.length} grupper fra bærbare til dockingstationer. Hver model har specifikationer, anvendelser og begrænsninger; få altid generation og konfiguration bekræftet.`,
+    description: `Sammenlign ${lines.length} modelserier af brugte erhvervsmaskiner, én model pr. serie, i ${modelGroups.length} grupper fra bærbare til dockingstationer. Hver model har specifikationer, anvendelser og begrænsninger; få altid generation og konfiguration bekræftet.`,
     generationsLine: "Seriens øvrige generationer står på modellens side og under",
     generationsLink: "bærbare computere",
     noStockLine:
@@ -53,7 +53,7 @@ const copy = {
     metaTitle: "Refurbished ThinkPad, EliteBook, Latitude, OptiPlex | Kestro",
     metaDescription: `${lines.length} refurbished IT models from Lenovo, HP and Dell, one per series. Find specs, benefits and limits for PCs, monitors and docks. Ask about a model.`,
     title: "Used business models: ThinkPad, EliteBook, Latitude and OptiPlex",
-    description: `Compare ${lines.length} used business models, one per series, in ${modelGroups.length} groups, from laptops to docking stations. Each model has specifications, uses and limitations; always confirm the generation and configuration.`,
+    description: `Compare ${lines.length} model series of used business machines, one model per series, in ${modelGroups.length} groups, from laptops to docking stations. Each model has specifications, uses and limitations; always confirm the generation and configuration.`,
     generationsLine: "A series' other generations are on the model's page and under",
     generationsLink: "business laptops",
     noStockLine:
@@ -140,6 +140,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
               models={lines}
               lang={lang}
               heading={lang === "da" ? "Find og sammenlign modeller" : "Find and compare models"}
+              unit={{ da: "modelserier", en: "model series" }}
             />
           </div>
 
@@ -175,7 +176,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
                 : "The pictures are model photos or illustrations of the format — not the machine you get. A laptop is only shown with a real photo of that exact model, so some have no picture yet."}
             </p>
           </div>
-          <p className="mt-5 text-xs leading-5 text-paper/65">
+          <p className="mt-5 text-[13px] leading-5 text-paper/65">
             {lang === "da" ? "Opdateret" : "Updated"}{" "}
             <time dateTime={pageUpdated("/modeller")} className="tabular-nums">
               {formatDate(pageUpdated("/modeller"), lang)}
@@ -217,24 +218,33 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
             },
             answer: { da: copy.da.noShopBody2, en: copy.en.noShopBody2 },
           },
+          /* Questions about this list (12 December 2026). "Har I modellerne på
+             lager?" and the Windows question were /produkter's own two,
+             asked and answered twice. */
           {
-            question: { da: "Har I modellerne på lager?", en: "Do you have the models in stock?" },
-            answer: { da: copy.da.noShopBody1, en: copy.en.noShopBody1 },
+            question: {
+              da: "Hvorfor står der kun én model pr. serie?",
+              en: "Why is there only one model per series?",
+            },
+            answer: {
+              da: "Så serierne kan sammenlignes side om side. Seriens øvrige generationer står på modellens egen side og under bærbare computere, hvor hver generation har sit eget kort.",
+              en: "So the series can be compared side by side. A series' other generations are on the model's own page and under business laptops, where each generation has its own card.",
+            },
           },
           {
             question: {
-              da: "Hvilken Windows-version kommer computerne med?",
-              en: "Which version of Windows do the computers come with?",
+              da: "Kører modellerne Windows 11?",
+              en: "Do the models run Windows 11?",
             },
             answer: {
-              da: "Aftal version, udgave og licens for den valgte konfiguration. Windows 11 kræver blandt andet en understøttet processor, TPM 2.0 og Secure Boot. Microsofts almindelige support for Windows 10 sluttede den 14. oktober 2025.",
-              en: "Agree the version, edition and licence for the chosen configuration. Windows 11 requires a supported processor, TPM 2.0 and Secure Boot among other things. Microsoft's general Windows 10 support ended on 14 October 2025.",
+              da: "Det afhænger af generationen. Windows 11 kræver blandt andet en understøttet processor, TPM 2.0 og Secure Boot, så hver models side siger, hvad der gælder for netop den.",
+              en: "It depends on the generation. Windows 11 requires a supported processor, TPM 2.0 and Secure Boot among other things, so each model's page says what applies to that model.",
             },
           },
         ]}
       />
 
-      <FactNote lang={lang} ids={["windows11Requirements", "windows10Eol"]} />
+      <FactNote lang={lang} ids={["windows11Requirements"]} />
 
       <CtaSection lang={lang} />
     </>

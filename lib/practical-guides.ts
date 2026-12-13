@@ -267,6 +267,9 @@ export const practicalGuides: PracticalGuide[] = [
   },
   {
     slug: "hdd-eller-ssd",
+    /* 12 December 2026: the second step names Windows' own drive optimiser,
+       whose Media type column answers the question when Task Manager does not. */
+    dates: { published: "2026-10-17", modified: "2026-12-12" },
     title: {
       da: "HDD eller SSD: hvad sidder i din computer?",
       en: "HDD or SSD: what is in your computer?",
@@ -298,8 +301,8 @@ export const practicalGuides: PracticalGuide[] = [
       {
         title: { da: "Afklar typen, hvis den mangler", en: "Confirm the type if it is missing" },
         body: {
-          da: "Søg efter drevets præcise model på producentens supportside. En drevbogstavsbetegnelse som C: eller den ledige plads fortæller ikke, om lageret er en HDD eller SSD.",
-          en: "Look up the drive's exact model on its manufacturer's support site. A drive letter such as C: or the amount of free space does not identify it as an HDD or SSD.",
+          da: "Åbn Defragmenter og optimer drev fra Start: kolonnen Medietype siger Solid state-drev eller Harddiskdrev. Står der intet, så søg efter drevets præcise model på producentens supportside. Et drevbogstav som C: eller den ledige plads fortæller ikke, om lageret er en HDD eller SSD.",
+          en: "Open Defragment and Optimize Drives from Start: the Media type column says Solid state drive or Hard disk drive. If it says nothing, look up the drive's exact model on its manufacturer's support site. A drive letter such as C: or the amount of free space does not identify it as an HDD or SSD.",
         },
       },
       {

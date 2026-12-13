@@ -122,9 +122,9 @@ const copy = {
     ],
     priceTitle: "Pris",
     priceRows: [
-      { k: "Pris pr. enhed", v: "—" },
+      { k: "Pris pr. enhed", v: "Står i jeres tilbud" },
       { k: "Antal", v: "40 stk." },
-      { k: "I alt ekskl. moms", v: "—" },
+      { k: "I alt ekskl. moms", v: "Står i jeres tilbud" },
     ],
     priceNote:
       "Det er det eneste felt, vi ikke kan vise jer på forhånd. Vi har ikke lager, så prisen er den, vi kan skaffe udstyret til – og et opdigtet eksempeltal ville bare være et tal, I regner forkert med.",
@@ -188,9 +188,9 @@ const copy = {
     ],
     priceTitle: "Price",
     priceRows: [
-      { k: "Price per unit", v: "—" },
+      { k: "Price per unit", v: "In your quote" },
       { k: "Quantity", v: "40 units" },
-      { k: "Total excluding VAT", v: "—" },
+      { k: "Total excluding VAT", v: "In your quote" },
     ],
     priceNote:
       "That is the one field we cannot show you in advance. We hold no stock, so the price is what we can source the equipment for — and an invented example figure would just be a number you budget wrongly against.",

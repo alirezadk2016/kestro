@@ -34,7 +34,7 @@ const copy = {
     overstockBody1:
       "Vi køber også udstyr, som aldrig nåede ud til en kunde: returvarer, demoenheder, varer fra en aflyst ordre eller modeller, der ikke blev solgt. Det står og taber værdi, hver måned der går.",
     overstockBody2:
-      "Vi finder køberen først, så varerne aldrig skal stå på et lager hos os. Derfor kan vi også tage partier, en almindelig opkøber ville sige nej til. Send os en liste med modeller, antal og stand, så siger vi ærligt, om vi kan afsætte det – og hvad det realistisk er værd.",
+      "Vi finder køberen først, så varerne aldrig skal stå på et lager hos os. Derfor kan vi også tage partier, en almindelig opkøber ville sige nej til. Skriv modeller, antal og stand ind i beskeden herunder – gerne som en liste – så siger vi ærligt, om vi kan afsætte det – og hvad det realistisk er værd.",
     formTitle: "Fortæl os, hvad I har",
     formBody: "Udfyld formularen, så vender vi tilbage med en vurdering.",
   },
@@ -59,7 +59,7 @@ const copy = {
     overstockBody1:
       "We also buy equipment that never reached a customer: returns, demo units, goods from a cancelled order or models that never sold. It loses value every month it stands still.",
     overstockBody2:
-      "We find the buyer first, so the goods never sit in a warehouse of ours. That is why we can also take batches an ordinary buyer would turn down. Send us a list with models, quantity and condition, and we will tell you honestly whether we can place it — and what it is realistically worth.",
+      "We find the buyer first, so the goods never sit in a warehouse of ours. That is why we can also take batches an ordinary buyer would turn down. Write the models, quantity and condition in the message below – a list is fine – and we will tell you honestly whether we can place it — and what it is realistically worth.",
     formTitle: "Tell us what you have",
     formBody: "Fill in the form and we will come back with a valuation.",
   },

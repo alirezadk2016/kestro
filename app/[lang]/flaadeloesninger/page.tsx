@@ -26,10 +26,10 @@ const copy = {
     metaDescription:
       "Fra ti maskiner til hele virksomheden: samme konfiguration hele vejen rundt, samlet levering og de gamle maskiner hentet retur. Ét samlet tilbud.",
     badge: "Til større virksomheder",
-    title: "Udstyr hele virksomheden",
+    title: "Computere til medarbejdere i hele virksomheden",
     intro:
       "Skal alle medarbejdere have en computer – eller skal hele flåden skiftes ud? Vi leverer renoverede erhvervsmaskiner i større antal, med den opsætning I vælger, og tager gerne jeres gamle udstyr i bytte.",
-    sendEnquiry: "Send en forespørgsel",
+    sendEnquiry: "Få et tilbud",
     seeRollout: "Se forløbet uge for uge",
     heroAlt:
       "En lang række ens, åbne bærbare computere på et arbejdsbord i et værksted med store vinduer i aftenlys.",
@@ -59,10 +59,10 @@ const copy = {
     metaDescription:
       "From 10 machines to the whole company: one configuration across the fleet, a single delivery and the old machines collected. All of it in one quote.",
     badge: "For larger companies",
-    title: "Equip the whole company",
+    title: "Computers for every employee in the company",
     intro:
       "Does every employee need a computer — or does the whole fleet need replacing? We deliver refurbished business machines in volume, with the configuration you choose, and we are happy to take your old equipment in part exchange.",
-    sendEnquiry: "Send an enquiry",
+    sendEnquiry: "Get a quote",
     seeRollout: "See the rollout week by week",
     heroAlt:
       "A long row of identical open laptops on a workbench in a workshop with tall windows in evening light.",

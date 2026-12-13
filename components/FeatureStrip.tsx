@@ -37,13 +37,17 @@ const features = [
   },
   {
     mark: "sustainable",
-    title: { da: "Bæredygtigt valg", en: "Sustainable choice" },
-    sub: { da: "Færre nye maskiner skal produceres", en: "Fewer new machines have to be made" },
+    /* Said as what it is (12 December 2026): "Bæredygtigt valg – færre nye
+       maskiner skal produceres" was an environmental claim with no source,
+       and Danish marketing law asks a green claim for its documentation. */
+    title: { da: "Brugt frem for nyt", en: "Used before new" },
+    sub: { da: "En maskine, der allerede findes", en: "A machine that already exists" },
   },
   {
     mark: "delivery",
-    title: { da: "Levering i Norden", en: "Delivery across the Nordics" },
-    sub: { da: "Til Danmark og Norge", en: "To Denmark and Norway" },
+    /* "Levering i Norden" promised Sweden, Finland and Iceland too. */
+    title: { da: "Levering i to lande", en: "Delivery to two countries" },
+    sub: { da: "Danmark og Norge", en: "Denmark and Norway" },
   },
 ] satisfies {
   mark: CraftMarkName;

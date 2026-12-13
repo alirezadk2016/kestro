@@ -20,7 +20,7 @@ const copy = {
     metaTitle: "Kontakt Kestro, Aarhus – brugte computere til virksomheder",
     metaDescription:
       "Kontakt Kestro om brugt IT, en flåde eller udstyr, I skal af med. Skriv til kontakt@kestro.dk eller brug formularen til en uforpligtende forespørgsel.",
-    title: "Kontakt os",
+    title: "Kontakt Kestro om brugte computere",
     /* Answer first: how to reach us, how fast, and to where — the three things
        a person landing here wants, before any of the context below. */
     description: `Skriv via formularen herunder eller direkte til ${company.email} om brugt erhvervs-IT i Danmark og Norge.`,
@@ -52,7 +52,7 @@ const copy = {
     metaTitle: "Contact Kestro in Aarhus — used and refurbished business IT",
     metaDescription:
       "Contact Kestro about used business IT, a fleet or equipment to move on. Email kontakt@kestro.dk or use the form for an initial, non-binding enquiry.",
-    title: "Contact us",
+    title: "Contact Kestro about used computers",
     description: `Write through the form below or directly to ${company.email} about used business IT in Denmark and Norway.`,
     quoteHint: "Need a price on machines?",
     quoteLink: "Use the quote form",
@@ -193,17 +193,19 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
           <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
             <div>
               {/* Two forms on the site, and a buyer on this page should not
-                  have to guess which one asks the right questions. */}
-              <p className="mb-4 text-sm leading-[1.6] text-paper/75">
-                {c.quoteHint}{" "}
-                <Link
-                  href={localePath("/tilbud", lang)}
-                  className="inline-flex min-h-[44px] items-center font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
-                >
-                  {c.quoteLink}
-                </Link>
-              </p>
+                  have to guess which one asks the right questions. The line
+                  is the form's first, inside its plate (12 December 2026):
+                  above it, it hung between the header and the form. */}
               <div className="plate p-6 sm:p-8">
+                <p className="mb-5 border-b border-white/10 pb-3 text-sm leading-[1.6] text-paper/75">
+                  {c.quoteHint}{" "}
+                  <Link
+                    href={localePath("/tilbud", lang)}
+                    className="inline-flex min-h-[44px] items-center font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+                  >
+                    {c.quoteLink}
+                  </Link>
+                </p>
                 <ContactForm lang={lang} companyRequired={false} />
               </div>
             </div>
