@@ -4,7 +4,8 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /* The header menu lists what the products hub lists. Tablets and
-   smartphones left both and stay in the footer (ON_REQUEST below). */
+   smartphones left both and are linked from the hub's note (ON_REQUEST
+   below). */
 const PRODUCT_CATEGORIES = {
   da: [
     "/produkter/baerbare-computere",
@@ -231,12 +232,23 @@ export async function verifySiteUx(browser, base, fail) {
             [...PRODUCT_CATEGORIES[language.code], language.models],
             "the products menu lists the hub's five equipment types and one model-comparison entrance",
           );
-          for (const href of ON_REQUEST[language.code])
+          // Left out of the menu and, since 12 December 2026, of the footer
+          // too: they are reached from the products hub's note instead.
+          const hubPage = await page.context().newPage();
+          await visit(hubPage, language.hub);
+          for (const href of ON_REQUEST[language.code]) {
             assert.equal(
               await page.locator(`footer a[href='${href}']`).count(),
-              1,
-              "pages left out of the menu stay linked from the footer: " + href,
+              0,
+              "the footer does not repeat an on-request category: " + href,
             );
+            assert.equal(
+              await hubPage.locator(`main a[href='${href}']`).count(),
+              1,
+              "pages left out of the menu stay linked from the products hub: " + href,
+            );
+          }
+          await hubPage.close();
           const about = language.code === "da" ? "/om-os" : "/en/about-us";
           const guides = language.code === "da" ? "/vejledninger" : "/en/knowledge";
           assert.equal(

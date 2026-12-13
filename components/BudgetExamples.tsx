@@ -29,7 +29,7 @@ export default function BudgetExamples({ lang }: { lang: Lang }) {
   return (
     <section
       id="budget-collection"
-      className="border-y border-white/10 py-6 sm:py-12"
+      className="border-y border-white/10 py-6 sm:py-20"
       aria-labelledby="budget-heading"
     >
       <Container>

@@ -213,8 +213,9 @@ bodies.
   instance shares (`enquiryAttemptAllowed()` in `lib/db.ts`: five tries in
   ten minutes and twenty a day from one address, five a day for one
   email, counted as salted daily hashes and kept a day), and
-  `lib/enquiry-guard.ts`: sent within three seconds of the form appearing,
-  more than two links, or a link for a name. Such a message is never
+  `lib/enquiry-guard.ts`: sent within one and a half seconds of the form
+  appearing (three until 12 December 2026, when it caught autofill and a
+  pasted message), more than two links, or a link for a name. Such a message is never
   dropped: it is saved straight to the archive with the reasons as its
   internal note, mailed to nobody, and answered like any other. Only the
   trap field drops a message outright.

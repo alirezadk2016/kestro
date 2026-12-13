@@ -615,7 +615,13 @@ export default function ContactForm({
       className="relative space-y-5"
     >
       <p className="max-w-[38em] border-l-2 border-brand-400 pl-4 text-sm leading-6 text-paper/85">
-        {projectNotice[lang].body}
+        {projectNotice[lang].formLine}{" "}
+        <Link
+          href={localePath("/handelsbetingelser", lang)}
+          className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+        >
+          {projectNotice[lang].link}
+        </Link>
       </p>
       <noscript>
         <p className="text-sm leading-6 text-paper/85">
@@ -898,10 +904,19 @@ export default function ContactForm({
             className={inputClasses}
             placeholder={placeholder}
           />
+          {/* Before anything is written the line says the limit, not "0 / 5.000"
+              (12 December 2026): a counter at zero is noise beside an empty
+              field. The element stays, so aria-describedby always finds it. */}
           <p id="contact-message-count" className="mt-2 text-[13px] tabular-nums text-paper/75">
-            {message.length.toLocaleString(lang === "da" ? "da-DK" : "en-GB")} /{" "}
-            {CONTACT_LIMITS.message.toLocaleString(lang === "da" ? "da-DK" : "en-GB")}{" "}
-            {quote ? c.quoteCount : c.messageCount}
+            {message.length === 0 ? (
+              `${lang === "da" ? "Højst" : "Up to"} ${CONTACT_LIMITS.message.toLocaleString(lang === "da" ? "da-DK" : "en-GB")} ${quote ? c.quoteCount : c.messageCount}`
+            ) : (
+              <>
+                {message.length.toLocaleString(lang === "da" ? "da-DK" : "en-GB")} /{" "}
+                {CONTACT_LIMITS.message.toLocaleString(lang === "da" ? "da-DK" : "en-GB")}{" "}
+                {quote ? c.quoteCount : c.messageCount}
+              </>
+            )}
           </p>
         </div>
 

@@ -595,7 +595,7 @@ export default async function CategoryPage(props: {
       {/* 24px under the light band (round 7): with no top padding the date
           stood on the seam, glued to the questions above it. */}
       <Container>
-        <p className="pb-3 pt-6 text-xs leading-5 text-paper/65">
+        <p className="pb-3 pt-6 text-[13px] leading-5 text-paper/65">
           {lang === "da" ? "Opdateret" : "Updated"}{" "}
           <time dateTime={pageUpdated("/produkter/[slug]")} className="tabular-nums">
             {formatDate(pageUpdated("/produkter/[slug]"), lang)}

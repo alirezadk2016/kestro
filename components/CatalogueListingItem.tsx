@@ -125,7 +125,7 @@ export default function CatalogueListingItem({
               priority={priority}
               sizes={
                 view === "grid"
-                  ? "(min-width: 1536px) 24vw, (min-width: 1024px) 28vw, (min-width: 640px) 44vw, 92vw"
+                  ? "(min-width: 1536px) 24vw, (min-width: 1024px) 28vw, (min-width: 640px) 44vw, 84vw"
                   : "(min-width: 1024px) 180px, (min-width: 640px) 160px, 92vw"
               }
               className={`${styles.image} ${entry.image.sourceFrame ? styles.sourceFrame : ""}`}

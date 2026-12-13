@@ -79,7 +79,7 @@ const copy = {
     fastLead:
       "I behøver ikke kende modelnavnet. Skriv antal maskiner, programmerne I arbejder i, og hvornår udstyret skal være klar.",
     faqTitle: "Spørgsmål om priserne",
-    enquiry: "Spørg om en konkret pris",
+    enquiry: "Få et tilbud",
     example: "Se et tilbud felt for felt",
     related: [
       { href: "/kvalitet", label: "Stand, test og hvad I bør spørge om" },
@@ -106,7 +106,7 @@ const copy = {
     fastLead:
       "You do not need to know the model name. Tell us the number of machines, the applications you work in, and when the equipment needs to be ready.",
     faqTitle: "Questions about pricing",
-    enquiry: "Ask for a specific price",
+    enquiry: "Get a quote",
     example: "See a quote field by field",
     related: [
       { href: "/kvalitet", label: "Condition, testing, what to ask" },
@@ -175,7 +175,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
             </p>
             {/* With the answer it dates. It stood alone between the table and
                 the factors that explain it. */}
-            <p className="mt-2 text-xs leading-5 text-paper/65">
+            <p className="mt-2 text-[13px] leading-5 text-paper/65">
               {lang === "da" ? "Opdateret" : "Updated"}{" "}
               <time dateTime={pageUpdated("/priser")}>
                 {formatDate(pageUpdated("/priser"), lang)}
@@ -189,7 +189,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
 
       {/* What moves a price, straight after the prices it explains. Six
           parallel factors, six plates, each a title and one sentence. */}
-      <section aria-labelledby="price-drivers" className="py-10 sm:py-14">
+      <section aria-labelledby="price-drivers" className="py-10 sm:py-20">
         <Container>
           <h2
             id="price-drivers"

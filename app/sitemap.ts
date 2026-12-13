@@ -9,6 +9,7 @@ import { services } from "@/lib/services";
 import { repairs } from "@/lib/repairs";
 import { localePath } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
+import pageDates from "@/lib/page-dates.json";
 
 /* The host every <loc> sits on. Defined once in lib/site.ts — a sitemap on a
    different host than the Search Console property is rejected outright. */
@@ -73,12 +74,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
    * Guides carry a real edit date, so they get a <lastmod> — as do the two
    * legal documents above, which state their own on the page.
    *
-   * Everything else deliberately has none. It used to be `new Date()`, which
-   * stamped all 110 URLs with the moment of the last build — so a deploy that
-   * changed one component told Google that every page on the site had just been
-   * rewritten. Google only uses lastmod when it is consistently accurate and
-   * ignores it otherwise, and an omitted date is treated better than a wrong
-   * one. Give a page a real date here when there is one to give.
+   * It used to be `new Date()` everywhere, which stamped all 110 URLs with
+   * the moment of the last build — so a deploy that changed one component
+   * told Google that every page on the site had just been rewritten. Google
+   * only uses lastmod when it is consistently accurate, so every date here is
+   * one a reader can see on the page (the rest come from git, below).
    */
   const guideRoutes: Route[] = [...guides, ...practicalGuides].map((guide) => ({
     path: `/vejledninger/${guide.slug}`,
@@ -94,13 +94,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
     path: `/reparation/${repair.slug}`,
   }));
 
+  /*
+   * Every other page gets the date its own "Opdateret" line shows (12
+   * December 2026): lib/page-dates.json, written from git by
+   * scripts/build/page-dates.mjs, moves only when a commit changes what a page
+   * says (a styling commit carries Page-Dates: skip). It is the visible date,
+   * so it is as accurate as the page; 154 of 202 addresses had no lastmod.
+   * A page of a template (a model, a category, a service, a repair) takes
+   * the template's date, which is the one it shows.
+   */
+  const dated =
+    (template: keyof typeof pageDates) =>
+    (route: Route): Route =>
+      route.lastModified ? route : { ...route, lastModified: pageDates[template].modified };
   const routes: Route[] = [
-    ...staticRoutes,
-    ...categoryRoutes,
-    ...modelRoutes,
+    ...staticRoutes.map((route) =>
+      route.path in pageDates ? dated(route.path as keyof typeof pageDates)(route) : route,
+    ),
+    ...categoryRoutes.map(dated("/produkter/[slug]")),
+    ...modelRoutes.map(dated("/modeller/[slug]")),
     ...guideRoutes,
-    ...serviceRoutes,
-    ...repairRoutes,
+    ...serviceRoutes.map(dated("/ydelser/[slug]")),
+    ...repairRoutes.map(dated("/reparation/[slug]")),
   ];
 
   /*
@@ -110,8 +125,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
    *
    * No <priority> and no <changefreq>: Google has stated it ignores both, and
    * a field that is read by nothing is a field that can only be wrong. The one
-   * hint it does use is <lastmod>, which is why only the pages with a real
-   * edit date carry one.
+   * hint it does use is <lastmod>, which is why each one is the date the
+   * page itself shows.
    *
    * hreflang is "da", not "da-DK": the region subtag would target Danish
    * speakers in Denmark only, and the same pages serve Norway.

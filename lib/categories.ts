@@ -41,7 +41,7 @@ export const categories: Category[] = [
       en: "Refurbished business laptops for office and hybrid work",
     },
     metaTitle: {
-      da: "Brugte bærbare computere til erhverv – dansk tastatur | Kestro",
+      da: "Brugte bærbare computere med dansk tastatur | Kestro",
       en: "Refurbished business laptops with Nordic keyboards | Kestro",
     },
     metaDescription: {

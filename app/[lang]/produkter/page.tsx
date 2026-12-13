@@ -236,7 +236,7 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
                   {c.enquiry}
                 </Link>
               </div>
-              <p className="mt-1 text-xs leading-5 text-paper/65">
+              <p className="mt-1 text-[13px] leading-5 text-paper/65">
                 {lang === "da" ? "Opdateret" : "Updated"}{" "}
                 <time dateTime={pageUpdated("/produkter")} className="tabular-nums">
                   {formatDate(pageUpdated("/produkter"), lang)}

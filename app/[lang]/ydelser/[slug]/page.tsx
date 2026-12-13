@@ -59,7 +59,7 @@ const copy = {
     faq: "Spørgsmål om",
     cta: "Få et tilbud",
     inShort: "Kort fortalt",
-    enquire: "Send en forespørgsel",
+    enquire: "Få et tilbud",
   },
   en: {
     breadcrumb: "Services",
@@ -69,7 +69,7 @@ const copy = {
     faq: "Questions about",
     cta: "Get a quote",
     inShort: "In short",
-    enquire: "Send an enquiry",
+    enquire: "Get a quote",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -225,7 +225,7 @@ export default async function ServicePage(props: {
               <p className="mt-5 text-base leading-[1.65] text-paper/85 sm:text-lg sm:leading-[1.65] lg:mt-0">
                 {(answers?.lead ?? service.summary)[lang]}
               </p>
-              <p className="mt-6 text-xs leading-5 text-paper/65">
+              <p className="mt-6 text-[13px] leading-5 text-paper/65">
                 {c.updated}{" "}
                 <time dateTime={updated} className="tabular-nums text-paper/85">
                   {formatDate(updated, lang)}

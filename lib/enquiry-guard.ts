@@ -14,7 +14,11 @@
  */
 
 /** Faster than this from the form appearing to the press of send is not a person typing. */
-export const FASTEST_HUMAN_MS = 3000;
+/* 1.5 seconds since 12 December 2026 (it was 3): a person whose browser
+   fills the name and email and who pastes a prepared message can submit in
+   two or three seconds, and such a message went to the archive unseen.
+   Scripts post in well under a second. */
+export const FASTEST_HUMAN_MS = 1500;
 
 /** More links than this in one message is the shape of link spam, not of a question about machines. */
 export const MAX_LINKS = 2;

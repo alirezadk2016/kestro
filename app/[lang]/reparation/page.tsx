@@ -207,7 +207,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
 
       <section className="py-10 sm:py-20">
         <Container>
-          <div className="grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16 xl:max-w-none">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
             <div>
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.howTitle}
@@ -229,11 +229,15 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
               </ol>
             </div>
 
-            <div>
-              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+            {/* The price note as a plate beside the steps (12 December 2026): a
+                heading and two lines stood level with a four-step spine, and
+                the right half of the row was empty under them. */}
+            <div className="plate self-start p-6 sm:p-8">
+              <h2 className="text-balance font-display t-h3 font-bold text-paper">
                 {c.pricesTitle}
               </h2>
-              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.pricesBody}</p>
+              <p className="mt-3 text-base leading-[1.75] text-paper/75">{c.pricesBody}</p>
+
             </div>
           </div>
         </Container>

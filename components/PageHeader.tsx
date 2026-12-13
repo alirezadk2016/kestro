@@ -64,7 +64,7 @@ export default function PageHeader({
            was set in the tracked capitals of .label and read "OPDATERET 16.
            NOV. 2026", the month shouted in abbreviation, while the products
            and prices hubs said it in sentence case. Now every date line does. */
-        <p className="mt-6 text-xs leading-5 text-paper/65">
+        <p className="mt-6 text-[13px] leading-5 text-paper/65">
           {lang === "en" ? "Updated" : "Opdateret"}{" "}
           <time dateTime={pageUpdated(updated)} className="tabular-nums text-paper/85">
             {formatDate(pageUpdated(updated), lang ?? "da")}

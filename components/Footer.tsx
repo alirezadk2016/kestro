@@ -5,7 +5,7 @@ import ConsentReset from "./ConsentReset";
 import InstallApp from "./InstallApp";
 import { company, postalAddress } from "@/lib/company";
 import { buyNav, companyNav, productExtras, serviceNav, type NavLink } from "@/lib/nav";
-import { directoryCategories, onRequestCategories, menuCategoryName } from "@/lib/categories";
+import { directoryCategories, menuCategoryName } from "@/lib/categories";
 import { localePath, type Lang } from "@/lib/i18n";
 
 const copy = {
@@ -102,14 +102,14 @@ export default function Footer({ lang }: { lang: Lang }) {
    * most — the categories people buy from. "Dockingstationer og tilbehør" is
    * cut to its first word so the link stays on one line in a phone column.
    */
-  /* In the hub's order; tablets and smartphones, which only the footer
-     still lists, come last. */
-  const productLinks: NavLink[] = [...directoryCategories, ...onRequestCategories].map(
-    (category) => ({
-      href: `/produkter/${category.slug}`,
-      label: menuCategoryName(category),
-    }),
-  );
+  /* In the hub's order. Tablets and smartphones went from the footer on 12
+     December 2026: two categories with no models, held out of the index,
+     linked from every page (mak rule 2: a category exists when the site has
+     its products). Their pages stay online at the same address. */
+  const productLinks: NavLink[] = directoryCategories.map((category) => ({
+    href: `/produkter/${category.slug}`,
+    label: menuCategoryName(category),
+  }));
   const groups = [
     {
       label: c.products,
@@ -214,7 +214,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             part appears when there is a real value for it. */}
         <div className="mt-10 space-y-3 border-t border-white/10 pt-6 text-sm text-paper/65">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-[1.45]">
+            <p className="text-[13px] leading-[1.45]">
               {[
                 company.legalForm ? `${company.name} ${company.legalForm}` : company.name,
                 postalAddress(lang),
@@ -245,7 +245,7 @@ export default function Footer({ lang }: { lang: Lang }) {
               ))}
             </ul>
           </div>
-          <p className="max-w-3xl text-xs leading-[1.45]">{c.trademarks}</p>
+          <p className="max-w-3xl text-[13px] leading-[1.45]">{c.trademarks}</p>
           {/* The legal documents in English, on the Danish pages only.
               rel="privacy-policy" on the Danish links was not enough: the
               GEO audit still reported "no privacy policy or terms links"

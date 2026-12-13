@@ -128,7 +128,7 @@
 .pageHero {
   /* 80px over the breadcrumb, 40 on a phone: the shared interior rhythm
      (5 December 2026). It was 36 and 22. */
-  padding-block: 80px 48px;
+  padding-block: 80px;
   border-bottom: 1px solid #ffffff26;
 }
 .pageHeroGrid {
@@ -181,7 +181,7 @@
   gap: 10px;
 }
 .stepsSection {
-  padding-block: 48px;
+  padding-block: 80px;
   scroll-margin-top: 100px;
 }
 .steps {
@@ -243,7 +243,7 @@
   user-select: all;
 }
 .toolSection {
-  padding-block: 48px;
+  padding-block: 80px;
   border-top: 1px solid #ffffff26;
   scroll-margin-top: 100px;
 }
@@ -251,7 +251,7 @@
   margin-bottom: 24px;
 }
 .resultSection {
-  padding-block: 48px;
+  padding-block: 80px;
   border-top: 1px solid #ffffff26;
 }
 .results {
@@ -289,7 +289,7 @@
   line-height: 1.6;
 }
 .further {
-  padding-block: 40px 56px;
+  padding-block: 64px;
   border-top: 1px solid #ffffff26;
 }
 .furtherGrid {
@@ -367,6 +367,16 @@
   .hub {
     padding-block: 36px;
   }
+  /* The site's section rhythm (12 December 2026): 40 on a phone, 80 from
+     sm, a closing band 64. The guide's bands were 48 and 40/56 at every
+     width, the one template on its own scale. */
+  .pageHero,
+  .stepsSection,
+  .toolSection,
+  .resultSection,
+  .further {
+    padding-block: 40px;
+  }
   .sectionHeading {
     display: block;
   }
@@ -399,9 +409,6 @@
   .quickGuide > svg {
     display: block;
   }
-  .pageHero {
-    padding-block: 40px 32px;
-  }
   .pageHeroGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
@@ -410,11 +417,6 @@
     max-width: 560px;
     width: 100%;
     margin-inline: auto;
-  }
-  .stepsSection,
-  .toolSection,
-  .resultSection {
-    padding-block: 32px;
   }
   .steps {
     grid-template-columns: minmax(0, 1fr);

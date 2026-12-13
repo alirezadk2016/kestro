@@ -74,11 +74,17 @@ export default function CatalogueExplorer({
   lang,
   mode = "models",
   heading,
+  unit,
 }: {
   entries: CatalogueEntry[];
   lang: Lang;
   mode?: "models" | "budget";
   heading?: string;
+  /** What one entry is called in the counts. /modeller lists one model per
+      series, so it counts series: "33 modeller" there beside "68 modeller"
+      on /produkter and "59 modeller" on the laptop page read as three
+      answers to one question (12 December 2026). */
+  unit?: { da: string; en: string };
 }) {
   const da = lang === "da";
   const budget = mode === "budget";
@@ -721,7 +727,15 @@ export default function CatalogueExplorer({
             className="text-sm font-semibold tabular-nums text-paper/85"
           >
             {filtered.length} {da ? "af" : "of"} {entries.length}{" "}
-            {budget ? (da ? "budgetreferencer" : "budget references") : da ? "modeller" : "models"}
+            {budget
+              ? da
+                ? "budgetreferencer"
+                : "budget references"
+              : unit
+                ? unit[lang]
+                : da
+                  ? "modeller"
+                  : "models"}
           </p>
           <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
             {canReset && (
@@ -924,7 +938,7 @@ export default function CatalogueExplorer({
             <div className="mt-7 flex flex-col items-center gap-3 border-t border-white/10 pt-6">
               <p data-catalogue-visible-count className="text-sm tabular-nums text-paper/75">
                 {da ? "Viser" : "Showing"} {visibleCount} {da ? "af" : "of"} {filtered.length}{" "}
-                {da ? "modeller" : "models"}
+                {unit ? unit[lang] : da ? "modeller" : "models"}
               </p>
               {visibleCount < filtered.length && (
                 <button

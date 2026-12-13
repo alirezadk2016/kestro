@@ -109,10 +109,12 @@ export default function ModelCatalogue({
   models,
   lang,
   heading,
+  unit,
 }: {
   models: readonly Model[];
   lang: Lang;
   heading?: string;
+  unit?: { da: string; en: string };
 }) {
   return (
     <CatalogueExplorer
@@ -120,6 +122,7 @@ export default function ModelCatalogue({
       lang={lang}
       mode="models"
       heading={heading}
+      unit={unit}
     />
   );
 }

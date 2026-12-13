@@ -1,0 +1,51 @@
+# Is the site up? (12 December 2026.) Nothing watched kestro.dk: a broken
+# deploy or a stopped host was found only when someone opened the site. Every
+# six hours this asks for five addresses and fails if one does not answer 200;
+# GitHub emails a failed scheduled run to the account that last changed this
+# schedule. The pages asked for are static, so the free database is not woken.
+#
+# The second job keeps the scheduled workflows alive: GitHub pauses them in a
+# repository with no commit for 60 days, and the time clock's reminders
+# (staff-reminders.yml) would stop without a word. Enabling a workflow through
+# the API resets that count, so once a week both are enabled again.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask for the pages a visitor and a search engine start from
+        run: |
+          failed=0
+          for path in / /produkter /kontakt /sitemap.xml /robots.txt; do
+            status=$(curl --silent --show-error --max-time 30 -o /dev/null -w "%{http_code}" "https://www.kestro.dk${path}" || echo 000)
+            echo "${path} ${status}"
+            [ "${status}" = "200" ] || failed=1
+          done
+          exit ${failed}
+
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the scheduled workflows from being paused (Mondays)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$(date -u +%u%H)" != "100" ]; then
+            echo "not Monday's first run"; exit 0
+          fi
+          for workflow in staff-reminders.yml uptime.yml; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/enable"
+            echo "enabled ${workflow}"
+          done

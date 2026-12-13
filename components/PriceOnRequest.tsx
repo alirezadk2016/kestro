@@ -16,7 +16,7 @@ const copy = {
     body: "Modelreference. Konfiguration, stand og pris afklares for jeres forespørgsel.",
     volume: "Skriv antal, specifikationer og ønsket tastatur.",
     volumeAccessory: "Skriv antal og hvilke maskiner, udstyret skal bruges med.",
-    cta: "Send en forespørgsel",
+    cta: "Få et tilbud",
     secondary: "Budgeteksempler og prisgrundlag",
   },
   en: {
@@ -24,7 +24,7 @@ const copy = {
     body: "Model reference. Configuration, condition and price are confirmed for your enquiry.",
     volume: "Tell us the quantity, specifications and keyboard you need.",
     volumeAccessory: "Tell us the quantity and which machines it will be used with.",
-    cta: "Send an enquiry",
+    cta: "Get a quote",
     secondary: "Budget examples and pricing",
   },
 } satisfies Record<Lang, Record<string, string>>;

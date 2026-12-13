@@ -54,7 +54,7 @@ const copy = {
     read: "Læs mere",
     back: "Alle reparationer",
     updated: "Opdateret",
-    enquire: "Spørg om reparation",
+    enquire: "Beskriv problemet",
   },
   en: {
     breadcrumb: "Repairs",
@@ -66,7 +66,7 @@ const copy = {
     read: "Read more",
     back: "All repairs",
     updated: "Updated",
-    enquire: "Ask about a repair",
+    enquire: "Describe the problem",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -158,9 +158,6 @@ export default async function RepairPage(props: Params) {
               <p className="mt-6 max-w-2xl text-base leading-[1.7] text-paper/85 sm:text-lg">
                 {repair.answer[lang]}
               </p>
-              <p className="mt-6 max-w-[38em] text-base leading-[1.75] text-paper/75">
-                {repair.intro[lang]}
-              </p>
               <div className="mt-6 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
                   href={localePath("/reparation#reparation-formular", lang)}
@@ -178,7 +175,13 @@ export default async function RepairPage(props: Params) {
                   </Link>
                 )}
               </div>
-              <p className="mt-6 text-xs leading-5 text-paper/65">
+              {/* The answer, then the action, then the detail (12 December
+                  2026): with the intro between them a phone read nine lines
+                  before it reached the button. */}
+              <p className="mt-6 max-w-[38em] text-base leading-[1.75] text-paper/75">
+                {repair.intro[lang]}
+              </p>
+              <p className="mt-6 text-[13px] leading-5 text-paper/65">
                 {c.updated}{" "}
                 <time dateTime={updated} className="tabular-nums text-paper/85">
                   {formatDate(updated, lang)}

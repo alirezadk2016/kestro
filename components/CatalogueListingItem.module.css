@@ -343,9 +343,11 @@
   min-width: 0;
   padding: 1rem 1.125rem 0;
 }
+/* 13px, as the values beside them (12 December 2026): on a phone the
+   card's labels were the smallest text a buyer had to read on the site. */
 .format {
   color: #4b5563;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   font-weight: 500;
 }
@@ -393,7 +395,7 @@
 }
 .facts dt {
   color: #4b5563;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
