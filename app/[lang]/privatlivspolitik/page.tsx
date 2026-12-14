@@ -199,8 +199,8 @@ const sections: Section[] = [
     heading: { da: "Hvor længe gemmer vi oplysningerne?", en: "How long do we keep it?" },
     body: [
       {
-        da: "Vi gemmer korrespondance, så længe det er nødvendigt for dialogen eller kundeforholdet. Bilag, der er omfattet af bogføringsloven, gemmes i fem år fra udgangen af det regnskabsår, de vedrører.",
-        en: "We keep correspondence for as long as the dialogue or the customer relationship requires. Records covered by the Danish Bookkeeping Act are kept for five years from the end of the financial year they relate to.",
+        da: "En henvendelse og alt, vi har skrevet om den, slettes automatisk 24 måneder efter det seneste, der skete med den: jeres besked, vores svar eller en note. I kan bede om at få den slettet før. Bilag, der er omfattet af bogføringsloven, som et accepteret tilbud, gemmes i fem år fra udgangen af det regnskabsår, de vedrører.",
+        en: "An enquiry and everything we have written about it is deleted automatically 24 months after the last thing that happened to it: your message, our reply or a note. You can ask us to delete it sooner. Records covered by the Danish Bookkeeping Act, such as an accepted quote, are kept for five years from the end of the financial year they relate to.",
       },
     ],
   },
