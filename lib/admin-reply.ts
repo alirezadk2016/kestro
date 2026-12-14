@@ -8,15 +8,33 @@
  * no imports, so the verification can load it as it is.
  */
 
-/** The page an enquiry was sent from decides the language of the answer. */
+/** The page an enquiry was sent from: the first guess at the answer's language. */
 export const writtenInEnglish = (page: string | null | undefined) =>
   /^\/en(?:\/|$)/.test(page ?? "");
+
+const DANISH = /\b(og|jeg|vi|ikke|har|til|med|det|er|på|af|hej|tak|vil|kan|gerne|mvh|hvad|hvor|skal|vores|jer|nogle|venlig|hilsen)\b/gi;
+const ENGLISH = /\b(the|and|we|you|not|have|with|is|are|hello|hi|thanks|thank|please|would|could|our|need|looking|regards|what|how|can)\b/gi;
+
+/**
+ * The language to answer in (14 December 2026): the words of the message
+ * itself, where they say so clearly, before the page it was sent from. A
+ * Dane writing from the English pages got an English frame round a Danish
+ * conversation, and the other way round. The reply form can still switch.
+ */
+export function replyInEnglish(enquiry: { page: string | null; message: string }): boolean {
+  const text = enquiry.message.slice(0, 4000);
+  const danish = (text.match(DANISH) ?? []).length + (/[æøå]/i.test(text) ? 2 : 0);
+  const english = (text.match(ENGLISH) ?? []).length;
+  if (english >= 3 && english > danish * 1.5) return true;
+  if (danish >= 3 && danish > english * 1.5) return false;
+  return writtenInEnglish(enquiry.page);
+}
 
 export function replyMail(
   enquiry: { subject: string | null; message: string; created_at: string; page: string | null },
   body: string,
+  english: boolean = replyInEnglish(enquiry),
 ) {
-  const english = writtenInEnglish(enquiry.page);
   const date = new Date(enquiry.created_at).toLocaleDateString(english ? "en-GB" : "da-DK", {
     dateStyle: "long",
     timeZone: "Europe/Copenhagen",

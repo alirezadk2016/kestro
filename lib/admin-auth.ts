@@ -2,15 +2,28 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
+import { cache } from "react";
+
+import {
+  ADMIN_ROLES,
+  roleAtLeast,
+  sessionActor,
+  SESSION_HOURS,
+  sharedPasswordOpen,
+  type AdminActor,
+  type AdminRole,
+} from "@/lib/admin-accounts";
 import { SESSION_COOKIE_NAME } from "@/lib/admin-session";
+
+export type { AdminActor, AdminRole } from "@/lib/admin-accounts";
 
 /**
  * Who is allowed into the panel.
  *
- * One password in an environment variable, and a signed cookie so it is typed
- * once rather than on every request. That is the right size for a panel one or
- * two people open: a user table with hashes and resets is a system to maintain,
- * and it protects the same single account.
+ * Since 14 December 2026 an account per person (lib/admin-accounts.ts): an
+ * email, a password, a code from an authenticator, a role. The one password
+ * in an environment variable opens the panel only until the first owner
+ * account exists, and the cookie is signed and checked against its session.
  *
  * What it must not be is the password itself in the cookie. A cookie is stored
  * on disk, syncs between devices, and is handed to every request — so the
@@ -24,15 +37,20 @@ const PASSWORD = process.env.ADMIN_PASSWORD ?? "";
  * The signing key.
  *
  * Its own variable where one is set, because a secret that signs sessions and
- * a secret a person types are different things with different lifetimes —
- * changing the password should not have to invalidate every session, and it
- * should be possible to invalidate every session without changing the
- * password. Where only the password exists, it is derived from it, so the
- * panel works with one variable set and gets better with two.
+ * a secret a person types are different things with different lifetimes.
+ * ADMIN_COOKIE_SECRET (14 December 2026) signs the panel's cookies and
+ * nothing else; ADMIN_SESSION_SECRET is also the time clock's root, so
+ * changing it would sign every employee out, and the password is the last
+ * resort. A cookie is now also only as good as its session row (below), so
+ * a key alone opens nothing.
  */
-const SECRET = process.env.ADMIN_SESSION_SECRET || PASSWORD;
+const SECRET =
+  process.env.ADMIN_COOKIE_SECRET || process.env.ADMIN_SESSION_SECRET || PASSWORD;
 
 export const adminConfigured = PASSWORD.length > 0;
+export const dedicatedCookieSecret = Boolean(
+  process.env.ADMIN_COOKIE_SECRET || process.env.ADMIN_SESSION_SECRET,
+);
 
 /* Named in lib/admin-session.ts, which middleware can import and this file
    cannot be imported by; re-exported so every call site keeps one import. */
@@ -42,29 +60,27 @@ export const SESSION_COOKIE = SESSION_COOKIE_NAME;
  * A wrong password, carried back to the login screen.
  *
  * The screen is rendered by the layout, and a layout cannot read the query
- * string — it wraps every page under /admin, so ?fejl=1 would follow the
- * reader from the login screen onto whatever they opened next. A cookie with a
- * ten-second life is read once and then gone, without anything having to clear
- * it. It holds no secret: it says that somebody typed the wrong password just
- * now, which the person reading the screen already knows.
+ * string. A cookie with a ten-second life is read once and then gone. It
+ * holds no secret: "wrong" with the tries left, or "locked".
  */
 export const FAILED_COOKIE = "kestro_admin_fejl";
 export const FAILED_MAX_AGE = 10;
 
 /**
+ * Where a sign-in stands between its steps (14 December 2026): the code
+ * after the password, the authenticator's set-up, or a link's new password.
+ * Signed, short-lived, and carried to the layout the same way as above.
+ */
+export const STEP_COOKIE = "kestro_admin_trin";
+
+/**
  * Why a reply could not be sent, on its way back to the page.
- *
- * Same reason as above: the message page is rendered under a layout, and a
- * reason long enough to be useful would otherwise have to ride in the query
- * string and stay in the address bar afterwards. Thirty seconds is long enough
- * to survive one redirect and short enough that it can never be read as
- * current on a page opened later.
  */
 export const MAIL_ERROR_COOKIE = "kestro_admin_mailfejl";
 export const MAIL_ERROR_MAX_AGE = 30;
 
-/** How long a session lasts before the password is asked for again. */
-const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+/** The shared password's stateless session, used only without a database: twelve hours. */
+const SESSION_MS = SESSION_HOURS * 60 * 60 * 1000;
 
 /** Compare without leaking, through timing, how much of the input was right. */
 function sameSecret(a: string, b: string): boolean {
@@ -75,11 +91,10 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 /**
- * Is this the password?
+ * Is this the shared password?
  *
  * False whenever no password is configured, so a deployment that forgot the
- * variable is locked rather than wide open. That is the failure direction that
- * matters: an admin who cannot get in files a bug, an open panel does not.
+ * variable is locked rather than wide open.
  */
 export function passwordMatches(input: string): boolean {
   if (!adminConfigured) return false;
@@ -89,41 +104,134 @@ export function passwordMatches(input: string): boolean {
 const sign = (value: string) =>
   crypto.createHmac("sha256", SECRET).update(value).digest("base64url");
 
-/** A cookie value that proves a password was given, and when it stops proving it. */
+/**
+ * A session cookie: `${expires}~${session id}~${role}.${signature}`. The
+ * role is read by middleware, which refuses a reader's writes before any
+ * route runs; the session id is checked against its row on every request
+ * here, so a signed-out, idle or demoted session ends even though its
+ * cookie still verifies.
+ */
+export function sessionCookie(sid: string, expires: number, role: AdminRole) {
+  const payload = `${expires}~${sid}~${role}`;
+  return {
+    value: `${payload}.${sign(payload)}`,
+    maxAge: Math.max(0, Math.floor((expires - Date.now()) / 1000)),
+  };
+}
+
+/** The shared password's session where there is no database to keep a row in. */
 export function issueSession(): { value: string; maxAge: number } {
   const expires = Date.now() + SESSION_MS;
   const payload = String(expires);
   return { value: `${payload}.${sign(payload)}`, maxAge: Math.floor(SESSION_MS / 1000) };
 }
 
+type Claims = { expires: number; sid: string | null; role: AdminRole };
+
 /**
- * Whether a cookie is one we issued and has not expired.
- *
- * The signature is checked before the expiry is read, because until the
- * signature holds the expiry is just a number the visitor chose.
+ * What a cookie claims, once its signature holds and it has not expired.
+ * The signature is checked before anything is read, because until then
+ * every field is just text the visitor chose.
  */
-export function sessionValid(cookie: string | undefined): boolean {
-  if (!adminConfigured || !cookie) return false;
+function readSession(cookie: string | undefined): Claims | null {
+  if (!adminConfigured || !cookie) return null;
   const cut = cookie.lastIndexOf(".");
-  if (cut < 1) return false;
-
+  if (cut < 1) return null;
   const payload = cookie.slice(0, cut);
-  const signature = cookie.slice(cut + 1);
-  if (!sameSecret(signature, sign(payload))) return false;
+  if (!sameSecret(cookie.slice(cut + 1), sign(payload))) return null;
+  const [expiresText, sid = null, role = "owner"] = payload.split("~");
+  const expires = Number(expiresText);
+  if (!Number.isFinite(expires) || expires <= Date.now()) return null;
+  if (!ADMIN_ROLES.includes(role as AdminRole)) return null;
+  return { expires, sid, role: role as AdminRole };
+}
 
-  const expires = Number(payload);
-  return Number.isFinite(expires) && expires > Date.now();
+/** Whether a cookie is one we signed and has not expired. Not whether its session is open. */
+export function sessionValid(cookie: string | undefined): boolean {
+  return readSession(cookie) !== null;
+}
+
+const SHARED: AdminActor = {
+  id: null,
+  name: "Fælles adgangskode",
+  email: null,
+  role: "owner",
+  shared: true,
+  sessionId: null,
+};
+
+/**
+ * Who is signed in on this request, or null.
+ *
+ * A cookie without a session id is the shared password's: it holds while
+ * the shared password still opens the panel (no owner account yet, or the
+ * host's ADMIN_PASSWORD_LOGIN is on). A cookie with one is as good as its
+ * row: open, used within the last half hour, inside its twelve hours, its
+ * account active.
+ */
+export const currentAdmin = cache(async (): Promise<AdminActor | null> => {
+  const claims = readSession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!claims) return null;
+  if (!claims.sid) return (await sharedPasswordOpen()) ? SHARED : null;
+  return sessionActor(claims.sid);
+});
+
+/**
+ * Whether the request carries an open session this server issued.
+ */
+export async function adminAuthed(): Promise<boolean> {
+  return (await currentAdmin()) !== null;
 }
 
 /**
- * Whether the request carries a session this server issued.
- *
- * Async because cookies() is: Next 15 made the request-scoped accessors return
- * promises so a page can start rendering before the request is read. Nothing
- * about the check changed — every caller was already an async function.
+ * The actor for a change: office or owner. A reader's session reads the
+ * panel and changes nothing; middleware refuses the request before this,
+ * and this refuses it again where the change is made.
  */
-export async function adminAuthed(): Promise<boolean> {
-  return sessionValid((await cookies()).get(SESSION_COOKIE)?.value);
+export async function adminWriter(): Promise<AdminActor | null> {
+  const actor = await currentAdmin();
+  return actor && roleAtLeast(actor.role, "office") ? actor : null;
+}
+
+/** The actor for an owner's work: accounts, a full backup, deleting for good. */
+export async function adminOwner(): Promise<AdminActor | null> {
+  const actor = await currentAdmin();
+  return actor && actor.role === "owner" ? actor : null;
+}
+
+/** The name a log line carries for the person acting now. */
+export async function actorName(): Promise<string> {
+  return (await currentAdmin())?.name ?? "Panelet";
+}
+
+/* -------------------------------------------------------------------------- */
+/* A sign-in between its steps                                                 */
+/* -------------------------------------------------------------------------- */
+
+export type SignInStep =
+  | { kind: "code" | "setup"; userId: string }
+  | { kind: "invite" | "reset"; token: string };
+
+/** A step cookie: what comes next and for whom, good for ten minutes (a link's for thirty). */
+export function stepCookie(step: SignInStep): { value: string; maxAge: number } {
+  const minutes = step.kind === "invite" || step.kind === "reset" ? 30 : 10;
+  const expires = Date.now() + minutes * 60_000;
+  const subject = "userId" in step ? step.userId : step.token;
+  const payload = `${step.kind}~${subject}~${expires}`;
+  return { value: `${payload}.${sign(`step:${payload}`)}`, maxAge: minutes * 60 };
+}
+
+export function readStep(cookie: string | undefined): SignInStep | null {
+  if (!adminConfigured || !cookie) return null;
+  const cut = cookie.lastIndexOf(".");
+  if (cut < 1) return null;
+  const payload = cookie.slice(0, cut);
+  if (!sameSecret(cookie.slice(cut + 1), sign(`step:${payload}`))) return null;
+  const [kind, subject, expiresText] = payload.split("~");
+  if (!subject || !(Number(expiresText) > Date.now())) return null;
+  if (kind === "code" || kind === "setup") return { kind, userId: subject };
+  if (kind === "invite" || kind === "reset") return { kind, token: subject };
+  return null;
 }
 
 /**
@@ -155,6 +263,8 @@ export async function adminAuthed(): Promise<boolean> {
  * may not see should not confirm that it exists, and the layout already shows
  * the wall on any request that actually renders it.
  */
-export async function requireAdmin(): Promise<void> {
-  if (!(await adminAuthed())) notFound();
+export async function requireAdmin(needed: AdminRole = "reader"): Promise<AdminActor> {
+  const actor = await currentAdmin();
+  if (!actor || !roleAtLeast(actor.role, needed)) notFound();
+  return actor;
 }

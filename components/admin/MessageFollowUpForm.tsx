@@ -4,27 +4,41 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BUTTON, INPUT } from "@/components/admin/tokens";
 
+const STAGE_OPTIONS = [
+  ["lead", "Ny henvendelse"],
+  ["quoted", "Tilbud sendt"],
+  ["won", "Vundet"],
+  ["lost", "Tabt"],
+] as const;
+
 export default function MessageFollowUpForm({
   id,
   initialPriority,
   initialDate,
+  initialStage = "lead",
+  initialDeal = "",
   outcome,
 }: {
   id: string;
   initialPriority: "normal" | "high";
   initialDate: string | null;
+  /** The sales stage and the deal's value in kroner (14 December 2026): saved with the rest. */
+  initialStage?: string;
+  initialDeal?: string;
   outcome?: "saved" | "error";
 }) {
   const router = useRouter();
   const [priority, setPriority] = useState(initialPriority);
   const [date, setDate] = useState(initialDate ?? "");
+  const [stage, setStage] = useState(initialStage);
+  const [deal, setDeal] = useState(initialDeal);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(outcome === "error");
   const [notice, setNotice] = useState(
     outcome === "saved"
-      ? "Opfølgningen er gemt."
+      ? "Sagen er gemt."
       : outcome === "error"
-        ? "Opfølgningen kunne ikke gemmes."
+        ? "Sagen kunne ikke gemmes."
         : "",
   );
   const posting = useRef(false);
@@ -52,10 +66,10 @@ export default function MessageFollowUpForm({
       setFailed(!saved);
       setNotice(
         saved
-          ? "Opfølgningen er gemt."
+          ? "Sagen er gemt."
           : response.status === 403 || destination.pathname === "/admin"
             ? "Sessionen er udløbet. Dine valg er bevaret her. Log ind i en anden fane, og gem igen."
-            : "Opfølgningen kunne ikke gemmes. Dine valg er bevaret her. Prøv igen.",
+            : "Sagen kunne ikke gemmes. Dine valg er bevaret her. Prøv igen.",
       );
       if (saved) router.refresh();
     } catch {
@@ -76,6 +90,48 @@ export default function MessageFollowUpForm({
       className="mt-4 space-y-4"
     >
       <input type="hidden" name="id" value={id} />
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="followup-stage" className="mb-2 block text-xs font-medium text-paper/75">
+            Salgstrin
+          </label>
+          <select
+            id="followup-stage"
+            name="stage"
+            value={stage}
+            onChange={(event) => {
+              setStage(event.target.value);
+              setNotice("");
+            }}
+            disabled={pending}
+            className={`${INPUT} w-full`}
+          >
+            {STAGE_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="followup-deal" className="mb-2 block text-xs font-medium text-paper/75">
+            Værdi, kr.
+          </label>
+          <input
+            id="followup-deal"
+            name="deal"
+            inputMode="decimal"
+            value={deal}
+            readOnly={pending}
+            onChange={(event) => {
+              setDeal(event.target.value);
+              setNotice("");
+            }}
+            placeholder="Valgfri"
+            className={`${INPUT} w-full tabular-nums placeholder:text-paper/55`}
+          />
+        </div>
+      </div>
       <div>
         <label htmlFor="followup-priority" className="mb-2 block text-xs font-medium text-paper/75">
           Prioritet
@@ -115,8 +171,22 @@ export default function MessageFollowUpForm({
           aria-describedby="followup-help"
         />
       </div>
+      {/* The date in words beside the field (14 December 2026): the field's
+          own format follows the browser's language, not the panel's. */}
+      {date && (
+        <p className="-mt-2 text-[13px] leading-5 text-paper/80" data-followup-words>
+          {new Date(`${date}T12:00:00Z`).toLocaleDateString("da-DK", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </p>
+      )}
       <p id="followup-help" className="text-[13px] leading-5 text-paper/70">
-        Intern planlægning efter dato i København. Der sendes ingen påmindelsesmail.
+        På datoen står beskeden under Opfølgning, og kl. 7 kommer en mail om dagens opfølgninger,
+        når mail er sat op.
       </p>
       {date && (
         <button
@@ -140,7 +210,7 @@ export default function MessageFollowUpForm({
         </p>
       )}
       <button disabled={pending} className={`${BUTTON} w-full`}>
-        {pending ? "Gemmer…" : "Gem opfølgning"}
+        {pending ? "Gemmer…" : "Gem sagen"}
       </button>
     </form>
   );

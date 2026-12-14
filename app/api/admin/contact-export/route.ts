@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminAuthed } from "@/lib/admin-auth";
 import { enquiryIdValid } from "@/lib/admin-form";
 import { company } from "@/lib/company";
 import { exportContact } from "@/lib/db";
@@ -16,7 +15,7 @@ export const dynamic = "force-dynamic";
  * it through before it is sent, because the notes are the team's own words.
  */
 export async function GET(request: Request) {
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value))
+  if (!await adminAuthed())
     return new Response("forbidden", { status: 403 });
 
   const id = new URL(request.url).searchParams.get("id");

@@ -19,6 +19,7 @@ export default function Confirm({
   submitLabel,
   children,
   align = "left",
+  tone = "plain",
 }: {
   label: string;
   action: string;
@@ -30,12 +31,21 @@ export default function Confirm({
   /** More fields, such as a reason. */
   children?: ReactNode;
   align?: "left" | "right";
+  /**
+   * How it looks (14 December 2026): "danger" for what deletes or ends
+   * something, in red beside the plain buttons it used to look exactly
+   * like; "quiet" for the same in a row where it must not outweigh the
+   * everyday action next to it.
+   */
+  tone?: "plain" | "danger" | "quiet";
 }) {
+  const summary =
+    tone === "quiet"
+      ? "inline-flex min-h-11 cursor-pointer list-none items-center px-1 text-sm font-medium text-red-200 underline decoration-red-300/40 underline-offset-4 hover:text-red-100 [&::-webkit-details-marker]:hidden"
+      : `${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${tone === "danger" ? "border-red-400/40 text-red-100 hover:border-red-300/70 group-open:border-red-300" : "group-open:border-brand-300"}`;
   return (
     <details className="group" data-confirm={label}>
-      <summary
-        className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
-      >
+      <summary className={summary}>
         {label}
       </summary>
       <form
@@ -50,11 +60,20 @@ export default function Confirm({
         {children}
         {tick && (
           <label className="flex min-h-11 cursor-pointer items-start gap-3 leading-6">
-            <input type="checkbox" name="confirm" value="on" required className="check mt-0.5" />
+            <input
+              type="checkbox"
+              name="confirm"
+              value="on"
+              required
+              className={`check mt-0.5 ${tone === "plain" ? "" : "check-danger"}`}
+            />
             <span>{tick}</span>
           </label>
         )}
-        <button className={BUTTON} data-confirm-submit>
+        <button
+          className={`${BUTTON} ${tone === "plain" ? "" : "border-red-400/40 text-red-100 hover:border-red-300/70"}`}
+          data-confirm-submit
+        >
           {submitLabel ?? label}
         </button>
       </form>

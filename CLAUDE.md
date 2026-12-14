@@ -251,8 +251,64 @@ kept from one address as one file (the contact page's "Hent kontaktens
 data", `/api/admin/contact-export`), and delete one enquiry or the whole
 contact for good after a confirming tick. Search finds a phone number
 however it is typed and the internal note. A reply follows the language
-of the page the customer wrote from (`lib/admin-reply.ts`, which has no
-imports so the verification loads it as it is).
+of the page the customer wrote from, or of the message's own words when
+they are English (`lib/admin-reply.ts`, which has no imports so the
+verification loads it as it is); the reply form can change it.
+
+## Accounts, roles and the sales tools (14 December 2026)
+
+The owner asked for the panel to be "as professional as possible": a
+review of 100 faults and 10 missing features, all built.
+
+- **Every person has an account** (`lib/admin-accounts.ts`): email,
+  password (scrypt, at least 12 characters), an authenticator code (TOTP,
+  RFC 6238, secret sealed with AES-256-GCM under `ADMIN_TOTP_KEY`, else a
+  key derived from `ADMIN_PASSWORD`), and a role: Ejer (accounts, backup,
+  delete for good), Kontor (every change), Kun læse (reads, changes
+  nothing). A session is a row (`admin_sessions`, the cookie carries its
+  random id and role, signed): out after 30 minutes unused and 12 hours in
+  all, ended by "Log ud" for every copy of the cookie, by a role change or
+  deactivation at once. Five wrong passwords lock an account; a used code
+  cannot be used twice. Invitations and reset links are one-time tokens
+  (seven days, 30 minutes) sent by mail, or shown once in the panel for
+  two minutes when mail fails. `/admin/konti` (off System) holds one's own
+  account, the accounts and the log "Hvem gjorde hvad"; every enquiry
+  event and staff audit line carries the person's name.
+- **The shared password** (`ADMIN_PASSWORD`) only creates the first owner:
+  it stops opening the panel the moment an owner has chosen a password,
+  and fails closed if the database cannot say (`ADMIN_PASSWORD_LOGIN=on`
+  on the host reopens it, the way in while the database is down). A
+  locked address gets 429.
+- **The cookie's key** is `ADMIN_COOKIE_SECRET`, else
+  `ADMIN_SESSION_SECRET`, else the password; middleware and Node read the
+  same order. A reader's write to `/api/` is refused at the edge, except
+  sign-out and their own account (`/api/admin/konto`); handlers check
+  again with `adminWriter()` / `adminOwner()`. The account functions
+  re-read the request's session (`liveActor`), never trusting a passed
+  actor; `lib/sales-db.ts` opens each export with `adminOnly`,
+  `ownerOnly` or `sweepOnly`. `attack.mjs` checks all of it, and
+  `scripts/verify/accounts.mjs` runs the whole flow on the real Postgres,
+  last, since an owner shuts the shared password.
+- **Sales tools** (`lib/sales-db.ts`): a stage (Ny henvendelse, Tilbud
+  sendt, Vundet, Tabt) and value per enquiry, saved with the follow-up as
+  one case; quotes (`T-YYYY-NNNN`, lines, 25 % VAT, a one-page PDF from
+  `lib/quote-pdf.ts`, sent by mail as an attachment); reply templates
+  editable under Beskeder ("Skabeloner", `{fornavn}`, `{navn}`,
+  `{firma}`); a reply draft saved as it is typed; the overview's
+  "Venter over et døgn" and median reply time; a search over the whole
+  panel (`/admin/soeg`).
+- **The morning jobs** ride the staff sweep (`/api/cron/staff`,
+  `runAdminJobs`): enquiries are deleted 24 months after their last
+  activity (the privacy policy says so; change one, change the other), the
+  Search Console report is fetched from 06:00 when the API is set up, and
+  from 07:00 a mail lists the day's follow-ups.
+- **The owner's backup** (`/api/admin/backup`, System): every table as
+  JSON, without sessions, tokens, codes, push keys, photographs or any
+  hash or secret column; the overview reminds the owner after 30 days.
+- **Visits are counted by Copenhagen day**, not UTC.
+- **A missing message answers 200, not 404**, with the panel's own
+  "Findes ikke": the layout's `<Suspense>` round the page is a hydration
+  fix that must stay, and it sends the status before the page runs.
 
 ---
 

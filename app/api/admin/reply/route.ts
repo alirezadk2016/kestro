@@ -1,11 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import {
-  SESSION_COOKIE,
-  MAIL_ERROR_COOKIE,
-  MAIL_ERROR_MAX_AGE,
-  sessionValid,
-} from "@/lib/admin-auth";
+import { adminWriter, MAIL_ERROR_COOKIE, MAIL_ERROR_MAX_AGE } from "@/lib/admin-auth";
 import { getEnquiry, recordReply, scrubSecrets, type Enquiry } from "@/lib/db";
 import { company } from "@/lib/company";
 import { seeOther } from "@/lib/redirect";
@@ -45,7 +39,7 @@ export async function POST(request: Request) {
     return new NextResponse("forbidden", { status: 403 });
   }
 
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value)) {
+  if (!await adminWriter()) {
     return new NextResponse("forbidden", { status: 403 });
   }
 
@@ -85,7 +79,12 @@ export async function POST(request: Request) {
 
   /* The quoted original and the subject, in the language of the page the
      customer wrote from (lib/admin-reply.ts). */
-  const { subject, text } = replyMail(enquiry, body);
+  const language = form.get("lang");
+  const { subject, text } = replyMail(
+    enquiry,
+    body,
+    language === "en" ? true : language === "da" ? false : undefined,
+  );
 
   try {
     const response = await fetch(process.env.RESEND_ENDPOINT ?? "https://api.resend.com/emails", {

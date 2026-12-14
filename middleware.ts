@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { SESSION_COOKIE_NAME, sessionValidEdge } from "@/lib/admin-session";
+import { SESSION_COOKIE_NAME, sessionRoleEdge } from "@/lib/admin-session";
 
 /**
  * Danish is the primary market, so it keeps the bare URLs: /produkter, not
@@ -117,15 +117,41 @@ function adminPath(pathname: string): string | null {
   return form;
 }
 
-const ADMIN_PUBLIC = new Set(["/admin", "/api/admin/login", "/api/admin/logout"]);
+/*
+ * The doors that open without a session: the panel's front page (the login
+ * wall), signing in and out, and since 14 December 2026 the steps of a
+ * sign-in (the code, the authenticator's set-up, a link's new password, a
+ * forgotten password) and the links in an invitation or reset mail. Each
+ * checks its own signed step or one-time link.
+ */
+const ADMIN_PUBLIC = new Set([
+  "/admin",
+  "/api/admin/login",
+  "/api/admin/logout",
+  "/api/admin/login/kode",
+  "/api/admin/login/link",
+  "/api/admin/login/glemt",
+]);
+
+/* A reader's session may still sign out and look after its own account. */
+const READER_WRITES = new Set(["/api/admin/logout", "/api/admin/konto"]);
 
 async function adminGate(request: NextRequest, pathname: string) {
   if (ADMIN_PUBLIC.has(pathname)) return NextResponse.next();
 
-  const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
+  const secret =
+    process.env.ADMIN_COOKIE_SECRET ||
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    "";
   if (!secret) return NextResponse.next();
 
-  if (await sessionValidEdge(request.cookies.get(SESSION_COOKIE_NAME)?.value, secret)) {
+  const role = await sessionRoleEdge(request.cookies.get(SESSION_COOKIE_NAME)?.value, secret);
+  const writes = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+  if (
+    role &&
+    !(role === "reader" && writes && pathname.startsWith("/api/") && !READER_WRITES.has(pathname))
+  ) {
     return NextResponse.next();
   }
 

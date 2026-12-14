@@ -113,16 +113,15 @@ export default function SearchConsoleImport({
     <fieldset className={`${styles.panelBody} min-w-0`} disabled={busy !== null}>
       <legend className="sr-only">Importér eller opdatér Search Console-rapport</legend>
       <p className={`${styles.sectionCopy} max-w-[46em]`}>
-        Importér én officiel CSV-tabel eller en samlet Kestro JSON-rapport. Filen vises og
-        kontrolleres før lagring; samme ejendom, periode og søgetype erstattes, så tallene ikke
-        lægges sammen to gange.
+        En CSV-tabel fra Search Console eller en samlet JSON-rapport. Du ser den, før den gemmes, og
+        en rapport for samme periode og søgetype erstattes, så intet tælles to gange.
       </p>
       <form
         onSubmit={showPreview}
         className="mt-5 grid gap-5"
         aria-label="Importér Search Console-rapport"
       >
-        <div className="flex flex-wrap gap-3" aria-label="Vælg importmetode">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Importmetode">
           <button
             type="button"
             className={styles.button}
@@ -132,7 +131,7 @@ export default function SearchConsoleImport({
               setMode("file");
             }}
           >
-            Vælg fil
+            Fra fil
           </button>
           <button
             type="button"
@@ -143,12 +142,12 @@ export default function SearchConsoleImport({
               setMode("paste");
             }}
           >
-            Indsæt rapport
+            Indsæt tekst
           </button>
         </div>
-        <div className={styles.builderFields}>
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
           <div className={styles.field}>
-            <label htmlFor="search-import-from">Fra dato · Pacific</label>
+            <label htmlFor="search-import-from">Fra dato</label>
             <input
               id="search-import-from"
               type="date"
@@ -162,7 +161,7 @@ export default function SearchConsoleImport({
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor="search-import-to">Til dato · Pacific</label>
+            <label htmlFor="search-import-to">Til dato</label>
             <input
               id="search-import-to"
               type="date"
@@ -176,7 +175,7 @@ export default function SearchConsoleImport({
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor="search-import-type">Søgetype i CSV-eksporten</label>
+            <label htmlFor="search-import-type">Søgetype</label>
             <select
               id="search-import-type"
               className={styles.input}
@@ -195,26 +194,45 @@ export default function SearchConsoleImport({
               )}
             </select>
           </div>
-          {mode === "file" && (
-            <div className={styles.field}>
-              <label htmlFor="search-import-file">Rapportfil · JSON eller CSV · højst 2 MB</label>
+        </div>
+        {/* The browser's own file button spoke English ("Choose File") in a
+            Danish panel (14 December 2026): the input is kept for the
+            keyboard and the screen reader, and the label is the button. */}
+        {mode === "file" && (
+          <div className={styles.field}>
+            <span className={styles.label} id="search-import-file-label">
+              Rapportfil, JSON eller CSV på højst 2 MB
+            </span>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
               <input
                 id="search-import-file"
                 type="file"
                 accept=".json,.csv,.txt,application/json,text/csv"
                 required
-                className={styles.input}
+                aria-labelledby="search-import-file-label"
+                className="peer sr-only"
                 onChange={(event) => {
                   invalidate();
                   setFile(event.target.files?.[0] ?? null);
                 }}
               />
+              <label
+                htmlFor="search-import-file"
+                className={`${styles.button} cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-300`}
+              >
+                {file ? "Vælg en anden fil" : "Vælg en fil"}
+              </label>
+              <span className="min-w-0 break-all text-sm text-paper/75">
+                {file ? file.name : "Ingen fil valgt"}
+              </span>
             </div>
-          )}
-        </div>
+          </div>
+        )}
         {mode === "paste" && (
           <div className={styles.field}>
-            <label htmlFor="search-import-text">Indsæt JSON- eller CSV-rapport · højst 2 MB</label>
+            <label htmlFor="search-import-text">
+              Rapport som tekst, JSON eller CSV på højst 2 MB
+            </label>
             <textarea
               id="search-import-text"
               required
@@ -231,9 +249,8 @@ export default function SearchConsoleImport({
           </div>
         )}
         <p className={`${styles.note} max-w-[46em]`}>
-          CSV: vælg samme periode og søgetype som i Search Console. Eksportér uden land-, enheds-,
-          side- eller forespørgselsfiltre. JSON bruger sine egne datoer. En enkelt tabel erstatter
-          rapporten med den tabel; den flettes ikke med ældre filer.
+          Datoerne er Googles døgn, som følger amerikansk vestkysttid. En CSV skal have samme
+          periode og søgetype som her og ingen filtre; en JSON-rapport har sine egne datoer.
         </p>
         <div className="flex flex-wrap gap-3">
           <button type="submit" disabled={busy !== null} className={styles.button}>
@@ -271,11 +288,11 @@ export default function SearchConsoleImport({
             Valideret forhåndsvisning
           </h3>
           <p className={styles.sectionCopy}>
-            sc-domain:kestro.dk · {formatDate(preview.dateFrom, "da")}–
-            {formatDate(preview.dateTo, "da")} · {searchTypeLabel(preview.searchType)}
+            sc-domain:kestro.dk, {formatDate(preview.dateFrom, "da")}–
+            {formatDate(preview.dateTo, "da")}, {searchTypeLabel(preview.searchType)}
           </p>
           <p className={styles.sectionCopy}>
-            {preview.queries.length} søgefraser · {preview.pages.length} sider ·{" "}
+            {preview.queries.length} søgefraser, {preview.pages.length} sider og{" "}
             {preview.daily.length} dagsrækker.{" "}
             {preview.totals
               ? `${preview.totals.clicks.toLocaleString("da-DK")} samlede klik.`
@@ -290,7 +307,7 @@ export default function SearchConsoleImport({
             <ul className="mt-4 grid gap-2 text-sm" aria-label="Eksempel på importerede søgefraser">
               {preview.queries.slice(0, 3).map((row) => (
                 <li key={row.query} className="break-words">
-                  {row.query} · {row.clicks} klik / {row.impressions} visninger
+                  {row.query}: {row.clicks} klik og {row.impressions} visninger
                 </li>
               ))}
             </ul>

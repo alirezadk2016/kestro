@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { SESSION_COOKIE } from "@/lib/admin-auth";
+import { closeSession, logAction } from "@/lib/admin-accounts";
+import { currentAdmin, SESSION_COOKIE } from "@/lib/admin-auth";
 import { crossSitePost } from "@/lib/same-site";
 import { seeOther } from "@/lib/redirect";
 
@@ -12,6 +13,17 @@ export async function POST(request: Request) {
   if (crossSitePost(request)) {
     return new NextResponse("forbidden", { status: 403 });
   }
+
+  /* The session row goes too (14 December 2026), so a copy of the cookie
+     taken before the sign-out opens nothing afterwards. */
+  const actor = await currentAdmin();
+  const sid = request.headers
+    .get("cookie")
+    ?.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`))?.[1]
+    ?.split(".")[0]
+    ?.split("~")[1];
+  if (actor) await logAction(actor, "signout");
+  if (actor && sid) await closeSession(sid);
 
   const response = seeOther("/admin");
   /* Expire rather than delete, so a browser that ignores one honours the other. */

@@ -65,6 +65,8 @@ export type PlannerRow = {
   planned: string;
   cost: string | null;
   over48: boolean;
+  /** Planned past the contracted week. */
+  overContract?: boolean;
   cells: PlannerCell[];
 };
 
@@ -179,6 +181,9 @@ export default function ShiftPlanner({
         <p className="text-[13px] text-paper/75 sm:hidden" data-plan-scroll-hint>
           Stryg til siden for resten af ugen
         </p>
+        {/* The week's name beside the print button on a desktop (14 December
+            2026): the button stood alone on its row. */}
+        <p className="hidden text-sm font-semibold text-paper sm:block">{title}</p>
         <button
           type="button"
           onClick={print}
@@ -265,11 +270,16 @@ export default function ShiftPlanner({
                             <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
                               {item.start}–{item.end}
                             </span>
-                            <span className="block truncate text-[13px] text-amber-200">
+                            <span
+                              className="block text-[13px] leading-tight text-amber-200 [overflow-wrap:anywhere]"
+                              title={item.requester ?? item.owner ?? undefined}
+                            >
+                              {/* First names fit a cell (14 December 2026):
+                                  "Frigivet af Ali R…" was cut. */}
                               {item.requester
-                                ? `${item.requester} beder om den`
+                                ? `${item.requester.split(/\s+/)[0]} beder om den`
                                 : item.owner
-                                  ? `Frigivet af ${item.owner}`
+                                  ? `Frigivet af ${item.owner.split(/\s+/)[0]}`
                                   : "Ledig"}
                             </span>
                           </span>
@@ -301,14 +311,17 @@ export default function ShiftPlanner({
                   {days.map((day, index) => {
                     const own = group.days?.[index];
                     const short = own && typeof own.needed === "number" && own.people < own.needed;
+                    /* Over-staffed is said too (14 December 2026): "2 af 1"
+                       looked like any other day. */
+                    const over = own && typeof own.needed === "number" && own.people > own.needed;
                     return (
                       <td
                         key={day.date}
-                        className={`bg-[var(--admin-inset)] px-1.5 py-1.5 text-[13px] tabular-nums ${short ? "font-semibold text-amber-200" : "text-paper/75"}`}
+                        className={`bg-[var(--admin-inset)] px-1.5 py-1.5 text-[13px] tabular-nums ${short ? "font-semibold text-amber-200" : over ? "text-brand-200" : "text-paper/75"}`}
                         data-group-day={`${group.name ?? "none"}:${day.date}`}
                       >
                         {own && typeof own.needed === "number"
-                          ? `${own.people} af ${own.needed}`
+                          ? `${own.people} af ${own.needed}${short ? ", mangler" : over ? ", over" : ""}`
                           : ""}
                       </td>
                     );
@@ -339,12 +352,19 @@ export default function ShiftPlanner({
                         />
                       )}
                     </a>
-                    <span className="block text-[13px] tabular-nums text-paper/75">
+                    <span
+                      className={`block text-[13px] tabular-nums ${row.overContract ? "text-amber-200" : "text-paper/75"}`}
+                      data-plan-over-contract={row.overContract ? "yes" : undefined}
+                    >
                       {row.planned}
                       {row.cost ? `, ${row.cost}` : ""}
                     </span>
-                    {row.over48 && (
+                    {row.over48 ? (
                       <span className="block text-[13px] text-amber-200">Over 48 timer</span>
+                    ) : (
+                      row.overContract && (
+                        <span className="block text-[13px] text-amber-200">Over kontrakten</span>
+                      )
                     )}
                   </th>
                   {row.cells.map((cell, index) => (
@@ -490,7 +510,12 @@ function Cell({
           )}
         </span>
       ) : cell.norm ? (
-        <span className="block text-[13px] tabular-nums text-paper/75">{cell.norm}</span>
+        /* A norm is what applies without a shift, not a shift (14 December
+           2026): dashed and plain, so it does not read as one planned. */
+        <span className="block text-[13px] tabular-nums text-paper/70">
+          <span className="sr-only">Ingen vagt, </span>
+          {cell.norm}
+        </span>
       ) : cell.off ? null : (
         /* No plus on a day of leave or sickness (13 December 2026): it read
            as an invitation to plan over it. The cell still opens. */
@@ -526,7 +551,7 @@ function Cell({
     ? `${TINT[type?.color ?? "none"]} ring-1`
     : cell.unavailable
       ? "bg-rose-400/[0.06]"
-      : "bg-[var(--admin-inset)]";
+      : "border border-dashed border-white/10 bg-transparent";
   /* A past day is faded, not washed out: at 60% its paper/75 lines fell to
      4.46:1 on the panel (8 December 2026); at 80% they keep 6.9:1. */
   const className = `relative block min-h-[60px] w-full rounded-lg px-2 py-1.5 text-left ${surface} ${

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { shortWhen } from "@/components/admin/parts";
-import { writtenInEnglish } from "@/lib/admin-reply";
+import { replyInEnglish } from "@/lib/admin-reply";
 import type { Enquiry } from "@/lib/db";
 
 const STATUS: Record<Enquiry["status"], { label: string; color: string }> = {
@@ -64,13 +64,17 @@ export function InboxRow({
             aria-hidden="true"
             className={`h-2 w-2 flex-none rounded-full ${unread ? "bg-brand-400" : "bg-transparent"}`}
           />
+          {/* The name whole on a phone (14 December 2026): "Mette Sol…" was
+              the one thing the row is for. The company goes on from sm. */}
           <span
-            className={`min-w-0 max-w-[65%] flex-none truncate group-hover:text-brand-200 ${unread ? "font-semibold text-paper" : "font-medium text-paper/90"}`}
+            className={`min-w-0 [overflow-wrap:anywhere] group-hover:text-brand-200 sm:max-w-[65%] sm:flex-none sm:truncate ${unread ? "font-semibold text-paper" : "font-medium text-paper/90"}`}
           >
             {enquiry.name}
           </span>
           {enquiry.company && (
-            <span className="min-w-0 truncate text-sm text-paper/65">{enquiry.company}</span>
+            <span className="hidden min-w-0 truncate text-sm text-paper/70 sm:inline">
+              {enquiry.company}
+            </span>
           )}
         </span>
         <time
@@ -84,11 +88,20 @@ export function InboxRow({
           {enquiry.message.replace(/\s+/g, " ")}
         </span>
         <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 pl-[1.125rem] lg:col-span-1 lg:justify-end lg:pl-0">
-          <span className={`${CHIP} ${badge.color}`}>{badge.label}</span>
+          {/* A new message is the dot and the bold name; its word is for
+              screen readers (14 December 2026: dot and "Ny" said it twice). */}
+          {unread ? (
+            <span className="sr-only">Ny</span>
+          ) : (
+            <span className={`${CHIP} ${badge.color}`}>{badge.label}</span>
+          )}
+          {enquiry.company && (
+            <span className="text-[13px] text-paper/70 sm:hidden">{enquiry.company}</span>
+          )}
           {enquiry.priority === "high" && (
             <span className={`${CHIP} bg-amber-400/15 text-amber-200`}>Høj prioritet</span>
           )}
-          {writtenInEnglish(enquiry.page) && (
+          {replyInEnglish(enquiry) && (
             <span className={`${CHIP} bg-white/10 text-paper/80`}>Engelsk</span>
           )}
           {enquiry.mail_error && (
@@ -100,7 +113,7 @@ export function InboxRow({
               {enquiry.status === "archived" ? ", i arkiv" : ""}
             </span>
           )}
-          <span className="text-xs text-paper/65">{INBOX_SOURCE[enquiry.source] ?? "Kontakt"}</span>
+          <span className="text-[13px] text-paper/70">{INBOX_SOURCE[enquiry.source] ?? "Kontakt"}</span>
         </span>
       </Link>
     </li>

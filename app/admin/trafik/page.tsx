@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import AutoSubmit from "@/components/admin/AutoSubmit";
 import LivePanel from "@/components/admin/LivePanel";
 import {
   GrowthEmpty,
@@ -13,6 +15,7 @@ import { getAcquisitionStats, liveStats, viewStats } from "@/lib/db";
 import { countryName, decimal, duration } from "@/lib/format";
 import type { AcquisitionFilters, AcquisitionStats } from "@/lib/insights-types";
 
+export const metadata: Metadata = { title: "Trafik" };
 export const dynamic = "force-dynamic";
 type Query = { days?: string; source?: string; channel?: string; campaign?: string };
 
@@ -56,14 +59,14 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
     <div className={styles.workspace}>
       <GrowthHeader
         title="Trafik"
-        description="Se, hvor Kestro bliver fundet — fra første kilde til den side, besøget starter på."
+        description="Hvor Kestro bliver fundet, fra den første kilde til siden, besøget starter på."
       />
       <div className={styles.paper}>
         <div className={styles.reportTop}>
           <div className={styles.reportMeta}>
             <p className={styles.reportKicker}>Besøgenes oprindelse</p>
             <p>
-              {shortDate(report.range.from)} – {shortDate(report.range.to)} · UTC
+              {shortDate(report.range.from)}–{shortDate(report.range.to)}, dansk tid
             </p>
           </div>
           <dl className={styles.metricStrip}>
@@ -88,9 +91,10 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
         </div>
         <form
           key={`${days}-${filters.source}-${filters.channel}-${filters.campaign}`}
+          id="traffic-filters"
           method="get"
           action="/admin/trafik"
-          className={styles.filterForm}
+          className={`${styles.filterForm} group/filters`}
         >
           <div className={styles.field}>
             <label htmlFor="traffic-days">Periode</label>
@@ -103,7 +107,7 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
             </select>
           </div>
           <details className={styles.filterDetails} open={filtered || undefined}>
-            <summary>Filtrér kilder{filtered ? " · aktivt udvalg" : ""}</summary>
+            <summary>Filtrér kilder{filtered ? ", aktivt udvalg" : ""}</summary>
             <div className={styles.filterFields}>
               <div className={styles.field}>
                 <label htmlFor="traffic-source">Kilde</label>
@@ -166,7 +170,11 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
               </div>
             </div>
           </details>
-          <button type="submit" className={`${styles.button} ${styles.primaryButton}`}>
+          <AutoSubmit />
+          <button
+            type="submit"
+            className={`${styles.button} ${styles.primaryButton} group-data-[auto]/filters:hidden`}
+          >
             Vis periode
           </button>
           {filtered && (
@@ -280,12 +288,15 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
             December 2026 and repeated three figures already on the page:
             the share with a source (above), direct (a row) and historical
             (each row's chip). Its one sentence of its own is kept here. */}
-        <p className={`${styles.filterNote} max-w-[52em]`}>
-          Kilde gemmes ved besøgets start. UTM er linkets eget mærke; henviser er browserens
-          kildesignal. Manglende henviser kan være en app, en privat deling eller en indtastet
-          adresse; Instagram alene beviser ikke Explore, story eller profil. Historiske besøg indgår
-          i tallene, men kildemetoden blev ikke gemt dengang.
-        </p>
+        <details className={`${styles.dailyDetails} max-w-[52em]`}>
+          <summary>Sådan måles kilden</summary>
+          <p className={`${styles.sectionCopy} mt-2`}>
+            Kilden gemmes, når besøget begynder. UTM er linkets eget mærke, og henviseren er
+            browserens. Uden henviser kan besøget komme fra en app, en privat deling eller en
+            indtastet adresse, og Instagram alene beviser ikke Explore, story eller profil. Ældre
+            besøg tæller med, men deres kildemetode blev ikke gemt.
+          </p>
+        </details>
       </div>
 
       <div className={styles.panelGrid}>
@@ -426,23 +437,23 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
             <dl className={styles.coverageList}>
               <div>
                 <dt>Sidevisninger</dt>
-                <dd>{views.available ? decimal(views.last30) : "—"}</dd>
+                <dd>{views.available ? decimal(views.last30) : "Ikke målt"}</dd>
               </div>
               <div>
                 <dt>Gns. målt tid</dt>
                 <dd>
-                  {visits.available && visits.avgBasis > 0 ? duration(visits.avgSeconds) : "—"}
+                  {visits.available && visits.avgBasis > 0 ? duration(visits.avgSeconds) : "Ikke målt"}
                 </dd>
               </div>
               <div>
                 <dt>Kun én side</dt>
                 <dd>
-                  {visits.available && visits.bouncePct !== null ? `${visits.bouncePct} %` : "—"}
+                  {visits.available && visits.bouncePct !== null ? `${visits.bouncePct} %` : "Ikke målt"}
                 </dd>
               </div>
             </dl>
             <p className={styles.sectionCopy}>
-              Målt tid bygger på {visits.available ? decimal(visits.avgBasis) : "—"} besøg over fem
+              Målt tid bygger på {visits.available ? decimal(visits.avgBasis) : "0"} besøg over fem
               sekunder. Sidevisninger er ikke det samme som besøg.
             </p>
           </section>
@@ -455,10 +466,8 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
         </div>
       </details>
       <p className={`${styles.footerNote} max-w-[44em]`}>
-        Perioder følger UTC og inkluderer i dag. Et nyt besøg begynder efter 30 minutters
-        inaktivitet. Sammenligningen viser den foregående periode med samme antal kalenderdage; i
-        dag er endnu ikke afsluttet. Besøgsmålingen kan afvige fra samtykkebaserede
-        analysetjenester.
+        Dagene følger dansk tid, og i dag er med. Et nyt besøg begynder efter 30 minutter uden
+        aktivitet.
       </p>
     </div>
   );
@@ -496,10 +505,11 @@ function DailyChart({ report }: { report: AcquisitionStats }) {
       title="Besøg over tid"
       description="Udviklingen i det samme udvalg. Dagens søjle er foreløbig."
     >
-      {!report.available || !report.daily.length ? (
+      {/* No empty frame of zero bars (14 December 2026). */}
+      {!report.available || !report.daily.some((row) => row.visits > 0) ? (
         <GrowthEmpty>
           {report.available
-            ? "Ingen daglige målinger i udvalget."
+            ? "Ingen besøg i perioden endnu."
             : "Daglige målinger kunne ikke hentes."}
         </GrowthEmpty>
       ) : (

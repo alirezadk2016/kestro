@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 export default function EmploymentHint() {
   const [hours, setHours] = useState<number | null>(null);
   const [employment, setEmployment] = useState("");
+  const [switched, setSwitched] = useState(false);
   useEffect(() => {
     const kind = document.getElementById("staff-employment") as HTMLSelectElement | null;
     const typed = document.getElementById("staff-hours") as HTMLInputElement | null;
@@ -20,15 +21,35 @@ export default function EmploymentHint() {
       const value = Number(typed.value.replace(",", "."));
       setHours(Number.isFinite(value) && typed.value.trim() ? value : null);
     };
+    /* Hours under 37 typed against "Fuldtid" set part time by themselves
+       when the field is left (14 December 2026): the notice alone let a
+       20-hour employee be saved as full time. The manager can set it back. */
+    const settle = () => {
+      const value = Number(typed.value.replace(",", "."));
+      if (kind.value === "fuldtid" && Number.isFinite(value) && value > 0 && value < 37) {
+        kind.value = "deltid";
+        kind.dispatchEvent(new Event("change", { bubbles: true }));
+        setSwitched(true);
+      }
+    };
     read();
     kind.addEventListener("change", read);
     typed.addEventListener("input", read);
+    typed.addEventListener("change", settle);
     return () => {
       kind.removeEventListener("change", read);
       typed.removeEventListener("input", read);
+      typed.removeEventListener("change", settle);
     };
   }, []);
   const show = employment === "fuldtid" && hours !== null && hours > 0 && hours < 37;
+  if (switched && !show && employment === "deltid")
+    return (
+      <p aria-live="polite" className="text-[13px] leading-5 text-paper/80 sm:col-span-2" data-employment-hint="switched">
+        Sat til deltid, fordi {hours?.toLocaleString("da-DK")} timer om ugen er under fuld tid. Vælg
+        fuldtid igen, hvis kontrakten siger det.
+      </p>
+    );
   return (
     <p
       aria-live="polite"

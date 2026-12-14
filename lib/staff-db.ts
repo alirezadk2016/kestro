@@ -2,7 +2,7 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { adminAuthed } from "@/lib/admin-auth";
+import { actorName, adminAuthed } from "@/lib/admin-auth";
 import { staffDatabase as sql } from "@/lib/db";
 import {
   notifyEmployee,
@@ -968,9 +968,12 @@ async function tellLeaders(
 
 async function audit(staffId: string | null, actor: string, action: string, detail = {}) {
   if (!sql) return;
+  /* The panel's line carries the account's name since 14 December 2026
+     ("admin:Mette"); it said "admin" for whoever was signed in. */
+  const who = actor === "admin" ? `admin:${await actorName()}` : actor;
   await sql`
     INSERT INTO staff_audit (staff_id, actor, action, detail)
-    VALUES (${staffId}, ${actor}, ${action}, ${JSON.stringify(detail)}::jsonb)
+    VALUES (${staffId}, ${who}, ${action}, ${JSON.stringify(detail)}::jsonb)
   `;
 }
 
@@ -1650,6 +1653,26 @@ export type BoardRow = StaffMember & {
   /** The shift plan from the first day read to four weeks ahead, by date. */
   planned: Record<string, DayPlan>;
 };
+
+/*
+ * The panel's one search (14 December 2026): employees by name, number,
+ * username, title, email or phone, former ones included, at most twenty.
+ */
+export async function adminSearchStaff(query: string): Promise<StaffMember[]> {
+  await adminOnly("searching the employees");
+  if (!sql) return [];
+  const term = query.trim().slice(0, 80);
+  if (!term) return [];
+  await ensureSchema();
+  const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  const digits = term.replace(/[^0-9]/g, "");
+  const rows = await rowsOf<Record<string, unknown>>(sql`
+    SELECT ${STAFF_COLUMNS} FROM staff
+    WHERE concat_ws(' ', name, username, title, email, phone, number::text) ILIKE ${pattern}
+       OR (${digits} <> '' AND regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') LIKE ${`%${digits}%`})
+    ORDER BY active DESC, name LIMIT 20`);
+  return rows.map((row) => publicStaff(staffRow(row)));
+}
 
 /** Everyone, with enough of the record to show who is in and the week so far. */
 export async function adminStaffBoard(since: string): Promise<BoardRow[]> {

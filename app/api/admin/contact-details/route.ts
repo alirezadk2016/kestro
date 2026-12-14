@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { adminForm, enquiryIdValid } from "@/lib/admin-form";
 import { updateEnquiryContact } from "@/lib/db";
 import { seeOther } from "@/lib/redirect";
@@ -17,7 +16,7 @@ export const runtime = "nodejs";
  */
 export async function POST(request: Request) {
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value))
+  if (!await adminWriter())
     return new NextResponse("forbidden", { status: 403 });
 
   const form = await adminForm(request);

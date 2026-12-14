@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAuthed } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { saveSearchConsoleReport } from "@/lib/db";
 import type { SearchConsoleReport } from "@/lib/insights-types";
 import { SEARCH_CONSOLE_MAX_BYTES, validateSearchConsoleReport } from "@/lib/search-console";
@@ -8,7 +8,7 @@ import { crossSitePost } from "@/lib/same-site";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  if (!(await adminAuthed())) return new NextResponse("forbidden", { status: 403 });
+  if (!(await adminWriter())) return new NextResponse("forbidden", { status: 403 });
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
   if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? ""))
     return NextResponse.json({ error: "Importen skal være valideret JSON." }, { status: 415 });

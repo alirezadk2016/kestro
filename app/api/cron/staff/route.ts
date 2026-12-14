@@ -1,9 +1,14 @@
+import { isSalesDenied, runAdminJobs } from "@/lib/sales-db";
 import { isStaffDenied, runReminders } from "@/lib/staff-db";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /*
+ * The panel's morning jobs ride on the same call since 14 December 2026
+ * (lib/sales-db.ts: the follow-up mail, the Search Console report and the
+ * enquiries past their 24 months).
+ *
  * The time clock's reminders, sent when due (11 December 2026): before a
  * shift, when nobody has clocked in for one, and when a clock-out is
  * forgotten. A schedule calls this every few minutes
@@ -15,10 +20,14 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() || null : null;
-  try {
-    await runReminders(token);
-  } catch (error) {
-    if (!isStaffDenied(error)) console.error("Time clock reminders: the sweep failed");
-  }
+  /* The two sweeps do not wait on each other; each has its own gate. */
+  await Promise.all([
+    runReminders(token).catch((error) => {
+      if (!isStaffDenied(error)) console.error("Time clock reminders: the sweep failed");
+    }),
+    runAdminJobs(token).catch((error) => {
+      if (!isSalesDenied(error)) console.error("Panel jobs: the morning run failed");
+    }),
+  ]);
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

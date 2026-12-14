@@ -330,8 +330,14 @@ await step("departments group the directory and filter it", async () => {
     ["Bo Nielsen"],
   );
   await manager.page.goto(base + "/admin/medarbejdere?vis=afdelinger");
-  assert.ok(
-    await manager.page.locator("[data-department='Klargøring'] button[value=delete]").isDisabled(),
+  /* Since 14 December 2026 the row offers no dead button: a department with
+     people in it shows no delete at all. */
+  await manager.page.locator("[data-department='Klargøring']").first().waitFor();
+  assert.equal(
+    await manager.page
+      .locator("[data-department='Klargøring'] input[name=op][value=delete]")
+      .count(),
+    0,
     "a department with people cannot be deleted",
   );
 });
@@ -2812,6 +2818,21 @@ await step(
         end: hhmm(start + 60),
         break: "0",
       });
+      /* Both have another shift that week, as a planned week has: giving
+         away a week's only shift, or taking one into a week with none,
+         would swap the fixed week for the plan, and the clock refuses that
+         (weekStaysPlanned). The step passed only when it ran late at night,
+         when this part is skipped (14 December 2026). */
+      const other = today === mondayOf(today) ? plusDays(today, 1) : mondayOf(today);
+      for (const person of [rasmus, nanna])
+        await planShift({
+          op: "set",
+          id: idOf(person),
+          date: other,
+          start: "08:00",
+          end: "09:00",
+          break: "0",
+        });
       await planShift({ op: "publish" });
 
       /* The panel marks who works today, and filters on it. */
@@ -3565,7 +3586,10 @@ await step(
     await vera.page.keyboard.press("Escape").catch(() => {});
 
     /* A Danish kind of leave: a care day is asked for like any other. */
-    const careDay = cphDate(21);
+    /* Five weeks ahead, never in the week three weeks ahead that the
+       staffing check below plans for: both were 21 days ahead, and on a
+       Monday they were the same day (14 December 2026). */
+    const careDay = cphDate(35);
     const care = await postJson(vera.page, "/api/medarbejder/absence", {
       kind: "omsorgsdag",
       from: careDay,
@@ -3585,7 +3609,9 @@ await step(
         .locator("[data-news-item]", { hasText: title })
         .locator("[data-news-readers]")
         .innerText();
-      return Number(text.match(/Læst af (\d+) af/)[1]);
+      /* "Ikke læst endnu af nogen" when nobody has (14 December 2026). */
+      const match = text.match(/Læst af (\d+) af/);
+      return match ? Number(match[1]) : 0;
     };
     const unreadBefore = await readers();
     await vera.page.reload();
@@ -3601,7 +3627,7 @@ await step(
        has to fit in it (it did not, under the panel's 12px padding). */
     await manager.page.setViewportSize({ width: 390, height: 844 });
     const room = await manager.page
-      .locator("[data-department-staffing] input[name=need_1]")
+      .locator('[data-department-staffing] input[name$="_1"]')
       .first()
       .evaluate((input) => {
         const style = getComputedStyle(input);
@@ -3611,8 +3637,9 @@ await step(
     await manager.page.setViewportSize({ width: 1440, height: 1000 });
     const staffing = manager.page.locator("[data-department-staffing]").first();
     const department = await staffing.getAttribute("data-department-staffing");
-    await staffing.locator("input[name=need_1]").fill("40");
-    await staffing.locator("button[value=staffing]").click();
+    /* One save for every department since 14 December 2026. */
+    await staffing.locator('input[name$="_1"]').fill("40");
+    await manager.page.locator("button[value=staffing_a]").click();
     await manager.page.waitForURL(/gemt=bemanding/);
     const departmentId = await manager.page
       .locator(`[data-department='${department}'] input[name=department]`)
@@ -3709,7 +3736,11 @@ await step(
       form: { op: "add", id: veraId, kind: "ferie", from: later, to: later },
       maxRedirects: 0,
     });
-    assert.match(leave.headers().location ?? "", /gemt=fravaer/, "the leave is registered");
+    assert.match(
+      leave.headers().location ?? "",
+      /gemt=fravaer/,
+      `the leave is registered: ${leave.status()} ${leave.headers().location ?? ""}`,
+    );
     await manager.page.goto(`${base}/admin/medarbejdere?vis=vagtplan&uge=${later}`);
     assert.equal(await people(), without, "a planned shift on approved leave does not");
     await manager.page.request.post(`${base}/api/admin/medarbejdere/shift`, {

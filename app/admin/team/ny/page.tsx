@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/admin/icons";
 
@@ -9,6 +10,7 @@ import { scalarQuery } from "@/lib/admin-query";
 import { adminTeam } from "@/lib/team-db";
 import { ownMessage, TEAM_ERRORS, TEAM_LIMITS } from "@/lib/team-input";
 
+export const metadata: Metadata = { title: "Ny person" };
 export const dynamic = "force-dynamic";
 
 /* A new person on the site (7 December 2026). The photograph comes next,

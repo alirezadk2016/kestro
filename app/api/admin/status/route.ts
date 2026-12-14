@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAuthed } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { adminForm, enquiryIdValid } from "@/lib/admin-form";
 import { setEnquiryStatus } from "@/lib/db";
 import { crossSitePost } from "@/lib/same-site";
@@ -8,7 +8,7 @@ import { seeOther } from "@/lib/redirect";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  if (!(await adminAuthed())) return new NextResponse("forbidden", { status: 403 });
+  if (!(await adminWriter())) return new NextResponse("forbidden", { status: 403 });
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
   const form = await adminForm(request);
   if (!form) return new NextResponse("invalid form", { status: 400 });

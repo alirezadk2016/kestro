@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminPageHeader, EmptyState } from "@/components/admin/parts";
@@ -11,6 +12,7 @@ import {
   searchFollowUps,
 } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { salesStats, STAGE_LABEL } from "@/lib/sales-db";
 import {
   adminOpenRequests,
   adminReports,
@@ -22,6 +24,7 @@ import { waitingTotal } from "@/lib/staff-waiting";
 import { absenceOn, localDate } from "@/lib/staff-time";
 import { decimal } from "@/lib/format";
 
+export const metadata: Metadata = { title: "Oversigt" };
 export const dynamic = "force-dynamic";
 
 /*
@@ -52,6 +55,7 @@ const dayLabel = (date: string, today: string) =>
 
 export default async function AdminHome() {
   await requireAdmin();
+  const actor = await requireAdmin();
   const [
     queue,
     followUps,
@@ -62,6 +66,7 @@ export default async function AdminHome() {
     staffSwaps,
     staffOpenAsked,
     staffReports,
+    sales,
   ] = await Promise.all([
     searchEnquiries({ status: "active", pageSize: 6 }),
     searchFollowUps({ scope: "due", pageSize: 5 }),
@@ -76,6 +81,7 @@ export default async function AdminHome() {
     adminSwaps().catch(() => null),
     adminOpenRequests().catch(() => null),
     adminReports().catch(() => null),
+    salesStats(),
   ]);
   const staffToday = localDate(new Date());
   const staffActive = staffBoard?.filter((person) => person.active) ?? [];
@@ -91,29 +97,48 @@ export default async function AdminHome() {
   const active = queue.counts.new + queue.counts.read + queue.counts.replied;
   const overdue = followUps.available ? followUps.counts.overdue : 0;
 
+  /* The third figure is how fast answers go out (14 December 2026): the
+     follow-up count it replaced stood twice on the page, here and in the
+     "Følg op i dag" card under it. */
+  const median = sales.medianReplyHours;
+  const replyTime =
+    median === null
+      ? "—"
+      : median < 1
+        ? `${Math.max(1, Math.round(median * 60))} min`
+        : median < 48
+          ? `${decimal(Math.round(median * 10) / 10)} t`
+          : `${decimal(Math.round(median / 24))} d`;
   const work = [
     {
       label: "Nye beskeder",
-      value: queue.counts.new,
-      available: queue.available,
+      value: queue.available ? decimal(queue.counts.new) : "—",
       href: "/admin/beskeder?status=new",
       note: "Ikke åbnet endnu",
+      warn: false,
     },
     {
-      label: "Aktive beskeder",
-      value: active,
-      available: queue.available,
-      href: "/admin/beskeder?status=active",
-      note: "Nye, læste og besvarede",
+      label: "Venter over et døgn",
+      value: sales.available ? decimal(sales.waitingOver24h) : "—",
+      href: "/admin/beskeder?status=active&sort=oldest",
+      note: `${decimal(active)} aktive i alt`,
+      warn: sales.waitingOver24h > 0,
     },
     {
-      label: "Til opfølgning",
-      value: followUps.counts.due,
-      available: followUps.available,
-      href: "/admin/opfoelgning?scope=due",
-      note: overdue > 0 ? `${decimal(overdue)} forsinkede` : "Til og med i dag",
+      label: "Svartid",
+      value: sales.available ? replyTime : "—",
+      href: "/admin/beskeder?status=replied",
+      note:
+        sales.received30 > 0
+          ? `Median, ${decimal(sales.replied30)} af ${decimal(sales.received30)} besvaret på 30 dage`
+          : "Ingen henvendelser de seneste 30 dage",
+      warn: false,
     },
   ];
+  const backupAge = sales.lastBackupAt
+    ? Math.floor((Date.now() - new Date(sales.lastBackupAt).getTime()) / 86_400_000)
+    : null;
+  const backupDue = actor.role === "owner" && !actor.shared && (backupAge === null || backupAge > 30);
 
   const visits = traffic.totals.visits;
   const before = traffic.previousVisits;
@@ -137,13 +162,8 @@ export default async function AdminHome() {
           /* The main button only while there is something new to open
              (13 December 2026): it pointed at an empty list. */
           queue.counts.new > 0 ? (
-            <Link
-              href="/admin/beskeder?status=new"
-              className={PRIMARY_BUTTON}
-              aria-label="Åbn nye beskeder"
-            >
-              <InboxIcon /> <span className="sm:hidden">Nye beskeder</span>
-              <span className="hidden sm:inline">Åbn nye beskeder</span>
+            <Link href="/admin/beskeder?status=new" className={PRIMARY_BUTTON}>
+              <InboxIcon /> Nye beskeder ({decimal(queue.counts.new)})
             </Link>
           ) : undefined
         }
@@ -163,6 +183,22 @@ export default async function AdminHome() {
           </span>
           <Link href="/admin/system" className={PANEL_LINK}>
             Se System
+          </Link>
+        </p>
+      )}
+
+      {backupDue && (
+        <p
+          data-home-backup
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-white/15 px-5 py-2 text-sm leading-6 text-paper/85"
+        >
+          <span>
+            {backupAge === null
+              ? "Der er ikke hentet en backup af panelet endnu."
+              : `Den seneste backup er ${backupAge} dage gammel.`}
+          </span>
+          <Link href="/admin/system#backup" className={PANEL_LINK}>
+            Hent en backup
           </Link>
         </p>
       )}
@@ -188,14 +224,12 @@ export default async function AdminHome() {
                   className={`col-start-2 row-span-2 row-start-1 inline-flex min-h-11 min-w-11 items-center justify-end rounded transition-colors hover:text-brand-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 sm:mt-1 sm:justify-start ${index === 0 ? "text-brand-300" : "text-paper"}`}
                 >
                   <span
-                    className={`${FIGURE} leading-none ${index === 0 ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"}`}
+                    className={`${FIGURE} leading-none ${index === 0 ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl"} ${item.warn ? "text-amber-200" : ""}`}
                   >
-                    {item.available ? decimal(item.value) : "—"}
+                    {item.value}
                   </span>
                 </Link>
-                <span
-                  className={`col-start-1 row-start-2 block text-xs leading-5 sm:mt-1 ${index === 2 && overdue > 0 ? "text-amber-200" : "text-paper/65"}`}
-                >
+                <span className="col-start-1 row-start-2 block text-[13px] leading-5 text-paper/70 sm:mt-1">
                   {item.note}
                 </span>
               </dd>
@@ -251,9 +285,15 @@ export default async function AdminHome() {
               </div>
             )}
           </section>
+          {(!followUps.available || followUps.items.length > 0) && (
           <section aria-label="Planlagt opfølgning" className={PANEL}>
             <div className={PANEL_HEAD}>
-              <h2 className={PANEL_TITLE}>Følg op i dag</h2>
+              <h2 className={PANEL_TITLE}>
+                Følg op i dag
+                {overdue > 0 && (
+                  <span className="ml-2 font-normal text-amber-200">{decimal(overdue)} forsinkede</span>
+                )}
+              </h2>
               <Link href="/admin/opfoelgning" className={PANEL_LINK}>
                 Alle opfølgninger
               </Link>
@@ -284,9 +324,9 @@ export default async function AdminHome() {
                           <span className="block truncate text-sm font-medium text-paper group-hover:text-brand-200">
                             {enquiry.name}
                           </span>
-                          <span className="block truncate text-xs leading-5 text-paper/65">
+                          <span className="block text-[13px] leading-5 text-paper/70 [overflow-wrap:anywhere]">
                             {enquiry.priority === "high" ? "Høj prioritet, " : ""}
-                            {enquiry.company || enquiry.subject || "Henvendelse"}
+                            {enquiry.company || enquiry.subject || "Ingen virksomhed oplyst"}
                           </span>
                         </span>
                         <span
@@ -304,18 +344,9 @@ export default async function AdminHome() {
                   );
                 })}
               </ul>
-            ) : (
-              <p className="px-5 py-6 text-sm leading-6 text-paper/70">
-                Intet at følge op i dag.{" "}
-                <Link
-                  href="/admin/opfoelgning?scope=upcoming"
-                  className="text-brand-200 underline underline-offset-4"
-                >
-                  Se de kommende
-                </Link>
-              </p>
-            )}
+            ) : null}
           </section>
+          )}
         </div>
 
         <div className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-1">
@@ -347,6 +378,51 @@ export default async function AdminHome() {
               </dl>
             </section>
           )}
+          {sales.available && (
+            <section aria-labelledby="sales-title" className={PANEL} data-home-sales>
+              <div className={PANEL_HEAD}>
+                <h2 id="sales-title" className={PANEL_TITLE}>
+                  Henvendelser og salg
+                </h2>
+                <Link href="/admin/beskeder?status=all" className={PANEL_LINK}>
+                  Beskeder
+                </Link>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-5 py-4">
+                <div>
+                  <dt className="text-[13px] text-paper/75">Denne uge</dt>
+                  <dd className={`${FIGURE} text-2xl`}>{decimal(sales.thisWeek)}</dd>
+                  <dd className="text-[13px] text-paper/70">
+                    {decimal(sales.lastWeek)} ugen før
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-paper/75">Denne måned</dt>
+                  <dd className={`${FIGURE} text-2xl`}>{decimal(sales.thisMonth)}</dd>
+                  <dd className="text-[13px] text-paper/70">
+                    {decimal(sales.lastMonth)} måneden før
+                  </dd>
+                </div>
+              </dl>
+              <ul className="grid gap-1.5 border-t border-white/[0.07] px-5 py-3 text-sm">
+                {(["quoted", "won"] as const).map((stage) => (
+                  <li key={stage} className="flex justify-between gap-3">
+                    <span className="text-paper/80">
+                      {STAGE_LABEL[stage]}{" "}
+                      <span className="tabular-nums text-paper/65">
+                        ({decimal(sales.pipeline[stage].count)})
+                      </span>
+                    </span>
+                    <span className="tabular-nums text-paper/80">
+                      {sales.pipeline[stage].ore > 0
+                        ? `${decimal(Math.round(sales.pipeline[stage].ore / 100))} kr.`
+                        : "—"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section aria-labelledby="visits-title" className={PANEL}>
             <div className={PANEL_HEAD}>
               <h2 id="visits-title" className={PANEL_TITLE}>
@@ -360,16 +436,23 @@ export default async function AdminHome() {
               <div className="px-5 py-4">
                 <div className="flex items-end justify-between gap-4">
                   <p>
-                    <span className={`${FIGURE} block text-4xl leading-none`}>
-                      {decimal(visits)}
-                    </span>
-                    <span className="mt-2 block text-[13px] leading-5 text-paper/70">
-                      {visits === 0 && before === 0
-                        ? "Ingen besøg registreret endnu"
-                        : change === null
-                        ? `${decimal(before)} ugen før`
-                        : `${change > 0 ? "+" : ""}${change} % mod ugen før (${decimal(before)})`}
-                    </span>
+                    {/* No big 0 for a week without visits (14 December 2026). */}
+                    {visits === 0 && before === 0 ? (
+                      <span className="block text-sm leading-6 text-paper/75">
+                        Ingen besøg registreret de seneste to uger.
+                      </span>
+                    ) : (
+                      <>
+                        <span className={`${FIGURE} block text-4xl leading-none`}>
+                          {decimal(visits)}
+                        </span>
+                        <span className="mt-2 block text-[13px] leading-5 text-paper/70">
+                          {change === null
+                            ? `${decimal(before)} ugen før`
+                            : `${change > 0 ? "+" : ""}${change} % mod ugen før (${decimal(before)})`}
+                        </span>
+                      </>
+                    )}
                   </p>
                   {/* Seven days as seven bars: the shape of the week, not a
                       chart to read. The numbers are on the traffic page.

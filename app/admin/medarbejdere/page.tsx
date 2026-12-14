@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDownIcon } from "@/components/admin/icons";
+import { CheckIcon, ChevronDownIcon } from "@/components/admin/icons";
 import {
   BUTTON,
   CARD,
@@ -86,7 +87,6 @@ import {
   weekday,
 } from "@/lib/staff-time";
 import { DEFAULT_RIGHTS, LEADER_RIGHTS, RIGHT_COPY } from "@/lib/staff-rights";
-import { waitingTotal as countWaiting } from "@/lib/staff-waiting";
 import { Directory } from "./_parts/Directory";
 import { ExportPreview } from "./_parts/ExportPreview";
 import { LeaderForm } from "./_parts/LeaderForm";
@@ -108,6 +108,28 @@ import {
   COLOR_NAME,
 } from "./_parts/shared";
 
+const VIEW_TITLE: Record<string, string> = {
+  personale: "Personale",
+  vagtplan: "Vagtplan",
+  fravaer: "Anmodninger",
+  beskeder: "Beskeder fra medarbejdere",
+  ledere: "Ledere",
+  afdelinger: "Afdelinger",
+  stempelure: "Påmindelser og ure",
+  eksport: "Løn-eksport",
+};
+
+/* Every tab says where it is (14 December 2026: all fifteen pages were
+   "Kestro admin" in the browser's tabs and history). */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const view = (await searchParams).vis;
+  const name = typeof view === "string" ? VIEW_TITLE[view] : undefined;
+  return { title: name ? `${name} – Medarbejdere` : "Medarbejdere" };
+}
 export const dynamic = "force-dynamic";
 
 /*
@@ -177,9 +199,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
        2026): the export could only be checked by downloading it. */
     view === "eksport"
       ? (() => {
+          /* The preview opens on the month payroll reads, the last one
+             that is over (14 December 2026): it opened on the running month
+             while the export form below it opened on the one before. */
+          const [ty, tm] = today.slice(0, 7).split("-").map(Number);
           const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(scalar(params.maaned))
             ? scalar(params.maaned)
-            : today.slice(0, 7);
+            : new Date(Date.UTC(ty, tm - 2, 1)).toISOString().slice(0, 7);
           const [y, m] = month.split("-").map(Number);
           const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
           return adminExportMonth(
@@ -211,7 +237,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const counts = {
     in: active.filter((person) => person.state.state === "in").length,
     break: active.filter((person) => person.state.state === "break").length,
-    out: active.filter((person) => person.state.state === "out").length,
+    /* "Ude nu" leaves out who is away today (14 December 2026): a sick
+       employee stood both here and under "Fravær i dag". */
+    out: active.filter(
+      (person) => person.state.state === "out" && !absenceOn(today, person.absences),
+    ).length,
   };
   const href = (next: View, extra = "") => `/admin/medarbejdere?vis=${next}${extra}`;
   const openRequests = requests.filter((item) => item.status === "requested");
@@ -269,6 +299,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       newReports.length,
     beskeder: unread,
   };
+  const waitingAll = (tabCounts.fravaer ?? 0) + unread;
 
   /* The week's plan as one table: a row per employee, a cell per day. */
   const departmentFilter = (() => {
@@ -406,6 +437,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           ? kroner(Math.round((minutes / 60) * person.hourly_rate_ore), "da")
           : null,
       over48: minutes > WEEK_WARN_MINUTES,
+      /* More planned than the contract (14 December 2026): 45 of 37 said
+         nothing until it passed 48. */
+      overContract:
+        person.employment !== "timeloen" && Boolean(person.weekly_minutes) && minutes > (person.weekly_minutes ?? 0),
       cells,
     };
   });
@@ -491,7 +526,6 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       now,
     ).days.some((day) => day.flags.includes("missing_end")),
   );
-  const waitingTotal = countWaiting({ waiting, swaps, openAsked, reports });
   const attentionIds = new Set([
     ...Object.entries(waiting)
       .filter(([, item]) => item.requests + item.absences + item.unread > 0)
@@ -541,10 +575,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     ]),
   ].sort((a, b) => b.localeCompare(a));
   /* The month payroll reads: the last one that is over. */
-  const payrollMonth = (() => {
-    const [y, m] = today.slice(0, 7).split("-").map(Number);
-    return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
-  })();
+  /* The one month this view is about: the one chosen for the preview, else
+     the last one that is over. The export form and its note follow it. */
+  const payrollMonth =
+    exportPreview?.month ??
+    (() => {
+      const [y, m] = today.slice(0, 7).split("-").map(Number);
+      return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+    })();
   const payrollLocked = locks.some((lock) => lock.month === payrollMonth);
   /* What still waits in a month: it cannot be locked until answered. */
   const openInMonth = (month: string) =>
@@ -665,7 +703,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   <dd className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl`} data-staff-count={key}>
                     {counts[key]}
                   </dd>
-                  <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                  <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                     {names(
                       active.filter((person) => person.state.state === key),
                       3,
@@ -689,7 +727,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   {missingToday.length}
                 </dd>
-                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {missingToday.length
                     ? names(missingToday)
                     : lateToday.length
@@ -712,7 +750,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   {offToday.length}
                 </dd>
-                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {names(offToday, 3)}
                 </dd>
               </div>
@@ -725,27 +763,28 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     Venter på dig
                   </Link>
                 </dt>
+                {/* The same number as the two tabs added up (14 December
+                    2026): the tile said 7, Anmodninger 5 and a link "2
+                    ulæste beskeder", three counts of one thing. */}
                 <dd
-                  className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${waitingTotal ? "text-brand-200" : ""}`}
-                  data-today-waiting={waitingTotal}
+                  className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${waitingAll ? "text-brand-200" : ""}`}
+                  data-today-waiting={waitingAll}
                 >
-                  {waitingTotal}
+                  {waitingAll}
                 </dd>
-                {/* One line under the figure, as in the other tiles: a second
-                    link here made this tile set the height of all six. */}
-                <dd className="mt-1 line-clamp-1 text-[13px] leading-5 text-paper/75 sm:line-clamp-2">
-                  {forgot.length ? (
-                    `Glemt udstempling: ${names(forgot, 2)}`
-                  ) : unread > 0 ? (
-                    <Link
-                      href={href("beskeder")}
-                      className="font-semibold text-brand-200 hover:text-paper"
-                    >
-                      {unread} {unread === 1 ? "ulæst besked" : "ulæste beskeder"}
-                    </Link>
-                  ) : (
-                    "Anmodninger og beskeder"
-                  )}
+                <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
+                  {waitingAll
+                    ? [
+                        tabCounts.fravaer
+                          ? `${tabCounts.fravaer} ${tabCounts.fravaer === 1 ? "anmodning" : "anmodninger"}`
+                          : "",
+                        unread ? `${unread} ${unread === 1 ? "besked" : "beskeder"}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join(", ")
+                    : forgot.length
+                      ? `Glemt udstempling: ${names(forgot, 2)}`
+                      : "Intet venter"}
                 </dd>
               </div>
             </dl>
@@ -1364,10 +1403,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <p className="mt-3 text-sm text-paper/75">Ingen beskeder endnu.</p>
           )}
           {active.length > 0 && (
+            /* Folded until wanted (14 December 2026): the form stood open
+               under the conversations on every visit. */
+            <details className="group mt-5 border-t border-white/10 pt-3" data-new-message>
+            <summary className={`${FILTER_SUMMARY} w-fit`}>
+              Ny besked til en medarbejder
+              <ChevronDownIcon className={FILTER_CHEVRON} />
+            </summary>
             <form
               method="post"
               action="/api/admin/medarbejdere/message"
-              className="mt-5 grid gap-2 border-t border-white/10 pt-4 sm:max-w-2xl"
+              className="mt-3 grid gap-2 sm:max-w-2xl"
             >
               <input type="hidden" name="back" value="list" />
               <label htmlFor="new-message-to" className={EYEBROW}>
@@ -1401,6 +1447,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <button className={PRIMARY_BUTTON}>Send besked</button>
               </div>
             </form>
+            </details>
           )}
         </section>
       )}
@@ -1478,9 +1525,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     </span>
                     {item.readers && (
                       <span className="mt-2 block text-[13px] text-paper/75" data-news-readers>
-                        Læst af {item.readers.read.length} af{" "}
-                        {item.readers.read.length + item.readers.unread.length}
-                        {item.readers.unread.length > 0 &&
+                        {/* Nobody has read it: said, not six names listed
+                            (14 December 2026). */}
+                        {item.readers.read.length === 0
+                          ? `Ikke læst endnu af nogen af de ${item.readers.unread.length}`
+                          : `Læst af ${item.readers.read.length} af ${item.readers.read.length + item.readers.unread.length}`}
+                        {item.readers.read.length > 0 &&
+                          item.readers.unread.length > 0 &&
                           item.readers.unread.length <= 12 &&
                           `. Ikke læst endnu: ${item.readers.unread.join(", ")}`}
                       </span>
@@ -1536,6 +1587,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       note="Nyheden forsvinder fra stempeluret hos alle, der kunne se den."
                       tick={`Slet »${item.title}«`}
                       align="right"
+                      tone="danger"
                     />
                   </div>
                 </li>
@@ -2051,7 +2103,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/admin/medarbejdere/${leader.id}`}
-                            className="inline-flex items-center gap-1.5 font-semibold hover:text-brand-200"
+                            className="inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-brand-200"
                           >
                             {leader.name}
                             <LeaderCrown />
@@ -2061,12 +2113,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           </p>
                         </div>
                       </div>
-                      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Rettigheder">
+                      {/* Rights as a list, not pills that look tappable
+                          (14 December 2026). */}
+                      <ul
+                        className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-paper/85"
+                        aria-label="Rettigheder"
+                      >
                         {LEADER_RIGHTS.filter((right) => leader.rights[right]).map((right) => (
-                          <li
-                            key={right}
-                            className="rounded-full bg-brand-400/15 px-2.5 py-1 text-[13px] font-medium text-brand-100"
-                          >
+                          <li key={right} className="inline-flex items-center gap-1.5">
+                            <CheckIcon className="h-3.5 w-3.5 flex-none text-emerald-300" />
                             {RIGHT_COPY[right].label}
                           </li>
                         ))}
@@ -2097,6 +2152,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           fields={{ op: "remove", staff: leader.id }}
                           note="Din afdeling forsvinder fra lederens stempelur med det samme. Rettighederne glemmes."
                           tick={`${leader.name} er ikke længere leder`}
+                          tone="quiet"
                         />
                       </div>
                     </li>
@@ -2163,7 +2219,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           : ""}
                       </span>
                     </h3>
-                    <div className="flex flex-wrap items-start gap-2">
+                    <div className="flex flex-nowrap items-start gap-2">
                       <details className="group">
                         <summary
                           className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
@@ -2194,44 +2250,24 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           </button>
                         </form>
                       </details>
-                      {department.members + department.former > 0 ? (
-                        <span className="inline-flex items-center gap-2">
-                          <button
-                            name="op"
-                            value="delete"
-                            className={BUTTON}
-                            disabled
-                            aria-describedby={`dep-delete-${department.id}`}
-                          >
-                            Slet
-                          </button>
-                          <span
-                            id={`dep-delete-${department.id}`}
-                            className="max-w-[12rem] text-[13px] leading-5 text-paper/70"
-                          >
-                            Kan slettes, når ingen er i den, heller ikke fratrådte
-                          </span>
-                        </span>
-                      ) : (
+                      {/* No dead button (14 December 2026): a department
+                          with people in it cannot be deleted, and the row
+                          only offers what can be done. */}
+                      {department.members + department.former === 0 && (
                         <Confirm
                           label="Slet"
                           action="/api/admin/medarbejdere/department"
                           fields={{ op: "delete", department: department.id }}
                           tick={`Slet afdelingen ${department.name}`}
                           align="right"
+                          tone="quiet"
                         />
                       )}
                     </div>
                   </div>
                   {/* How many it needs each weekday (11 December 2026): the plan
                       shows planned against needed under each day. */}
-                  <form
-                    method="post"
-                    action="/api/admin/medarbejdere/department"
-                    className="basis-full"
-                    data-department-staffing={department.name}
-                  >
-                    <input type="hidden" name="department" value={department.id} />
+                  <div className="basis-full" data-department-staffing={department.name}>
                     <fieldset>
                       <legend className="text-sm text-paper/75">Bemanding pr. dag</legend>
                       <div className="mt-1 grid grid-cols-7 gap-1.5 sm:max-w-md">
@@ -2242,7 +2278,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           >
                             {upperFirst(DAY_SHORT[Number(day) % 7])}
                             <input
-                              name={`need_${day}`}
+                              form="staffing-all"
+                              name={`need_${department.id}_${day}`}
                               type="number"
                               inputMode="numeric"
                               min={0}
@@ -2255,10 +2292,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         ))}
                       </div>
                     </fieldset>
-                    <button name="op" value="staffing" className={`${BUTTON} mt-2`}>
-                      Gem bemanding
-                    </button>
-                  </form>
+                  </div>
                   {/* Who leads it, with a crown; leaders and their rights are
                       set in one place, under Ledere (13 December 2026): here
                       a leader was made without rights and could differ from
@@ -2286,6 +2320,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </li>
               ))}
             </ul>
+          )}
+          {departments.length > 0 && (
+            <form
+              id="staffing-all"
+              method="post"
+              action="/api/admin/medarbejdere/department"
+              className="mt-3"
+            >
+              <button name="op" value="staffing_a" className={BUTTON}>
+                Gem bemanding
+              </button>
+            </form>
           )}
           <form
             method="post"
@@ -2332,7 +2378,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
               : "Har ikke kørt endnu"}
             {runHealth !== "ok" &&
-              ". Den skal køre hvert 20. minut fra morgen til midnat, og indtil den gør, sendes ingen påmindelser."}
+              ". Den skal køre hvert 20. minut fra kl. 4.00 til 23.40 (om sommeren 5.00 til 0.40), og indtil den gør, sendes ingen påmindelser."}
           </p>
           <form
             method="post"
@@ -2405,21 +2451,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 (11 December 2026): both were invisible, so a manager could
                 set everything up and nobody would ever get a reminder. */}
             {(reminders.leadMinutes > 0 || reminders.notIn || reminders.notOut) && (
-              <p
-                className={`text-[13px] ${
+              <div
+                className={`text-[13px] leading-5 ${
                   !reminders.push.configured || reminders.push.on < reminders.push.active
                     ? "text-amber-300"
                     : "text-paper/75"
                 }`}
                 data-push-reach={reminders.push.configured ? reminders.push.on : "off"}
               >
+                <p>
                 {!reminders.push.configured
                   ? "Beskeder til telefonen er ikke sat op på serveren, så ingen påmindelser kan sendes."
                   : reminders.push.active === 0
                     ? "Ingen aktive medarbejdere endnu."
                     : reminders.push.on === reminders.push.active
                       ? `Alle ${reminders.push.active} medarbejdere har slået beskeder til på telefonen.`
-                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}{" "}
+                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}
+                </p>
+                {/* The link on its own line (14 December 2026): its 44px
+                    target inside the sentence pushed the lines apart. */}
                 {reminders.push.configured &&
                   reminders.push.active > 0 &&
                   reminders.push.on < reminders.push.active && (
@@ -2430,7 +2480,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       Bed dem om det i et firmanyt
                     </Link>
                   )}
-              </p>
+              </div>
             )}
             <div>
               <button className={PRIMARY_BUTTON}>Gem påmindelserne</button>

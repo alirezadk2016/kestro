@@ -22,6 +22,29 @@ export async function POST(request: Request) {
     const problem = await adminSaveDepartment(null, field(form, "name", 60));
     return back(problem ? `fejl=${problem}` : "gemt=afdeling");
   }
+  /* Every department's staffing in one save (14 December 2026): each had
+     its own button, and a change to two was two saves and two reloads. */
+  if (op === "staffing_a") {
+    const needs = new Map<string, Record<string, number>>();
+    for (const [name, value] of form.entries()) {
+      const match = name.match(/^need_([0-9a-f-]{36})_([1-7])$/);
+      if (!match || typeof value !== "string") continue;
+      const department = uuid(match[1]);
+      if (!department) continue;
+      const row = needs.get(department) ?? {};
+      row[match[2]] = Number(value.slice(0, 2) || 0);
+      needs.set(department, row);
+    }
+    if (!needs.size || needs.size > 50) return new NextResponse("invalid staffing", { status: 422 });
+    for (const [department, row] of needs) {
+      const problem = await adminSetStaffing(
+        department,
+        Object.fromEntries(WEEKDAY_KEYS.map((day) => [day, row[day] ?? 0])),
+      );
+      if (problem) return back(`fejl=${problem}`);
+    }
+    return back("gemt=bemanding");
+  }
   const id = uuid(field(form, "department", 36));
   if (!id) return new NextResponse("invalid department", { status: 422 });
   if (op === "rename") {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAuthed } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { saveSearchConsoleReport } from "@/lib/db";
 import { searchDateRange } from "@/lib/search-console";
 import {
@@ -11,7 +11,7 @@ import { crossSitePost } from "@/lib/same-site";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  if (!(await adminAuthed())) return new NextResponse("forbidden", { status: 403 });
+  if (!(await adminWriter())) return new NextResponse("forbidden", { status: 403 });
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
   if (!searchConsoleSyncConfigured())
     return NextResponse.json(

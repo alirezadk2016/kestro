@@ -398,12 +398,12 @@ export async function verifyAdmin(browser, base, fail) {
 
   await scenario("inbox search keeps filters across navigation", async (page) => {
     await visit(page, "/admin/beskeder");
-    const search = page.getByRole("search", { name: "Søg i beskeder", exact: true });
-    await search.getByLabel("Søg", { exact: true }).fill("ThinkPad test");
+    const search = page.getByRole("search", { name: "Filtrér beskeder", exact: true });
+    await search.getByLabel("Filtrér", { exact: true }).fill("ThinkPad test");
     await search.locator("summary").click();
     await search.getByLabel("Type", { exact: true }).selectOption("quote");
     await search.getByLabel("Sortering", { exact: true }).selectOption("oldest");
-    await search.getByRole("button", { name: "Søg og filtrér", exact: true }).click();
+    await search.getByRole("button", { name: "Filtrér", exact: true }).click();
     await page.waitForURL((url) => url.searchParams.get("q") === "ThinkPad test");
     let query = new URL(page.url()).searchParams;
     assert.equal(query.get("source"), "quote");
@@ -417,7 +417,7 @@ export async function verifyAdmin(browser, base, fail) {
     assert.equal(query.get("q"), "ThinkPad test");
     assert.equal(query.get("source"), "quote");
     assert.equal(query.get("sort"), "oldest");
-    assert.equal(await page.getByLabel("Søg", { exact: true }).inputValue(), "ThinkPad test");
+    assert.equal(await page.getByLabel("Filtrér", { exact: true }).inputValue(), "ThinkPad test");
     assert.equal(
       await page
         .getByRole("navigation", { name: "Beskedstatus", exact: true })
@@ -561,8 +561,9 @@ export async function verifyAdmin(browser, base, fail) {
     await visit(page, "/admin/trafik?days=7");
     const select = page.locator('select[name="days"]');
     assert.equal(await select.inputValue(), "7");
+    /* Since 14 December 2026 a choice sends the form by itself (its button
+       stays for a page without JavaScript), still as a plain GET. */
     await select.selectOption("90");
-    await select.locator("xpath=ancestor::form").getByRole("button").click();
     await page.waitForURL((url) => url.searchParams.get("days") === "90");
     assert.equal(await select.inputValue(), "90");
     await visit(page, "/admin/trafik?days=all");

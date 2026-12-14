@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { adminAuthed } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { adminForm } from "@/lib/admin-form";
 import { crossSitePost } from "@/lib/same-site";
 import type { StaffInput } from "@/lib/staff-db";
@@ -12,7 +12,7 @@ import { WEEKDAY_KEYS, parseSchedule, type Schedule } from "@/lib/staff-time";
  * Returns the form or the refusal to send back.
  */
 export async function staffAdminForm(request: Request): Promise<FormData | NextResponse> {
-  if (!(await adminAuthed())) return new NextResponse("forbidden", { status: 403 });
+  if (!(await adminWriter())) return new NextResponse("forbidden", { status: 403 });
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
   const form = await adminForm(request);
   if (!form) return new NextResponse("invalid form", { status: 400 });

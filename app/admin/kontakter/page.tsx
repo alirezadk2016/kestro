@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BUTTON, CARD, INPUT, PAGE_TITLE, SEARCH_ROW } from "@/components/admin/tokens";
 import { ArrowLeftIcon } from "@/components/admin/icons";
@@ -5,6 +6,7 @@ import { shortWhen } from "@/components/admin/parts";
 import { requireAdmin } from "@/lib/admin-auth";
 import { searchContacts } from "@/lib/db";
 
+export const metadata: Metadata = { title: "Kontakter" };
 export const dynamic = "force-dynamic";
 type Query = Record<string, string | string[] | undefined>;
 const scalar = (value: Query[string]) => (typeof value === "string" ? value : "");

@@ -14,7 +14,7 @@ export type AcquisitionStats = {
   available: boolean;
   days: number;
   filters: { source: string; channel: string; campaign: string };
-  range: { from: string; to: string; previousFrom: string; previousTo: string; timezone: "UTC" };
+  range: { from: string; to: string; previousFrom: string; previousTo: string; timezone: "Europe/Copenhagen" };
   allVisits: number;
   totals: { visits: number; attributed: number; unknown: number; tagged: number; legacy: number };
   previousVisits: number;

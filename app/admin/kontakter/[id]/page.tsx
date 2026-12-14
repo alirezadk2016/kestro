@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InboxRow } from "@/components/admin/InboxRow";
+import { longWhen } from "@/components/admin/parts";
 import { BUTTON, CARD, EYEBROW, PAGE_TITLE } from "@/components/admin/tokens";
 import { ArrowLeftIcon } from "@/components/admin/icons";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -8,6 +10,7 @@ import { enquiryIdValid } from "@/lib/admin-form";
 import { getContact } from "@/lib/db";
 import { looksLikeEmail } from "@/lib/mail-safe";
 
+export const metadata: Metadata = { title: "Kontakt" };
 export const dynamic = "force-dynamic";
 
 export default async function ContactPage({
@@ -43,11 +46,7 @@ export default async function ContactPage({
   const contact = result.contact;
   if (!contact) notFound();
   const phone = contact.phone?.replace(/[^+\d]/g, "");
-  const when = new Date(contact.lastSeen).toLocaleString("da-DK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Europe/Copenhagen",
-  });
+  const when = longWhen(contact.lastSeen);
 
   return (
     <div className="space-y-6">
@@ -178,15 +177,17 @@ export default async function ContactPage({
             Hent kontaktens data
           </a>
           {result.items[0] && (
-            <Link href={`/admin/beskeder/${result.items[0].id}#slet`} className={BUTTON}>
-              Slet kontakten
+            <Link
+              href={`/admin/beskeder/${result.items[0].id}#slet`}
+              className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-red-200 underline decoration-red-300/40 underline-offset-4 hover:text-red-100"
+            >
+              Slet kontakten for altid
             </Link>
           )}
         </div>
       </section>
-      <p className="max-w-[44em] text-[13px] leading-6 text-paper/65">
-        Samlet efter samme e-mailadresse. Navn, virksomhed og telefon viser de senest indsendte,
-        udfyldte oplysninger; de er ikke verificeret særskilt.
+      <p className="max-w-[44em] text-[13px] leading-6 text-paper/70">
+        Samlet efter e-mailadressen. Navn, firma og telefon er de senest indsendte.
       </p>
     </div>
   );

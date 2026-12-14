@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ArrowLeftIcon } from "@/components/admin/icons";
@@ -9,6 +10,7 @@ import { adminDepartments } from "@/lib/staff-db";
 import { staffEmailConfigured } from "@/lib/staff-notify";
 import { localDate } from "@/lib/staff-time";
 
+export const metadata: Metadata = { title: "Ny medarbejder" };
 export const dynamic = "force-dynamic";
 
 /* A new employee (28 November 2026). requireAdmin() first. */

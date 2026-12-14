@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/admin/icons";
 import { notFound } from "next/navigation";
@@ -12,6 +13,7 @@ import { formatDate } from "@/lib/i18n";
 import { adminTeam } from "@/lib/team-db";
 import { ownMessage, PHOTO_OUTCOMES, TEAM_ERRORS } from "@/lib/team-input";
 
+export const metadata: Metadata = { title: "Ret person" };
 export const dynamic = "force-dynamic";
 
 /* One person: the photograph, the words, where they stand on the site, and

@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import TeamAvatar from "@/components/TeamAvatar";
+import MoveButtons from "@/components/admin/team/MoveButtons";
 import TeamNotice from "@/components/admin/team/TeamNotice";
 import { AdminPageHeader, EmptyState } from "@/components/admin/parts";
 import { TeamIcon } from "@/components/admin/icons";
@@ -11,6 +13,7 @@ import { scalarQuery } from "@/lib/admin-query";
 import { adminTeam, type AdminTeamMember } from "@/lib/team-db";
 import { ownMessage, TEAM_ERRORS, TEAM_LIMITS } from "@/lib/team-input";
 
+export const metadata: Metadata = { title: "Team" };
 export const dynamic = "force-dynamic";
 
 /*
@@ -124,7 +127,7 @@ export default async function AdminTeam({
                 >
                   <span
                     aria-hidden="true"
-                    className="hidden w-6 flex-none text-center font-display text-sm font-bold tabular-nums text-paper/70 sm:block"
+                    className="w-6 flex-none text-center font-display text-sm font-bold tabular-nums text-paper/70"
                   >
                     {index + 1}
                   </span>
@@ -172,42 +175,13 @@ export default async function AdminTeam({
                       )}
                     </div>
                   </div>
-                  <div className="flex w-full flex-none items-center gap-2 sm:w-auto">
-                    <Link
-                      href={`/admin/team/${row.id}`}
-                      className={`${BUTTON} flex-1 sm:flex-none`}
-                    >
-                      Redigér
-                    </Link>
-                    {(["up", "down"] as const).map((direction) => {
-                      const edge =
-                        direction === "up" ? index === 0 : index === team.members.length - 1;
-                      return (
-                        <form key={direction} action="/api/admin/team/move" method="post">
-                          <input type="hidden" name="id" value={row.id} />
-                          <input type="hidden" name="dir" value={direction} />
-                          <button
-                            type="submit"
-                            disabled={edge}
-                            aria-label={`Flyt ${row.name} ${direction === "up" ? "op" : "ned"}`}
-                            className={`${BUTTON} w-11 px-0 disabled:opacity-40`}
-                          >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={1.75}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className={`h-5 w-5 flex-none ${direction === "down" ? "rotate-180" : ""}`}
-                            >
-                              <path d="M12 19V5M6 11l6-6 6 6" />
-                            </svg>
-                          </button>
-                        </form>
-                      );
-                    })}
+                  <div className="flex flex-none items-center gap-2">
+                    <MoveButtons
+                      id={row.id}
+                      name={row.name}
+                      first={index === 0}
+                      last={index === team.members.length - 1}
+                    />
                   </div>
                 </li>
               );

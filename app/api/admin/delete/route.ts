@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminOwner } from "@/lib/admin-auth";
 import { deleteEnquiries } from "@/lib/db";
 import { seeOther } from "@/lib/redirect";
 import { crossSitePost } from "@/lib/same-site";
@@ -18,7 +17,7 @@ export async function POST(request: Request) {
   if (crossSitePost(request)) {
     return new NextResponse("forbidden", { status: 403 });
   }
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value)) {
+  if (!await adminOwner()) {
     return new NextResponse("forbidden", { status: 403 });
   }
 

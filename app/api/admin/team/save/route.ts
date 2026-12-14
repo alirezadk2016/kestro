@@ -1,7 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { adminAuthed } from "@/lib/admin-auth";
+import { adminWriter } from "@/lib/admin-auth";
 import { adminForm } from "@/lib/admin-form";
 import { seeOther } from "@/lib/redirect";
 import { crossSitePost } from "@/lib/same-site";
@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 /* A person's words and settings, new or changed (7 December 2026). */
 export async function POST(request: Request) {
-  if (!(await adminAuthed())) return new NextResponse("forbidden", { status: 403 });
+  if (!(await adminWriter())) return new NextResponse("forbidden", { status: 403 });
   if (crossSitePost(request)) return new NextResponse("forbidden", { status: 403 });
   const form = await adminForm(request);
   if (!form) return new NextResponse("invalid form", { status: 400 });

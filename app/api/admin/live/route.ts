@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminAuthed } from "@/lib/admin-auth";
 import { liveStats } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -25,7 +24,7 @@ export const dynamic = "force-dynamic";
  * data, but it is who is on the site right now, which is nobody else's.
  */
 export async function GET() {
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value)) {
+  if (!await adminAuthed()) {
     return new NextResponse("forbidden", { status: 403 });
   }
 

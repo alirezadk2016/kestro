@@ -87,14 +87,27 @@ export async function sessionValidEdge(
   cookie: string | undefined,
   secret: string,
 ): Promise<boolean> {
-  if (!secret || !cookie) return false;
+  return (await sessionRoleEdge(cookie, secret)) !== null;
+}
+
+/**
+ * The role a valid cookie carries, or null (14 December 2026). The payload
+ * is `${expires}~${session}~${role}`; the shared password's cookie is the
+ * expiry alone and is an owner's. Middleware refuses a reader's writes with
+ * it; the session behind the cookie is checked again in the Node gate.
+ */
+export async function sessionRoleEdge(
+  cookie: string | undefined,
+  secret: string,
+): Promise<"owner" | "office" | "reader" | null> {
+  if (!secret || !cookie) return null;
 
   const cut = cookie.lastIndexOf(".");
-  if (cut < 1) return false;
+  if (cut < 1) return null;
 
   const payload = cookie.slice(0, cut);
   const signature = fromBase64Url(cookie.slice(cut + 1));
-  if (!signature) return false;
+  if (!signature) return null;
 
   const encoder = new TextEncoder();
   let key: CryptoKey;
@@ -107,13 +120,15 @@ export async function sessionValidEdge(
       ["verify"],
     );
   } catch {
-    return false;
+    return null;
   }
 
   const signed = await crypto.subtle.verify("HMAC", key, signature, encoder.encode(payload));
-  if (!signed) return false;
+  if (!signed) return null;
 
   /* Only now is the expiry a number we wrote rather than one the visitor chose. */
-  const expires = Number(payload);
-  return Number.isFinite(expires) && expires > Date.now();
+  const [expiresText, , role = "owner"] = payload.split("~");
+  const expires = Number(expiresText);
+  if (!Number.isFinite(expires) || expires <= Date.now()) return null;
+  return role === "owner" || role === "office" || role === "reader" ? role : null;
 }

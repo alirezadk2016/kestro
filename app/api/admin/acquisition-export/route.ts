@@ -1,12 +1,11 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminAuthed } from "@/lib/admin-auth";
 import { getAcquisitionStats } from "@/lib/db";
 import { csvRows } from "@/lib/admin-csv";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value))
+  if (!await adminAuthed())
     return new Response("forbidden", { status: 403 });
 
   const query = new URL(request.url).searchParams;
@@ -19,7 +18,7 @@ export async function GET(request: Request) {
   if (!stats.available) return new Response("Målingerne kunne ikke hentes.", { status: 503 });
 
   const rows: (string | number | null)[][] = [
-    ["Kestro · kilder", "Fra", stats.range.from, "Til", stats.range.to, "Tidszone", "UTC"],
+    ["Kestro, kilder", "Fra", stats.range.from, "Til", stats.range.to, "Tidszone", "Europe/Copenhagen"],
     [
       "Valgt kilde",
       stats.filters.source,

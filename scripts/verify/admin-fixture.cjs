@@ -48,6 +48,10 @@ const enquiries = Array.from({ length: 80 }, (_, offset) => {
     mail_error: null,
     internal_note: null,
     priority: index % 7 === 0 ? "high" : "normal",
+    stage: "lead",
+    deal_ore: null,
+    reply_draft: null,
+    reply_draft_at: null,
     follow_up_on:
       offset % 5 === 0
         ? today
@@ -60,6 +64,13 @@ const enquiries = Array.from({ length: 80 }, (_, offset) => {
 });
 let mailCalls = 0;
 const events = [];
+/* The sales tools and accounts (14 December 2026). The fixture has no
+   accounts, so the shared password opens the panel; a session the login
+   form opens gets a row, as it would in Postgres. */
+const sessions = new Set();
+const jobs = new Map();
+const templates = [];
+const quotes = [];
 let searchReport = null;
 let searchImportedAt = null;
 // Deliberately synthetic acquisition visits. They never leave this isolated
@@ -183,14 +194,173 @@ function acquisition(text, params) {
   throw new Error("Unknown acquisition fixture query");
 }
 
-function event(row, kind, detail, id) {
+function event(row, kind, detail, id, actor = "Fælles adgangskode") {
   events.unshift({
     id: id || require("node:crypto").randomUUID(),
     enquiry_id: row.id,
     kind,
     detail,
+    actor,
     created_at: new Date().toISOString(),
   });
+}
+
+function salesAndAccounts(text, params) {
+  if (/FROM admin_users/.test(text) && text.startsWith("SELECT count")) return [{ n: 0 }];
+  if (text.startsWith("INSERT INTO admin_sessions")) {
+    sessions.add(params[0]);
+    return [];
+  }
+  if (text.startsWith("DELETE FROM admin_sessions WHERE id =")) {
+    sessions.delete(params[0]);
+    return [];
+  }
+  if (/^(DELETE FROM|UPDATE) admin_sessions/.test(text)) return [];
+  if (text.includes("FROM admin_sessions s LEFT JOIN admin_users"))
+    return sessions.has(params[0])
+      ? [{ user_id: null, name: null, email: null, role: null, active: null, stale: 0 }]
+      : [];
+  if (/^(INSERT INTO|DELETE FROM) admin_(log|tokens)/.test(text)) return [];
+  if (/^UPDATE admin_(users|tokens)/.test(text)) return [];
+  if (/FROM admin_(users|log|tokens)/.test(text)) return [];
+
+  if (text.startsWith("INSERT INTO admin_jobs")) {
+    const key = text.match(/VALUES \('([a-z_]+)'/)?.[1];
+    if (!key) return [];
+    const fresh = !jobs.has(key);
+    if (text.includes("DO NOTHING")) {
+      if (!fresh) return [];
+      jobs.set(key, { value: "1", at: new Date().toISOString() });
+      return [{ key }];
+    }
+    jobs.set(key, { value: String(params[0] ?? ""), at: new Date().toISOString() });
+    return [{ key }];
+  }
+  if (text.startsWith("SELECT value FROM admin_jobs WHERE key =")) {
+    const key = text.match(/key = '([a-z_]+)'/)?.[1];
+    return jobs.has(key) ? [{ value: jobs.get(key).value }] : [];
+  }
+  if (text.startsWith("SELECT key, value, at FROM admin_jobs"))
+    return [...jobs].map(([key, item]) => ({ key, value: item.value, at: item.at }));
+
+  const ordered = () =>
+    [...templates].sort(
+      (left, right) => left.position - right.position || left.label.localeCompare(right.label),
+    );
+  if (text.startsWith("INSERT INTO reply_templates")) {
+    const position =
+      params.length > 4
+        ? Number(params[4])
+        : templates.reduce((top, item) => Math.max(top, item.position), -1) + 1;
+    templates.push({
+      id: params[0],
+      label: params[1],
+      body_da: params[2],
+      body_en: params[3],
+      position,
+    });
+    return [];
+  }
+  if (text.startsWith("SELECT id, label, body_da, body_en, position FROM reply_templates"))
+    return ordered();
+  if (text.startsWith("SELECT id FROM reply_templates"))
+    return ordered().map(({ id }) => ({ id }));
+  if (text.startsWith("SELECT count(*)::int AS n FROM reply_templates"))
+    return [{ n: templates.length }];
+  if (text.startsWith("UPDATE reply_templates SET position =")) {
+    const item = templates.find((one) => one.id === params[1]);
+    if (item) item.position = Number(params[0]);
+    return [];
+  }
+  if (text.startsWith("UPDATE reply_templates SET label =")) {
+    const item = templates.find((one) => one.id === params[3]);
+    if (!item) return [];
+    Object.assign(item, { label: params[0], body_da: params[1], body_en: params[2] });
+    return [{ id: item.id }];
+  }
+  if (text.startsWith("DELETE FROM reply_templates WHERE id =")) {
+    const at = templates.findIndex((one) => one.id === params[0]);
+    if (at < 0) return [];
+    templates.splice(at, 1);
+    return [{ id: params[0] }];
+  }
+
+  if (text.startsWith("SELECT count(*)::int AS n FROM enquiry_quotes"))
+    return [{ n: quotes.filter((one) => like(String(params[0])).test(one.number)).length }];
+  if (text.startsWith("INSERT INTO enquiry_quotes")) {
+    const [id, number, by, lang, lines, note, validDays, total, enquiryId] = params;
+    if (!enquiries.some((row) => row.id === enquiryId)) return [];
+    const row = {
+      id,
+      enquiry_id: enquiryId,
+      number,
+      created_by: by,
+      lang,
+      lines: JSON.parse(lines),
+      note,
+      valid_days: Number(validDays),
+      total_ore: Number(total),
+      created_at: new Date().toISOString(),
+      sent_at: null,
+    };
+    quotes.unshift(row);
+    return [row];
+  }
+  if (text.startsWith("SELECT * FROM enquiry_quotes WHERE enquiry_id ="))
+    return quotes.filter((one) => one.enquiry_id === params[0]);
+  if (text.startsWith("SELECT * FROM enquiry_quotes WHERE id ="))
+    return quotes.filter((one) => one.id === params[0]);
+  if (text.startsWith("UPDATE enquiry_quotes SET sent_at")) {
+    const quote = quotes.find((one) => one.id === params[0]);
+    if (!quote) return [];
+    quote.sent_at = new Date().toISOString();
+    return [{ enquiry_id: quote.enquiry_id, number: quote.number, total_ore: quote.total_ore }];
+  }
+  if (text.startsWith("INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor) VALUES")) {
+    const row = enquiries.find((item) => item.id === params[1]);
+    if (row) event(row, String(text.match(/'(quote|stage)'/)?.[1] ?? "quote"), params[2], params[0], params[3]);
+    return [];
+  }
+  if (text.startsWith("WITH previous AS (SELECT id, stage, deal_ore FROM enquiries")) {
+    const [id, stage, deal, , , eventId, detail, actor] = params;
+    const row = enquiries.find((item) => item.id === id);
+    if (!row) return [{ matched: 0 }];
+    const value = deal === null || deal === undefined ? null : Number(deal);
+    if (row.stage !== stage || row.deal_ore !== value) {
+      row.stage = stage;
+      row.deal_ore = value;
+      event(row, "stage", detail, eventId, actor);
+    }
+    return [{ matched: 1 }];
+  }
+  if (text.startsWith("WITH bounds AS")) {
+    const day = Date.now() - 86_400_000;
+    return [
+      {
+        this_week: 0,
+        last_week: 0,
+        this_month: 0,
+        last_month: 0,
+        waiting: enquiries.filter(
+          (row) => ["new", "read"].includes(row.status) && Date.parse(row.created_at) < day,
+        ).length,
+      },
+    ];
+  }
+  if (text.startsWith("WITH firsts AS")) return [{ median: null, replied: 0, received: 0 }];
+  if (text.startsWith("SELECT stage, count(*)::int AS n, sum(deal_ore) AS ore FROM enquiries")) {
+    const groups = new Map();
+    for (const row of enquiries) {
+      if (row.status === "archived" && !["won", "lost"].includes(row.stage)) continue;
+      const group = groups.get(row.stage) ?? { stage: row.stage, n: 0, ore: 0 };
+      group.n += 1;
+      group.ore += Number(row.deal_ore ?? 0);
+      groups.set(row.stage, group);
+    }
+    return [...groups.values()];
+  }
+  if (text.includes("FROM enquiries") && text.includes("mail_error IS NOT NULL")) return [{ n: 0 }];
+  return null;
 }
 
 function like(pattern) {
@@ -333,9 +503,12 @@ function search(params) {
   );
 }
 
-function sql({ query, params = [] }) {
+function sql({ query, params: given = [] }) {
+  let params = [...given];
   const text = query.replace(/\s+/g, " ").trim();
   if (/^(CREATE|ALTER|DO) /.test(text)) return result([]);
+  const answered = salesAndAccounts(text, params);
+  if (answered) return result(answered);
   if (text.startsWith("UPDATE visits SET channel = CASE") && text.endsWith("WHERE channel IS NULL"))
     return result([]);
   if (text.includes("acquisition:")) return result(acquisition(text, params));
@@ -401,6 +574,13 @@ function sql({ query, params = [] }) {
     return result([{ n: gone.length, events: before - events.length }]);
   }
   if (text.startsWith("WITH") && text.includes("INSERT INTO enquiry_events")) {
+    /* Since 14 December 2026 the event carries who acted, as the last value;
+       the sentence is the one before it. */
+    if (text.includes("kind, detail, actor)")) {
+      const actor = params.at(-1);
+      params = params.slice(0, -1);
+      params.actor = actor;
+    }
     if (text.startsWith("WITH requested")) {
       const ids = String(params[0]).match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi) || [];
       const eventIds =
@@ -411,7 +591,7 @@ function sql({ query, params = [] }) {
         if (row && row.status !== params[2]) {
           row.status = params[2];
           changed++;
-          event(row, "status", params.at(-1), eventIds[index]);
+          event(row, "status", params.at(-1), eventIds[index], params.actor);
         }
       }
       return result([{ changed, events: changed }]);
@@ -451,6 +631,7 @@ function sql({ query, params = [] }) {
             /^[0-9a-f-]{36}$/i.test(value) &&
             !enquiries.some((item) => item.id === value),
         ),
+        params.actor,
       );
     return result([{ matched: 1, events: changed ? 1 : 0 }]);
   }
@@ -504,6 +685,18 @@ function sql({ query, params = [] }) {
   if (/^UPDATE enquiries SET/.test(text)) {
     const row = enquiries.find((item) => item.id === params.at(-1));
     if (!row) return result([]);
+    if (text.includes("reply_draft =")) {
+      row.reply_draft = params[0];
+      row.reply_draft_at = params[1];
+      return result([{ at: params[1] || new Date().toISOString() }]);
+    }
+    if (text.includes("stage = 'quoted'")) {
+      if (row.stage === "lead") {
+        row.stage = "quoted";
+        row.deal_ore = Number(params[0]);
+      }
+      return result([]);
+    }
     if (text.includes("internal_note =")) row.internal_note = params[0];
     else if (text.includes("reply_body =")) {
       row.status = "replied";

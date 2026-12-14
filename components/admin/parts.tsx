@@ -199,12 +199,41 @@ export function Ranked({
   );
 }
 
-/** Danish short date, in Copenhagen time rather than the server's. */
-export const shortWhen = (iso: string) =>
-  new Date(iso).toLocaleString("da-DK", {
-    day: "2-digit",
-    month: "short",
+const ADMIN_TZ = "Europe/Copenhagen";
+const yearIn = (date: Date) =>
+  new Intl.DateTimeFormat("da-DK", { year: "numeric", timeZone: ADMIN_TZ }).format(date);
+
+/**
+ * The time of day with a colon, "07:30", in Copenhagen time (14 December
+ * 2026). The Danish locale writes "07.30" and the staff pages "07:30", so
+ * one panel showed both side by side.
+ */
+export const clockOf = (iso: string) =>
+  new Intl.DateTimeFormat("da-DK", {
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Copenhagen",
-  });
+    hourCycle: "h23",
+    timeZone: ADMIN_TZ,
+  })
+    .format(new Date(iso))
+    .replace(".", ":");
+
+/** "14. dec. 2026 kl. 10:30", or with the month written out. */
+export const longWhen = (iso: string, style: "long" | "medium" = "medium") =>
+  `${new Date(iso).toLocaleDateString("da-DK", { dateStyle: style, timeZone: ADMIN_TZ })} kl. ${clockOf(iso)}`;
+
+/**
+ * A list's date: "14. dec. 10:30" this year, "3. nov. 2025" before it. A
+ * date without a year read as this year's on a message from the last one.
+ */
+export const shortWhen = (iso: string) => {
+  const date = new Date(iso);
+  if (yearIn(date) !== yearIn(new Date()))
+    return date.toLocaleDateString("da-DK", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: ADMIN_TZ,
+    });
+  return `${date.toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: ADMIN_TZ })} ${clockOf(iso)}`;
+};

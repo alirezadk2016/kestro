@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { InboxRow, followUpDate } from "@/components/admin/InboxRow";
 import { ArrowLeftIcon, ChevronDownIcon } from "@/components/admin/icons";
@@ -16,6 +17,7 @@ import {
 import { requireAdmin } from "@/lib/admin-auth";
 import { searchFollowUps, type FollowUpScope } from "@/lib/db";
 
+export const metadata: Metadata = { title: "Opfølgning" };
 export const dynamic = "force-dynamic";
 type Query = Record<string, string | string[] | undefined>;
 const scalar = (value: Query[string]) => (typeof value === "string" ? value : "");
@@ -31,20 +33,29 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
   await requireAdmin();
   const params = await searchParams;
   const requestedScope = scalar(params.scope);
-  const scope = SCOPES.some((item) => item.key === requestedScope)
+  let scope = SCOPES.some((item) => item.key === requestedScope)
     ? (requestedScope as FollowUpScope)
     : "due";
   const q = scalar(params.q).trim().slice(0, 120);
   const priority = scalar(params.priority) === "high" ? "high" : "all";
   const rawPage = scalar(params.page);
   const page = /^\d{1,6}$/.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
-  const queue = await searchFollowUps({ scope, q, priority, page, pageSize: 25 });
+  let queue = await searchFollowUps({ scope, q, priority, page, pageSize: 25 });
+  /* Opened without a choice and nothing is due (14 December 2026): the
+     first view that has something, not an empty list over a full tab. */
+  if (!requestedScope && queue.available && queue.counts.due === 0) {
+    const next = (["upcoming", "unscheduled"] as const).find((key) => queue.counts[key] > 0);
+    if (next) {
+      scope = next;
+      queue = await searchFollowUps({ scope, q, priority, page, pageSize: 25 });
+    }
+  }
 
   function href(change: { scope?: string; page?: number; priority?: string } = {}) {
     const query = new URLSearchParams();
     const nextScope = change.scope ?? scope;
     const nextPriority = change.priority ?? priority;
-    if (nextScope !== "due") query.set("scope", nextScope);
+    if (nextScope !== "due" || change.scope === "due") query.set("scope", nextScope);
     if (q) query.set("q", q);
     if (nextPriority === "high") query.set("priority", "high");
     if (change.page && change.page > 1) query.set("page", String(change.page));
@@ -169,9 +180,13 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
             </ul>
           ) : (
             <section className={`${CARD} p-8`}>
-              <h2 className="text-lg font-semibold">Ingen henvendelser i denne visning</h2>
-              <p className="mt-2 text-sm leading-6 text-paper/70">
-                Prøv en anden periode, eller åbn en besked og tilføj en opfølgningsdato.
+              <h2 className="text-lg font-semibold">
+                Intet under {SCOPES.find((item) => item.key === scope)?.label.toLowerCase()}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-paper/75">
+                {q || priority === "high"
+                  ? "Ingen henvendelser passer til filtrene. Nulstil dem, eller vælg en anden fane."
+                  : "Vælg en anden fane ovenfor, eller åbn en besked og giv den en dato under Sag og opfølgning."}
               </p>
               <Link href="/admin/beskeder" className={`${BUTTON} mt-4`}>
                 Åbn indbakken

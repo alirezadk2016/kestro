@@ -62,10 +62,19 @@ export default function InboxBulk({
       <input type="hidden" name="statusFilter" value={statusFilter} />
       <input type="hidden" name="source" value={source ?? ""} />
       <input type="hidden" name="sort" value={sort} />
-      <details className="mb-3 rounded-lg border border-white/10 bg-white/[0.025] px-4">
+      {/* "0 valgt" stood there on every visit (14 December 2026): the count
+          shows once something is chosen, and choosing opens the actions. */}
+      <details
+        open={selected > 0 || undefined}
+        className="mb-3 rounded-lg border border-white/10 bg-white/[0.025] px-4"
+      >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-medium text-paper/85">
           <span>Håndtér flere beskeder</span>
-          <span className="text-xs tabular-nums text-paper/70">{selected} valgt</span>
+          {selected > 0 && (
+            <span className="rounded-md bg-brand-500/20 px-2 py-0.5 text-[13px] tabular-nums text-brand-100">
+              {selected} valgt
+            </span>
+          )}
         </summary>
         <div className="border-t border-white/10 pb-4 pt-3">
           <p className="text-[13px] leading-5 text-paper/70">

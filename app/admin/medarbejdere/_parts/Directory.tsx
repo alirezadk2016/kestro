@@ -130,7 +130,9 @@ export function Directory({
     if (away) return { label: `${ABSENCE_LABEL.da[away.kind]} i dag`, dot: "bg-amber-300" };
     const dayPlan = planFor(today, person);
     if (!dayPlan) return { label: "Fri i dag", dot: "bg-white/30" };
-    if (dayPlan.start > nowTime) return { label: `Møder ${dayPlan.start}`, dot: "bg-white/30" };
+    /* The shift chip already says when (14 December 2026): "Møder 07:00"
+       beside "Vagt i dag 07:00–15:00" said it twice. */
+    if (dayPlan.start > nowTime) return null;
     if (missingIds.includes(person.id)) return { label: "Ikke mødt", dot: "bg-amber-300" };
     return null;
   };
@@ -139,7 +141,7 @@ export function Directory({
     <div id="personale" className="space-y-5">
       <form
         role="search"
-        aria-label="Søg i medarbejdere"
+        aria-label="Filtrér medarbejdere"
         method="get"
         action="/admin/medarbejdere"
         className="group grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]"
@@ -271,7 +273,7 @@ export function Directory({
                   >
                     <Link
                       href={`/admin/medarbejdere/${person.id}`}
-                      className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto]"
+                      className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 sm:grid-cols-[2.5rem_minmax(0,1fr)_11rem_12rem] sm:gap-x-5"
                     >
                       <span
                         aria-hidden="true"
@@ -311,7 +313,7 @@ export function Directory({
                           {locked ? ", låst" : ""}
                         </span>
                       </span>
-                      <span className="col-start-2 inline-flex items-center gap-2 text-sm sm:col-start-auto">
+                      <span className="col-start-2 inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm sm:col-start-auto">
                         <span
                           aria-hidden="true"
                           className={`h-2 w-2 rounded-full ${statusOf(person)?.dot ?? STATE[person.state.state].dot}`}
@@ -323,7 +325,7 @@ export function Directory({
                           </>
                         )}
                       </span>
-                      <span className="col-start-2 text-sm tabular-nums text-paper/85 sm:col-start-auto sm:text-right">
+                      <span className="col-start-2 text-sm tabular-nums text-paper/85 sm:col-start-auto sm:whitespace-nowrap sm:text-right">
                         {quiet && todayMinutes === 0 ? (
                           <span className="text-paper/65">Ingen timer i ugen endnu</span>
                         ) : (

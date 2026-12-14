@@ -1,11 +1,10 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionValid } from "@/lib/admin-auth";
+import { adminAuthed } from "@/lib/admin-auth";
 import { getSearchConsoleReport } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!sessionValid((await cookies()).get(SESSION_COOKIE)?.value))
+  if (!await adminAuthed())
     return new Response("forbidden", { status: 403 });
   const stored = await getSearchConsoleReport();
   if (!stored.available) return new Response("Rapporten kunne ikke hentes.", { status: 503 });

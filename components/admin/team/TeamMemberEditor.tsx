@@ -86,7 +86,7 @@ function Counter({ value, max, advised }: { value: string; max: number; advised?
       className={`tabular-nums text-xs ${long ? "text-amber-200" : "text-paper/70"}`}
     >
       {value.length} / {max}
-      {long && " · kortere læses bedre på kortet"}
+      {long && ". Kortere læses bedre på kortet"}
     </span>
   );
 }

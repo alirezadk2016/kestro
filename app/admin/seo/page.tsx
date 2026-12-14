@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getSearchConsoleReport } from "@/lib/db";
@@ -14,9 +15,11 @@ import {
 } from "@/lib/search-console";
 import { searchConsoleSyncConfigured } from "@/lib/search-console-provider";
 import { GrowthHeader, GrowthPanel, GrowthEmpty } from "@/components/admin/GrowthParts";
+import { longWhen } from "@/components/admin/parts";
 import SearchConsoleImport from "@/components/admin/SearchConsoleImport";
 import styles from "@/components/admin/growth.module.css";
 
+export const metadata: Metadata = { title: "Google og SEO" };
 export const dynamic = "force-dynamic";
 
 type Params = {
@@ -57,12 +60,7 @@ const ctr = (row: SearchMetric) => {
   return value === null ? "—" : `${fraction(value)} %`;
 };
 const date = (value: string) => formatDate(value, "da");
-const timestamp = (value: string) =>
-  new Date(value).toLocaleString("da-DK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Europe/Copenhagen",
-  });
+const timestamp = (value: string) => longWhen(value);
 
 export default async function SearchConsolePage({
   searchParams,
@@ -146,7 +144,7 @@ export default async function SearchConsolePage({
             <div className={styles.reportTop}>
               <div className={styles.reportMeta}>
                 <span className={styles.reportKicker}>{searchSourceLabel(report.source)}</span>
-                <span>{searchTypeLabel(report.searchType)} · sc-domain:kestro.dk</span>
+                <span>{searchTypeLabel(report.searchType)}, sc-domain:kestro.dk</span>
               </div>
               <p className={`${styles.sectionHeading} mt-3`}>
                 {date(report.dateFrom)}–{date(report.dateTo)}
@@ -161,7 +159,7 @@ export default async function SearchConsolePage({
                   <dd>{report.totals ? decimal(report.totals.impressions) : "—"}</dd>
                 </div>
                 <div className={styles.metric}>
-                  <dt>Klikrate · CTR</dt>
+                  <dt>Klikrate (CTR)</dt>
                   <dd>{report.totals ? ctr(report.totals) : "—"}</dd>
                 </div>
                 <div className={styles.metric}>
@@ -190,16 +188,15 @@ export default async function SearchConsolePage({
                   className={`${styles.reportMeta} mt-3 border-t border-[color:var(--growth-line)] pt-4`}
                 >
                   <span>
-                    Eksporteret {timestamp(report.generatedAt)} · gemt{" "}
-                    {stored.importedAt ? timestamp(stored.importedAt) : "ukendt tidspunkt"} · dansk
-                    tid
+                    Eksporteret {timestamp(report.generatedAt)}, gemt{" "}
+                    {stored.importedAt ? timestamp(stored.importedAt) : "på et ukendt tidspunkt"}
                   </span>
                   <a href="/api/admin/search-console-export" download className={styles.textLink}>
                     Hent rapport ↓
                   </a>
                 </div>
                 <p className={`${styles.note} max-w-[46em]`}>
-                  Datoerne i målingen følger Pacific-tid.{" "}
+                  Googles døgn følger amerikansk vestkysttid.{" "}
                   {report.daily.length
                     ? `Seneste rapporterede dag er ${date(report.daily[report.daily.length - 1].date)}.`
                     : "Filen indeholder ingen dagsrækker."}{" "}
@@ -274,8 +271,8 @@ export default async function SearchConsolePage({
               >
                 <table className={styles.table}>
                   <caption className="sr-only">
-                    {kind === "queries" ? "Søgefraser" : "Sider"} · {date(report.dateFrom)}–
-                    {date(report.dateTo)} · Pacific-tid
+                    {kind === "queries" ? "Søgefraser" : "Sider"}, {date(report.dateFrom)}–
+                    {date(report.dateTo)}
                   </caption>
                   <thead>
                     <tr>
@@ -342,7 +339,7 @@ export default async function SearchConsolePage({
                   <span />
                 )}
                 <span className={styles.sectionCopy}>
-                  Side {page} af {pageCount} · 20 rækker pr. side
+                  Side {page} af {pageCount}, 20 rækker pr. side
                 </span>
                 {page < pageCount ? (
                   <Link href={href(page + 1)} prefetch={false} className={styles.button}>
@@ -528,7 +525,7 @@ function DailyReport({ report }: { report: SearchConsoleReport }) {
             aria-label="Daglige Google-målinger"
           >
             <table className={styles.table}>
-              <caption className="sr-only">Rapporterede datoer i Pacific-tid</caption>
+              <caption className="sr-only">Rapporterede datoer efter Googles døgn</caption>
               <thead>
                 <tr>
                   <th scope="col">Dato</th>

@@ -44,10 +44,12 @@ export const PRIMARY_BUTTON =
  * rather than wrapping into three, and the search label is for screen
  * readers, so the first result is near the top of the screen. The row fades
  * at the screen's right edge on a phone (round 6): "Planlagt 12" was cut in
- * half there with nothing saying the row goes on.
+ * half there with nothing saying the row goes on. The fade is 56px since
+ * 14 December 2026 (28 read as a cut word, not a row that goes on), and the
+ * row ends in a gutter so its last tab scrolls clear of it.
  */
 export const TAB_BAR =
-  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]";
+  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 pl-4 pr-12 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%_-_56px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]";
 
 export const tabClass = (active: boolean) =>
   `-mb-px inline-flex min-h-[44px] flex-none items-center gap-2 border-b-2 px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${active ? "border-brand-400 font-semibold text-paper" : "border-transparent text-paper/70 hover:text-paper"}`;

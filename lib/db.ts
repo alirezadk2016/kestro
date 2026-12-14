@@ -1,8 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
-import { neon } from "@neondatabase/serverless";
-
-import { adminAuthed } from "@/lib/admin-auth";
+import { actorName, adminAuthed } from "@/lib/admin-auth";
+import { insideSchedule } from "@/lib/schedule-context";
 import type {
   AcquisitionFilters,
   AcquisitionStats,
@@ -45,92 +44,8 @@ export type { EnquiryPriority, FollowUpScope } from "@/lib/admin-follow-up";
  * lost customer.
  */
 
-/*
- * The connection string, whatever the integration decided to call it.
- *
- * Vercel's Neon integration names the variables itself, and the name depends
- * on a "custom prefix" field in the connect dialog: leave it alone and you get
- * DATABASE_URL, type STORAGE into it and you get STORAGE_URL instead. A local
- * .env would normally carry DATABASE_URL, and a Postgres integration of a
- * different vintage POSTGRES_URL.
- *
- * Rather than depend on somebody having left one field untouched, any variable
- * whose name ends in _URL and whose value is a Postgres connection string will
- * do. The named ones are tried first so an explicit choice always wins; the
- * scan is the safety net, and it matches on the protocol rather than the name
- * so a Redis or Blob URL sitting in the same environment cannot be picked up
- * by mistake.
- */
-const isPostgres = (value: string | undefined): value is string =>
-  typeof value === "string" && /^postgres(ql)?:\/\//.test(value);
-
-function connectionString(): string {
-  const named = [
-    process.env.DATABASE_URL,
-    process.env.POSTGRES_URL,
-    process.env.POSTGRES_PRISMA_URL,
-    process.env.STORAGE_URL,
-  ].find(isPostgres);
-  if (named) return named;
-
-  /* Pooled connections first where both are offered: a serverless function is
-     short-lived and the unpooled endpoint runs out of connections first. */
-  const found = Object.entries(process.env)
-    .filter(([key, value]) => key.endsWith("_URL") && isPostgres(value))
-    .sort(([a], [b]) => Number(a.includes("UNPOOLED")) - Number(b.includes("UNPOOLED")));
-
-  return found[0]?.[1] ?? "";
-}
-
-/**
- * The names of the connection-string-shaped variables this deployment can see.
- *
- * Names only, never values — a connection string carries the password, and the
- * panel is behind a password rather than behind a firewall. What this answers
- * is the one question that is otherwise unanswerable from outside: when the
- * panel says there is no database, is the variable there under a name nothing
- * looks for, or is it not there at all? Those two have completely different
- * fixes, and guessing between them costs a deploy each time.
- */
-export function databaseEnvNames(): string[] {
-  return Object.entries(process.env)
-    .filter(([, value]) => isPostgres(value))
-    .map(([key]) => key)
-    .sort();
-}
-
-/** Every variable name the deployment has, for the same diagnosis one step out:
- *  an integration that was never connected leaves no trace at all, and seeing
- *  that the list has no PG-anything in it says so immediately. */
-export function envNameSample(): string[] {
-  return Object.keys(process.env)
-    .filter((key) => /(^PG|POSTGRES|DATABASE|NEON|STORAGE|_URL$)/i.test(key))
-    .sort();
-}
-
-const CONNECTION = connectionString();
-
-/*
- * Connecting, without taking the site down if the string is wrong.
- *
- * neon() validates its argument and throws — at module scope, which is import
- * time. Every route that touches this file imports it, so one malformed
- * connection string did not disable the archive: it returned 500 for the admin
- * panel and for /api/kontakt, which is the contact form. A typo in a Vercel
- * variable could take the enquiry path down entirely, and everything else in
- * this file is written specifically so that cannot happen.
- *
- * Found by starting the built site with a deliberately incomplete string.
- */
-function connect(): ReturnType<typeof neon> | null {
-  if (!CONNECTION) return null;
-  try {
-    return neon(CONNECTION);
-  } catch (error) {
-    console.error("Database connection string is present but not usable", error);
-    return null;
-  }
-}
+import { CONNECTION, connect } from "@/lib/db-connection";
+export { databaseEnvNames, envNameSample } from "@/lib/db-connection";
 
 const sql = connect();
 
@@ -152,6 +67,15 @@ export const staffDatabase = sql;
  * and attack.mjs checks the file for both.
  */
 export const teamDatabase = sql;
+
+/*
+ * And for lib/sales-db.ts (14 December 2026): the sales stage, quotes,
+ * reply templates, the daily jobs and the backup. Every export there opens
+ * with its own gate as this file's do, and attack.mjs checks it.
+ */
+export const salesDatabase = sql;
+/** The archive's schema, for a module that adds tables next to it. Reads nothing. */
+export const ensureArchive = (): Promise<void> => ensureSchema();
 
 /**
  * Which database this is, for a cache key: the host and the database name,
@@ -204,6 +128,12 @@ export type Enquiry = {
   internal_note: string | null;
   priority: EnquiryPriority;
   follow_up_on: string | null;
+  /** The sales stage and the deal's value in øre (14 December 2026). */
+  stage?: "lead" | "quoted" | "won" | "lost";
+  deal_ore?: string | number | null;
+  /** A reply being written, kept on the server so it survives a reload or another device. */
+  reply_draft?: string | null;
+  reply_draft_at?: string | null;
 };
 
 /*
@@ -292,6 +222,24 @@ async function createSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
   await sql`CREATE INDEX IF NOT EXISTS enquiry_events_enquiry_idx ON enquiry_events (enquiry_id, created_at DESC, id DESC)`;
+  /*
+   * 14 December 2026: who acted (an account's name since the panel has
+   * accounts), and two more kinds of line, a sales stage and a quote. The
+   * kind's check is replaced once, under a new name, so a second instance
+   * starting at the same moment finds it done.
+   */
+  await sql`ALTER TABLE enquiry_events ADD COLUMN IF NOT EXISTS actor TEXT`;
+  await sql`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'enquiry_events_kind_v2') THEN
+      ALTER TABLE enquiry_events DROP CONSTRAINT IF EXISTS enquiry_events_kind_check;
+      ALTER TABLE enquiry_events ADD CONSTRAINT enquiry_events_kind_v2
+        CHECK (kind IN ('status', 'note', 'follow_up', 'reply', 'contact', 'stage', 'quote'));
+    END IF;
+  END $$`;
+  await sql`ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS stage TEXT NOT NULL DEFAULT 'lead'`;
+  await sql`ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS deal_ore BIGINT`;
+  await sql`ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS reply_draft TEXT`;
+  await sql`ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS reply_draft_at TIMESTAMPTZ`;
   /*
    * Who has sent the form lately (12 December 2026): the limit the route's
    * in-memory map cannot be, shared by every server instance. A sender and
@@ -607,8 +555,8 @@ export async function setEnquiryStatus(id: string, status: EnquiryStatus): Promi
       WITH previous AS (SELECT id, status FROM enquiries WHERE id = ${id} FOR UPDATE),
       changed AS (UPDATE enquiries e SET status = ${status} FROM previous p
         WHERE e.id = p.id AND p.status IS DISTINCT FROM ${status} RETURNING e.id),
-      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT ${randomUUID()}, id, 'status', ${detail} FROM changed RETURNING id)
+      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT ${randomUUID()}, id, 'status', ${detail}, ${await actorName()} FROM changed RETURNING id)
       SELECT (SELECT count(*)::int FROM previous) AS matched,
              (SELECT count(*)::int FROM logged) AS events`) as { matched: number }[];
     return Number(rows[0]?.matched) > 0;
@@ -625,10 +573,10 @@ export async function recordReply(id: string, body: string): Promise<boolean> {
     await ensureSchema();
     const rows = (await sql`
       WITH changed AS (UPDATE enquiries
-        SET status = 'replied', replied_at = now(), reply_body = ${body}
+        SET status = 'replied', replied_at = now(), reply_body = ${body}, reply_draft = NULL
         WHERE id = ${id} RETURNING id),
-      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT ${randomUUID()}, id, 'reply', 'Et svar er sendt som e-mail.' FROM changed RETURNING id)
+      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT ${randomUUID()}, id, 'reply', 'Et svar er sendt som e-mail.', ${await actorName()} FROM changed RETURNING id)
       SELECT (SELECT count(*)::int FROM changed) AS matched,
              (SELECT count(*)::int FROM logged) AS events`) as { matched: number }[];
     return Number(rows[0]?.matched) > 0;
@@ -740,8 +688,8 @@ export async function updateEnquiryContact(
         RETURNING e.id
       ),
       logged AS (
-        INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT ${randomUUID()}, id, 'contact', 'Kontaktoplysningerne er rettet.' FROM changed
+        INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT ${randomUUID()}, id, 'contact', 'Kontaktoplysningerne er rettet.', ${await actorName()} FROM changed
         RETURNING id
       )
       SELECT (SELECT count(*)::int FROM previous) AS matched,
@@ -767,8 +715,8 @@ export async function updateEnquiryNote(id: string, note: string): Promise<boole
       WITH previous AS (SELECT id, internal_note FROM enquiries WHERE id = ${id} FOR UPDATE),
       changed AS (UPDATE enquiries e SET internal_note = ${note || null} FROM previous p
         WHERE e.id = p.id AND p.internal_note IS DISTINCT FROM ${note || null} RETURNING e.id),
-      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT ${randomUUID()}, id, 'note', ${detail} FROM changed RETURNING id)
+      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT ${randomUUID()}, id, 'note', ${detail}, ${await actorName()} FROM changed RETURNING id)
       SELECT (SELECT count(*)::int FROM previous) AS matched,
              (SELECT count(*)::int FROM logged) AS events`) as { matched: number }[];
     return Number(rows[0]?.matched) > 0;
@@ -845,9 +793,11 @@ export async function searchEnquiries(options: EnquirySearch = {}): Promise<{
 export type EnquiryEvent = {
   id: string;
   enquiry_id: string;
-  kind: "status" | "note" | "follow_up" | "reply" | "contact";
+  kind: "status" | "note" | "follow_up" | "reply" | "contact" | "stage" | "quote";
   detail: string;
   created_at: string;
+  /** Who did it, since 14 December 2026; null on older lines. */
+  actor: string | null;
 };
 
 export async function listEnquiryEvents(
@@ -857,7 +807,7 @@ export async function listEnquiryEvents(
   if (!sql) return { items: [], available: false };
   try {
     await ensureSchema();
-    const items = (await sql`SELECT id, enquiry_id, kind, detail, created_at FROM enquiry_events
+    const items = (await sql`SELECT id, enquiry_id, kind, detail, created_at, actor FROM enquiry_events
       WHERE enquiry_id = ${id} ORDER BY created_at DESC, id DESC LIMIT 20`) as EnquiryEvent[];
     return { items, available: true };
   } catch {
@@ -891,8 +841,8 @@ export async function updateEnquiryFollowUp(
       WITH previous AS (SELECT id, priority, follow_up_on FROM enquiries WHERE id = ${id} FOR UPDATE),
       changed AS (UPDATE enquiries e SET priority = ${input.priority}, follow_up_on = ${date}::date FROM previous p
         WHERE e.id = p.id AND (p.priority IS DISTINCT FROM ${input.priority} OR p.follow_up_on IS DISTINCT FROM ${date}::date) RETURNING e.id),
-      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT ${randomUUID()}, id, 'follow_up', ${detail} FROM changed RETURNING id)
+      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT ${randomUUID()}, id, 'follow_up', ${detail}, ${await actorName()} FROM changed RETURNING id)
       SELECT (SELECT count(*)::int FROM previous) AS matched,
              (SELECT count(*)::int FROM logged) AS events`) as { matched: number }[];
     return Number(rows[0]?.matched) > 0;
@@ -924,8 +874,8 @@ export async function bulkSetEnquiryStatus(
       previous AS (SELECT e.id, e.status, r.event_id FROM enquiries e JOIN requested r ON e.id = r.id ORDER BY e.id FOR UPDATE OF e),
       changed AS (UPDATE enquiries e SET status = ${status} FROM previous p
         WHERE e.id = p.id AND p.status IS DISTINCT FROM ${status} RETURNING e.id, p.event_id),
-      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail)
-        SELECT event_id, id, 'status', ${detail} FROM changed RETURNING id)
+      logged AS (INSERT INTO enquiry_events (id, enquiry_id, kind, detail, actor)
+        SELECT event_id, id, 'status', ${detail}, ${await actorName()} FROM changed RETURNING id)
       SELECT (SELECT count(*)::int FROM changed) AS changed,
              (SELECT count(*)::int FROM logged) AS events`) as { changed: number }[];
     return { changed: Number(rows[0]?.changed || 0), available: true };
@@ -1291,7 +1241,7 @@ export async function recordHit(hit: VisitHit): Promise<void> {
           RETURNING id
         )
         INSERT INTO page_views (day, path, views)
-        SELECT CURRENT_DATE, ${hit.path}, 1
+        SELECT (now() AT TIME ZONE 'Europe/Copenhagen')::date, ${hit.path}, 1
         WHERE EXISTS (SELECT 1 FROM created)
            OR EXISTS (SELECT 1 FROM open_visit WHERE last_path IS DISTINCT FROM ${hit.path})
         ON CONFLICT (day, path) DO UPDATE SET views = page_views.views + 1`,
@@ -1408,27 +1358,27 @@ export async function liveStats(windowDays = 30): Promise<LiveStats> {
         ORDER BY last_seen DESC LIMIT 25`,
       sql`
         SELECT
-          coalesce(count(*) FILTER (WHERE started_at >= date_trunc('day', now())), 0)::int AS today,
-          coalesce(count(*) FILTER (WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'), 0)::int AS last30,
-          coalesce(count(*) FILTER (WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+          coalesce(count(*) FILTER (WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen')), 0)::int AS today,
+          coalesce(count(*) FILTER (WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'), 0)::int AS last30,
+          coalesce(count(*) FILTER (WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
                                       AND last_seen - started_at >= interval '5 seconds'), 0)::int AS measured,
           coalesce(avg(extract(epoch FROM (last_seen - started_at)))
-                     FILTER (WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+                     FILTER (WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
                                AND last_seen - started_at >= interval '5 seconds'), 0)::int AS avg_seconds,
-          coalesce(count(*) FILTER (WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+          coalesce(count(*) FILTER (WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
                                       AND hits <= 1), 0)::int AS single
         FROM visits`,
       sql`
         SELECT source AS name, count(*)::int AS visits FROM visits
-        WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+        WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
         GROUP BY source ORDER BY visits DESC, name LIMIT 12`,
       sql`
         SELECT coalesce(country, '??') AS name, count(*)::int AS visits FROM visits
-        WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+        WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
         GROUP BY country ORDER BY visits DESC, name LIMIT 12`,
       sql`
         SELECT coalesce(device, 'Ukendt') AS name, count(*)::int AS visits FROM visits
-        WHERE started_at >= date_trunc('day', now()) - (${days} - 1) * interval '1 day'
+        WHERE started_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Copenhagen') AT TIME ZONE 'Europe/Copenhagen') - (${days} - 1) * interval '1 day'
         GROUP BY device ORDER BY visits DESC, name`,
     ]);
 
@@ -1481,18 +1431,18 @@ export async function viewStats(windowDays = 30): Promise<ViewStats> {
       sql`
         SELECT
           coalesce(sum(views), 0)::int AS total,
-          coalesce(sum(views) FILTER (WHERE day = CURRENT_DATE), 0)::int AS today,
-          coalesce(sum(views) FILTER (WHERE day >= CURRENT_DATE - (${days} - 1)), 0)::int AS last30
+          coalesce(sum(views) FILTER (WHERE day = (now() AT TIME ZONE 'Europe/Copenhagen')::date), 0)::int AS today,
+          coalesce(sum(views) FILTER (WHERE day >= (now() AT TIME ZONE 'Europe/Copenhagen')::date - (${days} - 1)), 0)::int AS last30
         FROM page_views`,
       sql`
         SELECT to_char(day, 'YYYY-MM-DD') AS day, sum(views)::int AS views
         FROM page_views
-        WHERE day >= CURRENT_DATE - (${days} - 1)
+        WHERE day >= (now() AT TIME ZONE 'Europe/Copenhagen')::date - (${days} - 1)
         GROUP BY day ORDER BY day`,
       sql`
         SELECT path, sum(views)::int AS views
         FROM page_views
-        WHERE day >= CURRENT_DATE - (${days} - 1)
+        WHERE day >= (now() AT TIME ZONE 'Europe/Copenhagen')::date - (${days} - 1)
         GROUP BY path ORDER BY views DESC LIMIT 12`,
     ]);
     const t = (totals as { total: number; today: number; last30: number }[])[0];
@@ -1529,29 +1479,38 @@ export async function getAcquisitionStats(filters: AcquisitionFilters): Promise<
     typeof filters.channel === "string" && knownChannels.includes(filters.channel)
       ? filters.channel
       : "";
-  const today = new Date();
-  const end = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1),
-  );
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - days);
-  const previousStart = new Date(start);
-  previousStart.setUTCDate(previousStart.getUTCDate() - days);
-  const dayBefore = (date: Date) =>
-    new Date(date.getTime() - 86_400_000).toISOString().slice(0, 10);
+  /* Days are Copenhagen days since 14 December 2026: a visit at 00:30 on a
+     Danish night counted for the day before. Each day's start is midnight
+     in Copenhagen, whatever its offset that day. */
+  const addDays = (day: string, count: number) =>
+    new Date(Date.parse(`${day}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+  const midnight = (day: string) => {
+    const offset = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Europe/Copenhagen",
+      timeZoneName: "shortOffset",
+    })
+      .formatToParts(new Date(`${day}T12:00:00Z`))
+      .find((part) => part.type === "timeZoneName")?.value;
+    const hours = Number(offset?.match(/GMT([+-]\d+)/)?.[1] ?? 0);
+    return new Date(Date.parse(`${day}T00:00:00Z`) - hours * 3_600_000);
+  };
+  const todayDay = copenhagenToday();
+  const startDay = addDays(todayDay, 1 - days);
+  const previousStartDay = addDays(startDay, -days);
+  const start = midnight(startDay);
   const startISO = start.toISOString();
-  const endISO = end.toISOString();
-  const previousStartISO = previousStart.toISOString();
+  const endISO = midnight(addDays(todayDay, 1)).toISOString();
+  const previousStartISO = midnight(previousStartDay).toISOString();
   const empty: AcquisitionStats = {
     available: false,
     days,
     filters: { source, channel, campaign },
     range: {
-      from: startISO.slice(0, 10),
-      to: dayBefore(end),
-      previousFrom: previousStartISO.slice(0, 10),
-      previousTo: dayBefore(start),
-      timezone: "UTC",
+      from: startDay,
+      to: todayDay,
+      previousFrom: previousStartDay,
+      previousTo: addDays(startDay, -1),
+      timezone: "Europe/Copenhagen",
     },
     allVisits: 0,
     totals: { visits: 0, attributed: 0, unknown: 0, tagged: 0, legacy: 0 },
@@ -1589,7 +1548,7 @@ export async function getAcquisitionStats(filters: AcquisitionFilters): Promise<
           AND (${campaign} = '' OR campaign = ${campaign})`,
       sql`
         /* acquisition:daily */
-        SELECT to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS visits
+        SELECT to_char(started_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day, count(*)::int AS visits
         FROM visits
         WHERE started_at >= ${startISO}::timestamptz AND started_at < ${endISO}::timestamptz
           AND (${source} = '' OR source = ${source})
@@ -1676,7 +1635,7 @@ export async function getAcquisitionStats(filters: AcquisitionFilters): Promise<
       },
       previousVisits: t?.previous ?? 0,
       daily: Array.from({ length: days }, (_, index) => {
-        const day = new Date(start.getTime() + index * 86_400_000).toISOString().slice(0, 10);
+        const day = addDays(startDay, index);
         return { day, visits: byDay.get(day) ?? 0 };
       }),
       channels: channels as AcquisitionStats["channels"],
@@ -1721,6 +1680,20 @@ export async function getSearchConsoleReport(): Promise<StoredSearchConsoleRepor
 /** Re-importing a property/period/type replaces one snapshot atomically. */
 export async function saveSearchConsoleReport(report: SearchConsoleReport): Promise<boolean> {
   await adminOnly("Search Console report imports");
+  return storeSearchConsoleReport(report);
+}
+
+/**
+ * The same report, saved by the schedule's morning jobs (14 December 2026),
+ * which have no admin session: refused anywhere but inside runAdminJobs(),
+ * after its own gate.
+ */
+export async function saveScheduledSearchConsoleReport(report: SearchConsoleReport): Promise<boolean> {
+  if (!insideSchedule()) throw new Error("db: a scheduled report outside the schedule");
+  return storeSearchConsoleReport(report);
+}
+
+async function storeSearchConsoleReport(report: SearchConsoleReport): Promise<boolean> {
   if (!sql || report.property !== "sc-domain:kestro.dk" || report.schemaVersion !== 1) return false;
   try {
     await ensureSchema();

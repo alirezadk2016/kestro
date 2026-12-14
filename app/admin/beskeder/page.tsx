@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AlertIcon, ChevronDownIcon, InboxIcon } from "@/components/admin/icons";
@@ -16,6 +17,7 @@ import {
 import { requireAdmin } from "@/lib/admin-auth";
 import { searchEnquiries, type EnquirySource, type EnquiryStatus } from "@/lib/db";
 
+export const metadata: Metadata = { title: "Beskeder" };
 export const dynamic = "force-dynamic";
 
 const STATUS_FILTERS = [
@@ -82,6 +84,7 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
           {[
             { href: "/admin/opfoelgning", label: "Opfølgning" },
             { href: "/admin/kontakter", label: "Kontakter" },
+            { href: "/admin/beskeder/skabeloner", label: "Skabeloner" },
           ].map((view) => (
             <Link
               key={view.href}
@@ -154,7 +157,7 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
       <form
         key={JSON.stringify([status, source, q, sort])}
         role="search"
-        aria-label="Søg i beskeder"
+        aria-label="Filtrér beskeder"
         action="/admin/beskeder"
         method="get"
         className="mt-4"
@@ -163,7 +166,7 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
         <div className={SEARCH_ROW}>
           <div className="min-w-0">
             <label htmlFor="inbox-search" className="sr-only">
-              Søg
+              Filtrér
             </label>
             <input
               id="inbox-search"
@@ -171,17 +174,17 @@ export default async function InboxPage(props: { searchParams: Promise<Query> })
               type="search"
               defaultValue={q}
               maxLength={120}
-              placeholder="Søg i navn, e-mail og tekst"
+              placeholder="Navn, e-mail, telefon eller tekst"
               className={`${fieldClass} placeholder:text-paper/65`}
             />
           </div>
           <button className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-semibold text-paper transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 sm:px-5">
-            Søg og filtrér
+            Filtrér
           </button>
         </div>
         <details open={Boolean(source || sort !== "newest")} className="group mt-2">
           <summary className={FILTER_SUMMARY}>
-            Type og sortering{source || sort !== "newest" ? ", aktive filtre" : ""}
+            Flere filtre{source || sort !== "newest" ? ", aktive" : ""}
             <ChevronDownIcon className={FILTER_CHEVRON} />
           </summary>
           <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">

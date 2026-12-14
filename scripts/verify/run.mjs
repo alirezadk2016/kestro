@@ -77,7 +77,7 @@ console.log(`verify: serving on ${BASE}`);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "verify-only-password";
 const server = spawn(process.execPath, [NEXT_CLI, "start", "-p", PORT, "-H", "localhost"], {
   stdio: ["ignore", "ignore", "pipe"],
-  env: { ...process.env, ADMIN_PASSWORD, ADMIN_SESSION_SECRET: "" },
+  env: { ...process.env, ADMIN_PASSWORD, ADMIN_SESSION_SECRET: "", ADMIN_COOKIE_SECRET: "", ADMIN_PASSWORD_LOGIN: "" },
 });
 let serverLog = "";
 server.stderr.on("data", (chunk) => {
@@ -160,6 +160,8 @@ const fixture = spawn(process.execPath, [NEXT_CLI, "start", "-p", fixturePort, "
     ...process.env,
     ADMIN_PASSWORD,
     ADMIN_SESSION_SECRET: "",
+    ADMIN_COOKIE_SECRET: "",
+    ADMIN_PASSWORD_LOGIN: "",
     DATABASE_URL:
       "postgresql://fixture:fixture@ep-test.kestro-fixture.invalid/fixture?sslmode=require",
     RESEND_API_KEY: "fixture-only-not-a-real-key",
@@ -238,6 +240,8 @@ const staffServer = spawn(
       ...process.env,
       ADMIN_PASSWORD,
       ADMIN_SESSION_SECRET: "",
+      ADMIN_COOKIE_SECRET: "",
+      ADMIN_PASSWORD_LOGIN: "",
       STAFF_SESSION_SECRET: "",
       STAFF_PUSH_PUBLIC_KEY: pushPublic,
       STAFF_PUSH_PRIVATE_KEY: pushKeys.getPrivateKey().toString("base64url"),
@@ -298,6 +302,20 @@ try {
   });
   const [teamCode] = await once(teamChecks, "exit");
   staffCode = staffCode || teamCode;
+  /* The panel's personal accounts and sales tools (14 December 2026), last
+     on this server: once an owner has chosen a password the shared password
+     is shut, and every check above signs in with it. */
+  console.log("verify: panel accounts with a local Postgres");
+  const accountChecks = run("node", ["scripts/verify/accounts.mjs"], {
+    env: {
+      ...process.env,
+      VERIFY_BASE: staffBase,
+      VERIFY_ADMIN_SECRET: ADMIN_PASSWORD,
+      VERIFY_STAFF_FIXTURE: "local-only",
+    },
+  });
+  const [accountCode] = await once(accountChecks, "exit");
+  staffCode = staffCode || accountCode;
 } catch (error) {
   console.error(`verify: ${error.message}`);
 } finally {

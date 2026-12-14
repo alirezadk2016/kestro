@@ -240,6 +240,18 @@
   color: #fff;
   background: rgb(255 255 255 / 4%);
 }
+/* A designed ring (14 December 2026): the doors showed only the browser's
+   underline on the navy, about the weight of a hairline. */
+.destination:focus-visible,
+.searchLink:focus-visible,
+.brand:focus-visible,
+.action:focus-visible {
+  outline: 2px solid #93aefb;
+  outline-offset: 2px;
+}
+.destination:focus-visible {
+  outline-offset: -2px;
+}
 .destinationActive {
   border-color: rgb(102 144 249 / 24%);
   color: #fff;
@@ -277,9 +289,9 @@
   border: 0;
   border-radius: 12px;
   padding: 6px 2px;
-  /* 12px (13 December 2026): 11 was the smallest text in the panel, on the
-     three words a phone reads most. */
-  font-size: 12px;
+  /* 13px (14 December 2026; 12 the day before): the three words a phone
+     reads most are not small print. */
+  font-size: 13px;
   line-height: 1.3;
 }
 .primaryDestinations .destination > span:not(.unread) {
@@ -298,16 +310,59 @@
 }
 .primaryDestinations .unread {
   position: absolute;
-  inset: 3px calc(50% - 24px) auto auto;
-  min-width: 18px;
+  inset: 2px calc(50% - 26px) auto auto;
+  min-width: 20px;
   margin-left: 0;
-  border-radius: 9px;
-  padding: 0 4px;
-  font-size: 11px;
-  line-height: 18px;
+  border-radius: 10px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 20px;
 }
 .actions {
   display: none;
+}
+/* The signed-in person (14 December 2026), above Se sitet and Log ud. */
+.person {
+  grid-column: 1 / -1;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: #fff;
+}
+.person:hover {
+  background: rgb(255 255 255 / 4%);
+}
+.person:focus-visible {
+  outline: 2px solid #93aefb;
+  outline-offset: -2px;
+}
+.personMark {
+  display: inline-grid;
+  height: 32px;
+  width: 32px;
+  flex: none;
+  place-content: center;
+  border-radius: 999px;
+  background: rgb(59 130 246 / 22%);
+  color: #c7d6fe;
+  font-size: 12px;
+  font-weight: 700;
+}
+.personName {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.personRole {
+  display: block;
+  color: rgb(255 255 255 / 70%);
+  font-size: 12px;
 }
 .menuActions {
   display: grid;

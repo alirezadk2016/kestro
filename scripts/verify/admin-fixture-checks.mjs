@@ -280,8 +280,10 @@ try {
     const work = page.getByRole("region", { name: "Arbejdsstatus", exact: true });
     const cells = work.locator("dl > div");
     assert.match(await cells.nth(0).innerText(), /Nye beskeder\s+20/);
-    assert.match(await cells.nth(1).innerText(), /Aktive beskeder\s+60/);
-    assert.match(await cells.nth(2).innerText(), /Til opfølgning\s+24/);
+    /* 14 December 2026: the tiles say what waits and how fast it is answered;
+       the active count is the second tile's note, the follow-ups their card. */
+    assert.match(await cells.nth(1).innerText(), /Venter over et døgn\s+40[\s\S]*60 aktive i alt/);
+    assert.match(await cells.nth(2).innerText(), /Svartid[\s\S]*Ingen henvendelser de seneste 30 dage/);
     assert.equal(
       await page.locator("[data-home-system]").count(),
       0,
@@ -350,9 +352,9 @@ try {
     assert.equal(query.get("sort"), "oldest");
 
     await visit(page, "/admin/beskeder?status=all");
-    const search = page.getByRole("search", { name: "Søg i beskeder", exact: true });
+    const search = page.getByRole("search", { name: "Filtrér beskeder", exact: true });
     assert.equal(
-      await search.getByLabel("Søg", { exact: true }).isVisible(),
+      await search.getByLabel("Filtrér", { exact: true }).isVisible(),
       true,
       "search remains visible without expanding filters",
     );
@@ -361,11 +363,11 @@ try {
       false,
       "secondary filters begin collapsed",
     );
-    await openDetails(search.locator("summary").filter({ hasText: "Type og sortering" }));
-    await search.getByLabel("Søg", { exact: true }).fill("Testkunde");
+    await openDetails(search.locator("summary").filter({ hasText: "Flere filtre" }));
+    await search.getByLabel("Filtrér", { exact: true }).fill("Testkunde");
     await search.getByLabel("Type", { exact: true }).selectOption("quote");
     await search.getByLabel("Sortering", { exact: true }).selectOption("oldest");
-    await search.getByRole("button", { name: "Søg og filtrér", exact: true }).click();
+    await search.getByRole("button", { name: "Filtrér", exact: true }).click();
     await page.waitForURL(
       (url) =>
         url.searchParams.get("source") === "quote" && url.searchParams.get("sort") === "oldest",
@@ -484,8 +486,8 @@ try {
       const date = page.getByLabel("Følg op den", { exact: true });
       await priority.selectOption("high");
       await date.fill(relativeDay(3));
-      await page.getByRole("button", { name: "Gem opfølgning", exact: true }).click();
-      await page.getByRole("status").filter({ hasText: "Opfølgningen er gemt." }).waitFor();
+      await page.getByRole("button", { name: "Gem sagen", exact: true }).click();
+      await page.getByRole("status").filter({ hasText: "Sagen er gemt." }).waitFor();
       await page.goBack({ waitUntil: "networkidle" });
       await page.waitForURL((url) => url.pathname === "/admin/beskeder");
       const updated = namedEnquiry(page, list(page), 10);
@@ -503,7 +505,6 @@ try {
       assert.equal(await priority.inputValue(), "high");
       assert.equal(await date.inputValue(), relativeDay(3));
       const history = page.getByRole("region", { name: "Historik", exact: true });
-      await openDetails(history.locator("summary"));
       assert.equal(
         await history.getByRole("heading", { level: 3, name: "Opfølgning", exact: true }).count(),
         1,
@@ -517,11 +518,12 @@ try {
       );
       await tasks.getByRole("link").first().click();
       await page.getByRole("button", { name: "Ryd dato", exact: true }).click();
-      await page.getByRole("button", { name: "Gem opfølgning", exact: true }).click();
-      await page.getByRole("status").filter({ hasText: "Opfølgningen er gemt." }).waitFor();
+      await page.getByRole("button", { name: "Gem sagen", exact: true }).click();
+      await page.getByRole("status").filter({ hasText: "Sagen er gemt." }).waitFor();
       await page.reload({ waitUntil: "networkidle" });
       assert.equal(await date.inputValue(), "", "the follow-up date can be explicitly cleared");
-      await openDetails(history.locator("summary"));
+      /* The newest five changes stand open since 14 December 2026; older
+         ones fold into "Ældre ændringer". */
       assert.equal(
         await history.getByRole("heading", { level: 3, name: "Opfølgning", exact: true }).count(),
         2,
@@ -871,6 +873,7 @@ try {
         (await sourceRow("Instagram").getByRole("cell").nth(2).innerText()).trim(),
         "20 %",
       );
+      await page.locator("summary", { hasText: "Sådan måles kilden" }).click();
       assert.match(await page.locator("main").innerText(), /Instagram alene beviser ikke Explore/);
       await screenshotsAtBothSizes(page, "growth-traffic");
 
@@ -911,9 +914,14 @@ try {
         "",
         "reset clears the visible selector too",
       );
+      /* A changed select applies at once (14 December 2026). */
       await form.getByLabel("Kanal", { exact: true }).selectOption("social");
-      await form.getByLabel("Kampagne", { exact: true }).selectOption("fixture-guide");
-      await form.getByRole("button", { name: "Vis periode", exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get("channel") === "social");
+      await openDetails(page.locator('form[action="/admin/trafik"] summary'));
+      await page
+        .locator('form[action="/admin/trafik"]')
+        .getByLabel("Kampagne", { exact: true })
+        .selectOption("fixture-guide");
       await page.waitForURL(
         (url) =>
           url.searchParams.get("channel") === "social" &&
@@ -984,14 +992,14 @@ try {
       });
       async function savePreview() {
         const controls = [
-          ["file import mode", page.getByRole("button", { name: "Vælg fil", exact: true })],
-          ["paste import mode", page.getByRole("button", { name: "Indsæt rapport", exact: true })],
-          ["start date", page.getByLabel("Fra dato · Pacific", { exact: true })],
-          ["end date", page.getByLabel("Til dato · Pacific", { exact: true })],
-          ["search type", page.getByLabel("Søgetype i CSV-eksporten", { exact: true })],
+          ["file import mode", page.getByRole("button", { name: "Fra fil", exact: true })],
+          ["paste import mode", page.getByRole("button", { name: "Indsæt tekst", exact: true })],
+          ["start date", page.getByLabel("Fra dato", { exact: true })],
+          ["end date", page.getByLabel("Til dato", { exact: true })],
+          ["search type", page.getByLabel("Søgetype", { exact: true })],
           [
             "pasted report",
-            page.getByLabel("Indsæt JSON- eller CSV-rapport · højst 2 MB", { exact: true }),
+            page.getByLabel("Rapport som tekst, JSON eller CSV på højst 2 MB", { exact: true }),
           ],
         ];
         let release;
@@ -1074,8 +1082,8 @@ try {
       await page.getByRole("heading", { name: "Google & SEO", exact: true }).waitFor();
       const importDetails = page.locator("#search-console-import");
       await openDetails(importDetails.locator("summary"));
-      await page.getByRole("button", { name: "Indsæt rapport", exact: true }).click();
-      const input = page.getByLabel("Indsæt JSON- eller CSV-rapport · højst 2 MB", { exact: true });
+      await page.getByRole("button", { name: "Indsæt tekst", exact: true }).click();
+      const input = page.getByLabel("Rapport som tekst, JSON eller CSV på højst 2 MB", { exact: true });
       await input.fill('{"invalid":');
       await page.getByRole("button", { name: "Forhåndsvis fil", exact: true }).click();
       await page.getByRole("alert").filter({ hasText: "JSON-filen kan ikke læses" }).waitFor();
@@ -1089,8 +1097,8 @@ try {
       await page.getByRole("heading", { name: "Valideret forhåndsvisning", exact: true }).waitFor();
       assert.equal(importPosts, 0, "preview itself writes no data");
       await savePreview();
-      await page.getByRole("table", { name: /^Søgefraser ·/ }).waitFor();
-      const table = page.getByRole("table", { name: /^Søgefraser ·/ });
+      await page.getByRole("table", { name: /^Søgefraser, / }).waitFor();
+      const table = page.getByRole("table", { name: /^Søgefraser, / });
       await waitForCount(table.locator("tbody > tr"), 20);
       const totals = page.getByRole("region", {
         name: "Rapportens samlede søgesynlighed",
@@ -1138,7 +1146,7 @@ try {
       );
 
       await openDetails(importDetails.locator("summary"));
-      await page.getByRole("button", { name: "Indsæt rapport", exact: true }).click();
+      await page.getByRole("button", { name: "Indsæt tekst", exact: true }).click();
       await input.fill(JSON.stringify(backup));
       await page.getByRole("button", { name: "Forhåndsvis fil", exact: true }).click();
       await savePreview();
@@ -1150,7 +1158,7 @@ try {
       );
 
       await openDetails(importDetails.locator("summary"));
-      await page.getByRole("button", { name: "Indsæt rapport", exact: true }).click();
+      await page.getByRole("button", { name: "Indsæt tekst", exact: true }).click();
       await input.fill(
         'Top queries,Clicks,Impressions,CTR,Position\n"fixture csv query",3,90,3.33%,6.5',
       );
@@ -1225,7 +1233,7 @@ try {
     await visit(page, "/admin/beskeder?status=all&q=Testkunde%2015");
     assert.match(await page.locator(`a[href="/admin/beskeder/${english}"]`).innerText(), /Engelsk/);
     await visit(page, `/admin/beskeder/${english}`);
-    await page.getByText("Engelsk side", { exact: true }).waitFor();
+    await page.locator("header").getByText("Svar på engelsk", { exact: true }).waitFor();
     assert.equal(
       await page.locator("#reply-body").getAttribute("placeholder"),
       "Hi Testkunde,\n\n",
@@ -1274,11 +1282,17 @@ try {
     await panel.locator("[data-delete-submit]").click();
     await page.waitForURL((url) => url.searchParams.get("result") === "deleted");
     await page.getByText("Henvendelsen er slettet permanent.").waitFor();
-    /* The panel streams (app/admin/loading.tsx), so Next has answered 200
-       before the page says "not found": read what the page shows. */
+    /* A gone message answers 404 with the panel's own page since 14
+       December 2026 (the panel-wide loading screen streamed a 200). */
     const isGone = async (id, message) => {
-      await page.goto(`${base}/admin/beskeder/${id}`);
-      await page.getByText("Siden blev ikke fundet").first().waitFor();
+      /* The status stays 200: the page renders inside the layout's
+         <Suspense> (a hydration fix), so notFound() comes after the status
+         is sent. What the reader gets is the panel's own page, not the
+         public site's 404. */
+      const response = await page.goto(`${base}/admin/beskeder/${id}`);
+      assert.ok([200, 404].includes(response.status()), `${message}: ${response.status()}`);
+      await page.getByRole("heading", { level: 1, name: "Findes ikke", exact: true }).waitFor();
+      await page.getByRole("link", { name: "Søg i panelet", exact: true }).waitFor();
       assert.equal(await page.locator("[data-delete]").count(), 0, message);
     };
     await isGone(single, "a deleted enquiry is gone");

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -8,17 +9,20 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   ChevronDownIcon,
-  SendIcon,
 } from "@/components/admin/icons";
+import { longWhen } from "@/components/admin/parts";
 import { INBOX_SOURCE } from "@/components/admin/InboxRow";
 import MessageReplyForm from "@/components/admin/MessageReplyForm";
 import MessageNoteForm from "@/components/admin/MessageNoteForm";
 import MessageReadReceipt from "@/components/admin/MessageReadReceipt";
 import MessageFollowUpForm from "@/components/admin/MessageFollowUpForm";
 import { BUTTON, CARD, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
+import QuoteForm from "@/components/admin/QuoteForm";
 import { MAIL_ERROR_COOKIE, requireAdmin } from "@/lib/admin-auth";
+import { roleAtLeast } from "@/lib/admin-accounts";
 import { enquiryIdValid } from "@/lib/admin-form";
-import { writtenInEnglish } from "@/lib/admin-reply";
+import { replyInEnglish } from "@/lib/admin-reply";
+import { fillTemplate, listQuotes, listTemplates, quoteTotals, STAGE_LABEL, type Stage } from "@/lib/sales-db";
 import { CONTACT_LIMITS } from "@/lib/contact";
 import { company } from "@/lib/company";
 import {
@@ -26,18 +30,15 @@ import {
   getEnquiry,
   listEnquiryEvents,
   setEnquiryStatus,
+  type EnquiryEvent,
   type EnquiryStatus,
 } from "@/lib/db";
 import { looksLikeEmail } from "@/lib/mail-safe";
 
+export const metadata: Metadata = { title: "Besked" };
 export const dynamic = "force-dynamic";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("da-DK", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Copenhagen",
-  });
+const when = (iso: string) => longWhen(iso, "long");
 const STATUS: Record<EnquiryStatus, string> = {
   new: "Ny",
   read: "Læst",
@@ -45,6 +46,30 @@ const STATUS: Record<EnquiryStatus, string> = {
   archived: "Arkiveret",
 };
 const secondaryButton = `${BUTTON} w-full`;
+
+/* The form a message came from, in words (14 December 2026): "Sendt fra
+   /kontakt" was a path, not a place. */
+const FORMS: Record<string, string> = {
+  "": "Forsiden",
+  kontakt: "Kontaktsiden",
+  contact: "Kontaktsiden",
+  tilbud: "Tilbudsformularen",
+  "get-a-quote": "Tilbudsformularen",
+  "saelg-til-os": "Sælg til os",
+  "sell-to-us": "Sælg til os",
+  reparation: "Reparation",
+  repair: "Reparation",
+  flaadeloesninger: "Flådeløsninger",
+  "fleet-solutions": "Flådeløsninger",
+};
+const pageLabel = (page: string) => {
+  const english = /^\/en(?:\/|$)/.test(page);
+  const path = page.replace(/^\/en(?=\/|$)/, "").replace(/^\/|\/$/g, "").split("?")[0];
+  const named = FORMS[path] ?? (path.startsWith("modeller/") ? "En modelside" : null);
+  return named ? `${named}${english ? ", engelsk" : ""}` : page;
+};
+const kroner = (ore: number) =>
+  `${(ore / 100).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr.`;
 
 export default async function EnquiryPage(props: {
   params: Promise<{ id: string }>;
@@ -61,6 +86,8 @@ export default async function EnquiryPage(props: {
 }) {
   // The layout is not the boundary: RSC can ask for this segment directly.
   await requireAdmin();
+  const actor = await requireAdmin();
+  const canWrite = roleAtLeast(actor.role, "office");
 
   const params = await props.params;
   const searchParams = await props.searchParams;
@@ -71,9 +98,11 @@ export default async function EnquiryPage(props: {
   // Looking at an existing reply or an archived message never changes its state.
   const readSaved = enquiry.status === "new" ? await setEnquiryStatus(enquiry.id, "read") : true;
   /* Both after the status is saved, and independent of each other: asked at once. */
-  const [unread, events] = await Promise.all([
+  const [unread, events, templates, quotes] = await Promise.all([
     enquiry.status === "new" && readSaved ? countNew() : Promise.resolve(undefined),
     listEnquiryEvents(enquiry.id),
+    listTemplates(),
+    listQuotes(enquiry.id),
   ]);
   const status = enquiry.status === "new" && readSaved ? "read" : enquiry.status;
   const key =
@@ -94,7 +123,18 @@ export default async function EnquiryPage(props: {
   const mailReady = Boolean(process.env.RESEND_API_KEY);
   const replyTo = process.env.CONTACT_TO ?? company.email;
   const safePhone = enquiry.phone?.replace(/[^+\d]/g, "") ?? "";
-  const english = writtenInEnglish(enquiry.page);
+  const english = replyInEnglish(enquiry);
+  const stage = (enquiry.stage ?? "lead") as Stage;
+  const dealOre = enquiry.deal_ore === null || enquiry.deal_ore === undefined ? null : Number(enquiry.deal_ore);
+  const person = { name: enquiry.name, company: enquiry.company };
+  const filled = templates.map((template) => ({
+    id: template.id,
+    label: template.label,
+    da: fillTemplate(template.body_da, person),
+    en: fillTemplate(template.body_en, person),
+  }));
+  const quoteOutcome = (searchParams as Record<string, string | undefined>).tilbud ?? null;
+  const quoteReason = (searchParams as Record<string, string | undefined>).grund ?? "";
   const contactOutcome = ["rettet", "uaendret", "ugyldig", "fejl"].includes(
     searchParams.kontakt ?? "",
   )
@@ -151,6 +191,27 @@ export default async function EnquiryPage(props: {
                 : "Rettelsen kunne ikke gemmes. Prøv igen, eller kontrollér forbindelsen under System."}
         </p>
       )}
+      {quoteOutcome && (
+        <p
+          role={quoteOutcome === "oprettet" || quoteOutcome === "sendt" ? "status" : "alert"}
+          data-quote-outcome={quoteOutcome}
+          className={`mt-5 rounded-lg border p-4 text-sm leading-6 ${quoteOutcome === "oprettet" || quoteOutcome === "sendt" ? "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-100" : "border-amber-400/25 bg-amber-400/[0.07] text-amber-100"}`}
+        >
+          {quoteOutcome === "oprettet"
+            ? "Tilbuddet er oprettet. Se PDF'en, og send den, når den er rigtig."
+            : quoteOutcome === "sendt"
+              ? "Tilbuddet er sendt til kunden som PDF."
+              : quoteOutcome === "mail"
+                ? "Tilbuddet blev ikke sendt: mailafsendelse er ikke sat op. Hent PDF'en, og send den selv."
+                : quoteOutcome === "adresse"
+                  ? "Tilbuddet blev ikke sendt: kundens e-mailadresse er ikke gyldig."
+                  : quoteOutcome === "sendefejl"
+                    ? "Mailudbyderen tog ikke imod tilbuddet. Prøv igen om lidt."
+                    : quoteReason
+                      ? `Tilbuddet blev ikke oprettet. ${quoteReason.slice(0, 160)}`
+                      : "Tilbuddet kunne ikke gemmes. Prøv igen."}
+        </p>
+      )}
       {searchParams.result === "restored" && (
         <p
           role="status"
@@ -187,8 +248,15 @@ export default async function EnquiryPage(props: {
             {STATUS[status]}
           </span>
           {english && (
-            <span className="rounded-md border border-white/15 px-2.5 py-1">Engelsk side</span>
+            <span className="rounded-md border border-white/15 px-2.5 py-1">Svar på engelsk</span>
           )}
+          <span
+            data-stage={stage}
+            className={`rounded-md px-2.5 py-1 ${stage === "won" ? "bg-emerald-400/15 text-emerald-200" : stage === "lost" ? "bg-white/10 text-paper/75" : "border border-white/15"}`}
+          >
+            {STAGE_LABEL[stage]}
+            {dealOre !== null && `, ${kroner(dealOre)}`}
+          </span>
         </div>
         <h1 className="mt-3 break-words font-display text-[1.75rem] font-extrabold tracking-tight [overflow-wrap:anywhere]">
           {enquiry.name}
@@ -198,19 +266,30 @@ export default async function EnquiryPage(props: {
             {enquiry.subject}
           </p>
         )}
-        <p className="mt-2 text-xs leading-5 text-paper/65">
+        <p className="mt-2 text-[13px] leading-5 text-paper/70">
           Modtaget <time dateTime={enquiry.created_at}>{when(enquiry.created_at)}</time>
+        </p>
+        {/* Who to reach, under the name on a phone (14 December 2026): the
+            contact card came after the reply and the history there. */}
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm xl:hidden" data-contact-line>
+          {enquiry.company && (
+            <span className="min-w-0 text-paper/85 [overflow-wrap:anywhere]">{enquiry.company}</span>
+          )}
+          {looksLikeEmail(enquiry.email) && (
+            <a
+              href={`mailto:${enquiry.email}`}
+              className="inline-flex min-h-11 min-w-0 items-center break-all text-brand-200 underline decoration-brand-300/40 underline-offset-4"
+            >
+              {enquiry.email}
+            </a>
+          )}
         </p>
         {/* The things done with a message, at the top: on a phone an even
             grid of large targets, the reply first; "Ring op" when the
             customer left a number. */}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-          <a href="#reply-heading" className={`${PRIMARY_BUTTON} col-span-2 text-sm sm:col-span-1`}>
-            <SendIcon className="h-4 w-4" />
-            Skriv svar
-          </a>
           {safePhone.length >= 8 && (
-            <a href={`tel:${safePhone}`} className={`${BUTTON} text-sm`}>
+            <a href={`tel:${safePhone}`} className={`${PRIMARY_BUTTON} text-sm`}>
               Ring op
             </a>
           )}
@@ -290,10 +369,84 @@ export default async function EnquiryPage(props: {
               email={enquiry.email}
               mailReady={mailReady}
               english={english}
+              templates={filled}
+              draft={enquiry.reply_draft ?? ""}
+              draftAt={enquiry.reply_draft_at ? new Date(enquiry.reply_draft_at).toISOString() : null}
+              canWrite={canWrite}
             />
             <p className="mt-4 break-words text-[13px] leading-5 text-paper/65">
               Kundens svar på din e-mail lander i {replyTo}. Panelet viser det senest sendte svar.
             </p>
+          </section>
+
+          <section
+            id="tilbud"
+            aria-labelledby="quote-heading"
+            className={`${CARD} scroll-mt-6 p-5 sm:p-6`}
+          >
+            <h2 id="quote-heading" className="text-base font-semibold">
+              Tilbud
+            </h2>
+            {quotes.length > 0 ? (
+              <ul className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.08]" data-quotes>
+                {quotes.map((quote) => (
+                  <li
+                    key={quote.id}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold tabular-nums">
+                        {quote.number}, {kroner(quoteTotals(quote.lines).gross)} med moms
+                      </p>
+                      <p className="text-[13px] leading-5 text-paper/70">
+                        {quote.lines.length} {quote.lines.length === 1 ? "linje" : "linjer"},{" "}
+                        {quote.lang === "en" ? "engelsk" : "dansk"}, oprettet{" "}
+                        {when(quote.createdAt)}
+                        {quote.createdBy && ` af ${quote.createdBy}`}.{" "}
+                        {quote.sentAt ? `Sendt ${when(quote.sentAt)}.` : "Ikke sendt endnu."}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={`/api/admin/tilbud/pdf?id=${quote.id}`}
+                        target="_blank"
+                        rel="noopener"
+                        className={BUTTON}
+                      >
+                        Se PDF
+                      </a>
+                      {canWrite && (
+                        <form method="post" action="/api/admin/tilbud">
+                          <input type="hidden" name="op" value="send" />
+                          <input type="hidden" name="id" value={enquiry.id} />
+                          <input type="hidden" name="quote" value={quote.id} />
+                          <button
+                            type="submit"
+                            className={quote.sentAt ? BUTTON : PRIMARY_BUTTON}
+                            disabled={!mailReady}
+                          >
+                            {quote.sentAt ? "Send igen" : "Send til kunden"}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm leading-6 text-paper/75">
+                Intet tilbud til denne henvendelse endnu.
+              </p>
+            )}
+            {canWrite && (
+              <details className="group mt-3" open={quoteOutcome === "fejl" || undefined}>
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand-200 hover:text-paper [&::-webkit-details-marker]:hidden">
+                  Nyt tilbud
+                  <ChevronDownIcon className="h-4 w-4 transition-transform group-open:rotate-180" />
+                </summary>
+                <QuoteForm id={enquiry.id} english={english} />
+              </details>
+            )}
           </section>
 
           <section aria-labelledby="history-heading" className={`${CARD} p-5 sm:p-6`}>
@@ -305,39 +458,20 @@ export default async function EnquiryPage(props: {
                 Historikken kunne ikke hentes. Det betyder ikke, at der ingen ændringer er.
               </p>
             ) : events.items.length ? (
-              <details className="mt-2">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-200">
-                  Vis seneste hændelser ({events.items.length})
-                </summary>
-                <ol className="mt-3 space-y-4 border-l border-white/15 pl-4">
-                  {events.items.map((event) => (
-                    <li key={event.id}>
-                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                        <h3 className="text-sm font-semibold">
-                          {
-                            {
-                              status: "Status",
-                              note: "Intern note",
-                              follow_up: "Opfølgning",
-                              reply: "Sendt svar",
-                              contact: "Kontakt rettet",
-                            }[event.kind]
-                          }
-                        </h3>
-                        <time dateTime={event.created_at} className="text-xs text-paper/65">
-                          {when(event.created_at)}
-                        </time>
-                      </div>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-paper/80 [overflow-wrap:anywhere]">
-                        {event.detail}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
+              <>
+                <EventList items={events.items.slice(0, 5)} />
+                {events.items.length > 5 && (
+                  <details className="mt-3">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-200">
+                      Vis {events.items.length - 5} ældre
+                    </summary>
+                    <EventList items={events.items.slice(5)} />
+                  </details>
+                )}
                 <p className="mt-4 text-[13px] leading-5 text-paper/65">
                   Op til 20 registrerede ændringer. Tidligere handlinger er ikke rekonstrueret.
                 </p>
-              </details>
+              </>
             ) : (
               <p className="mt-3 text-sm leading-6 text-paper/70">
                 Ingen registrerede ændringer endnu. Tidligere handlinger er ikke rekonstrueret.
@@ -401,7 +535,7 @@ export default async function EnquiryPage(props: {
                 <div>
                   <dt className="text-xs text-paper/65">Sendt fra</dt>
                   <dd className="mt-2 break-words text-paper/80 [overflow-wrap:anywhere]">
-                    {enquiry.page}
+                    {pageLabel(enquiry.page)}
                   </dd>
                 </div>
               )}
@@ -459,7 +593,7 @@ export default async function EnquiryPage(props: {
           </section>
 
           <section className="p-5">
-            <h2 className="text-base font-semibold">Opfølgning</h2>
+            <h2 className="text-base font-semibold">Sag og opfølgning</h2>
             {status === "archived" && (
               <p className="mt-2 text-[13px] leading-5 text-paper/70">
                 Beskeden er i arkiv og er udeladt af opfølgningskøen. Dato og prioritet bevares ved
@@ -470,6 +604,8 @@ export default async function EnquiryPage(props: {
               id={enquiry.id}
               initialPriority={enquiry.priority}
               initialDate={enquiry.follow_up_on}
+              initialStage={stage}
+              initialDeal={dealOre === null ? "" : (dealOre / 100).toLocaleString("da-DK", { maximumFractionDigits: 2 })}
               outcome={
                 searchParams.followup === "saved" || searchParams.followup === "error"
                   ? searchParams.followup
@@ -508,11 +644,33 @@ export default async function EnquiryPage(props: {
                 </p>
               </div>
             )}
+          </section>
+
+          <section className="p-5">
+            <h2 className="text-base font-semibold">Intern note</h2>
+            <p id="note-help" className="mt-2 text-[13px] leading-5 text-paper/70">
+              Kun til administrationen. Noten sendes ikke til kunden.
+            </p>
+            <MessageNoteForm
+              id={enquiry.id}
+              initialNote={enquiry.internal_note ?? ""}
+              outcome={
+                searchParams.note === "saved" || searchParams.note === "error"
+                  ? searchParams.note
+                  : undefined
+              }
+            />
+          </section>
+
+          {/* Deleting for good stands apart from the everyday actions
+              (14 December 2026), and only an owner sees it. */}
+          {actor.role === "owner" && (
+            <section className="bg-red-500/[0.03] p-5" aria-label="Slet for altid">
             {/* Deleted for good (11 December 2026): a request to be forgotten,
                 or spam. Folded away and confirmed, so it is never one tap. */}
             <details
               id="slet"
-              className="group mt-4 border-t border-white/10 pt-3"
+              className="group"
               open={["bekraeft", "slet_fejl"].includes(searchParams.handling ?? "") || undefined}
               data-delete
             >
@@ -534,7 +692,7 @@ export default async function EnquiryPage(props: {
                       name="scope"
                       value="enquiry"
                       defaultChecked
-                      className="h-4 w-4 accent-red-400"
+                      className="radio radio-danger"
                     />
                     Kun denne henvendelse
                   </label>
@@ -543,7 +701,7 @@ export default async function EnquiryPage(props: {
                       type="radio"
                       name="scope"
                       value="contact"
-                      className="h-4 w-4 accent-red-400"
+                      className="radio radio-danger"
                     />
                     <span className="min-w-0 [overflow-wrap:anywhere]">
                       Alle henvendelser fra {enquiry.email.trim()}
@@ -555,7 +713,7 @@ export default async function EnquiryPage(props: {
                     type="checkbox"
                     name="confirm"
                     required
-                    className="mt-1 h-4 w-4 flex-none accent-red-400"
+                    className="check check-danger mt-0.5"
                   />
                   Jeg forstår, at det ikke kan fortrydes.
                 </label>
@@ -578,25 +736,42 @@ export default async function EnquiryPage(props: {
                 </button>
               </form>
             </details>
-          </section>
-
-          <section className="p-5">
-            <h2 className="text-base font-semibold">Intern note</h2>
-            <p id="note-help" className="mt-2 text-[13px] leading-5 text-paper/70">
-              Kun til administrationen. Noten sendes ikke til kunden.
-            </p>
-            <MessageNoteForm
-              id={enquiry.id}
-              initialNote={enquiry.internal_note ?? ""}
-              outcome={
-                searchParams.note === "saved" || searchParams.note === "error"
-                  ? searchParams.note
-                  : undefined
-              }
-            />
-          </section>
+            </section>
+          )}
         </aside>
       </div>
     </div>
+  );
+}
+
+const EVENT_TITLE: Record<EnquiryEvent["kind"], string> = {
+  status: "Status",
+  note: "Intern note",
+  follow_up: "Opfølgning",
+  reply: "Sendt svar",
+  contact: "Kontakt rettet",
+  stage: "Salgstrin",
+  quote: "Tilbud",
+};
+
+/** The history's lines: what, when, by whom (14 December 2026) and the detail. */
+function EventList({ items }: { items: EnquiryEvent[] }) {
+  return (
+    <ol className="mt-3 space-y-4 border-l border-white/15 pl-4">
+      {items.map((event) => (
+        <li key={event.id}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h3 className="text-sm font-semibold">{EVENT_TITLE[event.kind]}</h3>
+            <span className="text-[13px] text-paper/70">
+              <time dateTime={event.created_at}>{when(event.created_at)}</time>
+              {event.actor && <span>, {event.actor}</span>}
+            </span>
+          </div>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-paper/80 [overflow-wrap:anywhere]">
+            {event.detail}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }

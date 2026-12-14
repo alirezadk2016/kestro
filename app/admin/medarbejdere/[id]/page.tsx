@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -5,6 +6,7 @@ import { notFound } from "next/navigation";
 import Confirm from "@/components/admin/Confirm";
 import LeaveConfirm from "@/components/staff/LeaveConfirm";
 import KeepScroll from "@/components/admin/KeepScroll";
+import ScheduleSuggest from "@/components/staff/ScheduleSuggest";
 import Decide from "@/components/admin/Decide";
 import LeaderCrown from "@/components/admin/LeaderCrown";
 import { ArrowLeftIcon, ChevronDownIcon } from "@/components/admin/icons";
@@ -68,6 +70,7 @@ import {
   weekday,
 } from "@/lib/staff-time";
 
+export const metadata: Metadata = { title: "Medarbejder" };
 export const dynamic = "force-dynamic";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -89,7 +92,9 @@ const WEEKDAY_NAMES: Record<(typeof WEEKDAY_KEYS)[number], string> = {
 /* Who did it (13 December 2026): the panel was "leder" too, the same word
    as a department's leader, and a line could not say which. */
 const ACTOR_TEXT = (actor: string) =>
-  actor === "admin"
+  actor.startsWith("admin:")
+    ? actor.slice(6)
+    : actor === "admin"
     ? "administrator"
     : actor === "staff"
       ? "medarbejder"
@@ -844,7 +849,7 @@ export default async function StaffDetailPage({
           className="relative mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
           tabIndex={0}
           role="region"
-          aria-label={`Tidsregistrering, ${monthName(month, "da")}`}
+          aria-label={`Tabel over stemplinger, ${monthName(month, "da")}`}
         >
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="text-paper/75">
@@ -1413,6 +1418,9 @@ export default async function StaffDetailPage({
                 <span>Pause (min.)</span>
                 <span className="text-right">Timer</span>
               </div>
+              {staff.employment !== "timeloen" && staff.weekly_minutes ? (
+                <ScheduleSuggest weeklyMinutes={staff.weekly_minutes} />
+              ) : null}
               <ul>
                 {WEEKDAY_KEYS.map((key) => {
                   const plan = staff.schedule?.[key];
@@ -1426,7 +1434,7 @@ export default async function StaffDetailPage({
                     <li
                       key={key}
                       data-schedule-day={key}
-                      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-end gap-x-2 gap-y-1 border-t border-white/10 py-2 transition-opacity has-[.check:not(:checked)]:opacity-60 sm:items-center ${SCHEDULE_COLUMNS}`}
+                      className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] items-end gap-x-2 gap-y-1 border-t border-white/10 py-2 transition-opacity has-[.check:not(:checked)]:opacity-80 sm:items-center ${SCHEDULE_COLUMNS}`}
                     >
                       <label className="col-span-2 inline-flex min-h-11 items-center gap-2 sm:col-span-1">
                         <input
@@ -1512,21 +1520,37 @@ export default async function StaffDetailPage({
         <p className="mt-1 text-sm text-paper/75">
           De seneste 60 hændelser. Intet her kan rettes eller slettes.
         </p>
-        <ol className="mt-3 divide-y divide-white/10 text-sm">
-          {audit.map((line, index) => (
-            <li key={index} className="flex flex-wrap gap-x-3 py-1.5">
-              <span className="tabular-nums text-paper/70">
-                {shortDate(localDate(line.at), "da")} {localTime(line.at)}
-              </span>
-              <span>{auditLabel(line.action)}</span>
-              <span className="text-paper/70">af {ACTOR_TEXT(line.actor)}</span>
-              {typeof line.detail.reason === "string" && (
-                <span className="w-full text-paper/75">{line.detail.reason}</span>
-              )}
-            </li>
-          ))}
-        </ol>
+        {/* The ten newest open, the rest folded (14 December 2026): sixty
+            lines made this page over 8,000px on a phone. */}
+        <AuditList lines={audit.slice(0, 10)} />
+        {audit.length > 10 && (
+          <details className="mt-2">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-200">
+              Vis {audit.length - 10} ældre
+            </summary>
+            <AuditList lines={audit.slice(10)} />
+          </details>
+        )}
       </section>
     </div>
+  );
+}
+
+function AuditList({ lines }: { lines: { at: string; action: string; actor: string; detail: Record<string, unknown> }[] }) {
+  return (
+    <ol className="mt-3 divide-y divide-white/10 text-sm">
+      {lines.map((line, index) => (
+        <li key={`${line.at}-${index}`} className="flex flex-wrap gap-x-3 py-1.5">
+          <span className="tabular-nums text-paper/70">
+            {shortDate(localDate(line.at), "da")} {localTime(line.at)}
+          </span>
+          <span>{auditLabel(line.action)}</span>
+          <span className="text-paper/70">af {ACTOR_TEXT(line.actor)}</span>
+          {typeof line.detail.reason === "string" && (
+            <span className="w-full text-paper/75">{line.detail.reason}</span>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

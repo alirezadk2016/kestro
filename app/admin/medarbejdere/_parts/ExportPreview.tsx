@@ -42,12 +42,16 @@ export function ExportPreview({
         <button className={BUTTON}>Vis måned</button>
       </form>
       {people.length ? (
+        <>
+        <p className="mt-2 text-[13px] text-paper/75 sm:hidden">Stryg til siden for alle kolonner</p>
         <div
-          className="relative mt-2 overflow-x-auto"
+          className="relative mt-2 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none]"
           tabIndex={0}
           aria-label={`Timer i ${monthName(month, "da")}`}
         >
-          <table className="w-full min-w-[520px] text-sm">
+          {/* As wide as its figures, not the panel (14 December 2026): the
+              numbers stood hundreds of pixels from the names on a desktop. */}
+          <table className="w-full min-w-[520px] max-w-3xl text-sm">
             <thead>
               <tr className="text-left text-[13px] text-paper/70">
                 <th scope="col" className="py-2 pr-3 font-medium">
@@ -95,6 +99,7 @@ export function ExportPreview({
             </tbody>
           </table>
         </div>
+        </>
       ) : (
         <p className="mt-2 text-sm text-paper/75">Ingen medarbejdere i måneden.</p>
       )}

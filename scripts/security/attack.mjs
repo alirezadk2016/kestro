@@ -64,6 +64,22 @@ const TAMPERED = (() => {
   return `${Date.now() + 99_000_000}.${real.slice(real.lastIndexOf(".") + 1)}`;
 })();
 
+/* A personal account's cookie (12 December 2026): expiry, session id, role. */
+function roleSession(expiresAt, sid, role) {
+  const payload = `${expiresAt}~${sid}~${role}`;
+  const signature = crypto.createHmac("sha256", SECRET).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+/* Signed by us, for a session row that does not exist. */
+const READER = roleSession(Date.now() + 60_000, "00000000-0000-4000-8000-0000000000aa", "reader");
+const GHOST_OWNER = roleSession(Date.now() + 60_000, "00000000-0000-4000-8000-0000000000ab", "owner");
+/* A reader's cookie with the role rewritten and the signature kept. */
+const PROMOTED = (() => {
+  const signature = READER.slice(READER.lastIndexOf(".") + 1);
+  const payload = READER.slice(0, READER.lastIndexOf(".")).replace(/~reader$/, "~owner");
+  return `${payload}.${signature}`;
+})();
+
 /*
  * What the client router sends when it wants one segment and already has the
  * layouts above it. This is the whole bypass: Next honours it and renders the
@@ -156,6 +172,9 @@ async function main() {
     ["team", "/admin/team"],
     ["new team member", "/admin/team/ny"],
     ["team member", "/admin/team/mehdi"],
+    ["search the whole panel", "/admin/soeg?q=a"],
+    ["accounts", "/admin/konti"],
+    ["reply templates", "/admin/beskeder/skabeloner"],
   ]) {
     await shutOut("L1", `${name}, plain GET`, path, {}, [404]);
     await shutOut("L1", `${name}, RSC segment request`, path, { headers: RSC }, [404]);
@@ -232,6 +251,11 @@ async function main() {
     "medarbejdere/news",
     "medarbejdere/report",
     "medarbejdere/reminders",
+    "konto",
+    "konti",
+    "tilbud",
+    "skabeloner",
+    "kladde",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -253,6 +277,8 @@ async function main() {
     "search-console-export",
     "contact-export?id=00000000-0000-4000-8000-000000000001",
     "medarbejdere/export?maaned=2026-11",
+    "backup",
+    "tilbud/pdf?id=00000000-0000-4000-8000-000000000001",
   ]) {
     for (const cookie of [undefined, `${COOKIE}=${FORGED}`]) {
       await shutOut(
@@ -367,6 +393,151 @@ async function main() {
     );
   }
 
+  /* ---- Accounts and roles (12 December 2026) ---------------------------- */
+
+  /*
+   * A personal account's cookie names a session row and a role. Middleware
+   * trusts the role only as far as the signature, and refuses a reader's
+   * change before any handler runs; the page and the handler then look the
+   * row up, so a signed cookie for a session that does not exist (closed,
+   * timed out, its account switched off) opens nothing.
+   */
+  await shutOut(
+    "roles",
+    "reader's cookie, a change",
+    "/api/admin/status",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+        origin: ORIGIN,
+      },
+      body: "id=any-id&status=read",
+      cookie: `${COOKIE}=${READER}`,
+    },
+    [403],
+  );
+  {
+    const { status, text } = await ask("/api/admin/delete", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+        origin: ORIGIN,
+      },
+      body: "id=any-id&scope=contact&confirm=on",
+      cookie: `${COOKIE}=${READER}`,
+    });
+    record(
+      "roles",
+      "reader's cookie, refused at the edge",
+      status === 403 && text.length < 32,
+      `${status} ${text.length}b`,
+    );
+  }
+  await shutOut(
+    "roles",
+    "reader promoted to owner, signature kept",
+    "/admin/konti",
+    { cookie: `${COOKIE}=${PROMOTED}`, headers: RSC },
+    [404],
+  );
+  /*
+   * Middleware lets these through (the signature holds), so the page's own
+   * requireAdmin() is what must refuse. A segment request streams, so its
+   * status can be 200 even when the page called notFound(): what proves the
+   * gate fired is the 404 the payload carries instead of the page.
+   */
+  for (const [name, path, segment] of [
+    ["inbox", "/admin/beskeder", "beskeder"],
+    ["accounts", "/admin/konti", "konti"],
+    ["search", "/admin/soeg?q=a", "soeg"],
+  ]) {
+    const { status, text } = await ask(path, {
+      cookie: `${COOKIE}=${GHOST_OWNER}`,
+      headers: {
+        RSC: "1",
+        "Next-Router-State-Tree": encodeURIComponent(
+          JSON.stringify([
+            "",
+            { children: ["admin", { children: [segment, { children: ["__PAGE__", {}] }] }] },
+          ]),
+        ),
+      },
+    });
+    const spill = leaked(text);
+    const refused =
+      status === 404 || (status === 200 && text.includes("NEXT_HTTP_ERROR_FALLBACK;404"));
+    record(
+      "roles",
+      `${name}, signed cookie for a session that does not exist`,
+      refused && spill.length === 0 && !/Min konto|Hvem gjorde hvad|Ny konto/.test(text),
+      `${status}${refused ? " page refused" : ""}${spill.length ? ` leaked ${spill.join(", ")}` : ""}`,
+    );
+  }
+  for (const [name, path, method, body] of [
+    ["full backup", "/api/admin/backup", "GET"],
+    ["new account", "/api/admin/konti", "POST", "op=create&name=Evil&email=evil%40example.invalid&role=owner"],
+    ["own account", "/api/admin/konto", "POST", "op=elsewhere"],
+  ]) {
+    await shutOut(
+      "roles",
+      `${name}, signed cookie for a session that does not exist`,
+      path,
+      {
+        method,
+        headers:
+          method === "POST"
+            ? {
+                "content-type": "application/x-www-form-urlencoded",
+                "sec-fetch-site": "same-origin",
+                origin: ORIGIN,
+              }
+            : {},
+        body,
+        cookie: `${COOKIE}=${GHOST_OWNER}`,
+      },
+      [403, 404],
+    );
+  }
+
+  /*
+   * The steps of a sign-in are open to everyone, because the person taking
+   * them has no session yet. Each must open nothing on its own: a code
+   * without the signed step cookie of a right password, a link that is not
+   * one we sent, and a request for a reset link that answers the same
+   * whether the address exists or not.
+   */
+  for (const [name, path, method, body] of [
+    ["two-step code without a password", "/api/admin/login/kode", "POST", "code=123456"],
+    ["link that was never sent", "/api/admin/login/link?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "GET"],
+    ["new password without a link", "/api/admin/login/link", "POST", "password=aaaaaaaaaaaaaa&repeat=aaaaaaaaaaaaaa"],
+    ["reset link for any address", "/api/admin/login/glemt", "POST", "email=owner%40example.invalid"],
+  ]) {
+    const { status, headers } = await ask(path, {
+      method,
+      headers:
+        method === "POST"
+          ? {
+              "content-type": "application/x-www-form-urlencoded",
+              "sec-fetch-site": "same-origin",
+              origin: ORIGIN,
+            }
+          : {},
+      body,
+    });
+    const given = headers
+      .getSetCookie()
+      .filter((one) => one.trim().startsWith(`${COOKIE}=`) && !/=;|=\s*;|Max-Age=0/i.test(one));
+    record(
+      "roles",
+      `${name} opens no session`,
+      status < 500 && given.length === 0,
+      `${status}${given.length ? " set a session" : ""}`,
+    );
+  }
+
   /* ---- L2: the page's own gate, where L1 lets the request through ------- */
 
   /*
@@ -437,6 +608,14 @@ async function main() {
     ["team photo", "/api/admin/team/photo", "id=mehdi&remove=1"],
     ["team order", "/api/admin/team/move", "id=mehdi&dir=up"],
     ["team delete", "/api/admin/team/delete", "id=mehdi&confirm=on"],
+    ["own account", "/api/admin/konto", "op=elsewhere"],
+    ["accounts", "/api/admin/konti", "op=create&name=Evil&email=evil%40example.invalid&role=owner"],
+    ["quote", "/api/admin/tilbud", "op=create&id=any-id"],
+    ["reply template", "/api/admin/skabeloner", "op=delete&id=any-id&confirm=on"],
+    ["reply draft", "/api/admin/kladde", "id=any-id&body=x"],
+    ["two-step code", "/api/admin/login/kode", "code=123456"],
+    ["forgotten password", "/api/admin/login/glemt", "email=evil%40example.invalid"],
+    ["password from a link", "/api/admin/login/link", "password=aaaaaaaaaaaaa&repeat=aaaaaaaaaaaaa"],
   ]) {
     const { status, headers } = await ask(path, {
       method: "POST",
@@ -1068,6 +1247,9 @@ async function main() {
       "app/admin/team/page.tsx",
       "app/admin/team/ny/page.tsx",
       "app/admin/team/[id]/page.tsx",
+      "app/admin/soeg/page.tsx",
+      "app/admin/konti/page.tsx",
+      "app/admin/beskeder/skabeloner/page.tsx",
     ]) {
       const source = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
       const tree = ts.createSourceFile(
@@ -1852,12 +2034,76 @@ async function main() {
         record(
           "team",
           `${path} checks the session, then the origin`,
-          /^if \(!\(await adminAuthed\(\)\)\)/.test(one ?? "") &&
+          /^if \(!\(await admin(?:Authed|Writer)\(\)\)\)/.test(one ?? "") &&
             /^if \(crossSitePost\(request\)\)/.test(two ?? ""),
           (one ?? "").slice(0, 50),
         );
       }
     }
+    /*
+     * The sales tools and the accounts (12 December 2026). Every async export
+     * of lib/sales-db.ts opens with its gate: adminOnly for the panel's reads
+     * and writes, ownerOnly for the full backup, sweepOnly for the schedule.
+     * The owner's account functions in lib/admin-accounts.ts open with
+     * ownerOnly, the own-account ones with selfOnly; both read the request's
+     * session again rather than trusting the actor they are handed.
+     */
+    {
+      const salesSource = await readFile(new URL("../../lib/sales-db.ts", import.meta.url), "utf8");
+      const salesTree = ts.createSourceFile("sales-db.ts", salesSource, ts.ScriptTarget.Latest, true);
+      let seen = 0;
+      for (const node of salesTree.statements) {
+        if (!ts.isFunctionDeclaration(node) || !node.name) continue;
+        const exported = node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+        const isAsync = node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
+        if (!exported || !isAsync) continue;
+        seen += 1;
+        const first = node.body?.statements[0]?.getText(salesTree) ?? "";
+        record(
+          "sales",
+          `${node.name.text} asks first`,
+          /^await (?:adminOnly|ownerOnly|sweepOnly)\(/.test(first),
+          first.split("\n")[0].slice(0, 70) || "no body",
+        );
+      }
+      record("sales", "lib/sales-db.ts exports gated functions", seen >= 15, `${seen} found`);
+
+      const accountSource = await readFile(new URL("../../lib/admin-accounts.ts", import.meta.url), "utf8");
+      const accountTree = ts.createSourceFile("admin-accounts.ts", accountSource, ts.ScriptTarget.Latest, true);
+      for (const [name, gate] of [
+        ["listAccounts", "ownerOnly"],
+        ["readLog", "ownerOnly"],
+        ["createAccount", "ownerOnly"],
+        ["reinvite", "ownerOnly"],
+        ["updateAccount", "ownerOnly"],
+        ["resetCode", "ownerOnly"],
+        ["changeOwnPassword", "selfOnly"],
+        ["signOutElsewhere", "selfOnly"],
+        ["restartOwnCode", "selfOnly"],
+        ["ownAccount", "selfOnly"],
+        ["createFirstOwner", "selfOnly"],
+      ]) {
+        const declaration = accountTree.statements.find(
+          (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+        );
+        const first = declaration?.body?.statements[0]?.getText(accountTree) ?? "";
+        record(
+          "accounts",
+          `${name} asks first`,
+          first.startsWith(`await ${gate}(actor`),
+          first.split("\n")[0].slice(0, 70) || "not found",
+        );
+      }
+      const gate = accountSource.slice(accountSource.indexOf("async function liveActor"));
+      record(
+        "accounts",
+        "the account gates read the request's own session",
+        /await import\("@\/lib\/admin-auth"\)/.test(gate.slice(0, 400)) &&
+          /currentAdmin\(\)/.test(gate.slice(0, 400)),
+        "liveActor",
+      );
+    }
+
     for (const path of ["app/medarbejder/page.tsx", "app/medarbejder/terminal/page.tsx"]) {
       const page = await readFile(new URL(`../../${path}`, import.meta.url), "utf8");
       const pageTree = ts.createSourceFile(

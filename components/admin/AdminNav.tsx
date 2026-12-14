@@ -47,10 +47,17 @@ const activePath = (pathname: string, href: string) =>
     ? pathname === href
     : href === "/admin/beskeder"
       ? INBOX_PARTS.some((part) => pathname.startsWith(part))
-      : pathname.startsWith(href);
+      : href === "/admin/system"
+        ? pathname.startsWith(href) || pathname.startsWith("/admin/konti")
+        : pathname.startsWith(href);
 
 /** Group the whole workspace while keeping everyday work within one tap. */
-export default function AdminNav() {
+export default function AdminNav({
+  person,
+}: {
+  /** Who is signed in (14 December 2026): their name and role, a tap from their account. */
+  person: { name: string; role: string };
+}) {
   const pathname = usePathname();
   const { count: unread } = useInboxCount();
   const menu = useRef<HTMLDialogElement>(null);
@@ -159,6 +166,24 @@ export default function AdminNav() {
   const actions = (
     <>
       <Link
+        href="/admin/konti"
+        className={styles.person}
+        aria-label={`${person.name}, ${person.role}. Min konto`}
+      >
+        <span aria-hidden="true" className={styles.personMark}>
+          {person.name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase())
+            .join("")}
+        </span>
+        <span className="min-w-0">
+          <span className={styles.personName}>{person.name}</span>
+          <span className={styles.personRole}>{person.role}</span>
+        </span>
+      </Link>
+      <Link
         href="/"
         target="_blank"
         rel="noopener noreferrer"
@@ -188,57 +213,36 @@ export default function AdminNav() {
           </span>
         </Link>
 
-        {/* Find any message from anywhere. On a phone a button in the top bar
-            opens the inbox's search over every message; on a desktop the
-            field is in the sidebar. Both land on the same search. */}
+        {/* One search for the whole panel (14 December 2026). There were
+            three, each reaching one part and each with its own placeholder,
+            so a name typed in the wrong one found nothing; the lists keep
+            filters that narrow what is on the screen. On a phone the
+            magnifier in the top bar opens the same page. */}
         <Link
-          href="/admin/beskeder?status=all"
+          href="/admin/soeg"
           prefetch={false}
           className={styles.searchLink}
-          aria-label="Søg i alle beskeder"
+          aria-label="Søg i hele panelet"
         >
           <SearchIcon className="h-5 w-5" />
         </Link>
-        {/* On the staff pages the quick search finds an employee (13 December
-            2026): it searched the customers' messages only, so a name typed
-            there found nothing. */}
-        {pathname.startsWith("/admin/medarbejdere") ? (
-          <form
-            action="/admin/medarbejdere"
-            method="get"
-            className={styles.quickSearch}
-            aria-label="Hurtig søgning"
-          >
-            <input type="hidden" name="vis" value="personale" />
-            <SearchIcon className={styles.quickSearchIcon} />
-            <input
-              type="search"
-              name="q"
-              maxLength={80}
-              aria-label="Find en medarbejder"
-              placeholder="Søg i medarbejdere"
-              className={styles.quickSearchInput}
-            />
-          </form>
-        ) : (
-          <form
-            action="/admin/beskeder"
-            method="get"
-            className={styles.quickSearch}
-            aria-label="Hurtig søgning"
-          >
-            <input type="hidden" name="status" value="all" />
-            <SearchIcon className={styles.quickSearchIcon} />
-            <input
-              type="search"
-              name="q"
-              maxLength={120}
-              aria-label="Find en besked"
-              placeholder="Søg i beskeder"
-              className={styles.quickSearchInput}
-            />
-          </form>
-        )}
+        <form
+          action="/admin/soeg"
+          method="get"
+          role="search"
+          className={styles.quickSearch}
+          aria-label="Søg i panelet"
+        >
+          <SearchIcon className={styles.quickSearchIcon} />
+          <input
+            type="search"
+            name="q"
+            maxLength={120}
+            aria-label="Søg i hele panelet"
+            placeholder="Søg i hele panelet"
+            className={styles.quickSearchInput}
+          />
+        </form>
 
         <nav aria-label="Panel" className={styles.desktopNavigation}>
           {sections()}
