@@ -1894,3 +1894,37 @@ claim.
 **Checked and not a problem:** the half-Danish English addresses that still
 take impressions (/en/produkter/…, /en/repairs/batteriskift) already answer
 a single 301 to their English pages; the impressions are from before.
+
+## Search Console, week of 6 December — read 14 December 2026
+
+Rule 14, compared with the week before. The figures stay out of this public
+file; the owner has them in the report.
+
+- **Better on the whole.** Clicks and impressions rose, and the average
+  position moved up a little. Denmark's share of the impressions fell,
+  because the English guides keep drawing searches from other countries.
+- **The English "HDD or SSD" guide** grew again and holds position 7, but
+  its clicks barely moved. Its title and description were rewritten on
+  12 December to answer "how to check if a drive is SSD or HDD" first;
+  that change is too recent to read. Nothing more is changed before it can
+  be.
+- **The P16 Gen 2 pages** now take "refurbished" searches on the English
+  page and the plain model searches on the Danish one. The "Brugt Lenovo
+  ThinkPad" titles of 12 December are too recent to read.
+- **Fell:** the English "computer keeps crashing" guide nearly vanished
+  from the results, and the T480 and the English X13 Gen 2 and T16 Gen 1
+  pages slipped a few places. No change is made on one week's movement.
+- **Not in the results yet:** `/produkter/baerbare-computere`,
+  `/produkter/skaerme`, `/modeller/lenovo-thinkpad-x13-gen-2` and the
+  Danish slow-computer guide, `/vejledninger/langsom-computer`. Google
+  answers "langsom pc" with the English guide, far down, and "thinkpad x13
+  gen 2" with the X13 Yoga Gen 2 page, which is the wrong machine: both say
+  the Danish pages are not in its index. The cure is "request indexing" in
+  Search Console, which only the owner can do; the pages themselves need
+  no change (rule 1: one page per intent, and these exist).
+- **Two addresses for one search:** only the brand, a Danish and English
+  pair of the same model (hreflang), and "refurbished tablets" on both
+  tablet categories, which are held out of the index on purpose. None is
+  cannibalisation.
+- **Changed this week:** nothing on the pages. The evidence asks for
+  indexing, not for new words.
