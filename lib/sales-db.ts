@@ -556,9 +556,10 @@ async function onceToday(key: string, day: string): Promise<boolean> {
  * The morning's jobs, run by the same schedule as the time clock's
  * reminders (/api/cron/staff): from 07:00 Copenhagen time a mail about
  * the day's follow-ups, when there are any; from 06:00 a fresh Search
- * Console report, where the host has a key for it; and once a day the
- * enquiries nothing has happened to for 24 months are deleted, as the
- * privacy policy says.
+ * Console report, where the host has a key for it; from 05:00 the pages
+ * whose words changed are sent to IndexNow; and once a day the enquiries
+ * nothing has happened to for 24 months are deleted, as the privacy policy
+ * says.
  */
 export async function runAdminJobs(token: string | null, now = new Date()): Promise<void> {
   await sweepOnly(token);
@@ -597,6 +598,24 @@ export async function runAdminJobs(token: string | null, now = new Date()): Prom
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, at = now()`;
     } catch {
       await sql`INSERT INTO admin_jobs (key, value) VALUES ('search_sync', 'fetch failed')
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, at = now()`;
+    }
+  }
+
+  /* Pages whose words changed go to IndexNow (Bing and the engines that
+     share it) by themselves, once a day, from the live site only: a test
+     server or a preview must never announce www.kestro.dk's pages. */
+  if (hour >= 5 && process.env.VERCEL_ENV === "production" && (await onceToday("indexnow_day", day))) {
+    const { indexNowBatch, submitIndexNow } = await import("@/lib/indexnow");
+    const sent = await rowsOf<{ value: string }>(
+      sql`SELECT value FROM admin_jobs WHERE key = 'indexnow_through'`,
+    );
+    const { urls, through } = indexNowBatch(sent[0]?.value ?? null, day);
+    const result = urls.length ? await submitIndexNow(urls) : { status: 200, count: 0 };
+    await sql`INSERT INTO admin_jobs (key, value) VALUES ('indexnow_auto', ${`${result.status} ${result.count}`})
+              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, at = now()`;
+    if (result.status === 200 || result.status === 202) {
+      await sql`INSERT INTO admin_jobs (key, value) VALUES ('indexnow_through', ${through})
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, at = now()`;
     }
   }

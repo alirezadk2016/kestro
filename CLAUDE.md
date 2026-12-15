@@ -162,6 +162,13 @@ playbook are checked against it in the same change.
   address to Bing and the other IndexNow engines (`lib/indexnow.ts`, key
   file `public/9a71b33ebd776f9ee2da46633a8ac455.txt`). The key is public
   by design; do not rename the file without changing `INDEXNOW_KEY`.
+  Since 15 December 2026 (the owner: why does the site wait for somebody
+  to press it) the morning jobs send by themselves from 05:00, on the live
+  site only (`VERCEL_ENV=production`): every address the first time, then
+  the addresses whose words changed after the last day sent
+  (`indexNowBatch`). The SEO page says when it last went. Google reads no
+  IndexNow, and its "Request indexing" has no API: that one stays the
+  owner's, in Search Console.
 - **Preserve canonical, hreflang, sitemap and the internal link structure.**
   A new route goes into `app/sitemap.ts` in the same change that creates it.
 - `lib/routes.ts` and `next.config.mjs` must agree on every English path —
@@ -299,9 +306,10 @@ review of 100 faults and 10 missing features, all built.
   panel (`/admin/soeg`).
 - **The morning jobs** ride the staff sweep (`/api/cron/staff`,
   `runAdminJobs`): enquiries are deleted 24 months after their last
-  activity (the privacy policy says so; change one, change the other), the
-  Search Console report is fetched from 06:00 when the API is set up, and
-  from 07:00 a mail lists the day's follow-ups.
+  activity (the privacy policy says so; change one, change the other),
+  from 05:00 the changed pages go to IndexNow, the Search Console report
+  is fetched from 06:00 when the API is set up, and from 07:00 a mail
+  lists the day's follow-ups.
 - **The owner's backup** (`/api/admin/backup`, System): every table as
   JSON, without sessions, tokens, codes, push keys, photographs or any
   hash or secret column; the overview reminds the owner after 30 days.

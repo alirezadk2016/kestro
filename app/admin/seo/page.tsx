@@ -13,6 +13,7 @@ import {
   searchTypeLabel,
   SEARCH_CONSOLE_URL,
 } from "@/lib/search-console";
+import { jobStatus } from "@/lib/sales-db";
 import { searchConsoleSyncConfigured } from "@/lib/search-console-provider";
 import { GrowthHeader, GrowthPanel, GrowthEmpty } from "@/components/admin/GrowthParts";
 import { longWhen } from "@/components/admin/parts";
@@ -59,6 +60,35 @@ const ctr = (row: SearchMetric) => {
   const value = searchCtr(row);
   return value === null ? "—" : `${fraction(value)} %`;
 };
+/* The morning job's last post to IndexNow (lib/sales-db.ts, runAdminJobs). */
+function autoIndexNowLine(job: { value: string; at: string } | undefined): {
+  ok: boolean;
+  text: string;
+} {
+  if (!job) {
+    return {
+      ok: true,
+      text: "Fra kl. 5 hver morgen sender sitet selv de sider, hvis tekst er ændret. Første gang sendes alle sider.",
+    };
+  }
+  const [status, count] = job.value.split(" ");
+  const when = longWhen(job.at);
+  if (status === "200" || status === "202") {
+    const n = Number(count) || 0;
+    return {
+      ok: true,
+      text:
+        n === 0
+          ? `Sendt af sig selv ${when}: ingen sider havde ændret tekst.`
+          : `Sendt af sig selv ${when}: ${n} ${n === 1 ? "side" : "sider"}.`,
+    };
+  }
+  return {
+    ok: false,
+    text: `Den automatiske sending ${when} kom ikke igennem (svar ${status === "0" ? "uden forbindelse" : status}). Den prøver igen i morgen.`,
+  };
+}
+
 const date = (value: string) => formatDate(value, "da");
 const timestamp = (value: string) => longWhen(value);
 
@@ -68,7 +98,12 @@ export default async function SearchConsolePage({
   searchParams: Promise<Params>;
 }) {
   await requireAdmin();
-  const [stored, params] = await Promise.all([getSearchConsoleReport(), searchParams]);
+  const [stored, params, jobs] = await Promise.all([
+    getSearchConsoleReport(),
+    searchParams,
+    jobStatus().catch(() => ({}) as Awaited<ReturnType<typeof jobStatus>>),
+  ]);
+  const autoSend = autoIndexNowLine(jobs.indexnow_auto);
   const report = stored.report;
   const indexNow = indexNowLine(params.indexnow, params.indexnow_count);
   const syncConfigured = searchConsoleSyncConfigured();
@@ -454,9 +489,12 @@ export default async function SearchConsolePage({
         </summary>
         <div className={styles.panelBody}>
           <p className={`${styles.note} max-w-[46em]`}>
-            Sender alle adresser i sitemap til IndexNow, som Bing og flere andre søgemaskiner læser.
-            Brug den efter en større ændring, højst en gang om dagen. Google læser ikke IndexNow;
-            det gør Search Console.
+            Hver morgen sender sitet selv de sider, hvis tekst er ændret, til IndexNow, som Bing og
+            flere andre søgemaskiner læser. Knappen sender alle adresser med det samme; brug den
+            højst en gang om dagen. Google læser ikke IndexNow; det gør Search Console.
+          </p>
+          <p className={`${autoSend.ok ? styles.note : styles.error} mt-3 max-w-[46em]`}>
+            {autoSend.text}
           </p>
           <form method="post" action="/api/admin/indexnow" className="mt-4">
             <button type="submit" className={`${styles.button} ${styles.primaryButton}`}>
