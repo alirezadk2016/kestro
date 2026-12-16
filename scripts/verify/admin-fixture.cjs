@@ -75,6 +75,12 @@ let searchReport = null;
 let searchImportedAt = null;
 // Deliberately synthetic acquisition visits. They never leave this isolated
 // verification process and have no relationship to the enquiry identities.
+// Each sits at 10:00 UTC on a Copenhagen day, as the panel counts its days:
+// counted from the UTC date, the oldest day fell outside the window when
+// the gate ran between 23:00 and midnight UTC (16 December 2026).
+const copenhagenToday = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Copenhagen",
+}).format(new Date());
 const traffic = Array.from({ length: 300 }, (_, index) => {
   const current = index < 240;
   const bucket = current ? index : index - 240;
@@ -86,9 +92,8 @@ const traffic = Array.from({ length: 300 }, (_, index) => {
         : bucket % 10 < 9
           ? "Direkte / ukendt"
           : "newsletter";
-  const date = new Date();
+  const date = new Date(`${copenhagenToday}T10:00:00Z`);
   date.setUTCDate(date.getUTCDate() - (current ? bucket % 30 : 30 + (bucket % 30)));
-  date.setUTCHours(10, 0, 0, 0);
   const tagged = source === "Instagram" || source === "newsletter";
   const legacy = source === "Google" && bucket % 4 === 0;
   return {
