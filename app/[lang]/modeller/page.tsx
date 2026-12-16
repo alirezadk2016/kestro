@@ -38,7 +38,9 @@ const copy = {
     /* Answer first, with the counts the page actually shows. */
     description: `Sammenlign ${lines.length} modelserier af brugte erhvervsmaskiner, én model pr. serie, i ${modelGroups.length} grupper fra bærbare til dockingstationer. Hver model har specifikationer, anvendelser og begrænsninger; få altid generation og konfiguration bekræftet.`,
     generationsLine: "Seriens øvrige generationer står på modellens side og under",
-    generationsLink: "bærbare computere",
+    /* The words people search with (16 December 2026): "brugte laptops"
+       landed on this page; the category is where it belongs. */
+    generationsLink: "brugte laptops",
     noStockLine:
       "Modelserier til sammenligning. Præcis konfiguration, stand og tilgængelighed afklares ved forespørgsel.",
     noStockLink: "Sådan bliver prisen til",
@@ -55,7 +57,7 @@ const copy = {
     title: "Used business models: ThinkPad, EliteBook, Latitude and OptiPlex",
     description: `Compare ${lines.length} model series of used business machines, one model per series, in ${modelGroups.length} groups, from laptops to docking stations. Each model has specifications, uses and limitations; always confirm the generation and configuration.`,
     generationsLine: "A series' other generations are on the model's page and under",
-    generationsLink: "business laptops",
+    generationsLink: "refurbished business laptops",
     noStockLine:
       "Model families for comparison. Exact configuration, condition and availability are confirmed on enquiry.",
     noStockLink: "How the price is set",

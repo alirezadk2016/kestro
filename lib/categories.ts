@@ -41,7 +41,9 @@ export const categories: Category[] = [
       en: "Refurbished business laptops for office and hybrid work",
     },
     metaTitle: {
-      da: "Brugte bærbare computere med dansk tastatur | Kestro",
+      /* "laptops" beside "bærbare computere" (16 December 2026): Search
+         Console sent "brugte laptops" to /modeller, never to this page. */
+      da: "Brugte bærbare computere og laptops, dansk tastatur | Kestro",
       en: "Refurbished business laptops with Nordic keyboards | Kestro",
     },
     metaDescription: {
@@ -235,7 +237,9 @@ export const categories: Category[] = [
     },
     metaTitle: {
       da: "Brugte skærme til kontoret – 22 til 27 tommer | Kestro",
-      en: "Refurbished monitors for the office — 22 to 27 inch | Kestro",
+      /* "business" (16 December 2026): the English searches that reach this
+         page ask for business and enterprise monitors. */
+      en: "Refurbished business monitors — 22 to 27 inch | Kestro",
     },
     metaDescription: {
       da: "Brugte kontorskærme fra Dell, HP og Lenovo i 22 til 27 tommer, tjekket for døde pixels og leveret sammen med maskiner og docks. Tilbud på skrift.",
@@ -274,6 +278,28 @@ export const categories: Category[] = [
       en: "Size, resolution, connectors and stand are agreed per order — tell us which machines the monitors will sit on, and we will match the ports.",
     },
     guides: [
+      {
+        href: "/produkter/dockingstationer",
+        label: { da: "Docks, der driver skærmene", en: "Docks that drive the monitors" },
+      },
+      {
+        href: "/vejledninger/standardiser-firmacomputere",
+        label: {
+          da: "Ens udstyr på alle arbejdspladser",
+          en: "The same equipment at every desk",
+        },
+      },
+      {
+        href: "/ydelser/opstart-af-arbejdspladser",
+        label: {
+          da: "Komplette arbejdspladser til nye medarbejdere",
+          en: "Complete desks for new staff",
+        },
+      },
+      {
+        href: "/flaadeloesninger",
+        label: { da: "Skærme til mange pladser på én gang", en: "Monitors for many desks at once" },
+      },
       {
         href: "/vejledninger/tjek-brugt-baerbar-foer-koeb",
         label: { da: "Sådan tjekker I brugt udstyr", en: "How to check used equipment" },
@@ -529,6 +555,10 @@ export const categories: Category[] = [
           da: "Hvilken dock passer til hvilket mærke?",
           en: "Which dock fits which brand?",
         },
+      },
+      {
+        href: "/produkter/skaerme",
+        label: { da: "Brugte skærme til docken", en: "Refurbished monitors for the dock" },
       },
     ],
   },

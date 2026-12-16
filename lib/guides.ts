@@ -2165,6 +2165,10 @@ export const guides: Guide[] = [
         href: "/reparation/ram-og-ssd-opgradering",
         label: { da: "Opgradering af den gamle bærbare", en: "Upgrading the old laptop" },
       },
+      {
+        href: "/produkter/skaerme",
+        label: { da: "Brugte skærme til skrivebordet", en: "Refurbished monitors for the desk" },
+      },
     ],
     sources: [guideSource("dkWarranty")],
     faqs: [
@@ -3009,6 +3013,13 @@ export const guides: Guide[] = [
           en: "ThinkPad T16 Gen 1 with a numeric keypad",
         },
       },
+      {
+        href: "/produkter/skaerme",
+        label: {
+          da: "Brugte skærme, der passer til docken",
+          en: "Refurbished monitors to suit the dock",
+        },
+      },
     ],
     sources: [
       guideSource("thinkpadT480Specs"),
@@ -3305,6 +3316,17 @@ export const guides: Guide[] = [
         label: {
           da: "Til bogholderiet: ThinkPad T16 Gen 1",
           en: "For the finance team: ThinkPad T16 Gen 1",
+        },
+      },
+      {
+        href: "/produkter/baerbare-computere",
+        label: { da: "Brugte firmabærbare", en: "Refurbished company laptops" },
+      },
+      {
+        href: "/produkter/skaerme",
+        label: {
+          da: "Ens kontorskærme på hver plads",
+          en: "The same office monitors at every desk",
         },
       },
     ],
@@ -3632,6 +3654,17 @@ export const guides: Guide[] = [
       {
         href: "/tilbud",
         label: { da: "Få et dateret tilbud", en: "Get a dated quote" },
+      },
+      {
+        href: "/produkter/baerbare-computere",
+        label: { da: "Brugte laptops til virksomheder", en: "Used laptops for businesses" },
+      },
+      {
+        href: "/produkter/skaerme",
+        label: {
+          da: "Brugte skærme i den samlede pris",
+          en: "Refurbished monitors in the total cost",
+        },
       },
     ],
     sources: [
