@@ -1928,3 +1928,40 @@ file; the owner has them in the report.
   cannibalisation.
 - **Changed this week:** nothing on the pages. The evidence asks for
   indexing, not for new words.
+
+## The laptop and monitor categories — 16 December 2026
+
+Requested for indexing by the owner on 16 December. URL inspection showed
+`/produkter/skaerme` already in Google's index (crawled 14 December, the
+canonical Google chose is the page itself), so the problem is ranking, not
+indexing: the note of the 14th above read the missing impressions as an
+index problem, and for this page that was wrong. Changed (rules 4, 5, 9,
+10, 11):
+
+- **"laptops" beside "bærbare computere"** in the laptop category's title
+  and lead. Search Console sent "brugte laptops" to `/modeller`, never to
+  the category; the keyword map has given that phrase to the category
+  since October. `/modeller` now links to the category with the anchor
+  "brugte laptops".
+- **Answer first, with the counts the page shows.** The laptop lead said
+  what to clarify and never what the page holds; it now says Kestro
+  describes 59 laptops from Lenovo, HP and Dell. The monitor lead never
+  said "brugte skærme"; it now names used computer monitors of 22 to 27
+  inch, the makers, and the three models described. Both counts are
+  computed from the lists, not written down.
+- **One more question on the monitor page,** the size (22, 24 or 27
+  inch), answered from the page's own range without a claim about any
+  model.
+- **Links into the monitor category from the pages where monitors come
+  up:** the dock category, the three-lines guide (docks), standardising
+  company computers, total cost of ownership and the used-laptop
+  checklist, each with its own anchor. The monitor page in turn links to
+  docks, standardising, desks for new staff and the fleet page. Pages
+  linking to it went from 9 to 13, distinct anchors from 3 to 8.
+- **English monitors:** the searches that reach it ask for business and
+  enterprise monitors, so the title is "Refurbished business monitors"
+  and "business monitors refurbished" is its primary in the keyword map.
+
+Read again at the weekly reading of 21 December; a category on a young
+domain moves slowly, and links from other sites weigh more than anything
+on the page.
