@@ -36,8 +36,11 @@ export const categories: Category[] = [
     name: { da: "Bærbare computere", en: "Business laptops" },
     h1: { da: "Brugte bærbare computere", en: "Refurbished business laptops" },
     shortName: { da: "Bærbare", en: "Laptops" },
+    /* The visible lead under the heading, before the count (16 December
+       2026: "laptops" beside "bærbare", the word Search Console showed
+       people use). */
     tagline: {
-      da: "Renoverede erhvervsbærbare til kontor og hybridarbejde",
+      da: "Renoverede erhvervsbærbare og laptops til kontor og hybridarbejde",
       en: "Refurbished business laptops for office and hybrid work",
     },
     metaTitle: {
@@ -232,8 +235,8 @@ export const categories: Category[] = [
     h1: { da: "Brugte skærme til kontoret", en: "Refurbished monitors for the office" },
     shortName: { da: "Skærme", en: "Monitors" },
     tagline: {
-      da: "Renoverede erhvervsskærme til faste arbejdspladser",
-      en: "Refurbished business monitors for fixed desks",
+      da: "Renoverede computerskærme til faste arbejdspladser, 22 til 27 tommer",
+      en: "Refurbished business monitors for fixed desks, 22 to 27 inch",
     },
     metaTitle: {
       da: "Brugte skærme til kontoret – 22 til 27 tommer | Kestro",

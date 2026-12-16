@@ -1943,12 +1943,12 @@ index problem, and for this page that was wrong. Changed (rules 4, 5, 9,
   the category; the keyword map has given that phrase to the category
   since October. `/modeller` now links to the category with the anchor
   "brugte laptops".
-- **Answer first, with the counts the page shows.** The laptop lead said
-  what to clarify and never what the page holds; it now says Kestro
-  describes 59 laptops from Lenovo, HP and Dell. The monitor lead never
-  said "brugte skærme"; it now names used computer monitors of 22 to 27
-  inch, the makers, and the three models described. Both counts are
-  computed from the lists, not written down.
+- **The lead under the heading** (the category's tagline, then the count
+  of the list on a wide screen) gains the searched words: "erhvervsbærbare
+  og laptops" on the laptop page; "computerskærme" and the 22 to 27 inch
+  range on the monitor page. A first attempt went into `categoryLead()` in
+  `lib/category-copy.ts`, which no page renders; it was put back the same
+  day.
 - **One more question on the monitor page,** the size (22, 24 or 27
   inch), answered from the page's own range without a claim about any
   model.

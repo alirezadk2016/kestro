@@ -25,33 +25,11 @@ const list = (items: string[], and: string) =>
     ? items.join("")
     : `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
 
-/** The makers of the models a category describes, most models first. */
-function modelMakers(slug: string): string[] {
-  const counts = new Map<string, number>();
-  for (const model of models.filter((m) => m.category === slug)) {
-    const maker = model.name.split(" ")[0];
-    counts.set(maker, (counts.get(maker) ?? 0) + 1);
-  }
-  return [...counts].sort((a, b) => b[1] - a[1]).map(([maker]) => maker);
-}
-
 export function categoryLead(category: Category, lang: Lang): string {
-  /* Answer first, with the counts the page shows (16 December 2026): the
-     laptop lead told the reader what to clarify and never said what the page
-     holds, and the monitor lead never said "brugte skærme". */
   if (category.slug === "baerbare-computere") {
-    const n = models.filter((m) => m.category === category.slug).length;
-    const makers = list(modelMakers(category.slug), lang === "da" ? "og" : "and");
     return lang === "da"
-      ? `Kestro beskriver ${n} brugte bærbare computere og laptops til erhverv fra ${makers}, hver med typisk konfiguration, styrker og svagheder. Vælg efter opgaver, budget og dansk eller norsk tastatur, og få råd, før I vælger.`
-      : `Kestro describes ${n} used and refurbished business laptops from ${makers}, each with its typical configuration, strengths and weak points. Choose by tasks, budget and a Danish or Norwegian keyboard, and ask for advice before you choose.`;
-  }
-  if (category.slug === "skaerme") {
-    const n = models.filter((m) => m.category === category.slug).length;
-    const some = list(category.brands.slice(0, 3), lang === "da" ? "og" : "and");
-    return lang === "da"
-      ? `Kestro skaffer brugte computerskærme til kontoret i 22 til 27 tommer fra blandt andre ${some}, ordre for ordre og matchet til stikkene på jeres maskiner og docks. ${countWord(n, "da", true)} modeller er beskrevet i detaljer herunder.`
-      : `Kestro sources used and refurbished office monitors of 22 to 27 inch from ${some} and others, order by order, matched to the ports on your machines and docks. ${countWord(n, "en", true)} models are described in detail below.`;
+      ? "Find brugte bærbare til virksomheden efter jeres behov: kontor, hjemmearbejde eller startup. Afklar opgaver, budget og dansk eller norsk tastatur, før I vælger computer."
+      : "Find a used business laptop around your needs: office work, home working or a startup. Clarify tasks, budget and a Danish or Norwegian keyboard before choosing a computer.";
   }
   const n = category.brands.length;
   const some = list(category.brands.slice(0, 3), lang === "da" ? "og" : "and");
