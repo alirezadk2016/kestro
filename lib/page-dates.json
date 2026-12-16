@@ -6,7 +6,7 @@
   },
   "/flaadeloesninger": {
     "published": "2026-08-23",
-    "modified": "2026-10-21",
+    "modified": "2026-12-13",
     "files": 10
   },
   "/handelsbetingelser": {
@@ -16,8 +16,8 @@
   },
   "/kontakt": {
     "published": "2026-08-23",
-    "modified": "2026-10-17",
-    "files": 8
+    "modified": "2026-12-13",
+    "files": 9
   },
   "/kvalitet": {
     "published": "2026-08-23",
@@ -31,77 +31,77 @@
   },
   "/modeller": {
     "published": "2026-08-23",
-    "modified": "2026-11-25",
+    "modified": "2026-12-13",
     "files": 6
   },
   "/modeller/[slug]": {
     "published": "2026-08-23",
-    "modified": "2026-11-16",
-    "files": 17
+    "modified": "2026-12-10",
+    "files": 18
   },
   "/om-os": {
     "published": "2026-08-23",
     "modified": "2026-11-05",
-    "files": 7
+    "files": 8
   },
   "/priser": {
     "published": "2026-08-29",
-    "modified": "2026-11-18",
+    "modified": "2026-12-11",
     "files": 6
   },
   "/privatlivspolitik": {
     "published": "2026-08-23",
-    "modified": "2026-11-28",
+    "modified": "2026-12-14",
     "files": 4
   },
   "/produkter": {
     "published": "2026-08-23",
-    "modified": "2026-11-18",
+    "modified": "2026-12-13",
     "files": 5
   },
   "/produkter/[slug]": {
     "published": "2026-08-23",
-    "modified": "2026-11-20",
+    "modified": "2026-12-16",
     "files": 14
   },
   "/reparation": {
     "published": "2026-08-23",
-    "modified": "2026-10-28",
-    "files": 8
+    "modified": "2026-12-12",
+    "files": 7
   },
   "/reparation/[slug]": {
     "published": "2026-09-14",
-    "modified": "2026-10-28",
+    "modified": "2026-12-12",
     "files": 8
   },
   "/saelg-til-os": {
     "published": "2026-08-23",
-    "modified": "2026-11-28",
-    "files": 5
+    "modified": "2026-12-13",
+    "files": 6
   },
   "/tilbud": {
     "published": "2026-08-30",
-    "modified": "2026-10-14",
+    "modified": "2026-12-10",
     "files": 3
   },
   "/tilbud-eksempel": {
     "published": "2026-08-29",
-    "modified": "2026-11-05",
+    "modified": "2026-12-13",
     "files": 3
   },
   "/vejledninger": {
     "published": "2026-08-23",
-    "modified": "2026-11-28",
-    "files": 4
+    "modified": "2026-12-13",
+    "files": 5
   },
   "/vejledninger/[slug]": {
     "published": "2026-08-23",
-    "modified": "2026-11-28",
-    "files": 9
+    "modified": "2026-12-13",
+    "files": 11
   },
   "/ydelser": {
     "published": "2026-08-23",
-    "modified": "2026-10-28",
+    "modified": "2026-12-13",
     "files": 9
   },
   "/ydelser/[slug]": {

@@ -34,3 +34,4 @@ bedb521  # merge of the Ultra Dock photographs, 12 November: pictures only
 630449f  # model photographs, 12 November: its Page-Dates trailer sits apart from the last paragraph, so git does not read it
 50dd529 /handelsbetingelser  # privacy policy's app paragraph, 28 November: lib/legal.ts changed only the privacy page's date
 2683363 /modeller/[slug]  # category leads, 16 December: the model pages import lib/category-copy.ts only for the shared "why used" answer, which did not change
+e7e2e8a /modeller/[slug]  # category taglines, 16 December: the model pages import lib/categories.ts for the category's name, which did not change
