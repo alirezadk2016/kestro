@@ -89,7 +89,7 @@ export default async function SystemPage() {
             ? `Sidst ${ago(lastSweep)}`
             : `Kører, sidst ${ago(lastSweep)}`,
       ok: sweepAge !== null && sweepAge <= 30,
-      note: `Hvert 20. minut fra kl. 4.00 til 23.40 (om sommeren 5.00 til 0.40): medarbejdernes påmindelser, kl. 5 de ændrede sider til IndexNow, kl. 7 en mail om dagens opfølgninger og hver nat sletning af henvendelser, der ikke er sket noget med i 24 måneder.${cronKey ? "" : " Kaldet er ikke låst med en nøgle (CRON_SECRET i Vercel og som secret på GitHub)."}`,
+      note: `Hvert 20. minut fra kl. 4.00 til 23.40 (om sommeren 5.00 til 0.40): medarbejdernes påmindelser, kl. 5 de ændrede sider til IndexNow, kl. 7 en mail om dagens opfølgninger og hver nat sletning af henvendelser, der ikke er sket noget med i 24 måneder. GitHub kører ofte langt sjældnere end hvert 20. minut; morgenkørslen sikres af Vercel hver dag mellem kl. 7 og 8.${cronKey ? "" : " Kaldet er ikke låst med en nøgle (CRON_SECRET i Vercel og som secret på GitHub)."}`,
     },
     {
       title: "Notifikationer på telefonen",

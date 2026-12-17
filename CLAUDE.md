@@ -461,7 +461,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   `.github/workflows/staff-reminders.yml` calls it every twenty minutes
   from 03:00 to 22:40 UTC (set the same `CRON_SECRET` as the repository's
   Actions secret if it is set on Vercel; GitHub pauses scheduled workflows
-  after 60 days without a commit). Not more often, and not round the
+  after 60 days without a commit). GitHub's schedule is best effort and
+  ran it only nine times in its first six days (measured 17 December
+  2026), so `vercel.json` also has a Vercel cron, once a day at 06:00 UTC
+  (the free plan allows no more), which keeps the morning jobs daily.
+  Reminders on time need a caller that keeps the twenty minutes, such as
+  a free external scheduler the owner sets up. Not more often, and not round the
   clock: every call wakes the free Neon database for five minutes, and
   every ten minutes all day spent about 90 of its 100 compute hours a
   month; past them Neon stops the database until the month ends. The settings and when it last ran are in the staff page's

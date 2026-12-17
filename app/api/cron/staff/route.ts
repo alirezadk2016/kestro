@@ -12,7 +12,10 @@ export const runtime = "nodejs";
  * The time clock's reminders, sent when due (11 December 2026): before a
  * shift, when nobody has clocked in for one, and when a clock-out is
  * forgotten. A schedule calls this every few minutes
- * (.github/workflows/staff-reminders.yml). With CRON_SECRET set on the host
+ * (.github/workflows/staff-reminders.yml), though GitHub ran it only nine
+ * times in its first six days; Vercel's own cron (vercel.json) calls it
+ * once a day between 06:00 and 06:59 UTC, so the morning jobs run every
+ * day whatever GitHub does. With CRON_SECRET set on the host
  * it must come as "Authorization: Bearer <secret>"; the sweep runs at most
  * once a minute, and the answer is the same empty 204 whether it ran, was
  * refused or had nothing to send.
