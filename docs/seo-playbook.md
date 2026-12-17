@@ -1965,3 +1965,11 @@ index problem, and for this page that was wrong. Changed (rules 4, 5, 9,
 Read again at the weekly reading of 21 December; a category on a young
 domain moves slowly, and links from other sites weigh more than anything
 on the page.
+
+## Directories — 17 December 2026
+
+The list of directories and listings, the listing kit and a tracker are in
+`docs/seo-directories.md`. The Danish directories copy the CVR register, so
+Kestro appears in none of them until it has a CVR number; Google Business
+Profile, Bing Places, Apple Business Connect, Trustpilot and Crunchbase do
+not wait for it.
