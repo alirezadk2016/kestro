@@ -49,7 +49,7 @@ export const PRIMARY_BUTTON =
  * row ends in a gutter so its last tab scrolls clear of it.
  */
 export const TAB_BAR =
-  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 pl-4 pr-12 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%_-_56px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]";
+  "-mx-4 flex gap-1 overflow-x-auto border-b border-white/10 ps-4 pe-12 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%_-_56px),transparent)] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_56px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none] sm:rtl:[mask-image:none]";
 
 export const tabClass = (active: boolean) =>
   `-mb-px inline-flex min-h-[44px] flex-none items-center gap-2 border-b-2 px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300 ${active ? "border-brand-400 font-semibold text-paper" : "border-transparent text-paper/70 hover:text-paper"}`;

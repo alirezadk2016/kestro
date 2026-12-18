@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
-import { field, staffAdminForm, uuid } from "@/lib/staff-admin-form";
+import { field, staffAdminForm, uuid, numberField } from "@/lib/staff-admin-form";
 import {
   adminDeleteDepartment,
   adminSaveDepartment,
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   }
   if (op === "staffing") {
     const needs = Object.fromEntries(
-      WEEKDAY_KEYS.map((day) => [day, Number(field(form, `need_${day}`, 2) || 0)]),
+      WEEKDAY_KEYS.map((day) => [day, Number(numberField(form, `need_${day}`, 2) || 0)]),
     );
     const problem = await adminSetStaffing(id, needs);
     return back(problem ? `fejl=${problem}` : "gemt=bemanding");

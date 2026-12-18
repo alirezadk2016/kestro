@@ -30,7 +30,8 @@
 }
 .skip {
   position: fixed;
-  inset: 12px auto auto 12px;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
   z-index: 100;
   display: inline-flex;
   min-height: 44px;
@@ -55,7 +56,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px 12px;
-  padding: 8px 12px 8px 16px;
+  padding-block: 8px;
+  padding-inline: 16px 12px;
 }
 .brand {
   display: inline-flex;
@@ -272,7 +274,7 @@
   min-width: 22px;
   align-items: center;
   justify-content: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   border-radius: 5px;
   padding: 1px 5px;
   color: #fff;
@@ -310,9 +312,11 @@
 }
 .primaryDestinations .unread {
   position: absolute;
-  inset: 2px calc(50% - 26px) auto auto;
+  /* Beside the icon's top corner, on the reading side's far edge. */
+  inset-block-start: 2px;
+  inset-inline-end: calc(50% - 26px);
   min-width: 20px;
-  margin-left: 0;
+  margin-inline-start: 0;
   border-radius: 10px;
   padding: 0 5px;
   font-size: 12px;
@@ -584,7 +588,7 @@
     top: 0;
     height: 100dvh;
     overflow: hidden;
-    border-right: 1px solid rgb(255 255 255 / 9%);
+    border-inline-end: 1px solid rgb(255 255 255 / 9%);
     border-bottom: 0;
   }
   .navInner {
@@ -628,7 +632,7 @@
   .quickSearchIcon {
     position: absolute;
     top: 50%;
-    left: 12px;
+    inset-inline-start: 12px;
     height: 16px;
     width: 16px;
     transform: translateY(-50%);
@@ -640,7 +644,8 @@
     min-height: 44px;
     border: 1px solid var(--admin-border);
     border-radius: 10px;
-    padding: 8px 12px 8px 36px;
+    padding-block: 8px;
+    padding-inline: 36px 12px;
     color: var(--admin-text);
     background: var(--admin-inset);
     font-size: 13px;
@@ -678,4 +683,15 @@
   .action {
     transition: none;
   }
+}
+
+/*
+ * Persian in the frame (18 December 2026): tracking pulls joined letters
+ * apart, so it is cancelled everywhere but the Latin wordmark.
+ */
+.shell:global([data-frame-lang="fa"]) * {
+  letter-spacing: normal;
+}
+.shell:global([data-frame-lang="fa"]) .brandName {
+  letter-spacing: -0.04em;
 }

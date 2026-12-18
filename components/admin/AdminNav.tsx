@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import Logo from "@/components/Logo";
+import { useFrameT } from "@/components/admin/AdminFrame";
 import { useInboxCount } from "@/components/admin/InboxCount";
 import {
   ChevronDownIcon,
@@ -19,6 +20,7 @@ import {
   TeamIcon,
 } from "@/components/admin/icons";
 import styles from "@/components/admin/admin-shell.module.css";
+import { k } from "@/lib/panel-i18n";
 
 /*
  * Two doors and one drawer (11 December 2026, the owner: the panel was
@@ -27,17 +29,20 @@ import styles from "@/components/admin/admin-shell.module.css";
  * content and media browsers and the campaign-link builder went; follow-up
  * and contacts are views of the inbox, opened from its header, and light it.
  */
-const main = [
-  { href: "/admin/beskeder", label: "Beskeder", Icon: InboxIcon },
-  { href: "/admin/medarbejdere", label: "Medarbejdere", Icon: StaffIcon },
+/* Labels are keys of the frame's table (lib/panel-i18n/chrome.ts): Danish
+   everywhere but the staff section, where they follow its language. */
+type Destination = { href: string; label: string; Icon: typeof InboxIcon };
+const main: Destination[] = [
+  { href: "/admin/beskeder", label: k("Beskeder|indbakke"), Icon: InboxIcon },
+  { href: "/admin/medarbejdere", label: k("Medarbejdere"), Icon: StaffIcon },
 ];
-const ADMIN_LABEL = "Administration";
-const admin = [
-  { href: "/admin", label: "Oversigt", Icon: GaugeIcon },
-  { href: "/admin/trafik", label: "Trafik", Icon: PulseIcon },
-  { href: "/admin/seo", label: "Google & SEO", Icon: SearchIcon },
-  { href: "/admin/team", label: "Team", Icon: TeamIcon },
-  { href: "/admin/system", label: "System", Icon: DeviceIcon },
+const ADMIN_LABEL = k("Administration");
+const admin: Destination[] = [
+  { href: "/admin", label: k("Oversigt"), Icon: GaugeIcon },
+  { href: "/admin/trafik", label: k("Trafik"), Icon: PulseIcon },
+  { href: "/admin/seo", label: k("Google & SEO"), Icon: SearchIcon },
+  { href: "/admin/team", label: k("Team"), Icon: TeamIcon },
+  { href: "/admin/system", label: k("System"), Icon: DeviceIcon },
 ];
 const items = [...main, ...admin];
 /* Follow-up and contacts belong to the inbox: they light it. */
@@ -56,9 +61,14 @@ export default function AdminNav({
   person,
 }: {
   /** Who is signed in (14 December 2026): their name and role, a tap from their account. */
-  person: { name: string; role: string };
+  person: { name: string; role: string; shared?: boolean };
 }) {
+  const t = useFrameT();
   const pathname = usePathname();
+  /* The shared password's name and every role are the panel's own words,
+     so they follow the frame; a person's own name never does. */
+  const personName = person.shared ? t(person.name) : person.name;
+  const personRole = t(person.role);
   const { count: unread } = useInboxCount();
   const menu = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -113,10 +123,10 @@ export default function AdminNav({
           className={`${styles.destination} ${door ? styles.door : ""} ${active ? styles.destinationActive : ""}`}
         >
           <item.Icon className={styles.destinationIcon} />
-          <span>{item.label}</span>
+          <span>{t(item.label)}</span>
           {item.href === "/admin/beskeder" && unread > 0 && (
-            <span className={styles.unread} aria-label={`${unread} nye beskeder`}>
-              {unread > 99 ? "99+" : unread}
+            <span className={styles.unread} aria-label={t("{n} nye beskeder", { n: unread })}>
+              {unread > 99 ? t.d("99+") : t.d(unread)}
             </span>
           )}
         </Link>
@@ -128,18 +138,18 @@ export default function AdminNav({
      simply open: the sheet is already the place one goes to for more. */
   function sections(inMenu = false) {
     const drawer = (
-      <ul className={styles.destinations} aria-label={ADMIN_LABEL}>
+      <ul className={styles.destinations} aria-label={t(ADMIN_LABEL)}>
         {admin.map((item) => destination(item, inMenu))}
       </ul>
     );
     return (
       <>
-        <ul className={styles.doors} aria-label="Arbejde">
+        <ul className={styles.doors} aria-label={t("Arbejde")}>
           {main.map((item) => destination(item, inMenu, true))}
         </ul>
         {inMenu ? (
           <div className={styles.navGroup}>
-            <p className={styles.navLabel}>{ADMIN_LABEL}</p>
+            <p className={styles.navLabel}>{t(ADMIN_LABEL)}</p>
             {drawer}
           </div>
         ) : (
@@ -150,7 +160,7 @@ export default function AdminNav({
             data-admin-drawer
           >
             <summary className={styles.drawerSummary}>
-              <span>{ADMIN_LABEL}</span>
+              <span>{t(ADMIN_LABEL)}</span>
               <ChevronDownIcon
                 aria-hidden="true"
                 className="h-4 w-4 transition-transform duration-150 group-open:rotate-180"
@@ -168,19 +178,14 @@ export default function AdminNav({
       <Link
         href="/admin/konti"
         className={styles.person}
-        aria-label={`${person.name}, ${person.role}. Min konto`}
+        aria-label={t("{name}, {role}. Min konto", { name: personName, role: personRole })}
       >
         <span aria-hidden="true" className={styles.personMark}>
-          {person.name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase())
-            .join("")}
+          {initials(personName)}
         </span>
         <span className="min-w-0">
-          <span className={styles.personName}>{person.name}</span>
-          <span className={styles.personRole}>{person.role}</span>
+          <span className={styles.personName}>{personName}</span>
+          <span className={styles.personRole}>{personRole}</span>
         </span>
       </Link>
       <Link
@@ -188,28 +193,28 @@ export default function AdminNav({
         target="_blank"
         rel="noopener noreferrer"
         className={styles.action}
-        aria-label="Se sitet (åbner i ny fane)"
+        aria-label={t("Se sitet (åbner i ny fane)")}
       >
         <ExternalIcon />
-        <span className={styles.siteLabel}>Se sitet</span>
+        <span className={styles.siteLabel}>{t("Se sitet")}</span>
       </Link>
       <form action="/api/admin/logout" method="post">
         <button type="submit" className={styles.action}>
           <LogoutIcon />
-          <span>Log ud</span>
+          <span>{t("Log ud")}</span>
         </button>
       </form>
     </>
   );
 
   return (
-    <aside className={styles.nav} aria-label="Kestro administration">
+    <aside className={styles.nav} aria-label={t("Kestro administration")}>
       <div className={styles.navInner}>
-        <Link href="/admin" className={styles.brand} aria-label="Kestro admin – oversigt">
+        <Link href="/admin" className={styles.brand} aria-label={t("Kestro admin – oversigt")}>
           <Logo className={styles.brandMark} idPrefix="admin-navigation" />
           <span>
             <span className={styles.brandName}>Kestro</span>
-            <span className={styles.brandLabel}>Administration</span>
+            <span className={styles.brandLabel}>{t(ADMIN_LABEL)}</span>
           </span>
         </Link>
 
@@ -222,7 +227,7 @@ export default function AdminNav({
           href="/admin/soeg"
           prefetch={false}
           className={styles.searchLink}
-          aria-label="Søg i hele panelet"
+          aria-label={t("Søg i hele panelet")}
         >
           <SearchIcon className="h-5 w-5" />
         </Link>
@@ -231,24 +236,24 @@ export default function AdminNav({
           method="get"
           role="search"
           className={styles.quickSearch}
-          aria-label="Søg i panelet"
+          aria-label={t("Søg i panelet")}
         >
           <SearchIcon className={styles.quickSearchIcon} />
           <input
             type="search"
             name="q"
             maxLength={120}
-            aria-label="Søg i hele panelet"
-            placeholder="Søg i hele panelet"
+            aria-label={t("Søg i hele panelet")}
+            placeholder={t("Søg i hele panelet")}
             className={styles.quickSearchInput}
           />
         </form>
 
-        <nav aria-label="Panel" className={styles.desktopNavigation}>
+        <nav aria-label={t("Panel")} className={styles.desktopNavigation}>
           {sections()}
         </nav>
 
-        <nav aria-label="Panel" className={styles.mobileNavigation}>
+        <nav aria-label={t("Panel")} className={styles.mobileNavigation}>
           <ul className={styles.primaryDestinations}>
             {main.map((item) => destination(item))}
             <li className={styles.mobileMenuItem}>
@@ -259,7 +264,11 @@ export default function AdminNav({
                 aria-haspopup="dialog"
                 aria-expanded={menuOpen}
                 aria-controls="admin-menu"
-                aria-label={secondaryActive ? `Menu · ${current?.label}` : "Menu"}
+                aria-label={
+                  secondaryActive && current
+                    ? t("Menu · {section}", { section: t(current.label) })
+                    : t("Menu")
+                }
                 className={`${styles.destination} ${secondaryActive ? styles.destinationActive : ""}`}
               >
                 <svg
@@ -273,7 +282,7 @@ export default function AdminNav({
                 >
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
-                <span>Menu</span>
+                <span>{t("Menu")}</span>
               </button>
             </li>
           </ul>
@@ -281,10 +290,10 @@ export default function AdminNav({
 
         <noscript>
           <style>{`.${styles.navInner}>noscript{display:contents}.${styles.mobileMenuItem}{display:none!important}.${styles.primaryDestinations}{grid-template-columns:repeat(2,minmax(0,1fr))}`}</style>
-          <nav aria-label="Flere sektioner" className={styles.noScriptNavigation}>
+          <nav aria-label={t("Flere sektioner")} className={styles.noScriptNavigation}>
             {admin.map((item) => (
               <Link key={item.href} href={item.href} className={styles.noScriptLink}>
-                {item.label}
+                {t(item.label)}
               </Link>
             ))}
           </nav>
@@ -308,11 +317,11 @@ export default function AdminNav({
         }}
       >
         <div className={styles.menuHeader}>
-          <h2 id="admin-menu-title">Alle sektioner</h2>
+          <h2 id="admin-menu-title">{t("Alle sektioner")}</h2>
           <button
             type="button"
             onClick={closeMenu}
-            aria-label="Luk menu"
+            aria-label={t("Luk menu")}
             className={styles.menuClose}
           >
             <svg
@@ -327,7 +336,7 @@ export default function AdminNav({
             </svg>
           </button>
         </div>
-        <nav aria-label="Alle sektioner" className={styles.menuNavigation}>
+        <nav aria-label={t("Alle sektioner")} className={styles.menuNavigation}>
           {sections(true)}
         </nav>
         {/* On a phone the site link and logging out live here, not in the
@@ -336,4 +345,18 @@ export default function AdminNav({
       </dialog>
     </aside>
   );
+}
+
+/*
+ * Two letters for the account's circle. Persian letters join, so the two are
+ * kept apart with a zero-width non-joiner and read as two initials, not as
+ * the start of a word.
+ */
+function initials(name: string) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "");
+  return letters.join(/[\u0600-\u06ff]/.test(name) ? "\u200c" : "");
 }

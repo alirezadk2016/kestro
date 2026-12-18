@@ -51,7 +51,7 @@ export default function Confirm({
       <form
         method="post"
         action={action}
-        className={`${CARD} mt-2 w-full max-w-sm space-y-3 p-4 text-left text-sm ${align === "right" ? "sm:ml-auto" : ""}`}
+        className={`${CARD} mt-2 w-full max-w-sm space-y-3 p-4 text-start text-sm ${align === "right" ? "sm:ms-auto" : ""}`}
       >
         {Object.entries(fields).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

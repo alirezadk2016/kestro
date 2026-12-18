@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
-import { field, staffAdminForm, uuid } from "@/lib/staff-admin-form";
+import { field, staffAdminForm, uuid, numberField } from "@/lib/staff-admin-form";
 import {
   adminClearWeek,
   adminDeleteShiftType,
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       name: field(form, "name", 30),
       start: field(form, "start", 5),
       end: field(form, "end", 5),
-      break: Number(field(form, "break", 3) || "0"),
+      break: Number(numberField(form, "break", 3) || "0"),
       color: field(form, "color", 10),
     });
     return back(problem ? `fejl=${problem}` : "gemt=vagttype");
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     return back(problem ? `fejl=${problem}` : "gemt=vagt");
   }
   if (op === "repeat") {
-    const result = await adminRepeatWeek(week, Number(field(form, "weeks", 2)), department);
+    const result = await adminRepeatWeek(week, Number(numberField(form, "weeks", 2)), department);
     return back("error" in result ? `fejl=${result.error}` : "gemt=gentaget");
   }
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
         : {
             start: field(form, "start", 5),
             end: field(form, "end", 5),
-            break: Number(field(form, "break", 3) || "0"),
+            break: Number(numberField(form, "break", 3) || "0"),
           },
       field(form, "note", 120) || null,
       uuid(field(form, "type", 36)),

@@ -2,14 +2,7 @@ import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
 import { secureCookie } from "@/lib/staff-auth";
-import {
-  PIN_COOKIE,
-  field,
-  scheduleFrom,
-  staffAdminForm,
-  staffInputFrom,
-  uuid,
-} from "@/lib/staff-admin-form";
+import { PIN_COOKIE, field, scheduleFrom, staffAdminForm, staffInputFrom, uuid, numberField } from "@/lib/staff-admin-form";
 import {
   adminCreateStaff,
   adminInviteStaff,
@@ -138,7 +131,7 @@ export async function POST(request: Request) {
     );
   }
   if (op === "holiday") {
-    const days = Number(field(form, "days", 8).replace(",", ".").replace("−", "-"));
+    const days = Number(numberField(form, "days", 8).replace(",", ".").replace("−", "-"));
     const done = await adminSetHolidayAdjustment(id, days);
     return seeOther(`/admin/medarbejdere/${id}?${done ? "gemt=ferie" : "fejl=holiday"}#ferie`);
   }

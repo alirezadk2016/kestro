@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import "../globals.css";
+import AdminFrame, { SharedNotice } from "@/components/admin/AdminFrame";
 import AdminNav from "@/components/admin/AdminNav";
 import SubmitOnce from "@/components/admin/SubmitOnce";
 import AdminHistoryRefresh from "@/components/admin/AdminHistoryRefresh";
 import { InboxCountProvider } from "@/components/admin/InboxCount";
 import LoginWall, { type WallState } from "@/components/admin/LoginWall";
 import styles from "@/components/admin/admin-shell.module.css";
+import { vazirmatn } from "@/components/admin/panel-font";
 import {
   accountsExist,
   ROLE_LABEL,
@@ -26,6 +27,7 @@ import {
   STEP_COOKIE,
 } from "@/lib/admin-auth";
 import { panelMailConfigured } from "@/lib/admin-mail";
+import { PANEL_LANG_COOKIE, panelLang } from "@/lib/panel-i18n";
 import { countNew, dbConfigured } from "@/lib/db";
 import { SITE_ORIGIN } from "@/lib/site";
 
@@ -99,6 +101,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
      expires before it can go stale. */
   const failed = jar.get(FAILED_COOKIE)?.value ?? "";
   const wall = authed ? null : await wallState(jar.get(STEP_COOKIE)?.value);
+  /* The staff section's language; the frame takes it only on that section's
+     pages (AdminFrame), and the rest of the panel stays Danish. */
+  const lang = panelLang(jar.get(PANEL_LANG_COOKIE)?.value);
 
   return (
     <html lang="da">
@@ -106,58 +111,39 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         className={`${jakarta.variable} min-h-dvh bg-brand-950 font-sans text-paper antialiased`}
       >
         {authed ? (
-          <>
-            <a href="#admin-main" className={styles.skip}>
-              Gå til indhold
-            </a>
-            <div className={styles.shell}>
-              <InboxCountProvider initialCount={unread}>
-                <AdminHistoryRefresh />
-                <SubmitOnce />
-                <AdminNav
-                  person={{
-                    name: actor.name,
-                    role: actor.shared ? "Fælles adgang" : ROLE_LABEL[actor.role],
-                  }}
-                />
-                <main id="admin-main" tabIndex={-1} className={styles.main}>
-                  {actor.shared && dbConfigured && (
-                    <p
-                      data-shared-notice
-                      className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-amber-300/30 bg-amber-300/[0.06] px-4 py-2 text-sm leading-6 text-amber-100"
-                    >
-                      <span>
-                        Du er logget ind med den fælles adgangskode, og handlinger bærer intet navn.
-                      </span>
-                      <Link
-                        href="/admin/konti"
-                        className="inline-flex min-h-11 items-center font-semibold text-amber-50 underline underline-offset-4"
-                      >
-                        Opret din egen konto
-                      </Link>
-                    </p>
-                  )}
-                  {/*
-                   * A boundary between <main> and the page, for hydration.
-                   *
-                   * The panel streams, so the page arrives as its own row of
-                   * the Flight payload, after this layout's. When React reaches
-                   * <main> before that row, it suspends while reconciling
-                   * <main>'s children and later replays <main>. The React that
-                   * Next 15.5.28 bundles (19.2 canary) does not rewind the
-                   * hydration cursor on that replay: it tries to claim <main>
-                   * again from inside it, throws #418, and renders the whole
-                   * document again on the client. Measured with the mismatch
-                   * instrumented: fiber <main>, cursor on its first child,
-                   * about one admin run in three. Inside a boundary the same
-                   * wait suspends the boundary instead, and nothing is claimed
-                   * twice.
-                   */}
-                  <Suspense>{children}</Suspense>
-                </main>
-              </InboxCountProvider>
-            </div>
-          </>
+          <AdminFrame lang={lang} fontClass={vazirmatn.variable}>
+            <InboxCountProvider initialCount={unread}>
+              <AdminHistoryRefresh />
+              <SubmitOnce />
+              <AdminNav
+                person={{
+                  name: actor.name,
+                  role: actor.shared ? "Fælles adgang" : ROLE_LABEL[actor.role],
+                  shared: actor.shared,
+                }}
+              />
+              <main id="admin-main" tabIndex={-1} className={styles.main}>
+                {actor.shared && dbConfigured && <SharedNotice />}
+                {/*
+                 * A boundary between <main> and the page, for hydration.
+                 *
+                 * The panel streams, so the page arrives as its own row of
+                 * the Flight payload, after this layout's. When React reaches
+                 * <main> before that row, it suspends while reconciling
+                 * <main>'s children and later replays <main>. The React that
+                 * Next 15.5.28 bundles (19.2 canary) does not rewind the
+                 * hydration cursor on that replay: it tries to claim <main>
+                 * again from inside it, throws #418, and renders the whole
+                 * document again on the client. Measured with the mismatch
+                 * instrumented: fiber <main>, cursor on its first child,
+                 * about one admin run in three. Inside a boundary the same
+                 * wait suspends the boundary instead, and nothing is claimed
+                 * twice.
+                 */}
+                <Suspense>{children}</Suspense>
+              </main>
+            </InboxCountProvider>
+          </AdminFrame>
         ) : (
           <LoginWall state={wall ?? { kind: "unconfigured" }} failed={failed} />
         )}

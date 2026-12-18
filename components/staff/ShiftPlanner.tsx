@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { BUTTON, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
 import { SWATCH, type PlannerColor } from "@/components/staff/shift-colors";
+import { makeT, type PanelLang, type T } from "@/lib/panel-i18n";
+import { PLANNER } from "@/lib/panel-i18n/planner";
 
 /*
  * The manager's week as one table (29 November 2026): a row per employee, a
@@ -45,6 +47,8 @@ export type PlannerCell = {
   changed: boolean;
   /** Leave on the day: "Ferie", or "Ferie (ønsket)" while it is asked for. */
   off: string | null;
+  /** The leave is approved: the person is planned but not there. */
+  offApproved?: boolean;
   holiday: string | null;
   /** "Kan ikke 14:00–18:00 (fast)": what the employee said, or nothing. */
   unavailable: string | null;
@@ -130,7 +134,10 @@ export default function ShiftPlanner({
   openDays,
   departments,
   tasks,
+  lang = "da",
 }: {
+  /** The staff section's language (lib/panel-i18n). */
+  lang?: PanelLang;
   /** Some planned people have no hourly rate, so the kroner are not the whole cost. */
   partialCost?: boolean;
   /** Tasks used lately ("Kasse", "Lager"): offered as the manager types one. */
@@ -156,6 +163,7 @@ export default function ShiftPlanner({
   const [wholeWeek, setWholeWeek] = useState(false);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const typeOf = new Map(types.map((type) => [type.id, type]));
+  const t = makeT(lang, PLANNER);
 
   useEffect(() => {
     if ((open || openDay !== null) && dialog.current && !dialog.current.open) {
@@ -179,7 +187,7 @@ export default function ShiftPlanner({
           scrolls sideways instead. */}
       <div className="flex min-h-11 items-center justify-between gap-3 print:hidden">
         <p className="text-[13px] text-paper/75 sm:hidden" data-plan-scroll-hint>
-          Stryg til siden for resten af ugen
+          {t("Stryg til siden for resten af ugen")}
         </p>
         {/* The week's name beside the print button on a desktop (14 December
             2026): the button stood alone on its row. */}
@@ -187,16 +195,16 @@ export default function ShiftPlanner({
         <button
           type="button"
           onClick={print}
-          className={`${BUTTON} ml-auto hidden sm:inline-flex`}
+          className={`${BUTTON} ms-auto hidden sm:inline-flex`}
           data-plan-print
         >
-          Udskriv ugen
+          {t("Udskriv ugen")}
         </button>
       </div>
       {/* The table alone on paper: the panel around it is hidden by
           [data-print-area] in globals.css. */}
       <div
-        className="relative overflow-x-auto rounded-xl border border-[color:var(--admin-border)] bg-[var(--admin-panel)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none]"
+        className="relative overflow-x-auto rounded-xl border border-[color:var(--admin-border)] bg-[var(--admin-panel)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none] sm:rtl:[mask-image:none]"
         data-print-area
       >
         <p className="hidden px-3 pt-3 text-lg font-bold print:block">{title}</p>
@@ -215,15 +223,15 @@ export default function ShiftPlanner({
             <tr className="border-b border-[color:var(--admin-border)]">
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2.5 text-left text-[13px] font-medium text-[color:var(--admin-muted)]"
+                className="sticky start-0 z-10 bg-[var(--admin-panel)] px-3 py-2.5 text-start text-[13px] font-medium text-[color:var(--admin-muted)]"
               >
-                Medarbejder
+                {t("Medarbejder")}
               </th>
               {days.map((day) => (
                 <th
                   key={day.date}
                   scope="col"
-                  className={`px-1.5 py-2.5 text-left text-[13px] font-semibold ${day.today ? "text-brand-200" : "text-paper"}`}
+                  className={`px-1.5 py-2.5 text-start text-[13px] font-semibold ${day.today ? "text-brand-200" : "text-paper"}`}
                 >
                   {day.label}
                   {day.holiday && (
@@ -239,12 +247,12 @@ export default function ShiftPlanner({
             <tr className="border-b border-[color:var(--admin-border)]">
               <th
                 scope="row"
-                className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-left align-top font-normal"
+                className="sticky start-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-start align-top font-normal"
               >
                 <span className="flex min-h-[44px] items-center font-semibold text-paper">
-                  Ledige vagter
+                  {t("Ledige vagter")}
                 </span>
-                <span className="block text-[13px] text-paper/75">Til den, der beder om dem</span>
+                <span className="block text-[13px] text-paper/75">{t("Til den, der beder om dem")}</span>
               </th>
               {days.map((day, index) => {
                 const items = openDays[index] ?? [];
@@ -254,8 +262,11 @@ export default function ShiftPlanner({
                       type="button"
                       disabled={locked}
                       onClick={() => setOpenDay(index)}
-                      aria-label={`Ledige vagter, ${day.label}: ${items.length || "ingen"}`}
-                      className={`relative block min-h-[60px] w-full rounded-lg border border-dashed px-2 py-1.5 text-left transition-colors disabled:cursor-default ${
+                      aria-label={t("Ledige vagter, {day}: {count}", {
+                        day: day.label,
+                        count: items.length ? t.num(items.length) : t("ingen"),
+                      })}
+                      className={`relative block min-h-[60px] w-full rounded-lg border border-dashed px-2 py-1.5 text-start transition-colors disabled:cursor-default ${
                         /* Amber only where an open shift waits (13 December
                            2026): seven empty amber boxes warned about nothing. */
                         items.length
@@ -268,7 +279,7 @@ export default function ShiftPlanner({
                         items.map((item) => (
                           <span key={item.id} className="block">
                             <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
-                              {item.start}–{item.end}
+                              {t.d(`${item.start}–${item.end}`)}
                             </span>
                             <span
                               className="block text-[13px] leading-tight text-amber-200 [overflow-wrap:anywhere]"
@@ -277,10 +288,10 @@ export default function ShiftPlanner({
                               {/* First names fit a cell (14 December 2026):
                                   "Frigivet af Ali R…" was cut. */}
                               {item.requester
-                                ? `${item.requester.split(/\s+/)[0]} beder om den`
+                                ? t("{name} beder om den", { name: item.requester.split(/\s+/)[0] })
                                 : item.owner
-                                  ? `Frigivet af ${item.owner.split(/\s+/)[0]}`
-                                  : "Ledig"}
+                                  ? t("Frigivet af {name}", { name: item.owner.split(/\s+/)[0] })
+                                  : t("Ledig")}
                             </span>
                           </span>
                         ))
@@ -304,9 +315,9 @@ export default function ShiftPlanner({
                 <tr>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 bg-[var(--admin-inset)] px-3 py-1.5 text-left text-[13px] font-semibold text-paper/85"
+                    className="sticky start-0 z-10 bg-[var(--admin-inset)] px-3 py-1.5 text-start text-[13px] font-semibold text-paper/85"
                   >
-                    {group.name ?? "Uden afdeling"}
+                    {group.name ?? t("Uden afdeling")}
                   </th>
                   {days.map((day, index) => {
                     const own = group.days?.[index];
@@ -321,7 +332,11 @@ export default function ShiftPlanner({
                         data-group-day={`${group.name ?? "none"}:${day.date}`}
                       >
                         {own && typeof own.needed === "number"
-                          ? `${own.people} af ${own.needed}${short ? ", mangler" : over ? ", over" : ""}`
+                          ? short
+                            ? t("{people} af {needed}, mangler", { people: own.people, needed: own.needed })
+                            : over
+                              ? t("{people} af {needed}, over", { people: own.people, needed: own.needed })
+                              : t("{people} af {needed}", { people: own.people, needed: own.needed })
                           : ""}
                       </td>
                     );
@@ -336,7 +351,7 @@ export default function ShiftPlanner({
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-left align-top font-normal"
+                    className="sticky start-0 z-10 bg-[var(--admin-panel)] px-3 py-2 text-start align-top font-normal"
                   >
                     <a
                       href={`/admin/medarbejdere/${row.id}`}
@@ -345,9 +360,9 @@ export default function ShiftPlanner({
                       {row.name}
                       {row.leader && (
                         <Crown
-                          aria-label="Leder"
+                          aria-label={t("Leder")}
                           role="img"
-                          className="ml-1.5 h-4 w-4 flex-none text-amber-300"
+                          className="ms-1.5 h-4 w-4 flex-none text-amber-300"
                           strokeWidth={2}
                         />
                       )}
@@ -357,22 +372,23 @@ export default function ShiftPlanner({
                       data-plan-over-contract={row.overContract ? "yes" : undefined}
                     >
                       {row.planned}
-                      {row.cost ? `, ${row.cost}` : ""}
+                      {row.cost ? `${t.lang === "fa" ? "، " : ", "}${row.cost}` : ""}
                     </span>
                     {row.over48 ? (
-                      <span className="block text-[13px] text-amber-200">Over 48 timer</span>
+                      <span className="block text-[13px] text-amber-200">{t("Over 48 timer")}</span>
                     ) : (
                       row.overContract && (
-                        <span className="block text-[13px] text-amber-200">Over kontrakten</span>
+                        <span className="block text-[13px] text-amber-200">{t("Over kontrakten")}</span>
                       )
                     )}
                   </th>
                   {row.cells.map((cell, index) => (
                     <td key={cell.date} className="p-1 align-top" data-plan-cell={cell.date}>
                       <Cell
+                        t={t}
                         cell={cell}
                         type={cell.shift?.typeId ? typeOf.get(cell.shift.typeId) : undefined}
-                        label={`${row.name}, ${days[index].label}`}
+                        label={t.join([row.name, days[index].label])}
                         locked={locked}
                         onOpen={() => setOpen({ row, cell, day: days[index] })}
                       />
@@ -386,12 +402,12 @@ export default function ShiftPlanner({
             <tr className="border-t border-[color:var(--admin-border)] bg-[var(--admin-inset)]">
               <th
                 scope="row"
-                className="sticky left-0 z-10 bg-[var(--admin-inset)] px-3 py-2.5 text-left text-[13px] font-semibold"
+                className="sticky start-0 z-10 bg-[var(--admin-inset)] px-3 py-2.5 text-start text-[13px] font-semibold"
               >
-                I alt
+                {t("I alt")}
                 {costs && partialCost && (
                   <span className="block font-normal text-paper/70" data-plan-cost-partial>
-                    Kr. kun for dem med timeløn
+                    {t("Kr. kun for dem med timeløn")}
                   </span>
                 )}
               </th>
@@ -403,17 +419,17 @@ export default function ShiftPlanner({
                 >
                   <span className="block font-semibold text-paper">
                     {typeof day.needed === "number"
-                      ? `${day.people} af ${day.needed}`
-                      : `${day.people} ${day.people === 1 ? "person" : "personer"}`}
+                      ? t("{people} af {needed}", { people: day.people, needed: day.needed })
+                      : t.n("{n} person", "{n} personer", day.people)}
                   </span>
                   {typeof day.needed === "number" && day.people < day.needed && (
                     <span className="block font-semibold text-amber-200" data-plan-short={day.date}>
-                      Mangler {day.needed - day.people}
+                      {t("Mangler {n}", { n: day.needed - day.people })}
                     </span>
                   )}
                   {typeof day.needed === "number" && day.people > day.needed && (
                     <span className="block text-brand-200" data-plan-over={day.date}>
-                      {day.people - day.needed} over
+                      {t("{n} over", { n: day.people - day.needed })}
                     </span>
                   )}
                   {/* A day nobody works says so once, not "0:00 t." and
@@ -440,6 +456,7 @@ export default function ShiftPlanner({
       >
         {open && (
           <DayEditor
+            t={t}
             key={`${open.row.id}:${open.cell.date}`}
             week={week}
             row={open.row}
@@ -459,6 +476,7 @@ export default function ShiftPlanner({
         </datalist>
         {openDay !== null && days[openDay] && (
           <OpenEditor
+            t={t}
             day={days[openDay]}
             items={openDays[openDay] ?? []}
             types={types}
@@ -473,12 +491,14 @@ export default function ShiftPlanner({
 }
 
 function Cell({
+  t,
   cell,
   type,
   label,
   locked,
   onOpen,
 }: {
+  t: T;
   cell: PlannerCell;
   type: PlannerType | undefined;
   label: string;
@@ -490,10 +510,10 @@ function Cell({
       {cell.shift ? (
         <span className="block">
           <span className="block whitespace-nowrap text-[13px] font-semibold tabular-nums text-paper">
-            {cell.shift.start}–{cell.shift.end}
+            {t.d(`${cell.shift.start}–${cell.shift.end}`)}
           </span>
           <span className="block truncate text-[13px] text-paper/85">
-            {type ? type.name : cell.shift.break ? `Pause ${cell.shift.break} min.` : ""}
+            {type ? t.typeName(type.name) : cell.shift.break ? t("Pause {min} min.", { min: cell.shift.break }) : ""}
           </span>
           {cell.shift.task && (
             <span
@@ -513,7 +533,7 @@ function Cell({
         /* A norm is what applies without a shift, not a shift (14 December
            2026): dashed and plain, so it does not read as one planned. */
         <span className="block text-[13px] tabular-nums text-paper/70">
-          <span className="sr-only">Ingen vagt, </span>
+          <span className="sr-only">{t("Ingen vagt,")} </span>
           {cell.norm}
         </span>
       ) : cell.off ? null : (
@@ -535,16 +555,16 @@ function Cell({
           data-plan-warning
         >
           {cell.warnings[0]}
-          {cell.warnings.length > 1 ? ` +${cell.warnings.length - 1}` : ""}
+          {cell.warnings.length > 1 ? ` +${t.d(cell.warnings.length - 1)}` : ""}
         </span>
       )}
       {cell.changed && (
         <span
-          className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-300"
+          className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-300"
           aria-hidden="true"
         />
       )}
-      {cell.changed && <span className="sr-only">Ikke sendt</span>}
+      {cell.changed && <span className="sr-only">{t("Ikke sendt")}</span>}
     </>
   );
   const surface = cell.shift
@@ -554,7 +574,7 @@ function Cell({
       : "border border-dashed border-white/10 bg-transparent";
   /* A past day is faded, not washed out: at 60% its paper/75 lines fell to
      4.46:1 on the panel (8 December 2026); at 80% they keep 6.9:1. */
-  const className = `relative block min-h-[60px] w-full rounded-lg px-2 py-1.5 text-left ${surface} ${
+  const className = `relative block min-h-[60px] w-full rounded-lg px-2 py-1.5 text-start ${surface} ${
     cell.past ? "opacity-80" : ""
   }`;
   if (locked) return <div className={className}>{body}</div>;
@@ -562,20 +582,23 @@ function Cell({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={[
-        `${cell.shift ? "Ret vagt" : "Tilføj vagt"}, ${label}`,
-        cell.shift ? `${cell.shift.start} til ${cell.shift.end}` : cell.norm,
-        type?.name,
-        cell.shift?.task ? `opgave ${cell.shift.task}` : null,
-        cell.shift?.note,
-        cell.off,
-        cell.unavailable ? cell.unavailable.toLowerCase() : null,
-        ...cell.warnings,
-        cell.changed ? "ikke sendt" : null,
-      ]
-        .filter(Boolean)
-        .join(", ")}
-      title={cell.warnings.join(", ") || undefined}
+      aria-label={t.join(
+        [
+          cell.shift ? t("Ret vagt") : t("Tilføj vagt"),
+          label,
+          cell.shift
+            ? t("{from} til {to}", { from: t.d(cell.shift.start), to: t.d(cell.shift.end) })
+            : cell.norm,
+          type?.name,
+          cell.shift?.task ? t("opgave {task}", { task: cell.shift.task }) : null,
+          cell.shift?.note,
+          cell.off,
+          cell.unavailable ? cell.unavailable.toLocaleLowerCase(t.lang === "fa" ? "fa" : "da-DK") : null,
+          ...cell.warnings,
+          cell.changed ? t("ikke sendt") : null,
+        ].filter((part): part is string => Boolean(part)),
+      )}
+      title={t.join(cell.warnings) || undefined}
       className={`${className} transition-colors hover:ring-2 hover:ring-brand-300/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300`}
       data-plan-open
     >
@@ -585,6 +608,7 @@ function Cell({
 }
 
 function DayEditor({
+  t,
   week,
   row,
   cell,
@@ -595,6 +619,7 @@ function DayEditor({
   onClose,
   department,
 }: {
+  t: T;
   department: string | null;
   week: string;
   row: PlannerRow;
@@ -626,11 +651,16 @@ function DayEditor({
           </h2>
           <p className="text-sm text-paper/85">
             {day.label}
-            {cell.shift ? `, nu ${cell.shift.start}–${cell.shift.end}` : ""}
+            {cell.shift
+              ? `${t.lang === "fa" ? "، " : ", "}${t("nu {from}–{to}", {
+                  from: t.d(cell.shift.start),
+                  to: t.d(cell.shift.end),
+                })}`
+              : ""}
           </p>
         </div>
         <button type="button" onClick={onClose} className={BUTTON}>
-          Luk
+          {t("Luk")}
         </button>
       </div>
 
@@ -639,9 +669,15 @@ function DayEditor({
           className="grid gap-1 rounded-lg bg-amber-400/[0.08] p-3 text-sm text-amber-100"
           data-dialog-warnings
         >
-          {cell.past && <li>Dagen er gået. En ændring ændrer dagens normtid og saldo.</li>}
+          {cell.past && <li>{t("Dagen er gået. En ændring ændrer dagens normtid og saldo.")}</li>}
           {cell.off && <li>{cell.off}</li>}
-          {cell.unavailable && <li>Har meldt: {cell.unavailable.toLowerCase()}</li>}
+          {cell.unavailable && (
+            <li>
+              {t("Har meldt: {what}", {
+                what: cell.unavailable.toLocaleLowerCase(t.lang === "fa" ? "fa" : "da-DK"),
+              })}
+            </li>
+          )}
           {cell.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
@@ -650,11 +686,16 @@ function DayEditor({
 
       <div>
         <label htmlFor="plan-task" className="text-sm font-semibold">
-          Opgave (valgfri)
+          {t("Opgave (valgfri)")}
         </label>
         <p className="text-[13px] text-paper/85">
-          Hvad {row.name.split(" ")[0]} laver{wholeWeek ? " hver dag" : " den dag"}, fx kasse eller
-          lager. Holdet ser det.
+          {wholeWeek
+            ? t("Hvad {name} laver hver dag, fx kasse eller lager. Holdet ser det.", {
+                name: row.name.split(" ")[0],
+              })
+            : t("Hvad {name} laver den dag, fx kasse eller lager. Holdet ser det.", {
+                name: row.name.split(" ")[0],
+              })}
         </p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           <input
@@ -663,7 +704,7 @@ function DayEditor({
             value={task}
             onChange={(event) => setTask(event.target.value)}
             maxLength={60}
-            placeholder="Fx Kasse"
+            placeholder={t("Fx Kasse")}
             className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1`}
             data-plan-task-input
           />
@@ -676,7 +717,7 @@ function DayEditor({
               {cell.shift.note && <input type="hidden" name="note" value={cell.shift.note} />}
               {cell.shift.typeId && <input type="hidden" name="type" value={cell.shift.typeId} />}
               <button name="op" value="set" className={PRIMARY_BUTTON} data-plan-task-save>
-                Gem opgaven
+                {t("Gem opgaven")}
               </button>
             </form>
           )}
@@ -684,7 +725,7 @@ function DayEditor({
       </div>
 
       <div>
-        <p className="text-sm font-semibold">{wholeWeek ? "Mandag til fredag" : "Vælg vagt"}</p>
+        <p className="text-sm font-semibold">{wholeWeek ? t("Mandag til fredag") : t("Vælg vagt")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {types.map((type) => (
             <form key={type.id} method="post" action={ENDPOINT}>
@@ -696,7 +737,7 @@ function DayEditor({
               <button
                 name="op"
                 value={wholeWeek ? "weekdays" : "set"}
-                className={`flex min-h-[52px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm ring-1 transition-colors hover:ring-2 ${TINT[type.color]}`}
+                className={`flex min-h-[52px] w-full items-center gap-2 rounded-lg px-3 text-start text-sm ring-1 transition-colors hover:ring-2 ${TINT[type.color]}`}
                 data-shift-type={type.name}
               >
                 <span
@@ -704,9 +745,9 @@ function DayEditor({
                   className={`h-2.5 w-2.5 flex-none rounded-full ${SWATCH[type.color]}`}
                 />
                 <span className="min-w-0">
-                  <span className="block font-semibold">{type.name}</span>
+                  <span className="block font-semibold">{t.typeName(type.name)}</span>
                   <span className="block text-[13px] tabular-nums text-paper/85">
-                    {type.start}–{type.end}
+                    {t.d(`${type.start}–${type.end}`)}
                   </span>
                 </span>
               </button>
@@ -721,12 +762,12 @@ function DayEditor({
               <button
                 name="op"
                 value="set"
-                className={`${BUTTON} min-h-[52px] w-full justify-start text-left`}
+                className={`${BUTTON} min-h-[52px] w-full justify-start text-start`}
               >
                 <span>
-                  <span className="block">Fast tid</span>
+                  <span className="block">{t("Fast tid")}</span>
                   <span className="block text-[13px] font-normal tabular-nums text-paper/85">
-                    {cell.fixed.start}–{cell.fixed.end}
+                    {t.d(`${cell.fixed.start}–${cell.fixed.end}`)}
                   </span>
                 </span>
               </button>
@@ -742,7 +783,7 @@ function DayEditor({
               className="check"
               data-whole-week
             />
-            Læg vagttypen mandag til fredag i hele ugen
+            {t("Læg vagttypen mandag til fredag i hele ugen")}
           </label>
         )}
       </div>
@@ -750,12 +791,12 @@ function DayEditor({
       {!wholeWeek && (
         <details className="rounded-lg bg-[var(--admin-inset)] p-3" data-own-time>
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold">
-            Andet tidspunkt
+            {t("Andet tidspunkt")}
           </summary>
           <form method="post" action={ENDPOINT} className="mt-2 grid grid-cols-2 gap-2">
             {hidden}
             <label className="text-[13px] text-paper/85">
-              Møder
+              {t("Møder")}
               <input
                 name="start"
                 type="time"
@@ -765,7 +806,7 @@ function DayEditor({
               />
             </label>
             <label className="text-[13px] text-paper/85">
-              Går
+              {t("Går")}
               <input
                 name="end"
                 type="time"
@@ -775,17 +816,17 @@ function DayEditor({
               />
             </label>
             <label className="text-[13px] text-paper/85">
-              Pause (min.)
+              {t("Pause (min.)")}
               <input
                 name="break"
                 inputMode="numeric"
                 maxLength={3}
-                defaultValue={String(suggestion.break)}
+                defaultValue={t.input(suggestion.break)}
                 className={`${INPUT} mt-1 block w-full`}
               />
             </label>
             <label className="text-[13px] text-paper/85">
-              Note (valgfri)
+              {t("Note (valgfri)")}
               <input
                 name="note"
                 maxLength={120}
@@ -794,7 +835,7 @@ function DayEditor({
               />
             </label>
             <button name="op" value="set" className={`${PRIMARY_BUTTON} col-span-2`}>
-              Gem vagt
+              {t("Gem vagt")}
             </button>
           </form>
         </details>
@@ -804,7 +845,7 @@ function DayEditor({
         <form method="post" action={ENDPOINT}>
           {hidden}
           <button name="op" value="remove" className={`${BUTTON} w-full`} data-remove-shift>
-            Fjern vagten
+            {t("Fjern vagten")}
           </button>
         </form>
       )}
@@ -819,6 +860,7 @@ function DayEditor({
  * Anmodninger, beside the swaps.
  */
 function OpenEditor({
+  t,
   day,
   items,
   types,
@@ -826,6 +868,7 @@ function OpenEditor({
   department,
   onClose,
 }: {
+  t: T;
   day: PlannerDay;
   items: PlannerOpen[];
   types: PlannerType[];
@@ -838,7 +881,7 @@ function OpenEditor({
   const chosen = types.find((item) => item.id === type);
   const [start, setStart] = useState(first?.start ?? "08:00");
   const [end, setEnd] = useState(first?.end ?? "16:00");
-  const [rest, setRest] = useState(String(first?.break ?? 30));
+  const [rest, setRest] = useState(t.input(first?.break ?? 30));
   const typeName = new Map(types.map((item) => [item.id, item.name]));
   const hidden = (
     <>
@@ -851,12 +894,12 @@ function OpenEditor({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="shift-dialog-title" className="font-display text-lg font-extrabold">
-            Ledige vagter
+            {t("Ledige vagter")}
           </h2>
           <p className="text-sm text-paper/85">{day.label}</p>
         </div>
         <button type="button" onClick={onClose} className={BUTTON}>
-          Luk
+          {t("Luk")}
         </button>
       </div>
 
@@ -870,18 +913,22 @@ function OpenEditor({
             >
               <span className="min-w-0">
                 <span className="block font-semibold tabular-nums">
-                  {item.start}–{item.end}
+                  {t.d(`${item.start}–${item.end}`)}
                   {item.typeId && typeName.get(item.typeId) ? ` ${typeName.get(item.typeId)}` : ""}
                 </span>
                 <span className="block text-[13px] text-paper/85">
-                  {item.owner ? `Frigivet af ${item.owner}` : "Lagt op af dig"}
+                  {item.owner ? t("Frigivet af {name}", { name: item.owner }) : t("Lagt op af dig")}
                   {item.department
-                    ? `, for ${departments.find((entry) => entry.id === item.department)?.name ?? "en afdeling"}`
+                    ? t(", for {department}", {
+                        department:
+                          departments.find((entry) => entry.id === item.department)?.name ??
+                          t("en afdeling"),
+                      })
                     : ""}
                 </span>
                 {item.requester && (
                   <span className="block text-[13px] text-amber-200">
-                    {item.requester} beder om den. Svar under Anmodninger.
+                    {t("{name} beder om den. Svar under Anmodninger.", { name: item.requester })}
                   </span>
                 )}
                 {item.task && (
@@ -895,7 +942,7 @@ function OpenEditor({
                 {hidden}
                 <input type="hidden" name="id" value={item.id} />
                 <button name="op" value="cancel" className={BUTTON}>
-                  Tag ned
+                  {t("Tag ned")}
                 </button>
               </form>
             </li>
@@ -905,9 +952,9 @@ function OpenEditor({
 
       <form method="post" action="/api/admin/medarbejdere/open" className="grid grid-cols-2 gap-2">
         {hidden}
-        <p className="col-span-2 text-sm font-semibold">Læg en ledig vagt op</p>
+        <p className="col-span-2 text-sm font-semibold">{t("Læg en ledig vagt op")}</p>
         <label className="col-span-2 text-[13px] text-paper/85">
-          Vagt
+          {t("Vagt")}
           <select
             name="type"
             value={type}
@@ -917,21 +964,21 @@ function OpenEditor({
               if (next) {
                 setStart(next.start);
                 setEnd(next.end);
-                setRest(String(next.break));
+                setRest(t.input(next.break));
               }
             }}
             className={`${INPUT} mt-1 block w-full`}
           >
             {types.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} {item.start}–{item.end}
+                {t.typeName(item.name)} {t.d(`${item.start}–${item.end}`)}
               </option>
             ))}
-            <option value="">Andet tidspunkt</option>
+            <option value="">{t("Andet tidspunkt")}</option>
           </select>
         </label>
         <label className="text-[13px] text-paper/85">
-          Møder
+          {t("Møder")}
           <input
             name="start"
             type="time"
@@ -943,7 +990,7 @@ function OpenEditor({
           />
         </label>
         <label className="text-[13px] text-paper/85">
-          Går
+          {t("Går")}
           <input
             name="end"
             type="time"
@@ -955,7 +1002,7 @@ function OpenEditor({
           />
         </label>
         <label className="text-[13px] text-paper/85">
-          Pause (min.)
+          {t("Pause (min.)")}
           <input
             name="break"
             inputMode="numeric"
@@ -967,9 +1014,9 @@ function OpenEditor({
           />
         </label>
         <label className="text-[13px] text-paper/85">
-          For
+          {t("For")}
           <select name="for" defaultValue="" className={`${INPUT} mt-1 block w-full`}>
-            <option value="">Alle</option>
+            <option value="">{t("Alle")}</option>
             {departments.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -978,21 +1025,21 @@ function OpenEditor({
           </select>
         </label>
         <label className="col-span-2 text-[13px] text-paper/85">
-          Opgave (valgfri)
+          {t("Opgave (valgfri)")}
           <input
             name="task"
             list="plan-tasks"
             maxLength={60}
-            placeholder="Fx Kasse"
+            placeholder={t("Fx Kasse")}
             className={`${INPUT} mt-1 block w-full`}
           />
         </label>
         <label className="col-span-2 text-[13px] text-paper/85">
-          Note (valgfri)
+          {t("Note (valgfri)")}
           <input name="note" maxLength={120} className={`${INPUT} mt-1 block w-full`} />
         </label>
         <button name="op" value="add" className={`${PRIMARY_BUTTON} col-span-2`} data-open-add>
-          Læg vagten op
+          {t("Læg vagten op")}
         </button>
       </form>
     </div>

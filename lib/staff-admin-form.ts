@@ -24,6 +24,21 @@ export const field = (form: FormData, name: string, max = 200) => {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 };
 
+/*
+ * A number as a Persian or Arabic keyboard types it (18 December 2026: the
+ * staff section can be shown in Persian, and a phone's number pad there
+ * gives ۳۷٫۵): its digits as Latin digits, its decimal sign as a comma.
+ * Only for fields that hold a number; a note keeps what was typed.
+ */
+export const latinDigits = (value: string) =>
+  value
+    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/\u066B/g, ",")
+    .replace(/\u066C/g, "");
+export const numberField = (form: FormData, name: string, max = 200) =>
+  latinDigits(field(form, name, max));
+
 export const uuid = (value: string) => (/^[0-9a-f-]{36}$/.test(value) ? value : null);
 
 /** Hours as typed ("37", "37,5", "37:30") into minutes. */
@@ -46,7 +61,7 @@ export function scheduleFrom(form: FormData): Schedule | null | "invalid" {
     raw[key] = {
       start: field(form, `d${key}_start`, 5),
       end: field(form, `d${key}_end`, 5),
-      break: Number(field(form, `d${key}_break`, 3) || "0"),
+      break: Number(numberField(form, `d${key}_break`, 3) || "0"),
     };
   }
   if (!Object.keys(raw).length) return null;
@@ -67,10 +82,10 @@ export function staffInputFrom(form: FormData): StaffInput {
       ? field(form, "employment", 10)
       : "fuldtid") as StaffInput["employment"],
     country: field(form, "country", 2) === "NO" ? "NO" : "DK",
-    weeklyMinutes: minutesFromHours(field(form, "hours", 8)),
+    weeklyMinutes: minutesFromHours(numberField(form, "hours", 8)),
     startedOn: field(form, "started", 10),
     endedOn: field(form, "ended", 10) || null,
-    hourlyRateOre: oreFromKroner(field(form, "rate", 12)),
+    hourlyRateOre: oreFromKroner(numberField(form, "rate", 12)),
     emergencyName: field(form, "emergency_name", 120) || null,
     emergencyPhone: field(form, "emergency_phone", 20) || null,
   };

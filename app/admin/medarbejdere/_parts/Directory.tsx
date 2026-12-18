@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BUTTON, CARD, INPUT } from "@/components/admin/tokens";
 import AutoSubmit from "@/components/admin/AutoSubmit";
 import LeaderCrown from "@/components/admin/LeaderCrown";
+import type { T } from "@/lib/panel-i18n";
 import { ABSENCE_LABEL, EMPLOYMENT_LABEL } from "@/lib/staff-copy";
 import { type BoardRow } from "@/lib/staff-db";
 import {
@@ -16,6 +17,7 @@ import {
 import { type Query, scalar, STATE, initials } from "./shared";
 
 export function Directory({
+  t,
   waiting,
   attentionIds,
   attentionNotes,
@@ -30,6 +32,7 @@ export function Directory({
   monday,
   now,
 }: {
+  t: T;
   waiting: Record<string, { requests: number; absences: number; unread: number }>;
   attentionIds: string[];
   attentionNotes: Record<string, string>;
@@ -113,7 +116,7 @@ export function Directory({
   );
   const groups = [
     ...departments.map((item) => ({ key: item.id, name: item.name })),
-    { key: "", name: "Uden afdeling" },
+    { key: "", name: t("Uden afdeling") },
   ]
     .map((group) => ({
       ...group,
@@ -127,13 +130,17 @@ export function Directory({
   const statusOf = (person: BoardRow) => {
     if (person.state.state !== "out") return null;
     const away = absenceOn(today, person.absences);
-    if (away) return { label: `${ABSENCE_LABEL.da[away.kind]} i dag`, dot: "bg-amber-300" };
+    if (away)
+      return {
+        label: t("{kind} i dag", { kind: t(ABSENCE_LABEL.da[away.kind]) }),
+        dot: "bg-amber-300",
+      };
     const dayPlan = planFor(today, person);
-    if (!dayPlan) return { label: "Fri i dag", dot: "bg-white/30" };
+    if (!dayPlan) return { label: t("Fri i dag"), dot: "bg-white/30" };
     /* The shift chip already says when (14 December 2026): "Møder 07:00"
        beside "Vagt i dag 07:00–15:00" said it twice. */
     if (dayPlan.start > nowTime) return null;
-    if (missingIds.includes(person.id)) return { label: "Ikke mødt", dot: "bg-amber-300" };
+    if (missingIds.includes(person.id)) return { label: t("Ikke mødt"), dot: "bg-amber-300" };
     return null;
   };
 
@@ -141,7 +148,7 @@ export function Directory({
     <div id="personale" className="space-y-5">
       <form
         role="search"
-        aria-label="Filtrér medarbejdere"
+        aria-label={t("Filtrér medarbejdere")}
         method="get"
         action="/admin/medarbejdere"
         className="group grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]"
@@ -149,7 +156,7 @@ export function Directory({
         <input type="hidden" name="vis" value="personale" />
         <div className="col-span-2 min-w-0 sm:col-span-1">
           <label htmlFor="staff-search" className="sr-only">
-            Søg efter navn, nummer, brugernavn eller stilling
+            {t("Søg efter navn, nummer, brugernavn eller stilling")}
           </label>
           <input
             id="staff-search"
@@ -157,12 +164,12 @@ export function Directory({
             name="q"
             defaultValue={q}
             maxLength={80}
-            placeholder="Navn, nummer, brugernavn eller stilling"
+            placeholder={t("Navn, nummer, brugernavn eller stilling")}
             className={`${INPUT} w-full placeholder:text-paper/65`}
           />
         </div>
         <label className="sr-only" htmlFor="staff-department-filter">
-          Afdeling
+          {t("Afdeling")}
         </label>
         <select
           id="staff-department-filter"
@@ -170,58 +177,59 @@ export function Directory({
           defaultValue={department}
           className={INPUT}
         >
-          <option value="">Alle afdelinger</option>
+          <option value="">{t("Alle afdelinger")}</option>
           {departments.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>
           ))}
-          <option value="ingen">Uden afdeling</option>
+          <option value="ingen">{t("Uden afdeling")}</option>
         </select>
         <label className="sr-only" htmlFor="staff-status-filter">
-          Status
+          {t("Status")}
         </label>
         <select id="staff-status-filter" name="status" defaultValue={status} className={INPUT}>
-          <option value="aktive">Aktive</option>
-          <option value="vagt">På vagt i dag</option>
-          <option value="inde">Inde lige nu</option>
-          <option value="pause">På pause</option>
-          <option value="ude">Ude lige nu</option>
-          <option value="mangler">Ikke mødt efter planen</option>
-          <option value="fravaer">Fravær i dag</option>
-          <option value="handling">Kræver handling</option>
-          <option value="fratraadte">Fratrådte</option>
-          <option value="alle">Alle</option>
+          <option value="aktive">{t("Aktive")}</option>
+          <option value="vagt">{t("På vagt i dag")}</option>
+          <option value="inde">{t("Inde lige nu")}</option>
+          <option value="pause">{t("På pause")}</option>
+          <option value="ude">{t("Ude lige nu")}</option>
+          <option value="mangler">{t("Ikke mødt efter planen")}</option>
+          <option value="fravaer">{t("Fravær i dag")}</option>
+          <option value="handling">{t("Kræver handling")}</option>
+          <option value="fratraadte">{t("Fratrådte")}</option>
+          <option value="alle">{t("Alle")}</option>
         </select>
         <label className="sr-only" htmlFor="staff-sort">
-          Sortér
+          {t("Sortér")}
         </label>
         <select id="staff-sort" name="sort" defaultValue={sort} className={INPUT}>
-          <option value="navn">Navn</option>
-          <option value="status">Inde først</option>
-          <option value="saldo">Laveste saldo</option>
+          <option value="navn">{t("Navn")}</option>
+          <option value="status">{t("Inde først")}</option>
+          <option value="saldo">{t("Laveste saldo")}</option>
         </select>
         {/* With script a choice applies at once (AutoSubmit); the button
             sends a typed search, and the form without script. */}
-        <button className={BUTTON}>Søg</button>
+        <button className={BUTTON}>{t("Søg")}</button>
         <AutoSubmit />
       </form>
 
       {status === "handling" && (
         <p className="text-sm text-paper/75" data-attention-filter>
-          Anmodninger, ulæste beskeder, manglende fremmøde og dage med bemærkninger.{" "}
+          {t("Anmodninger, ulæste beskeder, manglende fremmøde og dage med bemærkninger.")}{" "}
           <Link
             href="/admin/medarbejdere?vis=fravaer"
             className="inline-flex min-h-[44px] items-center font-semibold text-brand-200 hover:text-paper"
           >
-            Besvar anmodninger
+            {t("Besvar anmodninger")}
           </Link>
         </p>
       )}
 
       <p className="text-sm tabular-nums text-paper/75" data-staff-shown={shown.length}>
-        {shown.length} {shown.length === 1 ? "medarbejder" : "medarbejdere"}, uge {isoWeek(today)}{" "}
-        indtil nu
+        {t.n("{n} medarbejder, uge {week} indtil nu", "{n} medarbejdere, uge {week} indtil nu", shown.length, {
+          week: t.d(isoWeek(today)),
+        })}
       </p>
 
       {groups.length ? (
@@ -236,7 +244,7 @@ export function Directory({
               className="flex items-baseline justify-between gap-2 px-5 pt-4 font-semibold"
             >
               {group.name}
-              <span className="text-sm font-normal text-paper/70">{group.people.length}</span>
+              <span className="text-sm font-normal text-paper/70">{t.num(group.people.length)}</span>
             </h2>
             <ul className="mt-2">
               {group.people.map((person) => {
@@ -254,16 +262,14 @@ export function Directory({
                   person.locked_until && Date.parse(person.locked_until) > now.getTime();
                 const waits = waiting[person.id];
                 const waitText = waits
-                  ? [
-                      waits.unread
-                        ? `${waits.unread} ${waits.unread === 1 ? "ny besked" : "nye beskeder"}`
-                        : "",
-                      waits.requests + waits.absences
-                        ? `${waits.requests + waits.absences} ${waits.requests + waits.absences === 1 ? "anmodning" : "anmodninger"}`
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(", ")
+                  ? t.join(
+                      [
+                        waits.unread ? t.n("{n} ny besked", "{n} nye beskeder", waits.unread) : "",
+                        waits.requests + waits.absences
+                          ? t.n("{n} anmodning", "{n} anmodninger", waits.requests + waits.absences)
+                          : "",
+                      ].filter(Boolean),
+                    )
                   : "";
                 return (
                   <li
@@ -289,11 +295,11 @@ export function Directory({
                         <span className="block truncate text-sm font-semibold">
                           {person.name}
                           {!person.active && (
-                            <span className="font-normal text-paper/70"> (fratrådt)</span>
+                            <span className="font-normal text-paper/70"> {t("(fratrådt)")}</span>
                           )}
                           {leaderIds.includes(person.id) && (
-                            <span className="ml-1.5 inline-flex align-[-2px]">
-                              <LeaderCrown />
+                            <span className="ms-1.5 inline-flex align-[-2px]">
+                              <LeaderCrown label={t("Leder")} />
                             </span>
                           )}
                         </span>
@@ -302,15 +308,24 @@ export function Directory({
                             className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-brand-500/15 px-2 py-0.5 text-[13px] font-semibold tabular-nums text-brand-100"
                             data-shift-today={person.name}
                           >
-                            Vagt i dag {shiftToday(person)?.start}–{shiftToday(person)?.end}
+                            {t("Vagt i dag {from}–{to}", {
+                              from: t.d(shiftToday(person)?.start ?? ""),
+                              to: t.d(shiftToday(person)?.end ?? ""),
+                            })}
                           </span>
                         )}
                         <span className="block truncate text-[13px] leading-5 text-paper/70">
-                          Nr. {person.number}
-                          {person.username ? `, ${person.username}` : ""}
-                          {person.title ? `, ${person.title}` : ""}
-                          {`, ${EMPLOYMENT_LABEL.da[person.employment].toLowerCase()}`}
-                          {locked ? ", låst" : ""}
+                          {t.join(
+                            [
+                              t("Nr. {number}", { number: person.number }),
+                              person.username ?? "",
+                              person.title ?? "",
+                              t(EMPLOYMENT_LABEL.da[person.employment]).toLocaleLowerCase(
+                                t.lang === "fa" ? "fa" : "da-DK",
+                              ),
+                              locked ? t("låst") : "",
+                            ].filter(Boolean),
+                          )}
                         </span>
                       </span>
                       <span className="col-start-2 inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-sm sm:col-start-auto">
@@ -320,22 +335,34 @@ export function Directory({
                         />
                         {statusOf(person)?.label ?? (
                           <>
-                            {STATE[person.state.state].label}
-                            {person.state.since ? ` siden ${localTime(person.state.since)}` : ""}
+                            {person.state.since
+                              ? t("{state} siden {time}", {
+                                  state: t(STATE[person.state.state].label),
+                                  time: t.d(localTime(person.state.since)),
+                                })
+                              : t(STATE[person.state.state].label)}
                           </>
                         )}
                       </span>
-                      <span className="col-start-2 text-sm tabular-nums text-paper/85 sm:col-start-auto sm:whitespace-nowrap sm:text-right">
+                      <span
+                        className={`col-start-2 text-sm tabular-nums text-paper/85 sm:col-start-auto sm:text-end ${
+                          /* Persian says the same in more width: it wraps
+                             rather than running out of the card. */
+                          t.lang === "fa" ? "" : "sm:whitespace-nowrap"
+                        }`}
+                      >
                         {quiet && todayMinutes === 0 ? (
-                          <span className="text-paper/65">Ingen timer i ugen endnu</span>
+                          <span className="text-paper/65">{t("Ingen timer i ugen endnu")}</span>
                         ) : (
                           <>
-                            I dag {formatMinutes(todayMinutes)}, ugen{" "}
-                            {formatMinutes(week.workedMinutes)}
+                            {t("I dag {today}, ugen {week}", {
+                              today: t.d(formatMinutes(todayMinutes)),
+                              week: t.d(formatMinutes(week.workedMinutes)),
+                            })}
                             {person.employment !== "timeloen" && (
                               <>
                                 {" "}
-                                af {formatMinutes(week.owedMinutes)}, saldo{" "}
+                                {t("af {owed}, saldo", { owed: t.d(formatMinutes(week.owedMinutes)) })}{" "}
                                 <span
                                   className={
                                     week.balanceMinutes < 0
@@ -345,7 +372,7 @@ export function Directory({
                                         : ""
                                   }
                                 >
-                                  {formatMinutes(week.balanceMinutes, true)}
+                                  {t.d(formatMinutes(week.balanceMinutes, true))}
                                 </span>
                               </>
                             )}
@@ -366,7 +393,7 @@ export function Directory({
                         )}
                         {week.flagged ? (
                           <span className="block text-[13px] text-amber-300">
-                            {week.flagged === 1 ? "1 dag" : `${week.flagged} dage`} med bemærkning
+                            {t.n("{n} dag med bemærkning", "{n} dage med bemærkning", week.flagged)}
                           </span>
                         ) : null}
                       </span>
@@ -380,13 +407,13 @@ export function Directory({
       ) : (
         <p className={`${CARD} p-5 text-sm text-paper/75`}>
           {board.length
-            ? "Ingen medarbejdere passer til søgningen."
-            : "Der er ingen medarbejdere endnu. Opret den første med knappen øverst."}
+            ? t("Ingen medarbejdere passer til søgningen.")
+            : t("Der er ingen medarbejdere endnu. Opret den første med knappen øverst.")}
         </p>
       )}
       {departmentName.size === 0 && board.length > 0 && (
         <p className="text-sm text-paper/75">
-          Tip: opret afdelinger under fanen Afdelinger, så oversigten grupperes efter dem.
+          {t("Tip: opret afdelinger under fanen Afdelinger, så oversigten grupperes efter dem.")}
         </p>
       )}
     </div>

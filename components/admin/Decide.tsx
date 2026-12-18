@@ -1,3 +1,6 @@
+import { COMMON } from "@/lib/panel-i18n/common";
+import { makeT, type PanelLang } from "@/lib/panel-i18n";
+
 import Confirm from "./Confirm";
 import { INPUT, PRIMARY_BUTTON } from "./tokens";
 
@@ -12,12 +15,16 @@ export default function Decide({
   action,
   fields,
   id,
+  lang = "da",
 }: {
   action: string;
   fields: Record<string, string>;
   /** Unique on the page, for the fields' ids. */
   id: string;
+  /** The staff section's language (lib/panel-i18n); Danish elsewhere. */
+  lang?: PanelLang;
 }) {
+  const t = makeT(lang, COMMON);
   return (
     <div className="mt-3 flex flex-wrap items-end gap-2" data-decide={id}>
       <form
@@ -30,7 +37,7 @@ export default function Decide({
         ))}
         <div className="min-w-0">
           <label htmlFor={`approve-${id}`} className="text-[13px] text-paper/75">
-            Besked med svaret (valgfri)
+            {t("Besked med svaret (valgfri)")}
           </label>
           <input
             id={`approve-${id}`}
@@ -40,18 +47,18 @@ export default function Decide({
           />
         </div>
         <button name="op" value="approve" className={PRIMARY_BUTTON}>
-          Godkend
+          {t("Godkend")}
         </button>
       </form>
       <Confirm
-        label="Afvis"
+        label={t("Afvis")}
         action={action}
         fields={{ ...fields, op: "reject" }}
-        submitLabel="Afvis anmodningen"
+        submitLabel={t("Afvis anmodningen")}
         align="right"
       >
         <label htmlFor={`reject-${id}`} className="block text-[13px] text-paper/75">
-          Hvorfor? Medarbejderen ser svaret.
+          {t("Hvorfor? Medarbejderen ser svaret.")}
         </label>
         <input
           id={`reject-${id}`}

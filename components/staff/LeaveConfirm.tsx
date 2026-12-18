@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 
+import { makeT, type PanelLang } from "@/lib/panel-i18n";
+import { FORMS } from "@/lib/panel-i18n/forms";
+
 /*
  * Unticking "Aktiv" on an active employee is a leaving (13 December 2026):
  * saved with the profile it signed every phone out, closed the clock and
@@ -13,12 +16,15 @@ export default function LeaveConfirm({
   name,
   leads,
   coming,
+  lang = "da",
 }: {
+  lang?: PanelLang;
   name: string;
   leads: boolean;
   /** Planned shifts after today: they become open shifts in the department. */
   coming: number;
 }) {
+  const t = makeT(lang, FORMS);
   const [off, setOff] = useState(false);
   useEffect(() => {
     const box = document.getElementById("staff-active") as HTMLInputElement | null;
@@ -40,10 +46,15 @@ export default function LeaveConfirm({
         data-leave-confirm
       />
       <span>
-        {name} er fratrådt: alle telefoner logges ud, og stemplingen lukkes
-        {leads ? ", og rollen som leder ophører for altid" : ""}.
+        {leads
+          ? t("{name} er fratrådt: alle telefoner logges ud, og stemplingen lukkes, og rollen som leder ophører for altid.", { name })
+          : t("{name} er fratrådt: alle telefoner logges ud, og stemplingen lukkes.", { name })}
         {coming > 0 &&
-          ` ${coming === 1 ? "Den planlagte vagt" : `De ${coming} planlagte vagter`} efter i dag ${coming === 1 ? "bliver en ledig vagt" : "bliver ledige vagter"} i afdelingen.`}
+          ` ${t.n(
+            "Den planlagte vagt efter i dag bliver en ledig vagt i afdelingen.",
+            "De {n} planlagte vagter efter i dag bliver ledige vagter i afdelingen.",
+            coming,
+          )}`}
       </span>
     </label>
   );

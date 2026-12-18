@@ -1,12 +1,14 @@
 import { BUTTON, INPUT } from "@/components/admin/tokens";
-import { monthName } from "@/lib/staff-copy";
+import type { T } from "@/lib/panel-i18n";
 import { adminExportMonth } from "@/lib/staff-db";
 import { formatMinutes, isIsoDate, summarize } from "@/lib/staff-time";
 
 /** The month's sums per employee, as the summary file will have them (13 December 2026). */
 export function ExportPreview({
+  t,
   preview,
 }: {
+  t: T;
   preview: { month: string; data: Awaited<ReturnType<typeof adminExportMonth>> };
 }) {
   const { month, data } = preview;
@@ -21,7 +23,9 @@ export function ExportPreview({
   );
   return (
     <div className="mt-5 border-t border-white/10 pt-4" data-export-preview={month}>
-      <h3 className="text-sm font-semibold">Sådan ser {monthName(month, "da")} ud nu</h3>
+      <h3 className="text-sm font-semibold">
+        {t("Sådan ser {month} ud nu", { month: t.month(month) })}
+      </h3>
       <form
         method="get"
         action="/admin/medarbejdere"
@@ -29,7 +33,7 @@ export function ExportPreview({
       >
         <input type="hidden" name="vis" value="eksport" />
         <label htmlFor="preview-month" className="sr-only">
-          Måned at vise
+          {t("Måned at vise")}
         </label>
         <input
           id="preview-month"
@@ -39,31 +43,33 @@ export function ExportPreview({
           required
           className={INPUT}
         />
-        <button className={BUTTON}>Vis måned</button>
+        <button className={BUTTON}>{t("Vis måned")}</button>
       </form>
       {people.length ? (
         <>
-        <p className="mt-2 text-[13px] text-paper/75 sm:hidden">Stryg til siden for alle kolonner</p>
+        <p className="mt-2 text-[13px] text-paper/75 sm:hidden">
+          {t("Stryg til siden for alle kolonner")}
+        </p>
         <div
-          className="relative mt-2 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none]"
+          className="relative mt-2 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_24px),transparent)] sm:[mask-image:none] sm:rtl:[mask-image:none]"
           tabIndex={0}
-          aria-label={`Timer i ${monthName(month, "da")}`}
+          aria-label={t("Timer i {month}", { month: t.month(month) })}
         >
           {/* As wide as its figures, not the panel (14 December 2026): the
               numbers stood hundreds of pixels from the names on a desktop. */}
           <table className="w-full min-w-[520px] max-w-3xl text-sm">
             <thead>
-              <tr className="text-left text-[13px] text-paper/70">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  Medarbejder
+              <tr className="text-start text-[13px] text-paper/70">
+                <th scope="col" className="py-2 pe-3 font-medium">
+                  {t("Medarbejder")}
                 </th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">
-                  Arbejdet
+                <th scope="col" className="py-2 pe-3 text-end font-medium">
+                  {t("Arbejdet")}
                 </th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">
-                  Normtid
+                <th scope="col" className="py-2 pe-3 text-end font-medium">
+                  {t("Normtid")}
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 text-end font-medium">
                   +/−
                 </th>
               </tr>
@@ -79,19 +85,19 @@ export function ExportPreview({
                 );
                 return (
                   <tr key={person.id} className="border-t border-white/10">
-                    <td className="py-2 pr-3">{person.name}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {formatMinutes(sum.workedMinutes)}
+                    <td className="py-2 pe-3">{person.name}</td>
+                    <td className="py-2 pe-3 text-end tabular-nums">
+                      {t.d(formatMinutes(sum.workedMinutes))}
                     </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {person.employment === "timeloen" ? "–" : formatMinutes(sum.owedMinutes)}
+                    <td className="py-2 pe-3 text-end tabular-nums">
+                      {person.employment === "timeloen" ? "–" : t.d(formatMinutes(sum.owedMinutes))}
                     </td>
                     <td
-                      className={`py-2 text-right tabular-nums ${sum.balanceMinutes < 0 ? "text-amber-300" : ""}`}
+                      className={`py-2 text-end tabular-nums ${sum.balanceMinutes < 0 ? "text-amber-300" : ""}`}
                     >
                       {person.employment === "timeloen"
                         ? "–"
-                        : formatMinutes(sum.balanceMinutes, true)}
+                        : t.d(formatMinutes(sum.balanceMinutes, true))}
                     </td>
                   </tr>
                 );
@@ -101,7 +107,7 @@ export function ExportPreview({
         </div>
         </>
       ) : (
-        <p className="mt-2 text-sm text-paper/75">Ingen medarbejdere i måneden.</p>
+        <p className="mt-2 text-sm text-paper/75">{t("Ingen medarbejdere i måneden.")}</p>
       )}
     </div>
   );

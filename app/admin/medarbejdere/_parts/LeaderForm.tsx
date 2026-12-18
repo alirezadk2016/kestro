@@ -1,8 +1,10 @@
 import { EYEBROW, INPUT, PRIMARY_BUTTON } from "@/components/admin/tokens";
+import type { T } from "@/lib/panel-i18n";
 import { LEADER_RIGHTS, RIGHT_COPY, type LeaderRights } from "@/lib/staff-rights";
 
 /** One leader's departments and rights, new or changed: a plain form, no script. */
 export function LeaderForm({
+  t,
   id,
   departments,
   people,
@@ -10,6 +12,7 @@ export function LeaderForm({
   rights,
   person,
 }: {
+  t: T;
   id: string;
   departments: { id: string; name: string }[];
   people: { id: string; name: string }[];
@@ -26,7 +29,7 @@ export function LeaderForm({
       ) : (
         <div>
           <label htmlFor={`${id}-staff`} className={EYEBROW}>
-            Medarbejder
+            {t("Medarbejder")}
           </label>
           <select
             id={`${id}-staff`}
@@ -36,7 +39,7 @@ export function LeaderForm({
             className={`${INPUT} mt-1 block w-full sm:max-w-sm`}
           >
             <option value="" disabled>
-              Vælg en medarbejder
+              {t("Vælg en medarbejder")}
             </option>
             {people.map((item) => (
               <option key={item.id} value={item.id}>
@@ -47,7 +50,7 @@ export function LeaderForm({
         </div>
       )}
       <fieldset>
-        <legend className={EYEBROW}>Leder af</legend>
+        <legend className={EYEBROW}>{t("Leder af")}</legend>
         <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
           {departments.map((department) => (
             <label
@@ -67,7 +70,7 @@ export function LeaderForm({
         </div>
       </fieldset>
       <fieldset>
-        <legend className={EYEBROW}>Må</legend>
+        <legend className={EYEBROW}>{t("Må")}</legend>
         <ul className="mt-1 grid gap-1 sm:grid-cols-2">
           {LEADER_RIGHTS.map((right) => (
             <li key={right}>
@@ -79,15 +82,15 @@ export function LeaderForm({
                   className="check mt-0.5"
                 />
                 <span>
-                  <span className="block font-medium text-paper">{RIGHT_COPY[right].label}</span>
-                  <span className="block text-paper/75">{RIGHT_COPY[right].detail}</span>
+                  <span className="block font-medium text-paper">{t(RIGHT_COPY[right].label)}</span>
+                  <span className="block text-paper/75">{t(RIGHT_COPY[right].detail)}</span>
                 </span>
               </label>
             </li>
           ))}
         </ul>
       </fieldset>
-      <button className={PRIMARY_BUTTON}>{person ? "Gem ændringerne" : "Gør til leder"}</button>
+      <button className={PRIMARY_BUTTON}>{person ? t("Gem ændringerne") : t("Gør til leder")}</button>
     </form>
   );
 }

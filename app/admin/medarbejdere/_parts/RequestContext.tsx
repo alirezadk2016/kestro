@@ -1,13 +1,17 @@
-import { KIND_LABEL, shortDate } from "@/lib/staff-copy";
+import type { T } from "@/lib/panel-i18n";
+import { KIND_LABEL } from "@/lib/staff-copy";
 import { type BoardRow } from "@/lib/staff-db";
-import { absenceDays, localDate, localTime, planFor, weekday } from "@/lib/staff-time";
-import { DAY_SHORT, hm, names } from "./shared";
+import { absenceDays, localDate, localTime, planFor } from "@/lib/staff-time";
+import { hm, names } from "./shared";
 
-const daysDa = (value: number) =>
-  `${value.toLocaleString("da-DK", { maximumFractionDigits: 2 })} ${value === 1 ? "dag" : "dage"}`;
+const days = (t: T, value: number) =>
+  t.n("{days} dag", "{days} dage", value, {
+    days: t.d(value.toLocaleString(t.lang === "da" ? "da-DK" : "en-GB", { maximumFractionDigits: 2 })),
+  });
 
 /** Beside a leave request: what answering it means (13 December 2026). */
 export function AbsenceContext({
+  t,
   item,
   person,
   left,
@@ -16,6 +20,7 @@ export function AbsenceContext({
   awayToo,
   leaders,
 }: {
+  t: T;
   item: BoardRow["absences"][number];
   person: BoardRow;
   left: number | undefined;
@@ -35,43 +40,55 @@ export function AbsenceContext({
       <li>{waited}</li>
       {asked !== null && left !== undefined && (
         <li className={over ? "text-amber-200" : ""} data-holiday-left={left}>
-          Ferie tilbage {daysDa(left)}, anmodningen er {daysDa(asked)}
-          {over ? ": mere end saldoen" : ""}
+          {t("Ferie tilbage {left}, anmodningen er {asked}", {
+            left: days(t, left),
+            asked: days(t, asked),
+          })}
+          {over ? t(": mere end saldoen") : ""}
         </li>
       )}
       <li>
         {shifts.length
-          ? `Har vagt ${shifts
-              .slice(0, 3)
-              .map(
-                ([date, plan]) =>
-                  `${DAY_SHORT[weekday(date)]} ${shortDate(date, "da")} ${hm(plan.start)}–${hm(plan.end)}`,
-              )
-              .join(", ")}${shifts.length > 3 ? ` og ${shifts.length - 3} mere` : ""}`
-          : "Ingen vagter i perioden"}
+          ? t("Har vagt {shifts}", {
+              shifts: `${t.join(
+                shifts
+                  .slice(0, 3)
+                  .map(
+                    ([date, plan]) =>
+                      `${t.day(date)} ${t.date(date)} ${t.d(`${hm(plan.start)}–${hm(plan.end)}`)}`,
+                  ),
+              )}${shifts.length > 3 ? ` ${t("og {n} mere", { n: shifts.length - 3 })}` : ""}`,
+            })
+          : t("Ingen vagter i perioden")}
       </li>
       {awayToo.length > 0 && (
         <li>
-          Også væk i perioden:{" "}
-          {names(
-            awayToo.map((name) => ({ name })),
-            3,
-          )}
+          {t("Også væk i perioden: {names}", {
+            names: names(
+              t,
+              awayToo.map((name) => ({ name })),
+              3,
+            ),
+          })}
         </li>
       )}
-      {leaders.length > 0 && <li>{leaders.join(" og ")} kan også svare, som leder</li>}
+      {leaders.length > 0 && (
+        <li>{t("{names} kan også svare, som leder", { names: t.list(leaders) })}</li>
+      )}
     </ul>
   );
 }
 
 /** Beside a correction: what was planned and stamped that day (13 December 2026). */
 export function CorrectionContext({
+  t,
   item,
   person,
   eventsFrom,
   waited,
   leaders,
 }: {
+  t: T;
   item: { date: string };
   person: BoardRow | null;
   eventsFrom: string;
@@ -85,17 +102,28 @@ export function CorrectionContext({
   return (
     <ul className="mt-2 space-y-0.5 text-[13px] leading-5 text-paper/75" data-request-context>
       <li>{waited}</li>
-      <li>{plan ? `Planlagt ${plan.start}–${plan.end}` : "Ingen vagt planlagt den dag"}</li>
+      <li>
+        {plan
+          ? t("Planlagt {from}–{to}", { from: t.d(plan.start), to: t.d(plan.end) })
+          : t("Ingen vagt planlagt den dag")}
+      </li>
       <li>
         {item.date < eventsFrom
-          ? "Dagens stemplinger står på medarbejderens side"
+          ? t("Dagens stemplinger står på medarbejderens side")
           : stamps.length
-            ? `Stemplet: ${stamps
-                .map((event) => `${KIND_LABEL.da[event.kind].toLowerCase()} ${localTime(event.at)}`)
-                .join(", ")}`
-            : "Ingen stemplinger den dag"}
+            ? t("Stemplet: {stamps}", {
+                stamps: t.join(
+                  stamps.map(
+                    (event) =>
+                      `${t(KIND_LABEL.da[event.kind]).toLocaleLowerCase(t.lang === "fa" ? "fa" : "da-DK")} ${t.d(localTime(event.at))}`,
+                  ),
+                ),
+              })
+            : t("Ingen stemplinger den dag")}
       </li>
-      {leaders.length > 0 && <li>{leaders.join(" og ")} kan også svare, som leder</li>}
+      {leaders.length > 0 && (
+        <li>{t("{names} kan også svare, som leder", { names: t.list(leaders) })}</li>
+      )}
     </ul>
   );
 }

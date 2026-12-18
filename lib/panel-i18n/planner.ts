@@ -1,0 +1,96 @@
+import type { Dict } from "./index";
+
+/*
+ * The shift planner's words (components/staff/ShiftPlanner.tsx). Its own
+ * table because the planner is a client component: the browser downloads
+ * this one, not every page's words. A key may also stand in another table;
+ * the gate checks that both say the same.
+ */
+export const PLANNER: Dict = {
+  /* The three shift types the clock seeds (t.typeName). */
+  "Tidlig|vagttype": ["Early", "صبح"],
+  "Dag|vagttype": ["Day", "روز"],
+  "Sen|vagttype": ["Late", "عصر"],
+  "Stryg til siden for resten af ugen": [
+    "Swipe sideways for the rest of the week",
+    "برای دیدن بقیه‌ی هفته صفحه را به کنار بکشید",
+  ],
+  "Udskriv ugen": ["Print the week", "چاپ هفته"],
+  Medarbejder: ["Employee", "کارمند"],
+  "Ledige vagter": ["Open shifts", "شیفت‌های آزاد"],
+  "Til den, der beder om dem": ["For whoever asks for them", "برای هر کس که درخواست کند"],
+  "Ledige vagter, {day}: {count}": ["Open shifts, {day}: {count}", "شیفت‌های آزاد، {day}: {count}"],
+  ingen: ["none", "هیچ"],
+  "{name} beder om den": ["{name} asks for it", "{name} درخواستش کرده"],
+  "Frigivet af {name}": ["Released by {name}", "آزادشده توسط {name}"],
+  Ledig: ["Open", "آزاد"],
+  "Uden afdeling": ["Without department", "بدون بخش"],
+  "{people} af {needed}, mangler": ["{people} of {needed}, short", "{people} از {needed}، کمبود"],
+  "{people} af {needed}, over": ["{people} of {needed}, over", "{people} از {needed}، مازاد"],
+  "{people} af {needed}": ["{people} of {needed}", "{people} از {needed}"],
+  Leder: ["Leader", "مدیر بخش"],
+  "Over 48 timer": ["Over 48 hours", "بیش از ۴۸ ساعت"],
+  "Over kontrakten": ["Over the contract", "بیش از قرارداد"],
+  "I alt": ["Total", "جمع"],
+  "Kr. kun for dem med timeløn": [
+    "Kroner only for those with an hourly rate",
+    "مبلغ فقط برای کسانی که دستمزد ساعتی دارند",
+  ],
+  "{n} person": ["{n} person", "{n} نفر"],
+  "{n} personer": ["{n} people", "{n} نفر"],
+  "Mangler {n}": ["{n} short", "{n} نفر کم"],
+  "{n} over": ["{n} over", "{n} نفر اضافه"],
+  "Pause {min} min.": ["Break {min} min", "استراحت {min} دقیقه"],
+  "Ingen vagt,": ["No shift,", "بدون شیفت،"],
+  "Ikke sendt": ["Not sent", "فرستاده نشده"],
+  "Ret vagt": ["Edit shift", "ویرایش شیفت"],
+  "Tilføj vagt": ["Add shift", "افزودن شیفت"],
+  "{from} til {to}": ["{from} to {to}", "{from} تا {to}"],
+  "opgave {task}": ["task {task}", "وظیفه: {task}"],
+  "ikke sendt": ["not sent", "فرستاده نشده"],
+  "nu {from}–{to}": ["now {from}–{to}", "الان {from}–{to}"],
+  Luk: ["Close", "بستن"],
+  "Dagen er gået. En ændring ændrer dagens normtid og saldo.": [
+    "The day has passed. A change alters the day's contracted hours and balance.",
+    "این روز گذشته است. تغییر آن، ساعت موظف و مانده‌ی آن روز را عوض می‌کند.",
+  ],
+  "Har meldt: {what}": ["Has said: {what}", "اعلام کرده: {what}"],
+  "Opgave (valgfri)": ["Task (optional)", "وظیفه (اختیاری)"],
+  "Hvad {name} laver hver dag, fx kasse eller lager. Holdet ser det.": [
+    "What {name} does each day, e.g. till or stock. The team sees it.",
+    "کاری که {name} هر روز انجام می‌دهد، مثلاً صندوق یا انبار. تیم آن را می‌بیند.",
+  ],
+  "Hvad {name} laver den dag, fx kasse eller lager. Holdet ser det.": [
+    "What {name} does that day, e.g. till or stock. The team sees it.",
+    "کاری که {name} آن روز انجام می‌دهد، مثلاً صندوق یا انبار. تیم آن را می‌بیند.",
+  ],
+  "Fx Kasse": ["E.g. Till", "مثلاً صندوق"],
+  "Gem opgaven": ["Save the task", "ذخیره‌ی وظیفه"],
+  "Mandag til fredag": ["Monday to Friday", "دوشنبه تا جمعه"],
+  "Vælg vagt": ["Choose a shift", "انتخاب شیفت"],
+  "Fast tid": ["Fixed time", "زمان ثابت"],
+  "Læg vagttypen mandag til fredag i hele ugen": [
+    "Put the shift type Monday to Friday for the whole week",
+    "این نوع شیفت را برای دوشنبه تا جمعه‌ی کل هفته بگذار",
+  ],
+  "Andet tidspunkt": ["Other time", "زمان دیگر"],
+  Møder: ["Starts", "شروع"],
+  Går: ["Ends", "پایان"],
+  "Pause (min.)": ["Break (min)", "استراحت (دقیقه)"],
+  "Note (valgfri)": ["Note (optional)", "یادداشت (اختیاری)"],
+  "Gem vagt": ["Save shift", "ذخیره‌ی شیفت"],
+  "Fjern vagten": ["Remove the shift", "حذف شیفت"],
+  "Lagt op af dig": ["Posted by you", "منتشرشده توسط شما"],
+  ", for {department}": [", for {department}", "، برای {department}"],
+  "en afdeling": ["a department", "یک بخش"],
+  "{name} beder om den. Svar under Anmodninger.": [
+    "{name} asks for it. Answer under Requests.",
+    "{name} درخواستش کرده است. در «درخواست‌ها» پاسخ دهید.",
+  ],
+  "Tag ned": ["Take down", "برداشتن"],
+  "Læg en ledig vagt op": ["Post an open shift", "انتشار شیفت آزاد"],
+  Vagt: ["Shift", "شیفت"],
+  For: ["For", "برای"],
+  Alle: ["Everyone", "همه"],
+  "Læg vagten op": ["Post the shift", "انتشار شیفت"],
+};

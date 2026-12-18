@@ -21,7 +21,16 @@ import {
 } from "@/components/admin/tokens";
 import { PROBLEM, SAVED } from "@/components/staff/admin-notices";
 import StaffFields from "@/components/staff/StaffFields";
+import PanelFrame from "@/components/admin/PanelFrame";
+import PanelLanguageSwitch from "@/components/admin/PanelLanguageSwitch";
 import { requireAdmin } from "@/lib/admin-auth";
+import { k, type T } from "@/lib/panel-i18n";
+import { COMMON } from "@/lib/panel-i18n/common";
+import { EMPLOYEE } from "@/lib/panel-i18n/employee";
+import { FORMS } from "@/lib/panel-i18n/forms";
+import { reasonText } from "@/lib/panel-i18n/labels";
+import { rich } from "@/lib/panel-i18n/rich";
+import { panelT } from "@/lib/panel-i18n/server";
 import { SITE_ORIGIN } from "@/lib/site";
 import { PIN_COOKIE } from "@/lib/staff-admin-form";
 import { auditLabel } from "@/lib/staff-audit-labels";
@@ -33,10 +42,6 @@ import {
   SOURCE_LABEL,
   STAFF_COPY,
   STATUS_LABEL,
-  kroner,
-  monthName,
-  reasonLine,
-  shortDate,
 } from "@/lib/staff-copy";
 import {
   adminDepartments,
@@ -67,42 +72,55 @@ import {
   localTime,
   monthDays,
   summarize,
-  weekday,
 } from "@/lib/staff-time";
 
-export const metadata: Metadata = { title: "Medarbejder" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await panelT(COMMON, EMPLOYEE, FORMS);
+  return { title: t("Medarbejder") };
+}
 export const dynamic = "force-dynamic";
 
 type Query = Record<string, string | string[] | undefined>;
 const scalar = (value: Query[string]) => (typeof value === "string" ? value : "");
-const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 
 /* Day, start, end, break, hours: one set of columns for the header and the rows. */
 const SCHEDULE_COLUMNS = "sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)_5.5rem_3rem]";
 
-const WEEKDAY_NAMES: Record<(typeof WEEKDAY_KEYS)[number], string> = {
-  "1": "Mandag",
-  "2": "Tirsdag",
-  "3": "Onsdag",
-  "4": "Torsdag",
-  "5": "Fredag",
-  "6": "Lørdag",
-  "7": "Søndag",
+/* The fixed week's days, Monday first: "1" is Monday, "7" Sunday. */
+const WEEKDAY_DATE: Record<(typeof WEEKDAY_KEYS)[number], string> = {
+  "1": "2026-01-05",
+  "2": "2026-01-06",
+  "3": "2026-01-07",
+  "4": "2026-01-08",
+  "5": "2026-01-09",
+  "6": "2026-01-10",
+  "7": "2026-01-11",
 };
 /* Who did it (13 December 2026): the panel was "leder" too, the same word
    as a department's leader, and a line could not say which. */
-const ACTOR_TEXT = (actor: string) =>
+const SHARED_NAME = k("Fælles adgangskode");
+const ACTOR_TEXT = (t: T, actor: string) =>
   actor.startsWith("admin:")
-    ? actor.slice(6)
+    ? /* A person's name stays theirs; the shared login's is the panel's word. */
+      actor.slice(6) === SHARED_NAME
+      ? t(SHARED_NAME)
+      : actor.slice(6)
     : actor === "admin"
-    ? "administrator"
-    : actor === "staff"
-      ? "medarbejder"
-      : actor.startsWith("terminal:")
-        ? `stempelur (${actor.slice(9)})`
-        : actor.startsWith("leader:")
-          ? "afdelingsleder"
-          : "system";
+      ? t("administrator")
+      : actor === "staff"
+        ? t("medarbejder")
+        : actor.startsWith("terminal:")
+          ? t("stempelur ({name})", { name: actor.slice(9) })
+          : actor.startsWith("leader:")
+            ? t("afdelingsleder")
+            : t("system");
+/** A number of days as the language writes a decimal: "2,5", "2.5", "۲٫۵". */
+const dec = (t: T, value: number) =>
+  t.lang === "da"
+    ? String(value).replace(".", ",")
+    : t.lang === "fa"
+      ? t.d(String(value)).replace(".", "٫")
+      : String(value);
 
 /*
  * One employee (28 November 2026). requireAdmin() first; the record comes
@@ -121,6 +139,7 @@ export default async function StaffDetailPage({
   searchParams: Promise<Query>;
 }) {
   await requireAdmin();
+  const t = await panelT(COMMON, EMPLOYEE, FORMS);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   /* One wave, not two: none of these waits on another (11 December 2026). */
@@ -190,12 +209,16 @@ export default async function StaffDetailPage({
   })();
   const locked = Boolean(staff.locked_until && Date.parse(staff.locked_until) > Date.now());
   const when = (value: string | null) =>
-    value ? `${shortDate(localDate(value), "da")} kl. ${localTime(value)}` : null;
+    value
+      ? t("{date} kl. {time}", { date: t.date(localDate(value)), time: t.d(localTime(value)) })
+      : null;
   const saved =
     scalar(query.gemt) === "laest"
-      ? "De viste beskeder er markeret som læst."
-      : SAVED[scalar(query.gemt)];
-  const problem = PROBLEM[scalar(query.fejl)];
+      ? t("De viste beskeder er markeret som læst.")
+      : SAVED[scalar(query.gemt)]
+        ? t(SAVED[scalar(query.gemt)])
+        : undefined;
+  const problem = PROBLEM[scalar(query.fejl)] ? t(PROBLEM[scalar(query.fejl)]) : undefined;
   const unreadMessages = messages.filter(
     (message) => message.sender === "staff" && !message.read_at,
   );
@@ -207,70 +230,78 @@ export default async function StaffDetailPage({
   /* The page is long (on a phone nine screens), so its parts are one tap
      away, in the order they come, and what waits for an answer says so. */
   const jumps: [string, string, number][] = [
-    ["regler", "Regler", 0],
-    ["ferie", "Ferie", 0],
-    ["beskeder", "Beskeder", 0],
-    ["anmodninger", "Rettelser", requests.filter((item) => item.status === "requested").length],
-    ["vagter", "Vagter", 0],
-    ["tidsregistrering", "Tidsregistrering", 0],
-    ["fravaer", "Fravær", absences.filter((item) => item.status === "requested").length],
-    ["profil", "Profil", 0],
-    ["adgang", "Adgang", 0],
-    ["arbejdstid", "Arbejdstid", 0],
-    ["log", "Log", 0],
+    ["regler", t("Regler"), 0],
+    ["ferie", t("Ferie"), 0],
+    ["beskeder", t("Beskeder"), 0],
+    ["anmodninger", t("Rettelser"), requests.filter((item) => item.status === "requested").length],
+    ["vagter", t("Vagter"), 0],
+    ["tidsregistrering", t("Tidsregistrering"), 0],
+    ["fravaer", t("Fravær"), absences.filter((item) => item.status === "requested").length],
+    ["profil", t("Profil"), 0],
+    ["adgang", t("Adgang"), 0],
+    ["arbejdstid", t("Arbejdstid"), 0],
+    ["log", t("Log"), 0],
   ];
 
   return (
+    <PanelFrame t={t}>
     <div className="space-y-6">
       <KeepScroll />
       <header>
-        <Link
-          href="/admin/medarbejdere"
-          className="inline-flex min-h-[44px] items-center gap-2 text-sm text-paper/75 hover:text-paper"
-        >
-          <ArrowLeftIcon />
-          Medarbejdere
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/admin/medarbejdere"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm text-paper/75 hover:text-paper"
+          >
+            <ArrowLeftIcon />
+            {t("Medarbejdere")}
+          </Link>
+          <PanelLanguageSwitch current={t.lang} label={t("Sprog")} />
+        </div>
         <h1 className={`${PAGE_TITLE} mt-1`}>{staff.name}</h1>
         {/* Two short lines instead of one run of twelve facts (13 December
             2026): the contract first, the login and the balance under it. */}
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-paper/85">
           {leads.length > 0 && (
             <span className="inline-flex items-center gap-1 font-semibold text-amber-200">
-              <LeaderCrown />
-              Leder for {leads.join(" og ")}.
+              <LeaderCrown label={t("Leder")} />
+              {t("Leder for {departments}.", { departments: t.list(leads) })}
             </span>
           )}
           <span>
-            {[
-              staff.title,
-              staff.department_id && departmentName ? departmentName : null,
-              EMPLOYMENT_LABEL.da[staff.employment].toLowerCase(),
-              staff.employment === "timeloen"
-                ? null
-                : `${formatMinutes(staff.weekly_minutes)} timer om ugen`,
-              staff.country === "DK" ? "Danmark" : "Norge",
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            {staff.active ? "" : ", fratrådt"}
+            {t.join(
+              [
+                staff.title,
+                staff.department_id && departmentName ? departmentName : null,
+                t(EMPLOYMENT_LABEL.da[staff.employment]).toLocaleLowerCase(
+                  t.lang === "fa" ? "fa" : "da-DK",
+                ),
+                staff.employment === "timeloen"
+                  ? null
+                  : t("{time} timer om ugen", { time: t.d(formatMinutes(staff.weekly_minutes)) }),
+                staff.country === "DK" ? t("Danmark") : t("Norge"),
+                staff.active ? null : t("fratrådt"),
+              ].filter((part): part is string => Boolean(part)),
+            )}
           </span>
         </p>
         <p className="mt-0.5 text-[13px] text-paper/70">
-          Nr. {staff.number}
-          {staff.username ? `, brugernavn ${staff.username}` : ""}
+          {t("Nr. {number}", { number: staff.number })}
+          {staff.username
+            ? `${t.lang === "fa" ? "، " : ", "}${t("brugernavn {name}", { name: staff.username })}`
+            : ""}
           {staff.counts_from > staff.started_on
-            ? `. Saldoen tæller fra ${shortDate(staff.counts_from, "da")}`
+            ? `. ${t("Saldoen tæller fra {date}", { date: t.date(staff.counts_from) })}`
             : ""}
           {staff.locked_until && Date.parse(staff.locked_until) > Date.now()
-            ? ". Låst efter forkerte PIN-koder"
+            ? `. ${t("Låst efter forkerte PIN-koder")}`
             : ""}
         </p>
         {/* One row that scrolls sideways on a phone (13 December 2026):
             eleven links wrapped into three rows before any content. */}
         <nav
-          aria-label="Gå til"
-          className="relative -mx-4 mt-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:[mask-image:none]"
+          aria-label={t("Gå til")}
+          className="relative -mx-4 mt-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_28px),transparent)] sm:mx-0 sm:overflow-visible sm:px-0 sm:[mask-image:none] sm:rtl:[mask-image:none]"
           data-profile-jumps
         >
           <ul className="flex gap-2 sm:flex-wrap">
@@ -284,8 +315,8 @@ export default async function StaffDetailPage({
                   {label}
                   {count > 0 && (
                     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-[13px] font-bold text-white">
-                      {count}
-                      <span className="sr-only"> venter på dig</span>
+                      {t.num(count)}
+                      <span className="sr-only"> {t("venter på dig")}</span>
                     </span>
                   )}
                 </a>
@@ -302,37 +333,41 @@ export default async function StaffDetailPage({
           data-new-pin
         >
           <h2 id="newpin-title" className="font-semibold">
-            PIN-kode til {staff.name.split(/\s+/)[0]}
+            {t("PIN-kode til {name}", { name: staff.name.split(/\s+/)[0] })}
           </h2>
-          <p className={`${FIGURE} mt-2 text-4xl tracking-[0.2em]`} data-pin-value>
+          <p dir="ltr" className={`${FIGURE} mt-2 text-4xl tracking-[0.2em]`} data-pin-value>
             {newPin}
           </p>
           <p className="mt-3 max-w-2xl text-sm text-paper/75">
-            Giv den kun til medarbejderen selv. Den vises ikke igen; glemmer medarbejderen den,
-            laver du en ny. Medarbejderen logger ind på{" "}
-            <span className="font-semibold text-paper">
-              {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
-            </span>{" "}
-            med nummer <span className="font-semibold text-paper">{staff.number}</span> og koden, og
-            kan selv skifte den bagefter.
+            {rich(
+              t("Giv den kun til medarbejderen selv. Den vises ikke igen; glemmer medarbejderen den, laver du en ny. Medarbejderen logger ind på {site} med nummer {number} og koden, og kan selv skifte den bagefter."),
+              {
+                site: (
+                  <span dir="ltr" className="font-semibold text-paper">
+                    {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
+                  </span>
+                ),
+                number: <span className="font-semibold text-paper">{staff.number}</span>,
+              },
+            )}
           </p>
           {/* What to type at the login, side by side: the owner typed the
               name once, which is neither. */}
           <dl className="mt-3 grid max-w-md grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-paper/75">Medarbejdernummer</dt>
+            <dt className="text-paper/75">{t("Medarbejdernummer")}</dt>
             <dd className="font-semibold tabular-nums" data-login-number>
               {staff.number}
             </dd>
             {staff.username && (
               <>
-                <dt className="text-paper/75">Eller brugernavn</dt>
+                <dt className="text-paper/75">{t("Eller brugernavn")}</dt>
                 <dd className="font-semibold" data-login-username>
                   {staff.username}
                 </dd>
               </>
             )}
-            <dt className="text-paper/75">PIN-kode</dt>
-            <dd className="font-semibold tabular-nums">{newPin}</dd>
+            <dt className="text-paper/75">{t("PIN-kode")}</dt>
+            <dd dir="ltr" className="text-start font-semibold tabular-nums">{newPin}</dd>
           </dl>
           {/* The step the new-employee form cannot take (13 December 2026). */}
           {!staff.schedule && staff.employment !== "timeloen" && (
@@ -340,7 +375,7 @@ export default async function StaffDetailPage({
               href="#arbejdstid"
               className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
             >
-              Sæt fast arbejdstid nu, hvis dagene ligger fast
+              {t("Sæt fast arbejdstid nu, hvis dagene ligger fast")}
             </a>
           )}
         </section>
@@ -364,7 +399,7 @@ export default async function StaffDetailPage({
           data-profile-waiting
         >
           <h2 id="waiting-title" className="text-sm font-semibold">
-            Venter på dig
+            {t("Venter på dig")}
           </h2>
           <ul className="mt-1 flex flex-wrap gap-x-4 text-sm">
             {waitingAbsences.map((item) => (
@@ -373,10 +408,10 @@ export default async function StaffDetailPage({
                   href="#fravaer"
                   className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                 >
-                  {ABSENCE_LABEL.da[item.kind]}{" "}
+                  {t(ABSENCE_LABEL.da[item.kind])}{" "}
                   {item.from_date === item.to_date
-                    ? shortDate(item.from_date, "da")
-                    : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                    ? t.date(item.from_date)
+                    : `${t.date(item.from_date)} – ${t.date(item.to_date)}`}
                 </a>
               </li>
             ))}
@@ -386,7 +421,7 @@ export default async function StaffDetailPage({
                   href="#anmodninger"
                   className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                 >
-                  Rettelse {shortDate(item.date, "da")}
+                  {t("Rettelse {date}", { date: t.date(item.date) })}
                 </a>
               </li>
             ))}
@@ -396,9 +431,7 @@ export default async function StaffDetailPage({
                   href="#beskeder"
                   className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                 >
-                  {unreadMessages.length === 1
-                    ? "1 ulæst besked"
-                    : `${unreadMessages.length} ulæste beskeder`}
+                  {t.n("{n} ulæst besked", "{n} ulæste beskeder", unreadMessages.length)}
                 </a>
               </li>
             )}
@@ -408,60 +441,66 @@ export default async function StaffDetailPage({
 
       <dl className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-          <dt className={EYEBROW}>Nu</dt>
+          <dt className={EYEBROW}>{t("Nu")}</dt>
           <dd className={`${FIGURE} mt-1 text-2xl`}>
-            {state.state === "in" ? "Inde" : state.state === "break" ? "Pause" : "Ude"}
+            {state.state === "in" ? t("Inde") : state.state === "break" ? t("Pause") : t("Ude")}
             {state.since && (
-              <span className="ml-2 text-base font-semibold text-paper/75">
-                siden {localTime(state.since)}
+              <span className="ms-2 text-base font-semibold text-paper/75">
+                {t("siden {time}", { time: t.d(localTime(state.since)) })}
               </span>
             )}
           </dd>
         </div>
         <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-          <dt className={EYEBROW}>Saldo til og med i dag</dt>
+          <dt className={EYEBROW}>{t("Saldo til og med i dag")}</dt>
           <dd
             className={`${FIGURE} mt-1 text-2xl ${balance < 0 ? "text-amber-300" : balance > 0 ? "text-emerald-300" : ""}`}
           >
-            {formatMinutes(balance, true)}
+            {t.d(formatMinutes(balance, true))}
           </dd>
         </div>
         <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-          <dt className={EYEBROW}>{monthName(month, "da")}</dt>
+          <dt className={EYEBROW}>{t.month(month)}</dt>
           <dd className={`${FIGURE} mt-1 text-2xl`}>
-            {formatMinutes(summary.workedMinutes)}
-            <span className="ml-1 text-base font-semibold text-paper/70">
-              / {formatMinutes(summary.owedMinutes)}
+            {t.d(formatMinutes(summary.workedMinutes))}
+            <span className="ms-1 text-base font-semibold text-paper/70">
+              / {t.d(formatMinutes(summary.owedMinutes))}
             </span>
             {staff.hourly_rate_ore ? (
               <span className="mt-1 block text-sm font-semibold text-paper/85" data-pay-month>
-                {kroner(Math.round((summary.workedMinutes / 60) * staff.hourly_rate_ore), "da")} før
-                skat, {kroner(staff.hourly_rate_ore, "da")} i timen
+                {t("{gross} før skat, {rate} i timen", {
+                  gross: t.kr(Math.round((summary.workedMinutes / 60) * staff.hourly_rate_ore)),
+                  rate: t.kr(staff.hourly_rate_ore),
+                })}
               </span>
             ) : null}
           </dd>
         </div>
         <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
-          <dt className={EYEBROW}>Fravær i {today.slice(0, 4)}</dt>
+          <dt className={EYEBROW}>{t("Fravær i {year}", { year: t.d(today.slice(0, 4)) })}</dt>
           <dd className="mt-1 text-sm leading-6">
             {/* A number and its unit never part over two lines; a year
                 without any says so in two words (13 December 2026). */}
             {Object.values(year.absenceDays).every((value) => !value)
-              ? "Intet fravær endnu"
-              : [
-                  ["Ferie", year.absenceDays.ferie + year.absenceDays.feriefridag],
-                  ["sygdom", year.absenceDays.syg + year.absenceDays.barn_syg],
-                  ["afspadsering", year.absenceDays.afspadsering],
-                  [
-                    "andet",
-                    year.absenceDays.omsorgsdag +
-                      year.absenceDays.kursus +
-                      year.absenceDays.barsel +
-                      year.absenceDays.fri,
-                  ],
-                ]
-                  .map(([label, days]) => `${label} ${String(days).replace(".", ",")}\u00a0d.`)
-                  .join(", ")}
+              ? t("Intet fravær endnu")
+              : t.join(
+                  (
+                    [
+                      [t("Ferie"), year.absenceDays.ferie + year.absenceDays.feriefridag],
+                      [t("sygdom"), year.absenceDays.syg + year.absenceDays.barn_syg],
+                      [t("afspadsering"), year.absenceDays.afspadsering],
+                      [
+                        t("andet"),
+                        year.absenceDays.omsorgsdag +
+                          year.absenceDays.kursus +
+                          year.absenceDays.barsel +
+                          year.absenceDays.fri,
+                      ],
+                    ] as const
+                  ).map(([label, days]) =>
+                    t("{label} {days}\u00a0d.", { label, days: dec(t, Number(days)) }),
+                  ),
+                )}
           </dd>
         </div>
       </dl>
@@ -470,46 +509,55 @@ export default async function StaffDetailPage({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
         <section id="regler" aria-labelledby="rules-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="rules-title" className="font-semibold">
-            Arbejdstidsregler
+            {t("Arbejdstidsregler")}
           </h2>
           <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-paper/75">Gennemsnit pr. uge, de sidste {AVERAGE_WEEKS} uger</dt>
+            <dt className="text-paper/75">
+              {t("Gennemsnit pr. uge, de sidste {weeks} uger", { weeks: AVERAGE_WEEKS })}
+            </dt>
             <dd
-              className={`text-right font-semibold tabular-nums ${average > AVERAGE_LIMIT_MINUTES ? "text-amber-300" : ""}`}
+              className={`text-end font-semibold tabular-nums ${average > AVERAGE_LIMIT_MINUTES ? "text-amber-300" : ""}`}
               data-average-week={average}
             >
-              {formatMinutes(average)}
+              {t.d(formatMinutes(average))}
             </dd>
-            <dt className="text-paper/75">Dage uden 11 timers hvile, {monthName(month, "da")}</dt>
-            <dd className="text-right font-semibold tabular-nums">{flagCount("short_rest")}</dd>
-            <dt className="text-paper/75">7. dag i træk uden fridag, {monthName(month, "da")}</dt>
-            <dd className="text-right font-semibold tabular-nums">{flagCount("no_day_off")}</dd>
+            <dt className="text-paper/75">
+              {t("Dage uden 11 timers hvile, {month}", { month: t.month(month) })}
+            </dt>
+            <dd className="text-end font-semibold tabular-nums">{t.num(flagCount("short_rest"))}</dd>
+            <dt className="text-paper/75">
+              {t("7. dag i træk uden fridag, {month}", { month: t.month(month) })}
+            </dt>
+            <dd className="text-end font-semibold tabular-nums">{t.num(flagCount("no_day_off"))}</dd>
           </dl>
           <p className="mt-3 text-sm text-paper/75">
             {average > AVERAGE_LIMIT_MINUTES
-              ? "Over 48 timer om ugen i gennemsnit over fire måneder. Det tillader loven ikke."
-              : "Højst 48 timer om ugen i gennemsnit over fire måneder, 11 timers hvile i døgnet og en fridag hver uge."}
+              ? t("Over 48 timer om ugen i gennemsnit over fire måneder. Det tillader loven ikke.")
+              : t("Højst 48 timer om ugen i gennemsnit over fire måneder, 11 timers hvile i døgnet og en fridag hver uge.")}
           </p>
         </section>
 
         <section id="ferie" aria-labelledby="holiday-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="holiday-title" className="font-semibold">
-            Ferie
+            {t("Ferie")}
           </h2>
           {holiday ? (
             <>
               <p className={`${FIGURE} mt-2 text-3xl`} data-holiday-left={holiday.left}>
-                {String(holiday.left).replace(".", ",")}{" "}
-                <span className="text-base font-semibold text-paper/75">dage tilbage</span>
+                {dec(t, holiday.left)}{" "}
+                <span className="text-base font-semibold text-paper/75">{t("dage tilbage")}</span>
               </p>
               <p className="mt-1 text-sm text-paper/75">
-                Ferieåret {shortDate(holiday.start, "da")} – {shortDate(holiday.end, "da")}: optjent{" "}
-                {String(holiday.earned).replace(".", ",")}, afholdt og godkendt{" "}
-                {String(holiday.used).replace(".", ",")}
+                {t("Ferieåret {from} – {to}: optjent {earned}, afholdt og godkendt {used}", {
+                  from: t.date(holiday.start),
+                  to: t.date(holiday.end),
+                  earned: dec(t, holiday.earned),
+                  used: dec(t, holiday.used),
+                })}
                 {holiday.adjustment
-                  ? `, rettet ${String(holiday.adjustment).replace(".", ",")}`
+                  ? t(", rettet {days}", { days: dec(t, holiday.adjustment) })
                   : ""}
-                . 2,08 dage pr. måneds ansættelse.
+                . {t("{days} dage pr. måneds ansættelse.", { days: dec(t, 2.08) })}
               </p>
               <form
                 method="post"
@@ -520,24 +568,25 @@ export default async function StaffDetailPage({
                 <input type="hidden" name="id" value={id} />
                 <div>
                   <label htmlFor="holiday-days" className={EYEBROW}>
-                    Overført eller rettet (dage)
+                    {t("Overført eller rettet (dage)")}
                   </label>
                   <input
                     id="holiday-days"
                     name="days"
                     inputMode="decimal"
                     maxLength={8}
-                    defaultValue={String(staff.holiday_adjustment).replace(".", ",")}
+                    defaultValue={t.input(String(staff.holiday_adjustment))}
                     className={`${INPUT} mt-1 block w-32`}
                   />
                 </div>
-                <button className={BUTTON}>Gem</button>
+                <button className={BUTTON}>{t("Gem")}</button>
               </form>
             </>
           ) : (
             <p className="mt-2 text-sm text-paper/75">
-              Ansat i Norge: feriedagene følger den norske ferielov og tælles ikke her. Afholdt
-              ferie i år: {String(year.absenceDays.ferie).replace(".", ",")} dage.
+              {t("Ansat i Norge: feriedagene følger den norske ferielov og tælles ikke her. Afholdt ferie i år: {days} dage.", {
+                days: dec(t, year.absenceDays.ferie),
+              })}
             </p>
           )}
         </section>
@@ -549,7 +598,7 @@ export default async function StaffDetailPage({
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">
         <section id="beskeder" aria-labelledby="messages-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="messages-title" className="font-semibold">
-            Beskeder
+            {t("Beskeder")}
           </h2>
           {messages.length > 0 && (
             <a
@@ -557,11 +606,11 @@ export default async function StaffDetailPage({
               className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-200 hover:text-paper"
               data-latest-message-link
             >
-              Gå til nyeste besked
+              {t("Gå til nyeste besked")}
             </a>
           )}
           {messages.length ? (
-            <ol className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1" data-admin-thread>
+            <ol className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pe-1" data-admin-thread>
               {messages.map((item, index) => {
                 const mine = item.sender === "admin";
                 return (
@@ -573,14 +622,14 @@ export default async function StaffDetailPage({
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
                         mine
-                          ? "rounded-br-md bg-brand-600 text-white"
-                          : "rounded-bl-md bg-[var(--admin-inset)] text-paper"
+                          ? "rounded-ee-md bg-brand-600 text-white"
+                          : "rounded-es-md bg-[var(--admin-inset)] text-paper"
                       }`}
                       data-message={item.sender}
                     >
                       <p className="whitespace-pre-wrap break-words">{item.body}</p>
                       <p className={`mt-1 text-[13px] ${mine ? "text-white/80" : "text-paper/75"}`}>
-                        {mine ? "Dig" : staff.name.split(/\s+/)[0]}, {when(item.at)}
+                        {t.join([mine ? t("Dig") : staff.name.split(/\s+/)[0], when(item.at) ?? ""])}
                       </p>
                     </div>
                   </li>
@@ -588,7 +637,7 @@ export default async function StaffDetailPage({
               })}
             </ol>
           ) : (
-            <p className="mt-2 text-sm text-paper/75">Ingen beskeder endnu.</p>
+            <p className="mt-2 text-sm text-paper/75">{t("Ingen beskeder endnu.")}</p>
           )}
           {unreadMessages.length > 0 && (
             <form
@@ -603,12 +652,13 @@ export default async function StaffDetailPage({
                 <input key={message.id} type="hidden" name="message" value={message.id} />
               ))}
               <p className="mb-2 text-sm text-paper/75">
-                {unreadMessages.length === 1
-                  ? "1 ulæst besked"
-                  : `${unreadMessages.length} ulæste beskeder`}
-                . Et svar herunder markerer {unreadMessages.length === 1 ? "den" : "dem"} som læst.
+                {t.n(
+                  "{n} ulæst besked. Et svar herunder markerer den som læst.",
+                  "{n} ulæste beskeder. Et svar herunder markerer dem som læst.",
+                  unreadMessages.length,
+                )}
               </p>
-              <button className={BUTTON}>Markér som læst uden at svare</button>
+              <button className={BUTTON}>{t("Markér som læst uden at svare")}</button>
             </form>
           )}
           <form method="post" action="/api/admin/medarbejdere/message" className="mt-4 grid gap-2">
@@ -619,7 +669,7 @@ export default async function StaffDetailPage({
               <input key={message.id} type="hidden" name="message" value={message.id} />
             ))}
             <label htmlFor="reply-body" className={EYEBROW}>
-              Skriv til {staff.name.split(/\s+/)[0]}
+              {t("Skriv til {name}", { name: staff.name.split(/\s+/)[0] })}
             </label>
             <textarea
               id="reply-body"
@@ -630,7 +680,7 @@ export default async function StaffDetailPage({
               className={`${INPUT} min-h-[88px]`}
             />
             <div>
-              <button className={PRIMARY_BUTTON}>Send</button>
+              <button className={PRIMARY_BUTTON}>{t("Send")}</button>
             </div>
           </form>
         </section>
@@ -642,7 +692,7 @@ export default async function StaffDetailPage({
             className={`${CARD} min-w-0 p-5`}
           >
             <h2 id="requests-title" className="font-semibold">
-              Rettelser
+              {t("Rettelser")}
             </h2>
             {requests.length ? (
               <ul className="mt-3 space-y-2.5">
@@ -653,8 +703,12 @@ export default async function StaffDetailPage({
                     data-request-row={item.status}
                   >
                     <p className="font-semibold">
-                      {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
-                      {WEEKDAYS[weekday(item.date)]} {shortDate(item.date, "da")}
+                      {t("{what} kl. {time}", {
+                        what: t(KIND_LABEL.da[item.event_kind]),
+                        time: t.d(item.time),
+                      })}
+                      {t.lang === "fa" ? "، " : ", "}
+                      {t.day(item.date)} {t.date(item.date)}
                     </p>
                     <p className="text-paper/75">{item.reason}</p>
                     {item.status === "requested" ? (
@@ -664,24 +718,27 @@ export default async function StaffDetailPage({
                             action="/api/admin/medarbejdere/request"
                             fields={{ request: item.id, from: "staff", staff: id }}
                             id={`req-${item.id}`}
+                            lang={t.lang}
                           />
                         )}
                         {absenceLocked(item.date, item.date) && (
                           <p className="basis-full text-sm text-amber-200">
-                            Måneden er låst.{" "}
-                            <Link
-                              href="/admin/medarbejdere?vis=eksport#laas"
-                              className="inline-flex min-h-[44px] items-center underline"
-                            >
-                              Åbn den under Løn-eksport
-                            </Link>{" "}
-                            for at godkende.
+                            {rich(t("Måneden er låst. {link} for at godkende."), {
+                              link: (
+                                <Link
+                                  href="/admin/medarbejdere?vis=eksport#laas"
+                                  className="inline-flex min-h-[44px] items-center underline"
+                                >
+                                  {t("Åbn den under Løn-eksport")}
+                                </Link>
+                              ),
+                            })}
                           </p>
                         )}
                       </div>
                     ) : (
                       <p className="mt-1 text-paper/75">
-                        {item.status === "approved" ? "Godkendt" : "Afvist"}
+                        {item.status === "approved" ? t("Godkendt") : t("Afvist")}
                         {item.decision_note ? `: ${item.decision_note}` : ""}
                       </p>
                     )}
@@ -689,23 +746,23 @@ export default async function StaffDetailPage({
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-paper/75">Ingen rettelser fra medarbejderen.</p>
+              <p className="mt-2 text-sm text-paper/75">{t("Ingen rettelser fra medarbejderen.")}</p>
             )}
           </section>
 
           <section id="vagter" aria-labelledby="shifts-title" className={`${CARD} min-w-0 p-5`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="shifts-title" className="font-semibold">
-                Vagter de næste 14 dage
+                {t("Vagter de næste 14 dage")}
               </h2>
               <p className="w-full text-[13px] text-paper/75">
-                Som medarbejderen har dem. Ændringer, der ikke er sendt, står kun i vagtplanen.
+                {t("Som medarbejderen har dem. Ændringer, der ikke er sendt, står kun i vagtplanen.")}
               </p>
               <Link
                 href={`/admin/medarbejdere?vis=vagtplan&uge=${weekStart(today)}#vagtplan`}
                 className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-300 hover:text-paper"
               >
-                Ret i vagtplanen
+                {t("Ret i vagtplanen")}
               </Link>
             </div>
             <ul className="mt-2 divide-y divide-white/10 text-sm">
@@ -715,15 +772,16 @@ export default async function StaffDetailPage({
                 return (
                   <li key={date} className="flex justify-between gap-3 py-1.5">
                     <span>
-                      <span className="capitalize">{WEEKDAYS[weekday(date)]}</span>{" "}
-                      {shortDate(date, "da")}
+                      {t.day(date)} {t.date(date)}
                     </span>
-                    <span className="text-right tabular-nums text-paper/85">
+                    <span className="text-end tabular-nums text-paper/85">
                       {dayPlan
-                        ? `${dayPlan.start}–${dayPlan.end}${staff.planned[date] ? "" : " (fast)"}`
+                        ? staff.planned[date]
+                          ? t.d(`${dayPlan.start}–${dayPlan.end}`)
+                          : t("{text} (fast)", { text: t.d(`${dayPlan.start}–${dayPlan.end}`) })
                         : norm > 0
-                          ? `Normtid ${formatMinutes(norm)}`
-                          : "Ingen vagt"}
+                          ? t("Normtid {time}", { time: t.d(formatMinutes(norm)) })
+                          : t("Ingen vagt")}
                       {shifts.find((shift) => shift.date === date)?.task && (
                         <span className="block text-[13px] font-semibold text-brand-200">
                           {shifts.find((shift) => shift.date === date)?.task}
@@ -737,8 +795,12 @@ export default async function StaffDetailPage({
                             className="block text-[13px] text-rose-200"
                             data-detail-unavailable
                           >
-                            Kan ikke {item.start ? `${item.start}–${item.end}` : "hele dagen"}
-                            {item.repeating ? " (fast)" : ""}
+                            {(() => {
+                              const what = item.start
+                                ? t("Kan ikke {from}–{to}", { from: t.d(item.start), to: t.d(item.end ?? "") })
+                                : t("Kan ikke hele dagen");
+                              return item.repeating ? t("{text} (fast)", { text: what }) : what;
+                            })()}
                           </span>
                         ))}
                     </span>
@@ -748,23 +810,32 @@ export default async function StaffDetailPage({
             </ul>
             {availabilityRules.length > 0 && (
               <div className="mt-4" data-detail-rules>
-                <h3 className="text-sm font-semibold">Faste tider, medarbejderen ikke kan</h3>
+                <h3 className="text-sm font-semibold">{t("Faste tider, medarbejderen ikke kan")}</h3>
                 <ul className="mt-1 space-y-1 text-sm text-paper/85">
                   {availabilityRules.map((rule) => (
                     <li key={rule.id}>
-                      {[
-                        rule.weeks === "all"
-                          ? `Hver ${STAFF_COPY.da.weekdayNames[rule.weekday - 1]}`
-                          : STAFF_COPY.da.availInWeeks[rule.weeks].replace(
-                              "{days}",
-                              STAFF_COPY.da.weekdayPlural[rule.weekday - 1],
-                            ),
-                        rule.start ? `${rule.start}–${rule.end}` : "hele dagen",
-                        rule.from > today ? `fra ${shortDate(rule.from, "da")}` : null,
-                        rule.until ? `til og med ${shortDate(rule.until, "da")}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
+                      {t.join(
+                        [
+                          rule.weeks === "all"
+                            ? t("Hver {day}", {
+                                day:
+                                  t.lang === "da"
+                                    ? STAFF_COPY.da.weekdayNames[rule.weekday - 1]
+                                    : t.weekday(
+                                        WEEKDAY_DATE[String(rule.weekday) as (typeof WEEKDAY_KEYS)[number]],
+                                      ),
+                              })
+                            : t(rule.weeks === "even" ? "{days} i lige uger" : "{days} i ulige uger", {
+                                days:
+                                  t.lang === "fa"
+                                    ? `${t.weekday(WEEKDAY_DATE[String(rule.weekday) as (typeof WEEKDAY_KEYS)[number]])}\u200cها`
+                                    : STAFF_COPY[t.staff].weekdayPlural[rule.weekday - 1],
+                              }),
+                          rule.start ? t.d(`${rule.start}–${rule.end}`) : t("hele dagen"),
+                          rule.from > today ? t("fra {date}", { date: t.date(rule.from) }) : null,
+                          rule.until ? t("til og med {date}", { date: t.date(rule.until) }) : null,
+                        ].filter((part): part is string => Boolean(part)),
+                      )}
                       {rule.note && (
                         <span className="block text-[13px] text-paper/75">{rule.note}</span>
                       )}
@@ -784,29 +855,29 @@ export default async function StaffDetailPage({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
           <h2 id="sheet-title" className="font-semibold">
-            Tidsregistrering, {monthName(month, "da")}
+            {t("Tidsregistrering, {month}", { month: t.month(month) })}
           </h2>
           {/* ml-auto keeps the month buttons beside the month field on the
               right; with three items spread apart, "Forrige" stood alone in
               the middle of the header (round 6). */}
-          <nav aria-label="Måned" className="ml-auto flex flex-wrap gap-2">
+          <nav aria-label={t("Måned")} className="ms-auto flex flex-wrap gap-2">
             <Link
               href={`/admin/medarbejdere/${id}?maaned=${previous}#tidsregistrering`}
               className={BUTTON}
             >
-              Forrige
+              {t("Forrige")}
             </Link>
             {next <= thisMonth && (
               <Link
                 href={`/admin/medarbejdere/${id}?maaned=${next}#tidsregistrering`}
                 className={BUTTON}
               >
-                Næste
+                {t("Næste")}
               </Link>
             )}
             {month !== thisMonth && (
               <Link href={`/admin/medarbejdere/${id}#tidsregistrering`} className={BUTTON}>
-                Denne måned
+                {t("Denne måned")}
               </Link>
             )}
           </nav>
@@ -817,7 +888,7 @@ export default async function StaffDetailPage({
             data-month-jump
           >
             <label htmlFor="timesheet-month" className="sr-only">
-              Gå til måned
+              {t("Gå til måned")}
             </label>
             <input
               id="timesheet-month"
@@ -828,19 +899,21 @@ export default async function StaffDetailPage({
               defaultValue={month}
               className={`${INPUT} min-w-0`}
             />
-            <button className={BUTTON}>Gå til måned</button>
+            <button className={BUTTON}>{t("Gå til måned")}</button>
           </form>
         </div>
         {monthLocked && (
           <p className="mx-5 mt-3 text-sm text-amber-200" data-timesheet-locked>
-            Måneden er godkendt til løn og låst.{" "}
-            <Link
-              href="/admin/medarbejdere?vis=eksport#laas"
-              className="inline-flex min-h-[44px] items-center font-semibold underline"
-            >
-              Åbn måneden under Løn-eksport
-            </Link>{" "}
-            for at rette registreringerne.
+            {rich(t("Måneden er godkendt til løn og låst. {link} for at rette registreringerne."), {
+              link: (
+                <Link
+                  href="/admin/medarbejdere?vis=eksport#laas"
+                  className="inline-flex min-h-[44px] items-center font-semibold underline"
+                >
+                  {t("Åbn måneden under Løn-eksport")}
+                </Link>
+              ),
+            })}
           </p>
         )}
         {/* Reachable by keyboard when it scrolls sideways on a phone
@@ -849,27 +922,27 @@ export default async function StaffDetailPage({
           className="relative mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
           tabIndex={0}
           role="region"
-          aria-label={`Tabel over stemplinger, ${monthName(month, "da")}`}
+          aria-label={t("Tabel over stemplinger, {month}", { month: t.month(month) })}
         >
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full min-w-[46rem] text-start text-sm">
             <thead className="text-paper/75">
               <tr className="border-b border-white/10">
-                <th scope="col" className="px-5 py-2 font-medium">
-                  Dag
+                <th scope="col" className="px-5 py-2 text-start font-medium">
+                  {t("Dag")}
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Registreringer
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("Registreringer")}
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Pause
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("Pause|kolonne")}
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Arbejdet
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("Arbejdet")}
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Normtid
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {t("Normtid")}
                 </th>
-                <th scope="col" className="px-5 py-2 font-medium">
+                <th scope="col" className="px-5 py-2 text-start font-medium">
                   +/−
                 </th>
               </tr>
@@ -897,28 +970,31 @@ export default async function StaffDetailPage({
                       className="border-b border-white/10 align-top last:border-b-0"
                       data-day={day.date}
                     >
-                      <th scope="row" className="px-5 py-2.5 font-semibold">
+                      <th scope="row" className="px-5 py-2.5 text-start font-semibold">
                         {/* The weekday raised, not the month: »Ons 25. nov.« */}
-                        <span className="capitalize">{WEEKDAYS[weekday(day.date)]}</span>{" "}
-                        {shortDate(day.date, "da")}
+                        {t.day(day.date)} {t.date(day.date)}
                         {(day.absence || day.holiday) && (
                           <span className="block font-normal normal-case text-paper/75">
                             {day.absence
-                              ? `${ABSENCE_LABEL.da[day.absence.kind]}${day.absence.half_day ? " (halv dag)" : ""}`
-                              : day.holiday}
+                              ? `${t(ABSENCE_LABEL.da[day.absence.kind])}${day.absence.half_day ? ` ${t("(halv dag)")}` : ""}`
+                              : day.holiday
+                                ? t(day.holiday)
+                                : null}
                           </span>
                         )}
                         {day.flags.map((flag) => (
                           <span key={flag} className="block font-normal normal-case text-amber-300">
-                            {FLAG_LABEL.da[flag]}
+                            {t(FLAG_LABEL.da[flag])}
                           </span>
                         ))}
                       </th>
                       <td className="px-3 py-2.5">
                         {!dayEvents.length && shiftOn.get(day.date) && (
                           <span className="text-paper/75" data-day-planned>
-                            Planlagt {shiftOn.get(day.date)?.start}–{shiftOn.get(day.date)?.end},
-                            ingen stempling
+                            {t("Planlagt {from}–{to}, ingen stempling", {
+                              from: t.d(shiftOn.get(day.date)?.start ?? ""),
+                              to: t.d(shiftOn.get(day.date)?.end ?? ""),
+                            })}
                           </span>
                         )}
                         <ul className="space-y-1">
@@ -927,17 +1003,17 @@ export default async function StaffDetailPage({
                               <span
                                 className={`tabular-nums ${event.voided_at ? "line-through" : "font-semibold"}`}
                               >
-                                {localTime(event.at)}
+                                {t.d(localTime(event.at))}
                               </span>{" "}
                               <span className={event.voided_at ? "line-through" : ""}>
-                                {KIND_LABEL.da[event.kind]}
+                                {t(KIND_LABEL.da[event.kind])}
                               </span>{" "}
                               <span className="text-paper/65">
-                                ({SOURCE_LABEL.da[event.source].toLowerCase()})
+                                ({t(SOURCE_LABEL.da[event.source]).toLocaleLowerCase(t.lang === "fa" ? "fa" : "da-DK")})
                               </span>
-                              {reasonLine(event, "da") && (
+                              {reasonText(t, event) && (
                                 <span className="block text-amber-200" data-event-reason>
-                                  {reasonLine(event, "da")}
+                                  {reasonText(t, event)}
                                 </span>
                               )}
                               {event.note && event.reason !== "other" && (
@@ -945,12 +1021,12 @@ export default async function StaffDetailPage({
                               )}
                               {event.voided_at ? (
                                 <span className="block text-paper/75">
-                                  Annulleret: {event.voided_reason}
+                                  {t("Annulleret: {reason}", { reason: event.voided_reason ?? "" })}
                                 </span>
                               ) : !monthLocked ? (
                                 <details className="mt-0.5">
                                   <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[13px] text-brand-200 hover:text-paper">
-                                    Annullér
+                                    {t("Annullér")}
                                   </summary>
                                   <form
                                     method="post"
@@ -962,17 +1038,17 @@ export default async function StaffDetailPage({
                                     <input type="hidden" name="month" value={month} />
                                     <input type="hidden" name="event" value={event.id} />
                                     <label className="sr-only" htmlFor={`void-${event.id}`}>
-                                      Begrundelse
+                                      {t("Begrundelse")}
                                     </label>
                                     <input
                                       id={`void-${event.id}`}
                                       name="reason"
                                       required
                                       maxLength={300}
-                                      placeholder="Begrundelse"
+                                      placeholder={t("Begrundelse")}
                                       className={`${INPUT} min-w-0 basis-full sm:basis-48 sm:flex-1 placeholder:text-paper/65`}
                                     />
-                                    <button className={BUTTON}>Annullér</button>
+                                    <button className={BUTTON}>{t("Annullér")}</button>
                                   </form>
                                 </details>
                               ) : null}
@@ -981,12 +1057,12 @@ export default async function StaffDetailPage({
                         </ul>
                       </td>
                       <td className="px-3 py-2.5 tabular-nums">
-                        {day.breakMinutes ? formatMinutes(day.breakMinutes) : "–"}
+                        {day.breakMinutes ? t.d(formatMinutes(day.breakMinutes)) : "–"}
                       </td>
                       <td className="px-3 py-2.5 tabular-nums">
-                        {formatMinutes(day.workedMinutes)}
+                        {t.d(formatMinutes(day.workedMinutes))}
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums">{formatMinutes(day.owedMinutes)}</td>
+                      <td className="px-3 py-2.5 tabular-nums">{t.d(formatMinutes(day.owedMinutes))}</td>
                       <td
                         className={`px-5 py-2.5 tabular-nums ${
                           day.balanceMinutes < 0
@@ -996,7 +1072,7 @@ export default async function StaffDetailPage({
                               : ""
                         }`}
                       >
-                        {formatMinutes(day.balanceMinutes, true)}
+                        {t.d(formatMinutes(day.balanceMinutes, true))}
                       </td>
                     </tr>
                   );
@@ -1004,13 +1080,13 @@ export default async function StaffDetailPage({
             </tbody>
             <tfoot>
               <tr className="border-t border-white/20 font-semibold">
-                <th scope="row" colSpan={3} className="px-5 py-2.5 text-left">
-                  I alt
+                <th scope="row" colSpan={3} className="px-5 py-2.5 text-start">
+                  {t("I alt")}
                 </th>
-                <td className="px-3 py-2.5 tabular-nums">{formatMinutes(summary.workedMinutes)}</td>
-                <td className="px-3 py-2.5 tabular-nums">{formatMinutes(summary.owedMinutes)}</td>
+                <td className="px-3 py-2.5 tabular-nums">{t.d(formatMinutes(summary.workedMinutes))}</td>
+                <td className="px-3 py-2.5 tabular-nums">{t.d(formatMinutes(summary.owedMinutes))}</td>
                 <td className="px-5 py-2.5 tabular-nums">
-                  {formatMinutes(summary.balanceMinutes, true)}
+                  {t.d(formatMinutes(summary.balanceMinutes, true))}
                 </td>
               </tr>
             </tfoot>
@@ -1021,33 +1097,33 @@ export default async function StaffDetailPage({
         {!monthLocked && (
           <details className="group border-t border-white/10" data-add-entry>
             <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold hover:text-brand-200 [&::-webkit-details-marker]:hidden">
-              Tilføj en glemt registrering
+              {t("Tilføj en glemt registrering")}
               <ChevronDownIcon className="h-4 w-4 text-brand-200 transition-transform group-open:rotate-180" />
             </summary>
             <form
               method="post"
               action="/api/admin/medarbejdere/entry"
               className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-5"
-              aria-label="Tilføj en glemt registrering"
+              aria-label={t("Tilføj en glemt registrering")}
             >
               <input type="hidden" name="op" value="add" />
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="month" value={month} />
               <div>
                 <label htmlFor="add-kind" className={EYEBROW}>
-                  Type
+                  {t("Type")}
                 </label>
                 <select id="add-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
                   {(["in", "out", "break_start", "break_end"] as const).map((kind) => (
                     <option key={kind} value={kind}>
-                      {KIND_LABEL.da[kind]}
+                      {t(KIND_LABEL.da[kind])}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label htmlFor="add-date" className={EYEBROW}>
-                  Dato
+                  {t("Dato")}
                 </label>
                 <input
                   id="add-date"
@@ -1061,7 +1137,7 @@ export default async function StaffDetailPage({
               </div>
               <div>
                 <label htmlFor="add-time" className={EYEBROW}>
-                  Klokken
+                  {t("Klokken")}
                 </label>
                 <input
                   id="add-time"
@@ -1073,7 +1149,7 @@ export default async function StaffDetailPage({
               </div>
               <div className="lg:col-span-2">
                 <label htmlFor="add-reason" className={EYEBROW}>
-                  Begrundelse (medarbejderen kan se den)
+                  {t("Begrundelse (medarbejderen kan se den)")}
                 </label>
                 <input
                   id="add-reason"
@@ -1084,7 +1160,7 @@ export default async function StaffDetailPage({
                 />
               </div>
               <div className="sm:col-span-2 lg:col-span-5">
-                <button className={PRIMARY_BUTTON}>Tilføj registrering</button>
+                <button className={PRIMARY_BUTTON}>{t("Tilføj registrering")}</button>
               </div>
             </form>
           </details>
@@ -1093,7 +1169,7 @@ export default async function StaffDetailPage({
 
       <section id="fravaer" aria-labelledby="absence-title" className={`${CARD} p-5`}>
         <h2 id="absence-title" className="font-semibold">
-          Fravær
+          {t("Fravær")}
         </h2>
         {absences.length ? (
           <ul className="mt-3 divide-y divide-white/10 text-sm">
@@ -1103,25 +1179,32 @@ export default async function StaffDetailPage({
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5"
               >
                 <span>
-                  <span className="font-semibold">{ABSENCE_LABEL.da[item.kind]}</span>{" "}
+                  <span className="font-semibold">{t(ABSENCE_LABEL.da[item.kind])}</span>{" "}
                   <span className="text-paper/75">
-                    {item.from_date === item.to_date
-                      ? shortDate(item.from_date, "da")
-                      : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
-                    {item.half_day ? " (halv dag)" : ""},{" "}
-                    {STATUS_LABEL.da[item.status].toLowerCase()}
-                    {item.requested_by === "admin" ? ", registreret af administrator" : ""}
+                    {t.join(
+                      [
+                        `${
+                          item.from_date === item.to_date
+                            ? t.date(item.from_date)
+                            : `${t.date(item.from_date)} – ${t.date(item.to_date)}`
+                        }${item.half_day ? ` ${t("(halv dag)")}` : ""}`,
+                        t(STATUS_LABEL.da[item.status]).toLocaleLowerCase(
+                          t.lang === "fa" ? "fa" : "da-DK",
+                        ),
+                        item.requested_by === "admin" ? t("registreret af administrator") : "",
+                      ].filter(Boolean),
+                    )}
                   </span>
                   {item.note && <span className="block text-paper/75">{item.note}</span>}
                 </span>
                 {absenceLocked(item.from_date, item.to_date) ? (
                   <span className="text-sm text-amber-200">
-                    Låst måned.{" "}
+                    {t("Låst måned.")}{" "}
                     <Link
                       href="/admin/medarbejdere?vis=eksport#laas"
                       className="inline-flex min-h-[44px] items-center underline"
                     >
-                      Åbn under Løn-eksport
+                      {t("Åbn under Løn-eksport")}
                     </Link>
                   </span>
                 ) : item.status === "requested" ? (
@@ -1132,15 +1215,21 @@ export default async function StaffDetailPage({
                       action="/api/admin/medarbejdere/absence"
                       fields={{ absence: item.id, back: "staff", staff: id }}
                       id={item.id}
+                      lang={t.lang}
                     />
                   </div>
                 ) : item.status === "approved" ? (
                   <Confirm
-                    label="Annullér"
+                    label={t("Annullér")}
                     action="/api/admin/medarbejdere/absence"
                     fields={{ op: "cancel", id, absence: item.id }}
-                    note="Fraværet fjernes, og dagene tæller igen som arbejdsdage."
-                    tick={`Annullér ${ABSENCE_LABEL.da[item.kind].toLowerCase()} ${shortDate(item.from_date, "da")}`}
+                    note={t("Fraværet fjernes, og dagene tæller igen som arbejdsdage.")}
+                    tick={t("Annullér {kind} {date}", {
+                      kind: t(ABSENCE_LABEL.da[item.kind]).toLocaleLowerCase(
+                        t.lang === "fa" ? "fa" : "da-DK",
+                      ),
+                      date: t.date(item.from_date),
+                    })}
                     align="right"
                   />
                 ) : null}
@@ -1148,36 +1237,36 @@ export default async function StaffDetailPage({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-paper/75">Intet fravær registreret.</p>
+          <p className="mt-2 text-sm text-paper/75">{t("Intet fravær registreret.")}</p>
         )}
         <details className="group mt-4 border-t border-white/10" data-add-absence>
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 font-semibold hover:text-brand-200 [&::-webkit-details-marker]:hidden">
-            Registrér fravær
+            {t("Registrér fravær")}
             <ChevronDownIcon className="h-4 w-4 text-brand-200 transition-transform group-open:rotate-180" />
           </summary>
           <form
             method="post"
             action="/api/admin/medarbejdere/absence"
             className="grid gap-3 pb-1 sm:grid-cols-2 lg:grid-cols-4"
-            aria-label="Registrér fravær"
+            aria-label={t("Registrér fravær")}
           >
             <input type="hidden" name="op" value="add" />
             <input type="hidden" name="id" value={id} />
             <div>
               <label htmlFor="abs-kind" className={EYEBROW}>
-                Type
+                {t("Type")}
               </label>
               <select id="abs-kind" name="kind" className={`${INPUT} mt-1 block w-full`}>
                 {ABSENCE_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
-                    {ABSENCE_LABEL.da[kind]}
+                    {t(ABSENCE_LABEL.da[kind])}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor="abs-from" className={EYEBROW}>
-                Fra
+                {t("Fra")}
               </label>
               <input
                 id="abs-from"
@@ -1189,16 +1278,16 @@ export default async function StaffDetailPage({
             </div>
             <div>
               <label htmlFor="abs-to" className={EYEBROW}>
-                Til og med
+                {t("Til og med")}
               </label>
               <input id="abs-to" name="to" type="date" className={`${INPUT} mt-1 block w-full`} />
             </div>
             <label className="flex min-h-11 items-center gap-2 self-end text-sm">
-              <input type="checkbox" name="half" className="check" /> Halv dag
+              <input type="checkbox" name="half" className="check" /> {t("Halv dag")}
             </label>
             <div className="sm:col-span-2 lg:col-span-3">
               <label htmlFor="abs-note" className={EYEBROW}>
-                Bemærkning (valgfri)
+                {t("Bemærkning (valgfri)")}
               </label>
               <input
                 id="abs-note"
@@ -1208,7 +1297,7 @@ export default async function StaffDetailPage({
               />
             </div>
             <div className="self-end">
-              <button className={PRIMARY_BUTTON}>Registrér</button>
+              <button className={PRIMARY_BUTTON}>{t("Registrér")}</button>
             </div>
           </form>
         </details>
@@ -1216,7 +1305,7 @@ export default async function StaffDetailPage({
 
       <section id="profil" aria-labelledby="profile-title" className={`${CARD} p-5`}>
         <h2 id="profile-title" className="font-semibold">
-          Profil og kontrakt
+          {t("Profil og kontrakt")}
         </h2>
         <form
           method="post"
@@ -1225,7 +1314,7 @@ export default async function StaffDetailPage({
         >
           <input type="hidden" name="op" value="update" />
           <input type="hidden" name="id" value={id} />
-          <StaffFields today={today} departments={departments} values={staff} />
+          <StaffFields t={t} today={today} departments={departments} values={staff} />
           <label className="flex min-h-11 items-center gap-2 self-end text-sm">
             <input
               id="staff-active"
@@ -1234,12 +1323,13 @@ export default async function StaffDetailPage({
               defaultChecked={staff.active}
               className="check"
             />{" "}
-            Aktiv (kan stemple)
+            {t("Aktiv (kan stemple)")}
           </label>
           {staff.active && (
             <>
               <input type="hidden" name="was_active" value="1" />
               <LeaveConfirm
+                lang={t.lang}
                 name={staff.name}
                 leads={leads.length > 0}
                 coming={shifts.filter((shift) => shift.date > today).length}
@@ -1247,7 +1337,7 @@ export default async function StaffDetailPage({
             </>
           )}
           <div className="sm:col-span-2">
-            <button className={PRIMARY_BUTTON}>Gem profil</button>
+            <button className={PRIMARY_BUTTON}>{t("Gem profil")}</button>
           </div>
         </form>
       </section>
@@ -1256,62 +1346,64 @@ export default async function StaffDetailPage({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section id="adgang" aria-labelledby="access-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="access-title" className="font-semibold">
-            Login og adgang
+            {t("Login og adgang")}
           </h2>
           <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-paper/75">Medarbejdernummer</dt>
+            <dt className="text-paper/75">{t("Medarbejdernummer")}</dt>
             <dd className="font-semibold tabular-nums">{staff.number}</dd>
-            <dt className="text-paper/75">Brugernavn</dt>
+            <dt className="text-paper/75">{t("Brugernavn")}</dt>
             <dd className="font-semibold" data-username>
-              {staff.username ?? "Intet"}
+              {staff.username ?? t("Intet")}
             </dd>
-            <dt className="text-paper/75">PIN-kode</dt>
+            <dt className="text-paper/75">{t("PIN-kode")}</dt>
             <dd>
               {staff.pin_changed_at
-                ? `Valgt af medarbejderen ${when(staff.pin_changed_at)}`
-                : "Udleveret af administrator, ikke skiftet endnu"}
+                ? t("Valgt af medarbejderen {when}", { when: when(staff.pin_changed_at) ?? "" })
+                : t("Udleveret af administrator, ikke skiftet endnu")}
             </dd>
-            <dt className="text-paper/75">Sidste login</dt>
-            <dd>{when(staff.last_login_at) ?? "Aldrig"}</dd>
-            <dt className="text-paper/75">Forkerte forsøg</dt>
+            <dt className="text-paper/75">{t("Sidste login")}</dt>
+            <dd>{when(staff.last_login_at) ?? t("Aldrig")}</dd>
+            <dt className="text-paper/75">{t("Forkerte forsøg")}</dt>
             <dd
               className={locked ? "text-amber-300" : ""}
               data-access-lock={locked ? "locked" : "open"}
             >
               {locked
-                ? `Låst til kl. ${localTime(staff.locked_until as string)} efter fem forkerte PIN-koder`
+                ? t("Låst til kl. {time} efter fem forkerte PIN-koder", {
+                    time: t.d(localTime(staff.locked_until as string)),
+                  })
                 : staff.failed_pins
-                  ? `${staff.failed_pins} siden sidste rigtige`
-                  : "Ingen"}
+                  ? t("{n} siden sidste rigtige", { n: staff.failed_pins })
+                  : t("Ingen|forsøg")}
             </dd>
-            <dt className="text-paper/75">Glemt PIN-kode</dt>
+            <dt className="text-paper/75">{t("Glemt PIN-kode")}</dt>
             <dd className={staff.email ? "" : "text-amber-300"} data-access-email>
               {staff.email ? (
                 <>
-                  Koden sendes kun til{" "}
-                  <span className="block [overflow-wrap:anywhere]">{staff.email}</span>
+                  {t("Koden sendes kun til")}{" "}
+                  <span dir="ltr" className="block text-start [overflow-wrap:anywhere]">
+                    {staff.email}
+                  </span>
                 </>
               ) : (
-                "Ingen e-mail: medarbejderen kan ikke selv få en ny PIN-kode. Tilføj den under profilen."
+                t("Ingen e-mail: medarbejderen kan ikke selv få en ny PIN-kode. Tilføj den under profilen.")
               )}
             </dd>
             {/* Reminders and notices go to the phone only (11 December 2026):
                 without this line the manager could not know who gets none. */}
-            <dt className="text-paper/75">Beskeder</dt>
+            <dt className="text-paper/75">{t("Beskeder")}</dt>
             <dd
               className={pushOn && detail.pushDevices === 0 && staff.active ? "text-amber-300" : ""}
               data-access-push={detail.pushDevices}
             >
               {!pushOn
-                ? "Ikke sat op på serveren"
+                ? t("Ikke sat op på serveren")
                 : detail.pushDevices === 0
-                  ? "Ikke slået til: påmindelser og beskeder når ikke frem. Medarbejderen slår dem til under Mig."
-                  : detail.pushDevices === 1
-                    ? "Slået til på én telefon"
-                    : `Slået til på ${detail.pushDevices} telefoner`}
+                  ? t("Ikke slået til: påmindelser og beskeder når ikke frem. Medarbejderen slår dem til under Mig.")
+                  : t.n("Slået til på én telefon", "Slået til på {n} telefoner", detail.pushDevices)}
             </dd>
-            <dt className="text-paper/75">Logger ind på</dt>
-            <dd className="[overflow-wrap:anywhere]">
+            <dt className="text-paper/75">{t("Logger ind på")}</dt>
+            <dd dir="ltr" className="text-start [overflow-wrap:anywhere]">
               {SITE_ORIGIN.replace(/^https?:\/\//, "")}/<wbr />
               medarbejder
             </dd>
@@ -1325,7 +1417,7 @@ export default async function StaffDetailPage({
             <input type="hidden" name="id" value={id} />
             <div className="min-w-0 flex-1">
               <label htmlFor="access-username" className={EYEBROW}>
-                Brugernavn
+                {t("Brugernavn")}
               </label>
               <input
                 id="access-username"
@@ -1338,13 +1430,13 @@ export default async function StaffDetailPage({
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className={`${INPUT} mt-1 block w-full`}
+                dir="ltr"
+                className={`${INPUT} mt-1 block w-full text-start`}
               />
             </div>
-            <button className={BUTTON}>Gem brugernavn</button>
+            <button className={BUTTON}>{t("Gem brugernavn")}</button>
             <p id="access-username-rule" className="basis-full text-[13px] text-paper/75">
-              2 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små
-              bogstaver.
+              {t("2 til 32 tegn: a–z, tal, punktum og bindestreg, mindst ét bogstav. Gemmes med små bogstaver.")}
             </p>
           </form>
           {/* The everyday action first, the two that sign the employee out
@@ -1355,7 +1447,7 @@ export default async function StaffDetailPage({
               <form method="post" action="/api/admin/medarbejdere/staff">
                 <input type="hidden" name="op" value="unlock" />
                 <input type="hidden" name="id" value={id} />
-                <button className={BUTTON}>Ophæv lås</button>
+                <button className={BUTTON}>{t("Ophæv lås")}</button>
               </form>
             )}
             {staff.email && staffEmailConfigured() && (
@@ -1363,43 +1455,47 @@ export default async function StaffDetailPage({
                 <input type="hidden" name="op" value="invite" />
                 <input type="hidden" name="id" value={id} />
                 <button className={BUTTON} data-staff-invite>
-                  Send invitation
+                  {t("Send invitation")}
                 </button>
               </form>
             )}
             <Confirm
-              label="Lav ny PIN-kode"
+              label={t("Lav ny PIN-kode")}
               action="/api/admin/medarbejdere/staff"
               fields={{ op: "pin", id }}
-              note="Den nye kode vises én gang her. Den gamle holder op med at virke, og medarbejderen logges ud på alle telefoner og tablets."
-              tick={`${staff.name} skal have en ny PIN-kode`}
+              note={t("Den nye kode vises én gang her. Den gamle holder op med at virke, og medarbejderen logges ud på alle telefoner og tablets.")}
+              tick={t("{name} skal have en ny PIN-kode", { name: staff.name })}
             />
             <Confirm
-              label="Log ud på alle enheder"
+              label={t("Log ud på alle enheder")}
               action="/api/admin/medarbejdere/staff"
               fields={{ op: "signout", id }}
-              note="Til en mistet telefon. PIN-koden er den samme; medarbejderen logger ind igen på sin nye."
-              tick={`Log ${staff.name} ud overalt`}
+              note={t("Til en mistet telefon. PIN-koden er den samme; medarbejderen logger ind igen på sin nye.")}
+              tick={t("Log {name} ud overalt", { name: staff.name })}
             />
           </div>
           <p className="mt-3 text-sm text-paper/75">
-            En invitation sender en kode, så medarbejderen selv vælger sin PIN-kode.
+            {t("En invitation sender en kode, så medarbejderen selv vælger sin PIN-kode.")}
           </p>
         </section>
 
         <section id="arbejdstid" aria-labelledby="schedule-title" className={`${CARD} min-w-0 p-5`}>
           <h2 id="schedule-title" className="font-semibold">
-            Arbejdstid
+            {t("Arbejdstid")}
           </h2>
           <p className="mt-1 text-sm text-paper/75">
             {staff.employment === "timeloen"
-              ? "Timelønnet: ingen normtid. En fast arbejdstid bruges kun til at vise planen."
+              ? t("Timelønnet: ingen normtid. En fast arbejdstid bruges kun til at vise planen.")
               : staff.schedule
-                ? `Fast arbejdstid, ${formatMinutes(staff.weekly_minutes)} timer om ugen. Normtiden og »mødt for sent« følger den; helligdage er fri.`
-                : `Ingen fast arbejdstid: ${formatMinutes(staff.weekly_minutes)} timer om ugen fordelt på mandag til fredag. Sæt dage og tider her for deltid, skæve uger eller »mødt for sent«.`}
+                ? t("Fast arbejdstid, {time} timer om ugen. Normtiden og »mødt for sent« følger den; helligdage er fri.", {
+                    time: t.d(formatMinutes(staff.weekly_minutes)),
+                  })
+                : t("Ingen fast arbejdstid: {time} timer om ugen fordelt på mandag til fredag. Sæt dage og tider her for deltid, skæve uger eller »mødt for sent«.", {
+                    time: t.d(formatMinutes(staff.weekly_minutes)),
+                  })}
           </p>
           <p className="mt-1 text-[13px] text-paper/75">
-            Kun dage med hak tæller; tiderne på de andre er et forslag.
+            {t("Kun dage med hak tæller; tiderne på de andre er et forslag.")}
           </p>
           <form method="post" action="/api/admin/medarbejdere/staff" className="mt-3">
             <input type="hidden" name="op" value="schedule" />
@@ -1412,11 +1508,11 @@ export default async function StaffDetailPage({
                 aria-hidden="true"
                 className={`hidden gap-x-2 pb-1.5 text-paper/75 sm:grid ${SCHEDULE_COLUMNS}`}
               >
-                <span>Dag</span>
-                <span>Møder</span>
-                <span>Går</span>
-                <span>Pause (min.)</span>
-                <span className="text-right">Timer</span>
+                <span>{t("Dag")}</span>
+                <span>{t("Møder")}</span>
+                <span>{t("Går")}</span>
+                <span>{t("Pause (min.)")}</span>
+                <span className="text-end">{t("Timer")}</span>
               </div>
               {staff.employment !== "timeloen" && staff.weekly_minutes ? (
                 <ScheduleSuggest weeklyMinutes={staff.weekly_minutes} />
@@ -1429,7 +1525,7 @@ export default async function StaffDetailPage({
                      Friday from 08:00 with half an hour's break, so a
                      30-hour week proposes 08:00–14:30. Hourly staff get none. */
                   const weekday = Number(key) <= 5 && suggestedDay !== null;
-                  const name = WEEKDAY_NAMES[key];
+                  const name = t.weekday(WEEKDAY_DATE[key]);
                   return (
                     <li
                       key={key}
@@ -1445,22 +1541,23 @@ export default async function StaffDetailPage({
                         />
                         {name}
                       </label>
-                      <span className="self-center text-right tabular-nums text-paper/85 sm:order-last">
-                        {plan ? formatMinutes(planMinutes(plan)) : "–"}
+                      <span className="self-center text-end tabular-nums text-paper/85 sm:order-last">
+                        {plan ? t.d(formatMinutes(planMinutes(plan))) : "–"}
                       </span>
                       <div className="min-w-0">
                         <label
                           htmlFor={`d${key}-start`}
                           className="text-[13px] text-paper/75 sm:sr-only"
                         >
-                          <span className="sr-only">{name}, </span>Møder
+                          <span className="sr-only">{name}{t.lang === "fa" ? "، " : ", "}</span>
+                          {t("Møder")}
                         </label>
                         <input
                           id={`d${key}-start`}
                           name={`d${key}_start`}
                           type="time"
                           defaultValue={plan?.start ?? (weekday ? "08:00" : "")}
-                          className={`${INPUT} block w-full min-w-0 pl-2.5 pr-1.5`}
+                          className={`${INPUT} block w-full min-w-0 ps-2.5 pe-1.5`}
                         />
                       </div>
                       <div className="min-w-0">
@@ -1468,14 +1565,15 @@ export default async function StaffDetailPage({
                           htmlFor={`d${key}-end`}
                           className="text-[13px] text-paper/75 sm:sr-only"
                         >
-                          <span className="sr-only">{name}, </span>Går
+                          <span className="sr-only">{name}{t.lang === "fa" ? "، " : ", "}</span>
+                          {t("Går")}
                         </label>
                         <input
                           id={`d${key}-end`}
                           name={`d${key}_end`}
                           type="time"
                           defaultValue={plan?.end ?? (weekday ? (suggestedDay ?? "") : "")}
-                          className={`${INPUT} block w-full min-w-0 pl-2.5 pr-1.5`}
+                          className={`${INPUT} block w-full min-w-0 ps-2.5 pe-1.5`}
                         />
                       </div>
                       <div className="min-w-0">
@@ -1483,14 +1581,15 @@ export default async function StaffDetailPage({
                           htmlFor={`d${key}-break`}
                           className="text-[13px] text-paper/75 sm:sr-only"
                         >
-                          <span className="sr-only">{name}, </span>Pause (min.)
+                          <span className="sr-only">{name}{t.lang === "fa" ? "، " : ", "}</span>
+                          {t("Pause (min.)")}
                         </label>
                         <input
                           id={`d${key}-break`}
                           name={`d${key}_break`}
                           inputMode="numeric"
                           maxLength={3}
-                          defaultValue={String(plan?.break ?? (weekday ? 30 : 0))}
+                          defaultValue={t.input(plan?.break ?? (weekday ? 30 : 0))}
                           className={`${INPUT} block w-full min-w-0`}
                         />
                       </div>
@@ -1500,14 +1599,14 @@ export default async function StaffDetailPage({
               </ul>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button className={PRIMARY_BUTTON}>Gem arbejdstid</button>
+              <button className={PRIMARY_BUTTON}>{t("Gem arbejdstid")}</button>
             </div>
           </form>
           {staff.schedule && (
             <form method="post" action="/api/admin/medarbejdere/staff" className="mt-2">
               <input type="hidden" name="op" value="schedule" />
               <input type="hidden" name="id" value={id} />
-              <button className={BUTTON}>Fjern fast arbejdstid</button>
+              <button className={BUTTON}>{t("Fjern fast arbejdstid")}</button>
             </form>
           )}
         </section>
@@ -1515,37 +1614,43 @@ export default async function StaffDetailPage({
 
       <section id="log" aria-labelledby="log-title" className={`${CARD} p-5`}>
         <h2 id="log-title" className="font-semibold">
-          Log
+          {t("Log")}
         </h2>
         <p className="mt-1 text-sm text-paper/75">
-          De seneste 60 hændelser. Intet her kan rettes eller slettes.
+          {t("De seneste 60 hændelser. Intet her kan rettes eller slettes.")}
         </p>
         {/* The ten newest open, the rest folded (14 December 2026): sixty
             lines made this page over 8,000px on a phone. */}
-        <AuditList lines={audit.slice(0, 10)} />
+        <AuditList t={t} lines={audit.slice(0, 10)} />
         {audit.length > 10 && (
           <details className="mt-2">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-200">
-              Vis {audit.length - 10} ældre
+              {t("Vis {n} ældre", { n: audit.length - 10 })}
             </summary>
-            <AuditList lines={audit.slice(10)} />
+            <AuditList t={t} lines={audit.slice(10)} />
           </details>
         )}
       </section>
     </div>
+    </PanelFrame>
   );
 }
 
-function AuditList({ lines }: { lines: { at: string; action: string; actor: string; detail: Record<string, unknown> }[] }) {
+function AuditList({
+  t,
+  lines,
+}: {
+  t: T;
+  lines: { at: string; action: string; actor: string; detail: Record<string, unknown> }[] }) {
   return (
     <ol className="mt-3 divide-y divide-white/10 text-sm">
       {lines.map((line, index) => (
         <li key={`${line.at}-${index}`} className="flex flex-wrap gap-x-3 py-1.5">
           <span className="tabular-nums text-paper/70">
-            {shortDate(localDate(line.at), "da")} {localTime(line.at)}
+            {t.date(localDate(line.at))} {t.d(localTime(line.at))}
           </span>
-          <span>{auditLabel(line.action)}</span>
-          <span className="text-paper/70">af {ACTOR_TEXT(line.actor)}</span>
+          <span>{t(auditLabel(line.action))}</span>
+          <span className="text-paper/70">{t("af {who}", { who: ACTOR_TEXT(t, line.actor) })}</span>
           {typeof line.detail.reason === "string" && (
             <span className="w-full text-paper/75">{line.detail.reason}</span>
           )}

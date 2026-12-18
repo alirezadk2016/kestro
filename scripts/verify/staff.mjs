@@ -79,6 +79,9 @@ const mailTo = async (address, after) => {
 
 const failures = [];
 async function step(name, run) {
+  /* VERIFY_STEP runs the steps whose name holds it, for working on one;
+     the gate never sets it. */
+  if (process.env.VERIFY_STEP && !name.includes(process.env.VERIFY_STEP)) return;
   try {
     await run();
     console.log(`verify: time clock passed: ${name}`);
@@ -3750,6 +3753,156 @@ await step(
     await vera.ctx.close();
   },
 );
+
+/*
+ * The staff section in English and in Persian (18 December 2026, the owner:
+ * Danish, English and Persian, Persian right to left). Every view, an
+ * employee's page and the new-employee form, on a phone and a desktop, in
+ * both: the frame says the language and the direction, no Danish sentence of
+ * the tables is left on the page (a key the translator could not find shows
+ * Danish), Persian is there, nothing sticks out sideways, and axe reads the
+ * Persian views on a phone. The switch itself is pressed once. With
+ * PANEL_SHOTS set, each screen is also photographed there for a look.
+ */
+await step("the staff section reads in English and in Persian, right to left", async () => {
+  const load = async (path) => import(new URL(`../../${path}`, import.meta.url).href);
+  const tables = await Promise.all(
+    ["common", "overview", "employee", "forms", "planner", "chrome"].map((name) =>
+      load(`lib/panel-i18n/${name}.ts`).then((module) => Object.values(module)[0]),
+    ),
+  );
+  /* Danish sentences to look for, leaving out one the language writes the
+     same ("Send invitation" is English too). */
+  const danishFor = (lang) => [
+    ...new Set(
+      tables
+        .flatMap((table) => Object.entries(table))
+        .filter(([key, value]) => value[lang === "en" ? 0 : 1] !== key.split("|")[0])
+        .map(([key]) => key.split("|")[0])
+        .filter((key) => !key.includes("{") && key.includes(" ") && key.length >= 14),
+    ),
+  ];
+  const danish = { en: danishFor("en"), fa: danishFor("fa") };
+  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core"), "utf8");
+  /* The cookie as the switch sets it, on /admin: one on / as well would be
+     sent beside it and could win. */
+  const panelLang = (value) => ({
+    name: "kestro_panel_lang",
+    value,
+    domain: new URL(base).hostname,
+    path: "/admin",
+  });
+  const shots = process.env.PANEL_SHOTS;
+  if (shots) mkdirSync(shots, { recursive: true });
+  const person = await createEmployee("Lea Sprog", "37");
+  const views = ["personale", "vagtplan", "fravaer", "beskeder", "ledere", "afdelinger", "stempelure", "eksport"];
+  const paths = [
+    ...views.map((view) => `/admin/medarbejdere?vis=${view}`),
+    new URL(person.url).pathname,
+    "/admin/medarbejdere/ny",
+  ];
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 1000 },
+  ]) {
+    const { ctx, page } = await context(viewport, true);
+    try {
+      for (const lang of ["fa", "en"]) {
+        await ctx.addCookies([panelLang(lang)]);
+        for (const path of paths) {
+          const label = `${lang} ${path} at ${viewport.width}`;
+          await page.goto(base + path);
+          const frame = page.locator("[data-panel-lang]").first();
+          /* Shown, not only sent: the page streams into a hidden copy first,
+             behind the layout's loading shape. */
+          await frame.waitFor({ state: "visible" });
+          await page.waitForLoadState("networkidle");
+          assert.equal(await frame.getAttribute("data-panel-lang"), lang, label);
+          assert.equal(await frame.getAttribute("lang"), lang, label);
+          assert.equal(await frame.getAttribute("dir"), lang === "fa" ? "rtl" : "ltr", label);
+          /* The whole screen, the panel's frame included: in the staff
+             section the sidebar, the phone's bar and the notices follow the
+             language too, and in Persian the shell turns right to left. */
+          const shell = page.locator("[data-frame-lang]");
+          assert.equal(await shell.getAttribute("data-frame-lang"), lang, `${label}: frame`);
+          assert.equal(await shell.getAttribute("dir"), lang === "fa" ? "rtl" : "ltr", `${label}: frame`);
+          assert.equal(
+            await page.evaluate(() => document.documentElement.dir),
+            lang === "fa" ? "rtl" : "ltr",
+            `${label}: document`,
+          );
+          const text = await shell.innerText();
+          const left = danish[lang].filter((key) => text.includes(key));
+          assert.deepEqual(left, [], `${label}: Danish left on the page`);
+          const nav = await page.locator("aside").innerText();
+          for (const word of lang === "fa" ? ["کارکنان", "صندوق پیام‌ها"] : ["Staff", "Inbox"])
+            assert.ok(nav.includes(word), `${label}: the sidebar says ${word}`);
+          if (lang === "fa")
+            assert.ok(
+              (await page.locator("[data-shared-notice]").count()) === 0 ||
+                /[\u0600-\u06FF]/.test(await page.locator("[data-shared-notice]").innerText()),
+              `${label}: the notice in Persian`,
+            );
+          if (lang === "fa") assert.ok(/[\u0600-\u06FF]{3}/.test(text), `${label}: no Persian`);
+          await noOverflow(page, label);
+          /* The open view's tab is on the screen, not scrolled off the
+             phone's row of tabs. */
+          if (path.includes("?vis=")) {
+            const box = await page.locator('[data-panel-lang] nav a[aria-current="page"]').first().boundingBox();
+            assert.ok(box && box.x >= 0 && box.x + box.width <= viewport.width, `${label}: the open tab is in sight`);
+          }
+          if (lang === "fa" && viewport.width === 390) {
+            await page.addScriptTag({ content: axeSource });
+            const found = await page.evaluate(async () =>
+              (
+                await window.axe.run(document, {
+                  runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+                })
+              ).violations.flatMap((violation) =>
+                violation.nodes.map((node) => `${violation.id}: ${node.html.slice(0, 120)}`),
+              ),
+            );
+            assert.deepEqual(found, [], `${label}: ${found.join(" | ")}`);
+          }
+          if (shots) {
+            const name = path.replace(/^\/admin\/medarbejdere/, "").replace(/[^a-z0-9]+/gi, "-") || "start";
+            await page.screenshot({
+              path: join(shots, `${lang}-${viewport.width}-${name.replace(/^-|-$/g, "") || "start"}.png`),
+              fullPage: true,
+            });
+          }
+        }
+      }
+      /* Outside the section the panel stays Danish and left to right,
+         whatever the section's language. */
+      await ctx.addCookies([panelLang("fa")]);
+      await page.goto(base + "/admin/beskeder", { waitUntil: "networkidle" });
+      assert.equal(await page.locator("[data-frame-lang]").getAttribute("data-frame-lang"), "da");
+      assert.equal(await page.locator("[data-frame-lang]").getAttribute("dir"), "ltr");
+      assert.equal(await page.evaluate(() => document.documentElement.dir), "ltr");
+      assert.ok((await page.locator("aside").innerText()).includes("Medarbejdere"));
+      /* The switch: Danish, then English, by pressing it, from no choice
+         at all, as a manager meets it. The cookie set above is cleared
+         first: the switch writes its own, and two of one name would both
+         be sent. */
+      await ctx.clearCookies({ name: "kestro_panel_lang" });
+      await page.goto(base + "/admin/medarbejdere", { waitUntil: "networkidle" });
+      await page.waitForSelector("[data-panel-lang=da]");
+      /* Pressed once the switch answers (it marks itself ready when the
+         page has hydrated): a press before that does nothing. */
+      const choose = async (name, lang) => {
+        await page.waitForSelector("[data-panel-switch][data-ready]");
+        await page.getByRole("button", { name }).click();
+        await page.waitForSelector(`[data-panel-lang=${lang}]`, { state: "visible" });
+      };
+      await choose("English", "en");
+      assert.ok(await page.getByRole("heading", { level: 1, name: "Staff" }).isVisible());
+      await choose("Dansk", "da");
+    } finally {
+      await ctx.close();
+    }
+  }
+});
 
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;

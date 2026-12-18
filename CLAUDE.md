@@ -731,6 +731,44 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`lib/staff-audit-labels.ts`): `staff-rules.mjs` reads each `audit()`
   call in `lib/staff-db.ts` and fails on an action with no label, because
   the panel printed "message:send" and "shift:set" raw until it did.
+- **The staff section speaks Danish, English and Persian** (18 December
+  2026, the owner: this section only, Persian fully right to left). The
+  pages under `/admin/medarbejdere` (the eight views, an employee's page,
+  "Ny medarbejder") and the components they render (the plan, the
+  confirmations, the profile fields) read their words through
+  `lib/panel-i18n`: `panelT()` on the server, `makeT()` in a client
+  component; the key is the Danish sentence itself, a `|` gives the same
+  Danish word a second meaning ("Pause|kolonne"), and each table holds
+  `[en, fa]`. The choice is the `kestro_panel_lang` cookie (path `/admin`,
+  a year), set by the three buttons at the top, which reload the page (a
+  `router.refresh()` was fetched and not applied on a phone).
+  `PanelFrame` sets `lang`, `dir` and Vazirmatn round the section, and
+  since the owner's second look ("as if this section had always been a
+  Persian site") the panel's frame follows while the section is open
+  (`components/admin/AdminFrame.tsx`, its words in
+  `lib/panel-i18n/chrome.ts`): the sidebar moves to the right, the phone's
+  bar, menu, account box, search and the shared-password notice speak the
+  language, and the document's own `lang` and `dir` change; on every other
+  panel page the frame is Danish. Layout uses logical classes and
+  properties (`ms-`, `pe-`, `start-`, `inset-inline-*`) so it mirrors by
+  itself. Persian uses the words Persian attendance software uses (تردد,
+  حضور و غیاب, مرخصی, تاریخچه), Persian digits, also inside form fields
+  (`t.input`), Gregorian dates in Persian month names, and "kroner" as
+  کرون; a number typed in Persian digits is read (`numberField`). A Latin
+  name inside a Persian sentence is set apart with Unicode isolates. What
+  people typed (names, departments, tasks, messages) and the export files
+  stay as they are, and the export says so; the three shift types the
+  clock seeded (Tidlig, Dag, Sen) and the tablet's suggested name are the
+  clock's words and are translated (`t.typeName`). `scripts/verify/panel-i18n.mjs` fails the
+  gate on a key with no translation in a table its page loads, a
+  placeholder lost, Latin letters, Latin punctuation, straight quotes, a
+  space where Persian writes a half-space, or Arabic ي/ك in Persian;
+  `staff.mjs` opens every view in English and Persian at 390 and 1440 and
+  fails on a Danish sentence left anywhere on the screen, the frame
+  included, overflow, a wrong `dir`, the open tab off the screen, or axe,
+  and checks that the inbox stays Danish. A new sentence in
+  the section is written as `t("…")` and given its two translations in
+  the same change.
 - **A department has leaders, who answer for it in the clock** (1 December
   2026, the owner: employees grouped, and the bosses of each group in
   control). The panel names them under Afdelinger

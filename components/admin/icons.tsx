@@ -119,8 +119,10 @@ export const ChevronDownIcon = (p: IconProps) => (
   </Svg>
 );
 
+/* "Back" points the way the page reads from: mirrored where it reads right
+   to left (the staff section in Persian). */
 export const ArrowLeftIcon = (p: IconProps) => (
-  <Svg {...p}>
+  <Svg className={p.className ?? `${base} rtl:-scale-x-100`}>
     <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
   </Svg>
 );

@@ -27,17 +27,22 @@ import ShiftPlanner, {
   type PlannerDay,
   type PlannerGroup,
 } from "@/components/staff/ShiftPlanner";
+import ActiveTabInView from "@/components/admin/ActiveTabInView";
+import PanelFrame from "@/components/admin/PanelFrame";
+import PanelLanguageSwitch from "@/components/admin/PanelLanguageSwitch";
 import { requireAdmin } from "@/lib/admin-auth";
+import { k } from "@/lib/panel-i18n";
+import { COMMON } from "@/lib/panel-i18n/common";
+import { reasonText } from "@/lib/panel-i18n/labels";
+import { rich } from "@/lib/panel-i18n/rich";
+import { OVERVIEW } from "@/lib/panel-i18n/overview";
+import { panelT } from "@/lib/panel-i18n/server";
 import { SITE_ORIGIN } from "@/lib/site";
 import {
   ABSENCE_LABEL,
   KIND_LABEL,
   REPORT_KIND_LABEL,
   REPORT_STATUS_LABEL,
-  kroner,
-  monthName,
-  reasonLine,
-  shortDate,
 } from "@/lib/staff-copy";
 import {
   adminReminderSettings,
@@ -96,10 +101,7 @@ import {
   type View,
   scalar,
   STATE,
-  DAY_SHORT,
   hm,
-  dated,
-  upperFirst,
   names,
   VIEWS,
   VIEW_PARTS,
@@ -109,15 +111,29 @@ import {
 } from "./_parts/shared";
 
 const VIEW_TITLE: Record<string, string> = {
-  personale: "Personale",
-  vagtplan: "Vagtplan",
-  fravaer: "Anmodninger",
-  beskeder: "Beskeder fra medarbejdere",
-  ledere: "Ledere",
-  afdelinger: "Afdelinger",
-  stempelure: "Påmindelser og ure",
-  eksport: "Løn-eksport",
+  personale: k("Personale"),
+  vagtplan: k("Vagtplan"),
+  fravaer: k("Anmodninger"),
+  beskeder: k("Beskeder fra medarbejdere"),
+  ledere: k("Ledere"),
+  afdelinger: k("Afdelinger"),
+  stempelure: k("Påmindelser og ure"),
+  eksport: k("Løn-eksport"),
 };
+
+/* A date on each weekday, Sunday first as weekday() counts, for its name in
+   the panel's language. */
+const DAY_DATE = [
+  "2026-01-04",
+  "2026-01-05",
+  "2026-01-06",
+  "2026-01-07",
+  "2026-01-08",
+  "2026-01-09",
+  "2026-01-10",
+];
+const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const NOW_LABEL = { in: k("Inde nu"), break: k("Pause nu"), out: k("Ude nu") } as const;
 
 /* Every tab says where it is (14 December 2026: all fifteen pages were
    "Kestro admin" in the browser's tabs and history). */
@@ -127,8 +143,13 @@ export async function generateMetadata({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const view = (await searchParams).vis;
+  const t = await panelT(COMMON, OVERVIEW);
   const name = typeof view === "string" ? VIEW_TITLE[view] : undefined;
-  return { title: name ? `${name} – Medarbejdere` : "Medarbejdere" };
+  return {
+    title: name
+      ? t("{view} – Medarbejdere", { view: t(name) })
+      : t("Medarbejdere"),
+  };
 }
 export const dynamic = "force-dynamic";
 
@@ -140,6 +161,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function StaffDirectory({ searchParams }: { searchParams: Promise<Query> }) {
   await requireAdmin();
+  const t = await panelT(COMMON, OVERVIEW);
   const params = await searchParams;
   const view: View = (VIEWS.map(([key]) => key) as string[]).includes(scalar(params.vis))
     ? (scalar(params.vis) as View)
@@ -217,8 +239,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   ]);
   const departmentName = new Map(departments.map((department) => [department.id, department.name]));
   const active = board.filter((person) => person.active);
-  const saved = SAVED[scalar(params.gemt)];
-  const problem = PROBLEM[scalar(params.fejl)];
+  const saved = SAVED[scalar(params.gemt)] ? t(SAVED[scalar(params.gemt)]) : undefined;
+  const problem = PROBLEM[scalar(params.fejl)] ? t(PROBLEM[scalar(params.fejl)]) : undefined;
   const pending = board.flatMap((person) =>
     person.absences.filter((item) => item.status === "requested").map((item) => ({ person, item })),
   );
@@ -251,7 +273,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const personById = new Map(board.map((person) => [person.id, person]));
   const waitedSince = (at: string) => {
     const days = Math.floor((now.getTime() - Date.parse(at)) / 86_400_000);
-    return days < 1 ? "Kom i dag" : days === 1 ? "Har ventet 1 dag" : `Har ventet ${days} dage`;
+    return days < 1
+      ? t("Kom i dag")
+      : t.n("Har ventet {n} dag", "Har ventet {n} dage", days);
   };
   const leadersFor = (staffId: string, right: "absence" | "corrections" | "reports") => {
     const department = personById.get(staffId)?.department_id;
@@ -382,9 +406,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         : own.length
           ? null
           : planFor(date, contract)
-            ? `Fast ${hm(planFor(date, contract)?.start ?? "")}–${hm(planFor(date, contract)?.end ?? "")}`
+            ? t("Fast {from}–{to}", {
+                from: t.d(hm(planFor(date, contract)?.start ?? "")),
+                to: t.d(hm(planFor(date, contract)?.end ?? "")),
+              })
             : expectedMinutes(date, contract) > 0
-              ? `Normtid ${formatMinutes(expectedMinutes(date, contract))}`
+              ? t("Normtid {time}", { time: t.d(formatMinutes(expectedMinutes(date, contract))) })
               : null;
       return {
         date,
@@ -400,24 +427,29 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           : null,
         changed: changedCells.has(`${person.id}:${date}`),
         off: absence
-          ? `${ABSENCE_LABEL.da[absence.kind]}${absence.status === "requested" ? " (ønsket)" : ""}`
+          ? absence.status === "requested"
+            ? t("{kind} (ønsket)", { kind: t(ABSENCE_LABEL.da[absence.kind]) })
+            : t(ABSENCE_LABEL.da[absence.kind])
           : null,
-        holiday: holidayName(date, person.country),
+        offApproved: absence?.status === "approved",
+        holiday: holidayName(date, person.country)
+          ? t(holidayName(date, person.country) as string)
+          : null,
         unavailable:
           unavailable
             .filter((item) => item.date === date)
-            .map(
-              (item) =>
-                `Kan ikke${item.start ? ` ${item.start}–${item.end}` : ""}${
-                  item.repeating ? " (fast)" : ""
-                }`,
-            )
-            .join(", ") || null,
+            .map((item) => {
+              const when = item.start
+                ? t("Kan ikke {from}–{to}", { from: t.d(item.start), to: t.d(item.end ?? "") })
+                : t("Kan ikke");
+              return item.repeating ? t("{text} (fast)", { text: when }) : when;
+            })
+            .join(t.lang === "fa" ? "، " : ", ") || null,
         norm,
         fixed: fixedDay,
         /* "Kan ikke" and the leave are said in the cell already; the warning
            is that a shift sits on them, or breaks a rule. */
-        warnings: (warnings[date] ?? []).map((warning) => WARNING_TEXT[warning]),
+        warnings: (warnings[date] ?? []).map((warning) => t(WARNING_TEXT[warning])),
         past: date < today,
       };
     });
@@ -430,11 +462,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
          have no contracted hours. */
       planned:
         person.employment === "timeloen" || !person.weekly_minutes
-          ? `${formatMinutes(minutes)} t.`
-          : `${formatMinutes(minutes)} af ${formatMinutes(person.weekly_minutes)} t.`,
+          ? t("{time} t.", { time: t.d(formatMinutes(minutes)) })
+          : t("{time} af {of} t.", {
+              time: t.d(formatMinutes(minutes)),
+              of: t.d(formatMinutes(person.weekly_minutes)),
+            }),
       cost:
         person.hourly_rate_ore && minutes
-          ? kroner(Math.round((minutes / 60) * person.hourly_rate_ore), "da")
+          ? t.kr(Math.round((minutes / 60) * person.hourly_rate_ore))
           : null,
       over48: minutes > WEEK_WARN_MINUTES,
       /* More planned than the contract (14 December 2026): 45 of 37 said
@@ -451,7 +486,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       /* Planned and not on approved leave, as the day's total counts. */
       people: rows.filter((row) => {
         const cell = row.cells[index];
-        return cell.shift && !(cell.off && !cell.off.includes("(ønsket)"));
+        return cell.shift && !cell.offApproved;
       }).length,
       needed:
         department.staffing[
@@ -484,13 +519,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   };
   const plannerDays: PlannerDay[] = weekDates.map((date, index) => ({
     date,
-    label: `${upperFirst(DAY_SHORT[weekday(date)])} ${shortDate(date, "da")}`,
-    holiday: holidayName(date, "DK"),
+    label: `${t.day(date)} ${t.date(date)}`,
+    holiday: holidayName(date, "DK") ? t(holidayName(date, "DK") as string) : null,
     today: date === today,
     people: dayTotals[index].people,
     needed: neededOn(date),
-    hours: `${formatMinutes(dayTotals[index].minutes)} t.`,
-    cost: plannerCosts ? kroner(dayTotals[index].ore, "da") : null,
+    hours: t("{time} t.", { time: t.d(formatMinutes(dayTotals[index].minutes)) }),
+    cost: plannerCosts ? t.kr(dayTotals[index].ore) : null,
   }));
 
   /* Today, for the manager: who is in, who should be and is not, who is off,
@@ -544,17 +579,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
   const attentionNotes = Object.fromEntries(
     board.map((person) => [
       person.id,
-      [
-        missingToday.some((item) => item.id === person.id) ? "Ikke mødt efter planen" : "",
-        forgot.some((item) => item.id === person.id) ? "Glemt udstempling" : "",
-        swapsWaiting.some((swap) => swap.from_staff === person.id || swap.to_staff === person.id)
-          ? "Vagtbytte venter"
-          : "",
-        openAsked.some((shift) => shift.requested_by === person.id) ? "Beder om ledig vagt" : "",
-        newReports.some((report) => report.staff_id === person.id) ? "Ny indmelding" : "",
-      ]
-        .filter(Boolean)
-        .join(", "),
+      t.join(
+        [
+          missingToday.some((item) => item.id === person.id) ? t("Ikke mødt efter planen") : "",
+          forgot.some((item) => item.id === person.id) ? t("Glemt udstempling") : "",
+          swapsWaiting.some((swap) => swap.from_staff === person.id || swap.to_staff === person.id)
+            ? t("Vagtbytte venter")
+            : "",
+          openAsked.some((shift) => shift.requested_by === person.id)
+            ? t("Beder om ledig vagt")
+            : "",
+          newReports.some((report) => report.staff_id === person.id) ? t("Ny indmelding") : "",
+        ].filter(Boolean),
+      ),
     ]),
   );
   const overviewHref = (status: string) => href("personale", `&status=${status}#personale`);
@@ -592,24 +629,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
     ).length;
 
   return (
+    <PanelFrame t={t}>
     <div className="space-y-6">
       <KeepScroll />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className={PAGE_TITLE}>Medarbejdere</h1>
+          <h1 className={PAGE_TITLE}>{t("Medarbejdere")}</h1>
           {/* Said once, on the first view: the others go straight to their work. */}
           {view === "personale" && (
             <p className="mt-2 max-w-2xl text-sm leading-6 text-paper/75">
               <span className="hidden sm:inline">
-                Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på{" "}
+                {t("Stempelur, arbejdstid, fravær og løntimer. Medarbejderne logger ind på")}{" "}
               </span>
-              <span className="sm:hidden">Log ind: </span>
-              <span className="font-semibold text-paper">
+              <span className="sm:hidden">{t("Log ind:")} </span>
+              <span dir="ltr" className="font-semibold text-paper">
                 {SITE_ORIGIN.replace(/^https?:\/\//, "")}/medarbejder
               </span>
               <span className="hidden sm:inline">
                 {" "}
-                med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.
+                {t("med nummer eller brugernavn og PIN-kode, eller stempler på kontorets tablet.")}
               </span>
             </p>
           )}
@@ -617,16 +655,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         {/* Where people are added and leaders named (13 December 2026): on
             every view the pair pushed the plan and the payroll a row down on
             a phone. They stay together, as the owner set them. */}
-        {(view === "personale" || view === "ledere") && (
-          <div className="flex flex-wrap gap-2">
-            <Link href={`${href("ledere")}#ny-leder`} className={BUTTON}>
-              Ny leder
-            </Link>
-            <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
-              Ny medarbejder
-            </Link>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <PanelLanguageSwitch current={t.lang} label={t("Sprog")} />
+          {(view === "personale" || view === "ledere") && (
+            <>
+              <Link href={`${href("ledere")}#ny-leder`} className={BUTTON}>
+                {t("Ny leder")}
+              </Link>
+              <Link href="/admin/medarbejdere/ny" className={PRIMARY_BUTTON}>
+                {t("Ny medarbejder")}
+              </Link>
+            </>
+          )}
+        </div>
       </header>
 
       {(saved || problem) && (
@@ -642,21 +683,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           hairline (13 December 2026): two rows, each cut at the edge, took
           140px before any work. The part names show from lg. */}
       <nav
-        aria-label="Visninger"
-        className="relative -mx-4 flex overflow-x-auto border-b border-white/10 px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 sm:[mask-image:none] lg:items-end lg:gap-10 lg:overflow-visible"
+        aria-label={t("Visninger")}
+        className="relative -mx-4 flex overflow-x-auto border-b border-white/10 px-4 [mask-image:linear-gradient(to_right,#000_calc(100%_-_28px),transparent)] [scrollbar-width:none] rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_28px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none] sm:rtl:[mask-image:none] lg:items-end lg:gap-10 lg:overflow-visible"
       >
         {VIEW_PARTS.map((part, index) => (
           <div
             key={part.label}
             role="group"
-            aria-label={part.label}
-            className={`flex flex-none flex-col ${index ? "ml-2 border-l border-white/10 pl-2 lg:ml-0 lg:border-0 lg:pl-0" : ""}`}
+            aria-label={t(part.label)}
+            className={`flex flex-none flex-col ${index ? "ms-2 border-s border-white/10 ps-2 lg:ms-0 lg:border-0 lg:ps-0" : ""}`}
           >
             <p
               aria-hidden="true"
               className="mb-1 hidden px-3 text-[13px] font-medium text-paper/65 lg:block"
             >
-              {part.label}
+              {t(part.label)}
             </p>
             <div className="flex gap-1">
               {VIEWS.filter(([key]) => (part.views as readonly string[]).includes(key)).map(
@@ -667,9 +708,9 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     aria-current={view === key ? "page" : undefined}
                     className={tabClass(view === key)}
                   >
-                    {label}
+                    {t(label)}
                     {Boolean(tabCounts[key]) && (
-                      <span className={tabCount(view === key)}>{tabCounts[key]}</span>
+                      <span className={tabCount(view === key)}>{t.num(tabCounts[key] ?? 0)}</span>
                     )}
                   </Link>
                 ),
@@ -677,13 +718,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             </div>
           </div>
         ))}
+        <ActiveTabInView active={view} />
       </nav>
 
       {view === "personale" && (
         <>
           <section aria-labelledby="today-title" data-today-overview>
             <h2 id="today-title" className="sr-only">
-              I dag
+              {t("I dag")}
             </h2>
             {/* Three to a row on a phone (13 December 2026): two to a row
                 made the six tiles three rows and pushed the list a screen and
@@ -697,14 +739,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       href={overviewHref(key === "in" ? "inde" : key === "break" ? "pause" : "ude")}
                       className="inline-flex min-h-[44px] items-center hover:text-paper"
                     >
-                      {STATE[key].label} nu
+                      {t(NOW_LABEL[key])}
                     </Link>
                   </dt>
                   <dd className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl`} data-staff-count={key}>
-                    {counts[key]}
+                    {t.num(counts[key])}
                   </dd>
                   <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                     {names(
+                      t,
                       active.filter((person) => person.state.state === key),
                       3,
                     )}
@@ -717,22 +760,22 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     href={overviewHref("mangler")}
                     className="inline-flex min-h-[44px] items-center hover:text-paper"
                   >
-                    <span className="sm:hidden">Ikke mødt</span>
-                    <span className="hidden sm:inline">Ikke mødt efter planen</span>
+                    <span className="sm:hidden">{t("Ikke mødt")}</span>
+                    <span className="hidden sm:inline">{t("Ikke mødt efter planen")}</span>
                   </Link>
                 </dt>
                 <dd
                   className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${missingToday.length ? "text-amber-200" : ""}`}
                   data-today-missing={missingToday.length}
                 >
-                  {missingToday.length}
+                  {t.num(missingToday.length)}
                 </dd>
                 <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {missingToday.length
-                    ? names(missingToday)
+                    ? names(t, missingToday)
                     : lateToday.length
-                      ? `Sent: ${names(lateToday)}`
-                      : "Alle efter planen"}
+                      ? t("Sent: {names}", { names: names(t, lateToday) })
+                      : t("Alle efter planen")}
                 </dd>
               </div>
               <div className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
@@ -741,17 +784,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     href={overviewHref("fravaer")}
                     className="inline-flex min-h-[44px] items-center hover:text-paper"
                   >
-                    Fravær i dag
+                    {t("Fravær i dag")}
                   </Link>
                 </dt>
                 <dd
                   className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl`}
                   data-today-off={offToday.length}
                 >
-                  {offToday.length}
+                  {t.num(offToday.length)}
                 </dd>
                 <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
-                  {names(offToday, 3)}
+                  {names(t, offToday, 3)}
                 </dd>
               </div>
               <div className={`${CARD} min-w-0 px-3 py-2 sm:p-4`}>
@@ -760,7 +803,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     href={href("fravaer")}
                     className="inline-flex min-h-[44px] items-center hover:text-paper"
                   >
-                    Venter på dig
+                    {t("Venter på dig")}
                   </Link>
                 </dt>
                 {/* The same number as the two tabs added up (14 December
@@ -770,27 +813,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   className={`${FIGURE} text-xl sm:mt-1 sm:text-2xl ${waitingAll ? "text-brand-200" : ""}`}
                   data-today-waiting={waitingAll}
                 >
-                  {waitingAll}
+                  {t.num(waitingAll)}
                 </dd>
                 <dd className="mt-1 line-clamp-2 text-[13px] leading-5 text-paper/75">
                   {waitingAll
-                    ? [
-                        tabCounts.fravaer
-                          ? `${tabCounts.fravaer} ${tabCounts.fravaer === 1 ? "anmodning" : "anmodninger"}`
-                          : "",
-                        unread ? `${unread} ${unread === 1 ? "besked" : "beskeder"}` : "",
-                      ]
-                        .filter(Boolean)
-                        .join(", ")
+                    ? t.join(
+                        [
+                          tabCounts.fravaer
+                            ? t.n("{n} anmodning", "{n} anmodninger", tabCounts.fravaer)
+                            : "",
+                          unread ? t.n("{n} besked", "{n} beskeder", unread) : "",
+                        ].filter(Boolean),
+                      )
                     : forgot.length
-                      ? `Glemt udstempling: ${names(forgot, 2)}`
-                      : "Intet venter"}
+                      ? t("Glemt udstempling: {names}", { names: names(t, forgot, 2) })
+                      : t("Intet venter")}
                 </dd>
               </div>
             </dl>
             {reasonsToday.length > 0 && (
               <div className={`${CARD} mt-3 p-4`} data-today-reasons>
-                <h3 className="text-sm font-semibold">Afvigelser i dag</h3>
+                <h3 className="text-sm font-semibold">{t("Afvigelser i dag")}</h3>
                 <ul className="mt-1 grid text-sm">
                   {reasonsToday.map(({ person, event }) => (
                     <li key={event.id} className="min-w-0" data-today-reason={event.deviation}>
@@ -800,8 +843,8 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       >
                         {person.name}
                       </Link>{" "}
-                      <span className="tabular-nums text-paper/75">{localTime(event.at)}</span>{" "}
-                      <span className="text-amber-200">{reasonLine(event, "da")}</span>
+                      <span className="tabular-nums text-paper/75">{t.d(localTime(event.at))}</span>{" "}
+                      <span className="text-amber-200">{reasonText(t, event)}</span>
                     </li>
                   ))}
                 </ul>
@@ -809,6 +852,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             )}
           </section>
           <Directory
+            t={t}
             waiting={waiting}
             attentionIds={[...attentionIds]}
             attentionNotes={attentionNotes}
@@ -832,31 +876,30 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="plan-title" className="font-semibold">
-                  Vagtplan, uge {isoWeek(week)}
+                  {t("Vagtplan, uge {week}", { week: isoWeek(week) })}
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                  {shortDate(week, "da")} – {shortDate(addDays(week, 6), "da").replace(/\.$/, "")}.
+                  {t.date(week)} – {t.date(addDays(week, 6)).replace(/\.$/, "")}.
                   <span className="hidden sm:inline">
                     {" "}
-                    Tryk på en dag for at lægge en vagt. Ændringer når først medarbejderne, når du
-                    sender dem.
+                    {t("Tryk på en dag for at lægge en vagt. Ændringer når først medarbejderne, når du sender dem.")}
                   </span>
                 </p>
               </div>
               {/* Where to look: the week and, with departments, which of them.
                   Kept when a week is locked, which hid the filter until now. */}
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <nav aria-label="Uge" className="flex flex-wrap gap-2">
+                <nav aria-label={t("Uge")} className="flex flex-wrap gap-2">
                   <Link href={planHref(addDays(week, -7))} className={BUTTON}>
-                    Forrige uge
+                    {t("Forrige uge")}
                   </Link>
                   {week !== monday && (
                     <Link href={planHref(monday)} className={BUTTON}>
-                      Denne uge
+                      {t("Denne uge")}
                     </Link>
                   )}
                   <Link href={planHref(addDays(week, 7))} className={BUTTON}>
-                    Næste uge
+                    {t("Næste uge")}
                   </Link>
                 </nav>
                 {/* One form, one button (13 December 2026): "Gå til uge" and
@@ -870,7 +913,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 >
                   <input type="hidden" name="vis" value="vagtplan" />
                   <label htmlFor="plan-week" className="sr-only">
-                    Uge med dato
+                    {t("Uge med dato")}
                   </label>
                   <input
                     id="plan-week"
@@ -883,7 +926,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   {departments.length > 0 && (
                     <>
                       <label className="sr-only" htmlFor="plan-department">
-                        Afdeling
+                        {t("Afdeling")}
                       </label>
                       <select
                         id="plan-department"
@@ -891,7 +934,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         defaultValue={departmentFilter ?? ""}
                         className={`${INPUT} min-w-0 flex-1 sm:flex-none`}
                       >
-                        <option value="">Alle afdelinger</option>
+                        <option value="">{t("Alle afdelinger")}</option>
                         {departments.map((department) => (
                           <option key={department.id} value={department.id}>
                             {department.name}
@@ -900,21 +943,23 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       </select>
                     </>
                   )}
-                  <button className={BUTTON}>Vis</button>
+                  <button className={BUTTON}>{t("Vis")}</button>
                 </form>
               </div>
             </div>
 
             {swapsWaiting.length > 0 && (
               <p className="mt-4 text-sm text-paper/85" data-plan-swaps>
-                {swapsWaiting.length === 1
-                  ? "1 vagtbytte venter på din godkendelse."
-                  : `${swapsWaiting.length} vagtbytter venter på din godkendelse.`}{" "}
+                {t.n(
+                  "{n} vagtbytte venter på din godkendelse.",
+                  "{n} vagtbytter venter på din godkendelse.",
+                  swapsWaiting.length,
+                )}{" "}
                 <Link
                   href={`${href("fravaer")}#bytte`}
                   className="inline-flex min-h-[44px] items-center font-semibold text-brand-200 hover:text-paper"
                 >
-                  Se vagtbytter
+                  {t("Se vagtbytter")}
                 </Link>
               </p>
             )}
@@ -927,26 +972,31 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 <p className="text-sm text-amber-100">
                   <span
                     aria-hidden="true"
-                    className="mr-2 inline-block h-2 w-2 rounded-full bg-amber-300 align-middle"
+                    className="me-2 inline-block h-2 w-2 rounded-full bg-amber-300 align-middle"
                   />
-                  {plan.pending === 1
-                    ? "1 ændring er ikke sendt til medarbejderne."
-                    : `${plan.pending} ændringer er ikke sendt til medarbejderne.`}
+                  {t.n(
+                    "{n} ændring er ikke sendt til medarbejderne.",
+                    "{n} ændringer er ikke sendt til medarbejderne.",
+                    plan.pending,
+                  )}
                   <span className="mt-1 block text-[13px] text-paper/85">
-                    Gælder alle uger og afdelinger, også uden for denne visning.
+                    {t("Gælder alle uger og afdelinger, også uden for denne visning.")}
                   </span>
                   {shortNotice > 0 && (
                     <span className="mt-1 block text-[13px] text-amber-200" data-short-notice>
-                      {shortNotice === 1
-                        ? `1 ændring ligger inden for varslet på ${reminders.noticeDays} dage.`
-                        : `${shortNotice} ændringer ligger inden for varslet på ${reminders.noticeDays} dage.`}{" "}
-                      Sig det til medarbejderne, før du sender.
+                      {t.n(
+                        "{n} ændring ligger inden for varslet på {days} dage.",
+                        "{n} ændringer ligger inden for varslet på {days} dage.",
+                        shortNotice,
+                        { days: reminders.noticeDays },
+                      )}{" "}
+                      {t("Sig det til medarbejderne, før du sender.")}
                     </span>
                   )}
                   <span className="mt-1 block text-[13px] text-paper/85" id="draft-publish-status">
-                    {publishableDrafts} kan sendes nu.
+                    {t("{n} kan sendes nu.", { n: publishableDrafts })}
                     {blockedDrafts > 0 &&
-                      ` ${blockedDrafts} ligger i låste måneder og bliver som kladder, indtil måneden åbnes eller du fortryder ændringerne.`}
+                      ` ${t("{n} ligger i låste måneder og bliver som kladder, indtil måneden åbnes eller du fortryder ændringerne.", { n: blockedDrafts })}`}
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -963,11 +1013,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       className={PRIMARY_BUTTON}
                       data-publish
                     >
-                      Send til medarbejderne
+                      {t("Send til medarbejderne")}
                     </button>
                   </form>
                   <details>
-                    <summary className={`${BUTTON} cursor-pointer list-none`}>Fortryd</summary>
+                    <summary className={`${BUTTON} cursor-pointer list-none`}>{t("Fortryd")}</summary>
                     <form
                       method="post"
                       action="/api/admin/medarbejdere/shift"
@@ -975,18 +1025,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     >
                       <input type="hidden" name="date" value={week} />
                       <p>
-                        Smid alle ændringer væk i alle uger og afdelinger, der ikke er sendt, også i
-                        låste måneder?
+                        {t("Smid alle ændringer væk i alle uger og afdelinger, der ikke er sendt, også i låste måneder?")}
                       </p>
                       <button name="op" value="discard" className={`${BUTTON} mt-2`}>
-                        Ja, fortryd ændringerne
+                        {t("Ja, fortryd ændringerne")}
                       </button>
                     </form>
                   </details>
                 </div>
                 <details className="basis-full text-sm" data-draft-review>
                   <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-paper">
-                    Se alle ændringer før afsendelse ({draftReview.length})
+                    {t("Se alle ændringer før afsendelse ({n})", { n: draftReview.length })}
                   </summary>
                   <ul className="mt-2 max-h-80 overflow-y-auto divide-y divide-white/10">
                     {draftReview.map((draft) => (
@@ -1002,18 +1051,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           href={href("vagtplan", `&uge=${weekStart(draft.date)}`)}
                           className="inline-flex min-h-[44px] items-center text-paper hover:text-brand-200"
                         >
-                          {draft.name}, <time dateTime={draft.date}>{dated(draft.date)}</time>
+                          {draft.name}{t.lang === "fa" ? "، " : ", "}
+                          <time dateTime={draft.date}>{t.dated(draft.date)}</time>
                         </Link>
                         <span className="tabular-nums text-paper/85">
-                          {draft.removed ? "Vagten fjernes" : `${draft.start}–${draft.end}`}
+                          {draft.removed ? t("Vagten fjernes") : t.d(`${draft.start}–${draft.end}`)}
                           {lockedPlanMonths.has(draft.date.slice(0, 7)) && (
                             <span className="block text-[13px] text-amber-200">
-                              Låst måned, forbliver kladde
+                              {t("Låst måned, forbliver kladde")}
                             </span>
                           )}
                           {withinNotice(draft.date) && (
                             <span className="block text-[13px] text-amber-200">
-                              Inden for varslet
+                              {t("Inden for varslet")}
                             </span>
                           )}
                         </span>
@@ -1029,7 +1079,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               {types.length > 0 && (
                 <ul
-                  aria-label="Vagttyper"
+                  aria-label={t("Vagttyper")}
                   className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-paper/85"
                 >
                   {types.map((type) => (
@@ -1038,44 +1088,44 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         aria-hidden="true"
                         className={`h-2.5 w-2.5 rounded-full ${SWATCH[type.color]}`}
                       />
-                      {type.name} {hm(type.start)}–{hm(type.end)}
+                      {t.typeName(type.name)} {t.d(`${hm(type.start)}–${hm(type.end)}`)}
                     </li>
                   ))}
                   <li className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-white/25" />
-                    Andet tidspunkt
+                    {t("Andet tidspunkt")}
                   </li>
                   <li className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300" />
-                    Ikke sendt
+                    {t("Ikke sendt")}
                   </li>
                   <li>
                     <a
                       href="#vagttyper"
                       className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                     >
-                      Ret vagttyperne
+                      {t("Ret vagttyperne")}
                     </a>
                   </li>
                 </ul>
               )}
               {plan.locked ? (
                 <p className="mt-3 text-sm text-amber-200">
-                  Ugen ligger i en godkendt måned og kan ikke ændres.
+                  {t("Ugen ligger i en godkendt måned og kan ikke ændres.")}
                 </p>
               ) : (
                 <details className="group/tools open:basis-full" data-week-tools>
                   <summary
                     className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                   >
-                    Fyld eller ryd ugen
+                    {t("Fyld eller ryd ugen")}
                   </summary>
                   <p className="mt-3 text-sm text-paper/75">
-                    Fyld, kopiér og gentag lægger kun vagter på tomme dage
                     {departmentFilter
-                      ? `, og kun i ${departmentName.get(departmentFilter) ?? "afdelingen"}`
-                      : ""}
-                    .
+                      ? t("Fyld, kopiér og gentag lægger kun vagter på tomme dage, og kun i {department}.", {
+                          department: departmentName.get(departmentFilter) ?? t("afdelingen"),
+                        })
+                      : t("Fyld, kopiér og gentag lægger kun vagter på tomme dage.")}
                   </p>
                   <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                     <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
@@ -1086,11 +1136,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           <input type="hidden" name="afdeling" value={departmentFilter} />
                         )}
                         <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
-                          Fyld ud fra fast arbejdstid
+                          {t("Fyld ud fra fast arbejdstid")}
                         </button>
                       </form>
                       <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                        Den faste uge for hver, der har en, uden helligdage.
+                        {t("Den faste uge for hver, der har en, uden helligdage.")}
                       </p>
                     </li>
                     <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
@@ -1101,11 +1151,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           <input type="hidden" name="afdeling" value={departmentFilter} />
                         )}
                         <button name="op" value="fill" className={`${BUTTON} w-full sm:w-auto`}>
-                          Kopiér forrige uge
+                          {t("Kopiér forrige uge")}
                         </button>
                       </form>
                       <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                        Vagterne fra uge {isoWeek(addDays(week, -7))}, på de samme ugedage.
+                        {t("Vagterne fra uge {week}, på de samme ugedage.", { week: isoWeek(addDays(week, -7)) })}
                       </p>
                     </li>
                     <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
@@ -1119,7 +1169,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           <input type="hidden" name="afdeling" value={departmentFilter} />
                         )}
                         <label className="sr-only" htmlFor="repeat-weeks">
-                          Antal uger
+                          {t("Antal uger")}
                         </label>
                         <select
                           id="repeat-weeks"
@@ -1129,16 +1179,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         >
                           {[1, 2, 3, 4, 6, 8].map((count) => (
                             <option key={count} value={count}>
-                              {count} {count === 1 ? "uge" : "uger"} frem
+                              {t.n("{n} uge frem", "{n} uger frem", count)}
                             </option>
                           ))}
                         </select>
                         <button name="op" value="repeat" className={BUTTON}>
-                          Gentag ugen
+                          {t("Gentag ugen")}
                         </button>
                       </form>
                       <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                        Vagterne fra uge {isoWeek(week)} i de næste uger.
+                        {t("Vagterne fra uge {week} i de næste uger.", { week: isoWeek(week) })}
                       </p>
                     </li>
                     <li className="min-w-0 rounded-lg bg-[var(--admin-inset)] p-3">
@@ -1146,7 +1196,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <summary
                           className={`${BUTTON} w-full cursor-pointer list-none sm:w-auto [&::-webkit-details-marker]:hidden`}
                         >
-                          Ryd ugen
+                          {t("Ryd ugen")}
                         </summary>
                         <form
                           method="post"
@@ -1159,16 +1209,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           )}
                           <p>
                             {departmentFilter
-                              ? `Fjern afdelingens vagter i uge ${isoWeek(week)}?`
-                              : `Fjern alle vagter i uge ${isoWeek(week)}?`}
+                              ? t("Fjern afdelingens vagter i uge {week}?", { week: isoWeek(week) })
+                              : t("Fjern alle vagter i uge {week}?", { week: isoWeek(week) })}
                           </p>
                           <button name="op" value="clear" className={`${BUTTON} mt-2`}>
-                            Ja, ryd ugen
+                            {t("Ja, ryd ugen")}
                           </button>
                         </form>
                       </details>
                       <p className="mt-2 text-[13px] leading-5 text-paper/75">
-                        Tømmer ugen for vagter.
+                        {t("Tømmer ugen for vagter.")}
                       </p>
                     </li>
                   </ul>
@@ -1211,21 +1261,26 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     department: item.department_id,
                   })),
               )}
-              title={`Vagtplan, uge ${isoWeek(week)}, ${shortDate(week, "da")} – ${shortDate(addDays(week, 6), "da")}`}
+              title={t("Vagtplan, uge {week}, {from} – {to}", {
+                week: isoWeek(week),
+                from: t.date(week),
+                to: t.date(addDays(week, 6)),
+              })}
+              lang={t.lang}
             />
             {!plannerGroups.some((group) => group.rows.length) && (
               <p className={`${CARD} p-5 text-sm text-paper/75`}>
-                Ingen aktive medarbejdere i ugen.
+                {t("Ingen aktive medarbejdere i ugen.")}
               </p>
             )}
           </>
 
           <details id="vagttyper" className={`${CARD} scroll-mt-6 p-5`} data-shift-types>
             <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">
-              Vagttyper ({types.length})
+              {t("Vagttyper ({n})", { n: types.length })}
             </summary>
             <p className="mt-1 max-w-2xl text-sm text-paper/75">
-              Vagttyperne er knapperne, når du trykker på en dag. Ét tryk lægger vagten.
+              {t("Vagttyperne er knapperne, når du trykker på en dag. Ét tryk lægger vagten.")}
             </p>
             {types.length > 0 && (
               <ul className="mt-3 divide-y divide-white/10 text-sm">
@@ -1239,16 +1294,20 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         aria-hidden="true"
                         className={`h-3 w-3 rounded-full ${SWATCH[type.color]}`}
                       />
-                      <span className="font-semibold">{type.name}</span>
+                      <span className="font-semibold">{t.typeName(type.name)}</span>
                       <span className="tabular-nums text-paper/75">
-                        {type.start}–{type.end}, pause {type.break} min.
+                        {t("{from}–{to}, pause {min} min.", {
+                          from: t.d(type.start),
+                          to: t.d(type.end),
+                          min: type.break,
+                        })}
                       </span>
                     </span>
                     <form method="post" action="/api/admin/medarbejdere/shift">
                       <input type="hidden" name="type" value={type.id} />
                       <input type="hidden" name="date" value={week} />
                       <button name="op" value="type-delete" className={BUTTON}>
-                        Slet
+                        {t("Slet")}
                       </button>
                     </form>
                   </li>
@@ -1263,7 +1322,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               <input type="hidden" name="date" value={week} />
               <div className="col-span-2 sm:col-span-1">
                 <label htmlFor="type-name" className={EYEBROW}>
-                  Navn
+                  {t("Navn")}
                 </label>
                 <input
                   id="type-name"
@@ -1275,7 +1334,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               </div>
               <div>
                 <label htmlFor="type-start" className={EYEBROW}>
-                  Møder
+                  {t("Møder")}
                 </label>
                 <input
                   id="type-start"
@@ -1287,7 +1346,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               </div>
               <div>
                 <label htmlFor="type-end" className={EYEBROW}>
-                  Går
+                  {t("Går")}
                 </label>
                 <input
                   id="type-end"
@@ -1299,31 +1358,31 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               </div>
               <div>
                 <label htmlFor="type-break" className={EYEBROW}>
-                  Pause (min.)
+                  {t("Pause (min.)")}
                 </label>
                 <input
                   id="type-break"
                   name="break"
                   inputMode="numeric"
                   maxLength={3}
-                  defaultValue="30"
+                  defaultValue={t.input(30)}
                   className={`${INPUT} mt-1 block w-full sm:w-24`}
                 />
               </div>
               <div>
                 <label htmlFor="type-color" className={EYEBROW}>
-                  Farve
+                  {t("Farve")}
                 </label>
                 <select id="type-color" name="color" className={`${INPUT} mt-1 block w-full`}>
                   {Object.entries(COLOR_NAME).map(([key, name]) => (
                     <option key={key} value={key}>
-                      {name}
+                      {t(name)}
                     </option>
                   ))}
                 </select>
               </div>
               <button name="op" value="type-save" className={`${PRIMARY_BUTTON} self-end`}>
-                Tilføj vagttype
+                {t("Tilføj vagttype")}
               </button>
             </form>
           </details>
@@ -1335,11 +1394,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       {view === "beskeder" && (
         <section id="beskeder" aria-labelledby="threads-title" className={`${CARD} mb-6 p-5`}>
           <h2 id="threads-title" className="font-semibold">
-            Beskeder fra medarbejdere
+            {t("Beskeder fra medarbejdere")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Hver medarbejder har én samtale med lederen; kun medarbejderen og panelet kan læse den.
-            Svar her, eller åbn samtalen.
+            {t("Hver medarbejder har én samtale med lederen; kun medarbejderen og panelet kan læse den. Svar her, eller åbn samtalen.")}
           </p>
           {threads.length ? (
             <ul className="mt-4 divide-y divide-white/10">
@@ -1354,24 +1412,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       {/* The newest words, so a message is known before it is
                           opened (13 December 2026). */}
                       <span className="mt-0.5 block line-clamp-2 text-sm text-paper/85">
-                        {thread.last_sender === "admin" ? "Dig: " : ""}
+                        {thread.last_sender === "admin" ? `${t("Dig:")} ` : ""}
                         {thread.last_body}
                       </span>
                       <span className="block text-[13px] text-paper/70">
                         {localDate(thread.last_at) === today
-                          ? `I dag kl. ${localTime(thread.last_at)}`
-                          : `${shortDate(localDate(thread.last_at), "da")} kl. ${localTime(thread.last_at)}`}
+                          ? t("I dag kl. {time}", { time: t.d(localTime(thread.last_at)) })
+                          : t("{date} kl. {time}", {
+                              date: t.date(localDate(thread.last_at)),
+                              time: t.d(localTime(thread.last_at)),
+                            })}
                       </span>
                     </span>
                     {thread.unread > 0 && (
                       <span className="flex-none rounded-full bg-brand-600 px-2.5 py-1 text-[13px] font-bold text-white">
-                        {thread.unread} {thread.unread === 1 ? "ny" : "nye"}
+                        {t.n("{n} ny", "{n} nye", thread.unread)}
                       </span>
                     )}
                   </Link>
                   <details className="group mt-1">
                     <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center text-sm font-semibold text-brand-200 hover:text-paper [&::-webkit-details-marker]:hidden">
-                      Svar {thread.name.split(/\s+/)[0]}
+                      {t("Svar {name}", { name: thread.name.split(/\s+/)[0] })}
                     </summary>
                     <form
                       method="post"
@@ -1381,7 +1442,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       <input type="hidden" name="id" value={thread.staff_id} />
                       <input type="hidden" name="back" value="list" />
                       <label htmlFor={`reply-${thread.staff_id}`} className="sr-only">
-                        Svar til {thread.name}
+                        {t("Svar til {name}", { name: thread.name })}
                       </label>
                       <textarea
                         id={`reply-${thread.staff_id}`}
@@ -1392,7 +1453,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         className={`${INPUT} min-h-[72px]`}
                       />
                       <div>
-                        <button className={PRIMARY_BUTTON}>Send svar</button>
+                        <button className={PRIMARY_BUTTON}>{t("Send svar")}</button>
                       </div>
                     </form>
                   </details>
@@ -1400,14 +1461,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-paper/75">Ingen beskeder endnu.</p>
+            <p className="mt-3 text-sm text-paper/75">{t("Ingen beskeder endnu.")}</p>
           )}
           {active.length > 0 && (
             /* Folded until wanted (14 December 2026): the form stood open
                under the conversations on every visit. */
             <details className="group mt-5 border-t border-white/10 pt-3" data-new-message>
             <summary className={`${FILTER_SUMMARY} w-fit`}>
-              Ny besked til en medarbejder
+              {t("Ny besked til en medarbejder")}
               <ChevronDownIcon className={FILTER_CHEVRON} />
             </summary>
             <form
@@ -1417,14 +1478,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             >
               <input type="hidden" name="back" value="list" />
               <label htmlFor="new-message-to" className={EYEBROW}>
-                Skriv til
+                {t("Skriv til")}
               </label>
               {/* Nobody is chosen until the manager chooses (13 December
                   2026): the first name stood ready, and a message could go
                   to the wrong person. */}
               <select id="new-message-to" name="id" required defaultValue="" className={INPUT}>
                 <option value="" disabled>
-                  Vælg en medarbejder
+                  {t("Vælg en medarbejder")}
                 </option>
                 {active.map((person) => (
                   <option key={person.id} value={person.id}>
@@ -1433,7 +1494,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 ))}
               </select>
               <label htmlFor="new-message-body" className={EYEBROW}>
-                Besked
+                {t("Besked")}
               </label>
               <textarea
                 id="new-message-body"
@@ -1444,7 +1505,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 className={`${INPUT} min-h-[88px]`}
               />
               <div>
-                <button className={PRIMARY_BUTTON}>Send besked</button>
+                <button className={PRIMARY_BUTTON}>{t("Send besked")}</button>
               </div>
             </form>
             </details>
@@ -1454,11 +1515,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       {view === "beskeder" && (
         <section id="nyt" aria-labelledby="news-title" className={`${CARD} p-5`}>
           <h2 id="news-title" className="font-semibold">
-            Firmanyt
+            {t("Firmanyt")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Nyt til alle medarbejdere eller én afdeling. Det står under Beskeder i stempeluret, med
-            et mærke, til det er læst.
+            {t("Nyt til alle medarbejdere eller én afdeling. Det står under Beskeder i stempeluret, med et mærke, til det er læst.")}
           </p>
           {/* Labels that stay when the field is filled, and the width of
               the message form above (13 December 2026). */}
@@ -1468,17 +1528,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             className="mt-3 grid gap-x-2 gap-y-1 sm:max-w-2xl sm:grid-cols-[minmax(0,1fr)_12rem]"
           >
             <label htmlFor="news-heading" className={EYEBROW}>
-              Overskrift
+              {t("Overskrift")}
             </label>
             <label htmlFor="news-for" className={`${EYEBROW} hidden sm:block`}>
-              Til
+              {t("Til")}
             </label>
             <input id="news-heading" name="title" required maxLength={120} className={INPUT} />
             <label htmlFor="news-for" className={`${EYEBROW} mt-1 sm:hidden`}>
-              Til
+              {t("Til")}
             </label>
             <select id="news-for" name="for" defaultValue="" className={INPUT}>
-              <option value="">Alle</option>
+              <option value="">{t("Alle")}</option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -1486,7 +1546,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               ))}
             </select>
             <label htmlFor="news-body" className={`${EYEBROW} mt-2 sm:col-span-2`}>
-              Hvad skal medarbejderne vide?
+              {t("Hvad skal medarbejderne vide?")}
             </label>
             <textarea
               id="news-body"
@@ -1501,7 +1561,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               value="post"
               className={`${PRIMARY_BUTTON} mt-2 sm:col-span-2 sm:justify-self-start`}
             >
-              Læg nyheden op
+              {t("Læg nyheden op")}
             </button>
           </form>
           {news.length > 0 && (
@@ -1515,10 +1575,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   <span className="min-w-0">
                     <span className="block font-semibold">{item.title}</span>
                     <span className="block text-[13px] text-paper/75">
-                      {shortDate(localDate(item.created_at), "da")} {localTime(item.created_at)}
+                      {t.date(localDate(item.created_at))} {t.d(localTime(item.created_at))}
                       {item.department_id
-                        ? `, til ${departmentName.get(item.department_id) ?? "en afdeling"}`
-                        : ", til alle"}
+                        ? t(", til {department}", {
+                            department: departmentName.get(item.department_id) ?? t("en afdeling"),
+                          })
+                        : t(", til alle")}
                     </span>
                     <span className="mt-1 block whitespace-pre-line text-sm text-paper/85">
                       {item.body}
@@ -1528,12 +1590,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         {/* Nobody has read it: said, not six names listed
                             (14 December 2026). */}
                         {item.readers.read.length === 0
-                          ? `Ikke læst endnu af nogen af de ${item.readers.unread.length}`
-                          : `Læst af ${item.readers.read.length} af ${item.readers.read.length + item.readers.unread.length}`}
+                          ? t("Ikke læst endnu af nogen af de {n}", { n: item.readers.unread.length })
+                          : t("Læst af {read} af {all}", {
+                              read: item.readers.read.length,
+                              all: item.readers.read.length + item.readers.unread.length,
+                            })}
                         {item.readers.read.length > 0 &&
                           item.readers.unread.length > 0 &&
                           item.readers.unread.length <= 12 &&
-                          `. Ikke læst endnu: ${item.readers.unread.join(", ")}`}
+                          `. ${t("Ikke læst endnu: {names}", { names: t.join(item.readers.unread) })}`}
                       </span>
                     )}
                   </span>
@@ -1542,7 +1607,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       <summary
                         className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
                       >
-                        Ret
+                        {t("Ret")}
                       </summary>
                       <form
                         method="post"
@@ -1551,7 +1616,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       >
                         <input type="hidden" name="id" value={item.id} />
                         <label htmlFor={`edit-title-${item.id}`} className={EYEBROW}>
-                          Overskrift
+                          {t("Overskrift")}
                         </label>
                         <input
                           id={`edit-title-${item.id}`}
@@ -1562,7 +1627,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           className={INPUT}
                         />
                         <label htmlFor={`edit-body-${item.id}`} className={EYEBROW}>
-                          Tekst
+                          {t("Tekst")}
                         </label>
                         <textarea
                           id={`edit-body-${item.id}`}
@@ -1575,17 +1640,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         />
                         <div>
                           <button name="op" value="edit" className={PRIMARY_BUTTON}>
-                            Gem rettelsen
+                            {t("Gem rettelsen")}
                           </button>
                         </div>
                       </form>
                     </details>
                     <Confirm
-                      label="Slet"
+                      label={t("Slet")}
                       action="/api/admin/medarbejdere/news"
                       fields={{ op: "delete", id: item.id }}
-                      note="Nyheden forsvinder fra stempeluret hos alle, der kunne se den."
-                      tick={`Slet »${item.title}«`}
+                      note={t("Nyheden forsvinder fra stempeluret hos alle, der kunne se den.")}
+                      tick={t("Slet »{title}«", { title: item.title })}
                       align="right"
                       tone="danger"
                     />
@@ -1614,15 +1679,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 id="pending-title" className="font-semibold">
-                    Fravær, der venter på svar
+                    {t("Fravær, der venter på svar")}
                   </h2>
                   {pending.length > 1 && (
                     <Confirm
-                      label={`Godkend alle ${pending.length}`}
+                      label={t("Godkend alle {n}", { n: pending.length })}
                       action="/api/admin/medarbejdere/absence"
                       fields={{ op: "approve_all" }}
-                      tick="Jeg har læst dem alle"
-                      note="Det er det samme som at godkende dem en ad gangen, uden besked med svaret."
+                      tick={t("Jeg har læst dem alle")}
+                      note={t("Det er det samme som at godkende dem en ad gangen, uden besked med svaret.")}
                       align="right"
                     >
                       {pending.map(({ item }) => (
@@ -1649,18 +1714,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             >
                               {person.name}
                             </Link>
-                            : {ABSENCE_LABEL.da[item.kind]},{" "}
-                            <time dateTime={item.from_date}>{dated(item.from_date)}</time>
+                            {": "}
+                            {t(ABSENCE_LABEL.da[item.kind])}
+                            {t.lang === "fa" ? "، " : ", "}
+                            <time dateTime={item.from_date}>{t.dated(item.from_date)}</time>
                             {item.from_date !== item.to_date && (
                               <>
                                 {" – "}
-                                <time dateTime={item.to_date}>{dated(item.to_date)}</time>
+                                <time dateTime={item.to_date}>{t.dated(item.to_date)}</time>
                               </>
                             )}
-                            {item.half_day ? " (halv dag)" : ""}
+                            {item.half_day ? ` ${t("(halv dag)")}` : ""}
                           </p>
                           {item.note && <p className="mt-1 text-paper/75">{item.note}</p>}
                           <AbsenceContext
+                            t={t}
                             item={item}
                             person={person}
                             left={holidayLeft[person.id]}
@@ -1673,13 +1741,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             action="/api/admin/medarbejdere/absence"
                             fields={{ absence: item.id }}
                             id={item.id}
+                            lang={t.lang}
                           />
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm text-paper/75">Ingen anmodninger venter.</p>
+                  <p className="mt-2 text-sm text-paper/75">{t("Ingen anmodninger venter.")}</p>
                 )}
               </section>,
             ],
@@ -1693,15 +1762,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 id="corrections-title" className="font-semibold">
-                    Rettelser fra medarbejdere
+                    {t("Rettelser fra medarbejdere")}
                   </h2>
                   {openRequests.length > 1 && (
                     <Confirm
-                      label={`Godkend alle ${openRequests.length}`}
+                      label={t("Godkend alle {n}", { n: openRequests.length })}
                       action="/api/admin/medarbejdere/request"
                       fields={{ op: "approve_all" }}
-                      tick="Jeg har læst dem alle"
-                      note="Hver rettelse skrives i tidsregistreringen med medarbejderens begrundelse."
+                      tick={t("Jeg har læst dem alle")}
+                      note={t("Hver rettelse skrives i tidsregistreringen med medarbejderens begrundelse.")}
                       align="right"
                     >
                       {openRequests.map((item) => (
@@ -1712,8 +1781,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 </div>
                 {openRequests.length > 0 && (
                   <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                    En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens
-                    begrundelse.
+                    {t("En godkendt rettelse skrives i tidsregistreringen som din, med medarbejderens begrundelse.")}
                   </p>
                 )}
                 {openRequests.length ? (
@@ -1733,12 +1801,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             >
                               {item.name}
                             </Link>
-                            : {KIND_LABEL.da[item.event_kind]} kl. {item.time},{" "}
-                            {DAY_SHORT[weekday(item.date)]}{" "}
-                            <time dateTime={item.date}>{dated(item.date)}</time>
+                            {": "}
+                            {t("{what} kl. {time}", {
+                              what: t(KIND_LABEL.da[item.event_kind]),
+                              time: t.d(item.time),
+                            })}
+                            {t.lang === "fa" ? "، " : ", "}
+                            {t.day(item.date)}{" "}
+                            <time dateTime={item.date}>{t.dated(item.date)}</time>
                           </p>
                           <p className="mt-1 text-paper/75">{item.reason}</p>
                           <CorrectionContext
+                            t={t}
                             item={item}
                             person={personById.get(item.staff_id) ?? null}
                             eventsFrom={firstDay}
@@ -1749,13 +1823,14 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             action="/api/admin/medarbejdere/request"
                             fields={{ request: item.id }}
                             id={item.id}
+                            lang={t.lang}
                           />
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm text-paper/75">Ingen rettelser venter.</p>
+                  <p className="mt-2 text-sm text-paper/75">{t("Ingen rettelser venter.")}</p>
                 )}
               </section>,
             ],
@@ -1768,12 +1843,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 className={`${CARD} p-5`}
               >
                 <h2 id="reports-title" className="font-semibold">
-                  Mangler og fejl
+                  {t("Mangler og fejl")}
                 </h2>
                 {openReports.length > 0 && (
                   <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                    Hvad medarbejderne melder mangler eller er i stykker. Afdelingens ledere ser det
-                    samme i stempeluret og kan svare.
+                    {t("Hvad medarbejderne melder mangler eller er i stykker. Afdelingens ledere ser det samme i stempeluret og kan svare.")}
                   </p>
                 )}
                 {openReports.length ? (
@@ -1793,10 +1867,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             >
                               {item.name}
                             </Link>
-                            {item.department ? `, ${item.department}` : ""}:{" "}
-                            {REPORT_KIND_LABEL.da[item.kind]}
+                            {item.department
+                              ? `${t.lang === "fa" ? "، " : ", "}${item.department}`
+                              : ""}
+                            {": "}
+                            {t(REPORT_KIND_LABEL.da[item.kind])}
                             <span
-                              className={`ml-2 inline-flex rounded-full px-2 py-0.5 text-[13px] font-semibold ${
+                              className={`ms-2 inline-flex rounded-full px-2 py-0.5 text-[13px] font-semibold ${
                                 item.status === "new"
                                   ? "bg-brand-600 text-white"
                                   : "bg-amber-400/15 text-amber-100"
@@ -1804,17 +1881,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             >
                               {/* From the manager's side a new report is new,
                                   not "Sendt" as the employee reads it. */}
-                              {item.status === "new" ? "Ny" : REPORT_STATUS_LABEL.da[item.status]}
+                              {item.status === "new" ? t("Ny") : t(REPORT_STATUS_LABEL.da[item.status])}
                             </span>
                           </p>
                           <p className="mt-1 whitespace-pre-line break-words">{item.body}</p>
                           <p className="mt-1 text-[13px] text-paper/75">
-                            {shortDate(localDate(item.created_at), "da")} kl.{" "}
-                            {localTime(item.created_at)}.{" "}
+                            {t("{date} kl. {time}.", {
+                              date: t.date(localDate(item.created_at)),
+                              time: t.d(localTime(item.created_at)),
+                            })}{" "}
                             {leadersFor(item.staff_id, "reports").length > 0 &&
-                              `${leadersFor(item.staff_id, "reports").join(" og ")} kan også svare, som leder.`}
+                              t("{names} kan også svare, som leder.", {
+                                names: t.list(leadersFor(item.staff_id, "reports")),
+                              })}
                           </p>
-                          {item.reply && <p className="mt-1 text-paper/85">Svar: {item.reply}</p>}
+                          {item.reply && (
+                            <p className="mt-1 text-paper/85">
+                              {t("Svar:")} {item.reply}
+                            </p>
+                          )}
                           <form
                             method="post"
                             action="/api/admin/medarbejdere/report"
@@ -1825,7 +1910,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                               className="basis-full text-[13px] text-paper/75"
                               htmlFor={`report-${item.id}`}
                             >
-                              Svar til medarbejderen (valgfrit)
+                              {t("Svar til medarbejderen (valgfrit)")}
                             </label>
                             <input
                               id={`report-${item.id}`}
@@ -1835,11 +1920,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             />
                             {item.status === "new" && (
                               <button name="status" value="working" className={BUTTON}>
-                                Sæt i gang
+                                {t("Sæt i gang")}
                               </button>
                             )}
                             <button name="status" value="done" className={PRIMARY_BUTTON}>
-                              Klaret
+                              {t("Klaret")}
                             </button>
                           </form>
                         </div>
@@ -1847,21 +1932,22 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm text-paper/75">Ingen mangler eller fejl er meldt.</p>
+                  <p className="mt-2 text-sm text-paper/75">{t("Ingen mangler eller fejl er meldt.")}</p>
                 )}
                 {reports.some((item) => item.status === "done") && (
                   <details className="mt-3">
                     <summary
                       className={`${BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                     >
-                      Klaret de sidste 30 dage
+                      {t("Klaret de sidste 30 dage")}
                     </summary>
                     <ul className="mt-2 space-y-1 text-sm">
                       {reports
                         .filter((item) => item.status === "done")
                         .map((item) => (
                           <li key={item.id} className="text-paper/85">
-                            <span className="font-semibold text-paper">{item.name}</span>:{" "}
+                            <span className="font-semibold text-paper">{item.name}</span>
+                            {": "}
                             {item.body}
                             {item.reply ? ` (${item.reply})` : ""}
                           </li>
@@ -1880,12 +1966,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 className={`${CARD} p-5`}
               >
                 <h2 id="swaps-title" className="font-semibold">
-                  Vagtbytte
+                  {t("Vagtbytte")}
                 </h2>
                 {swapsWaiting.length > 0 && (
                   <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                    Et bytte kommer her, når kollegaen har sagt ja. Godkender du, flyttes vagterne
-                    med det samme, og begge får besked.
+                    {t("Et bytte kommer her, når kollegaen har sagt ja. Godkender du, flyttes vagterne med det samme, og begge får besked.")}
                   </p>
                 )}
                 {swapsWaiting.length ? (
@@ -1899,24 +1984,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <Initials name={swap.from_name} tone="dark" />
                         <div className="min-w-0 flex-1">
                           <p>
-                            <span className="font-semibold">{swap.from_name}</span>{" "}
-                            {swap.to_date ? "bytter" : "giver"} sin vagt{" "}
-                            <span className="tabular-nums">
-                              {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}{" "}
-                              {swap.from_start}–{swap.from_end}
-                            </span>{" "}
-                            {swap.to_date ? "med" : "til"}{" "}
-                            <span className="font-semibold">{swap.to_name}</span>
-                            {swap.to_date && (
-                              <>
-                                {" for vagten "}
-                                <span className="tabular-nums">
-                                  {DAY_SHORT[weekday(swap.to_date)]} {shortDate(swap.to_date, "da")}{" "}
-                                  {swap.to_start}–{swap.to_end}
-                                </span>
-                              </>
+                            {rich(
+                              swap.to_date
+                                ? t("{from} bytter sin vagt {when} med {to} for vagten {other}. Begge har sagt ja.")
+                                : t("{from} giver sin vagt {when} til {to}. Begge har sagt ja."),
+                              {
+                                from: <span className="font-semibold">{swap.from_name}</span>,
+                                to: <span className="font-semibold">{swap.to_name}</span>,
+                                when: (
+                                  <span className="tabular-nums">
+                                    {t.day(swap.from_date)} {t.date(swap.from_date)}{" "}
+                                    {t.d(`${swap.from_start}–${swap.from_end}`)}
+                                  </span>
+                                ),
+                                other: swap.to_date ? (
+                                  <span className="tabular-nums">
+                                    {t.day(swap.to_date)} {t.date(swap.to_date)}{" "}
+                                    {t.d(`${swap.to_start}–${swap.to_end}`)}
+                                  </span>
+                                ) : null,
+                              },
                             )}
-                            . Begge har sagt ja.
                           </p>
                           {swap.note && <p className="mt-1 text-paper/75">“{swap.note}”</p>}
                           <form
@@ -1926,10 +2014,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           >
                             <input type="hidden" name="id" value={swap.id} />
                             <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                              Godkend
+                              {t("Godkend")}
                             </button>
                             <button name="op" value="reject" className={BUTTON}>
-                              Afvis
+                              {t("Afvis")}
                             </button>
                           </form>
                         </div>
@@ -1937,12 +2025,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-paper/75">Ingen vagtbytter venter på dig.</p>
+                  <p className="mt-3 text-sm text-paper/75">{t("Ingen vagtbytter venter på dig.")}</p>
                 )}
                 {swaps.some((swap) => swap.status !== "accepted") && (
                   <details className="mt-3">
                     <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm text-brand-200 hover:text-paper">
-                      Seneste vagtbytter
+                      {t("Seneste vagtbytter")}
                     </summary>
                     <ul className="mt-1 divide-y divide-white/10 text-sm">
                       {swaps
@@ -1950,10 +2038,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         .map((swap) => (
                           <li key={swap.id} className="flex flex-wrap justify-between gap-2 py-2">
                             <span>
-                              {swap.from_name} til {swap.to_name},{" "}
-                              {DAY_SHORT[weekday(swap.from_date)]} {shortDate(swap.from_date, "da")}
+                              {t("{from} til {to}, {when}", {
+                                from: swap.from_name,
+                                to: swap.to_name,
+                                when: `${t.day(swap.from_date)} ${t.date(swap.from_date)}`,
+                              })}
                             </span>
-                            <span className="text-paper/75">{SWAP_STATUS[swap.status]}</span>
+                            <span className="text-paper/75">{t(SWAP_STATUS[swap.status])}</span>
                           </li>
                         ))}
                     </ul>
@@ -1970,13 +2061,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 className={`${CARD} p-5`}
               >
                 <h2 id="open-title" className="font-semibold">
-                  Ledige vagter
+                  {t("Ledige vagter")}
                 </h2>
                 {openAsked.length > 0 && (
                   <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                    En medarbejder har bedt om en ledig vagt. Godkender du, kommer den i
-                    medarbejderens vagtplan med det samme; er den frigivet af en kollega, går den
-                    fra kollegaen.
+                    {t("En medarbejder har bedt om en ledig vagt. Godkender du, kommer den i medarbejderens vagtplan med det samme; er den frigivet af en kollega, går den fra kollegaen.")}
                   </p>
                 )}
                 {openAsked.length ? (
@@ -1990,13 +2079,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <Initials name={item.requester_name ?? ""} tone="dark" />
                         <div className="min-w-0 flex-1">
                           <p>
-                            <span className="font-semibold">{item.requester_name}</span> beder om
-                            vagten{" "}
-                            <span className="tabular-nums">
-                              {DAY_SHORT[weekday(item.date)]} {shortDate(item.date, "da")}{" "}
-                              {item.start}–{item.end}
-                            </span>
-                            {item.owner_name ? `, frigivet af ${item.owner_name}` : ""}.
+                            {rich(
+                              item.owner_name
+                                ? t("{who} beder om vagten {when}, frigivet af {owner}.")
+                                : t("{who} beder om vagten {when}."),
+                              {
+                                who: <span className="font-semibold">{item.requester_name}</span>,
+                                owner: item.owner_name,
+                                when: (
+                                  <span className="tabular-nums">
+                                    {t.day(item.date)} {t.date(item.date)}{" "}
+                                    {t.d(`${item.start}–${item.end}`)}
+                                  </span>
+                                ),
+                              },
+                            )}
                           </p>
                           {item.note && <p className="mt-1 text-paper/75">“{item.note}”</p>}
                           <form
@@ -2006,10 +2103,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           >
                             <input type="hidden" name="id" value={item.id} />
                             <button name="op" value="approve" className={PRIMARY_BUTTON}>
-                              Godkend
+                              {t("Godkend")}
                             </button>
                             <button name="op" value="reject" className={BUTTON}>
-                              Afvis
+                              {t("Afvis")}
                             </button>
                           </form>
                         </div>
@@ -2018,7 +2115,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   </ul>
                 ) : (
                   <p className="mt-3 text-sm text-paper/75">
-                    Ingen beder om en ledig vagt lige nu. Læg en op i vagtplanens øverste række.
+                    {t("Ingen beder om en ledig vagt lige nu. Læg en op i vagtplanens øverste række.")}
                   </p>
                 )}
               </section>,
@@ -2033,7 +2130,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 {/* Sickness is reported, not approved (13 December 2026): the
                     heading said "approved" over a sick day. */}
                 <h2 id="upcoming-title" className="font-semibold">
-                  Fravær de næste 30 dage
+                  {t("Fravær de næste 30 dage")}
                 </h2>
                 {upcoming.length ? (
                   <ul className="mt-3 divide-y divide-white/10 text-sm">
@@ -2049,20 +2146,19 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           {person.name}
                         </Link>
                         <span className="text-paper/75">
-                          {ABSENCE_LABEL.da[item.kind]}
                           {item.kind === "syg" || item.kind === "barn_syg"
-                            ? " (meldt)"
-                            : " (godkendt)"}
-                          ,{" "}
+                            ? t("{kind} (meldt)", { kind: t(ABSENCE_LABEL.da[item.kind]) })
+                            : t("{kind} (godkendt)", { kind: t(ABSENCE_LABEL.da[item.kind]) })}
+                          {t.lang === "fa" ? "، " : ", "}
                           {item.from_date === item.to_date
-                            ? shortDate(item.from_date, "da")
-                            : `${shortDate(item.from_date, "da")} – ${shortDate(item.to_date, "da")}`}
+                            ? t.date(item.from_date)
+                            : `${t.date(item.from_date)} – ${t.date(item.to_date)}`}
                         </span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm text-paper/75">Intet planlagt fravær.</p>
+                  <p className="mt-2 text-sm text-paper/75">{t("Intet planlagt fravær.")}</p>
                 )}
               </section>
             </div>
@@ -2075,22 +2171,22 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               (13 December 2026). */}
           <div>
             <h2 id="leaders-title" className="font-semibold">
-              Ledere og rettigheder
+              {t("Ledere og rettigheder")}
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-paper/75">
-              En leder er en medarbejder, der logger ind i stempeluret med sit eget nummer og sin
-              PIN-kode og får de rettigheder, du sætter hak ved, for de afdelinger, du vælger. Løn,
-              panelet og lederens egne anmodninger er altid dine.
+              {t("En leder er en medarbejder, der logger ind i stempeluret med sit eget nummer og sin PIN-kode og får de rettigheder, du sætter hak ved, for de afdelinger, du vælger. Løn, panelet og lederens egne anmodninger er altid dine.")}
             </p>
           </div>
 
           {departments.length === 0 ? (
             <p className={`${CARD} p-5 text-sm text-paper/75`}>
-              En leder leder en afdeling. Opret først en afdeling under{" "}
-              <Link href={href("afdelinger")} className="font-semibold text-brand-200 underline">
-                Afdelinger
-              </Link>
-              .
+              {rich(t("En leder leder en afdeling. Opret først en afdeling under {link}."), {
+                link: (
+                  <Link href={href("afdelinger")} className="font-semibold text-brand-200 underline">
+                    {t("Afdelinger")}
+                  </Link>
+                ),
+              })}
             </p>
           ) : (
             <>
@@ -2106,10 +2202,12 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             className="inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-brand-200"
                           >
                             {leader.name}
-                            <LeaderCrown />
+                            <LeaderCrown label={t("Leder")} />
                           </Link>
                           <p className="text-sm text-paper/75">
-                            Leder af {leader.departments.map((item) => item.name).join(", ")}
+                            {t("Leder af {departments}", {
+                              departments: t.list(leader.departments.map((item) => item.name)),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -2117,26 +2215,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           (14 December 2026). */}
                       <ul
                         className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-paper/85"
-                        aria-label="Rettigheder"
+                        aria-label={t("Rettigheder")}
                       >
                         {LEADER_RIGHTS.filter((right) => leader.rights[right]).map((right) => (
                           <li key={right} className="inline-flex items-center gap-1.5">
                             <CheckIcon className="h-3.5 w-3.5 flex-none text-emerald-300" />
-                            {RIGHT_COPY[right].label}
+                            {t(RIGHT_COPY[right].label)}
                           </li>
                         ))}
                         {!LEADER_RIGHTS.some((right) => leader.rights[right]) && (
                           <li className="text-sm text-paper/75">
-                            Ingen rettigheder: ser kun dagens hold.
+                            {t("Ingen rettigheder: ser kun dagens hold.")}
                           </li>
                         )}
                       </ul>
                       <details className="group mt-3">
                         <summary className={`${FILTER_SUMMARY} w-fit`}>
-                          Ret leder og rettigheder
+                          {t("Ret leder og rettigheder")}
                           <ChevronDownIcon className={FILTER_CHEVRON} />
                         </summary>
                         <LeaderForm
+                          t={t}
                           id={`leader-${leader.id}`}
                           departments={departments}
                           people={[{ id: leader.id, name: leader.name }]}
@@ -2147,11 +2246,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       </details>
                       <div className="mt-2">
                         <Confirm
-                          label="Fjern som leder"
+                          label={t("Fjern som leder")}
                           action="/api/admin/medarbejdere/leader"
                           fields={{ op: "remove", staff: leader.id }}
-                          note="Din afdeling forsvinder fra lederens stempelur med det samme. Rettighederne glemmes."
-                          tick={`${leader.name} er ikke længere leder`}
+                          note={t("Din afdeling forsvinder fra lederens stempelur med det samme. Rettighederne glemmes.")}
+                          tick={t("{name} er ikke længere leder", { name: leader.name })}
                           tone="quiet"
                         />
                       </div>
@@ -2161,13 +2260,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               )}
 
               <div id="ny-leder" className={`${CARD} scroll-mt-24 p-5`}>
-                <h3 className="font-semibold">Ny leder</h3>
+                <h3 className="font-semibold">{t("Ny leder")}</h3>
                 <p className="mt-1 max-w-2xl text-sm text-paper/75">
-                  Vælg en medarbejder, de afdelinger vedkommende skal lede, og hvad vedkommende må.
-                  De tre første er, hvad en leder kunne før rettighederne.
+                  {t("Vælg en medarbejder, de afdelinger vedkommende skal lede, og hvad vedkommende må. De tre første er, hvad en leder kunne før rettighederne.")}
                 </p>
                 {active.some((person) => !leaders.some((leader) => leader.id === person.id)) ? (
                   <LeaderForm
+                    t={t}
                     id="leader-new"
                     departments={departments}
                     people={active
@@ -2179,7 +2278,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   />
                 ) : (
                   <p className="mt-3 text-sm text-paper/75">
-                    Alle aktive medarbejdere er ledere. Opret en ny medarbejder først.
+                    {t("Alle aktive medarbejdere er ledere. Opret en ny medarbejder først.")}
                   </p>
                 )}
               </div>
@@ -2191,12 +2290,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       {view === "afdelinger" && (
         <section id="afdelinger" aria-labelledby="departments-title" className={`${CARD} p-5`}>
           <h2 id="departments-title" className="font-semibold">
-            Afdelinger
+            {t("Afdelinger")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Grupper medarbejderne, som virksomheden er delt op, fx klargøring, lager og salg. En
-            leder ser sin afdeling i stempeluret: hvem der er inde, anmodninger at svare på, og
-            mangler og fejl.
+            {t("Grupper medarbejderne, som virksomheden er delt op, fx klargøring, lager og salg. En leder ser sin afdeling i stempeluret: hvem der er inde, anmodninger at svare på, og mangler og fejl.")}
           </p>
           {departments.length > 0 && (
             <ul className="mt-4 divide-y divide-white/10">
@@ -2212,10 +2309,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
                     <h3 className="min-w-0 font-semibold">
                       {department.name}
-                      <span className="ml-2 text-sm font-normal text-paper/75">
-                        {department.members} {department.members === 1 ? "aktiv" : "aktive"}
+                      <span className="ms-2 text-sm font-normal text-paper/75">
+                        {t.n("{n} aktiv", "{n} aktive", department.members)}
                         {department.former
-                          ? `, ${department.former} ${department.former === 1 ? "fratrådt" : "fratrådte"}`
+                          ? `${t.lang === "fa" ? "، " : ", "}${t.n("{n} fratrådt", "{n} fratrådte", department.former)}`
                           : ""}
                       </span>
                     </h3>
@@ -2224,7 +2321,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                         <summary
                           className={`${BUTTON} cursor-pointer list-none group-open:border-brand-300 [&::-webkit-details-marker]:hidden`}
                         >
-                          Omdøb
+                          {t("Omdøb")}
                         </summary>
                         <form
                           method="post"
@@ -2234,7 +2331,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           <input type="hidden" name="department" value={department.id} />
                           <div className="min-w-0 flex-1">
                             <label className={EYEBROW} htmlFor={`dep-${department.id}`}>
-                              Nyt navn
+                              {t("Nyt navn")}
                             </label>
                             <input
                               id={`dep-${department.id}`}
@@ -2246,7 +2343,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                             />
                           </div>
                           <button name="op" value="rename" className={PRIMARY_BUTTON}>
-                            Gem navnet
+                            {t("Gem navnet")}
                           </button>
                         </form>
                       </details>
@@ -2255,10 +2352,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           only offers what can be done. */}
                       {department.members + department.former === 0 && (
                         <Confirm
-                          label="Slet"
+                          label={t("Slet")}
                           action="/api/admin/medarbejdere/department"
                           fields={{ op: "delete", department: department.id }}
-                          tick={`Slet afdelingen ${department.name}`}
+                          tick={t("Slet afdelingen {name}", { name: department.name })}
                           align="right"
                           tone="quiet"
                         />
@@ -2269,23 +2366,27 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       shows planned against needed under each day. */}
                   <div className="basis-full" data-department-staffing={department.name}>
                     <fieldset>
-                      <legend className="text-sm text-paper/75">Bemanding pr. dag</legend>
+                      <legend className="text-sm text-paper/75">{t("Bemanding pr. dag")}</legend>
                       <div className="mt-1 grid grid-cols-7 gap-1.5 sm:max-w-md">
                         {WEEKDAY_KEYS.map((day) => (
                           <label
                             key={day}
                             className="grid gap-0.5 text-center text-[13px] text-paper/75"
                           >
-                            {upperFirst(DAY_SHORT[Number(day) % 7])}
+                            {t.day(DAY_DATE[Number(day) % 7])}
                             <input
                               form="staffing-all"
                               name={`need_${department.id}_${day}`}
-                              type="number"
+                              /* Persian digits need a text field: a number
+                                 field holds only Latin ones. The server
+                                 reads both (numberField). */
+                              type={t.lang === "fa" ? "text" : "number"}
                               inputMode="numeric"
+                              maxLength={2}
                               min={0}
                               max={99}
-                              defaultValue={department.staffing[day] ?? 0}
-                              aria-label={`${department.name}, ${DAY_SHORT[Number(day) % 7]}`}
+                              defaultValue={t.input(department.staffing[day] ?? 0)}
+                              aria-label={`${department.name}${t.lang === "fa" ? "، " : ", "}${t.day(DAY_DATE[Number(day) % 7])}`}
                               className={`${INPUT} w-full !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                             />
                           </label>
@@ -2302,18 +2403,18 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       {department.leaders.length ? (
                         department.leaders.map((leader) => (
                           <span key={leader.id} className="inline-flex items-center gap-1.5">
-                            <LeaderCrown />
+                            <LeaderCrown label={t("Leder")} />
                             <span className="font-semibold text-paper">{leader.name}</span>
                           </span>
                         ))
                       ) : (
-                        <span>Ingen leder endnu.</span>
+                        <span>{t("Ingen leder endnu.")}</span>
                       )}
                       <Link
                         href={`${href("ledere")}#ny-leder`}
                         className="inline-flex min-h-11 items-center font-semibold text-brand-200 hover:text-paper"
                       >
-                        {department.leaders.length ? "Ret ledere og rettigheder" : "Vælg en leder"}
+                        {department.leaders.length ? t("Ret ledere og rettigheder") : t("Vælg en leder")}
                       </Link>
                     </p>
                   </div>
@@ -2329,7 +2430,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               className="mt-3"
             >
               <button name="op" value="staffing_a" className={BUTTON}>
-                Gem bemanding
+                {t("Gem bemanding")}
               </button>
             </form>
           )}
@@ -2341,7 +2442,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <input type="hidden" name="op" value="create" />
             <div className="min-w-0 flex-1">
               <label htmlFor="new-department" className={EYEBROW}>
-                Ny afdeling
+                {t("Ny afdeling")}
               </label>
               <input
                 id="new-department"
@@ -2351,7 +2452,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 className={`${INPUT} mt-1 block w-full`}
               />
             </div>
-            <button className={PRIMARY_BUTTON}>Opret afdeling</button>
+            <button className={PRIMARY_BUTTON}>{t("Opret afdeling")}</button>
           </form>
         </section>
       )}
@@ -2362,11 +2463,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
            Push to the employee's phone; the leaders hear who has not come in. */
         <section id="paamindelser" aria-labelledby="reminders-title" className={`${CARD} p-5`}>
           <h2 id="reminders-title" className="font-semibold">
-            Påmindelser og varsel
+            {t("Påmindelser og varsel")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Stempeluret sender dem selv som besked til medarbejderens telefon. Afdelingens ledere
-            får besked, når nogen ikke er stemplet ind til en vagt.
+            {t("Stempeluret sender dem selv som besked til medarbejderens telefon. Afdelingens ledere får besked, når nogen ikke er stemplet ind til en vagt.")}
           </p>
           {/* Whether the sweep runs, said first and once (13 December 2026):
               it stood under the save button, after a second amber line. */}
@@ -2375,10 +2475,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             data-reminder-last-run={runHealth}
           >
             {reminders.lastRun
-              ? `Senest kørt ${shortDate(localDate(reminders.lastRun), "da")} kl. ${localTime(reminders.lastRun)}`
-              : "Har ikke kørt endnu"}
+              ? t("Senest kørt {date} kl. {time}", {
+                  date: t.date(localDate(reminders.lastRun)),
+                  time: t.d(localTime(reminders.lastRun)),
+                })
+              : t("Har ikke kørt endnu")}
             {runHealth !== "ok" &&
-              ". Den skal køre hvert 20. minut fra kl. 4.00 til 23.40 (om sommeren 5.00 til 0.40), og indtil den gør, sendes ingen påmindelser."}
+              `. ${t("Den skal køre hvert 20. minut fra kl. 4.00 til 23.40 (om sommeren 5.00 til 0.40), og indtil den gør, sendes ingen påmindelser.")}`}
           </p>
           <form
             method="post"
@@ -2388,7 +2491,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           >
             <div>
               <label htmlFor="reminder-lead" className={EYEBROW}>
-                Påmind om vagten
+                {t("Påmind om vagten")}
               </label>
               <select
                 id="reminder-lead"
@@ -2396,15 +2499,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 defaultValue={String(reminders.leadMinutes)}
                 className={`${INPUT} mt-1 block w-full sm:w-64`}
               >
-                <option value="0">Ikke</option>
-                <option value="30">30 minutter før</option>
-                <option value="60">1 time før</option>
-                <option value="120">2 timer før</option>
+                <option value="0">{t("Ikke")}</option>
+                <option value="30">{t("{n} minutter før", { n: 30 })}</option>
+                <option value="60">{t.n("{n} time før", "{n} timer før", 1)}</option>
+                <option value="120">{t.n("{n} time før", "{n} timer før", 2)}</option>
               </select>
             </div>
             <div>
               <label htmlFor="plan-notice" className={EYEBROW}>
-                Varsel for vagtplanen
+                {t("Varsel for vagtplanen")}
               </label>
               <select
                 id="plan-notice"
@@ -2412,15 +2515,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 defaultValue={String(reminders.noticeDays)}
                 className={`${INPUT} mt-1 block w-full sm:w-64`}
               >
-                <option value="0">Intet</option>
-                <option value="7">1 uge</option>
-                <option value="14">2 uger</option>
-                <option value="21">3 uger</option>
-                <option value="28">4 uger</option>
+                <option value="0">{t("Intet")}</option>
+                {[1, 2, 3, 4].map((weeks) => (
+                  <option key={weeks} value={weeks * 7}>
+                    {t.n("{n} uge", "{n} uger", weeks)}
+                  </option>
+                ))}
               </select>
               <p className="mt-1 text-[13px] text-paper/75">
-                Vagtplanen siger til, når en ændring sendes med kortere varsel, end overenskomsten
-                kræver. Den sendes alligevel.
+                {t("Vagtplanen siger til, når en ændring sendes med kortere varsel, end overenskomsten kræver. Den sendes alligevel.")}
               </p>
             </div>
             {(
@@ -2428,17 +2531,22 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                 [
                   "not_in",
                   reminders.notIn,
-                  `Sig til, når nogen ikke er stemplet ind ${NOT_IN_AFTER_MINUTES} minutter efter vagtens start`,
+                  t("Sig til, når nogen ikke er stemplet ind {n} minutter efter vagtens start", {
+                    n: NOT_IN_AFTER_MINUTES,
+                  }),
                 ],
                 [
                   "not_out",
                   reminders.notOut,
-                  `Mind om udstempling ${NOT_OUT_AFTER_MINUTES} minutter efter vagtens slut, eller ${NOT_OUT_WITHOUT_PLAN_HOURS} timer efter indstempling uden vagt`,
+                  t("Mind om udstempling {n} minutter efter vagtens slut, eller {hours} timer efter indstempling uden vagt", {
+                    n: NOT_OUT_AFTER_MINUTES,
+                    hours: NOT_OUT_WITHOUT_PLAN_HOURS,
+                  }),
                 ],
                 [
                   "manager",
                   reminders.manager,
-                  "Send mig også en e-mail, når nogen ikke er stemplet ind",
+                  t("Send mig også en e-mail, når nogen ikke er stemplet ind"),
                 ],
               ] as const
             ).map(([name, on, label]) => (
@@ -2461,12 +2569,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
               >
                 <p>
                 {!reminders.push.configured
-                  ? "Beskeder til telefonen er ikke sat op på serveren, så ingen påmindelser kan sendes."
+                  ? t("Beskeder til telefonen er ikke sat op på serveren, så ingen påmindelser kan sendes.")
                   : reminders.push.active === 0
-                    ? "Ingen aktive medarbejdere endnu."
+                    ? t("Ingen aktive medarbejdere endnu.")
                     : reminders.push.on === reminders.push.active
-                      ? `Alle ${reminders.push.active} medarbejdere har slået beskeder til på telefonen.`
-                      : `${reminders.push.on} af ${reminders.push.active} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.`}
+                      ? t("Alle {n} medarbejdere har slået beskeder til på telefonen.", {
+                          n: reminders.push.active,
+                        })
+                      : t("{on} af {all} medarbejdere har slået beskeder til på telefonen. De andre får ingen påmindelser, før de slår dem til under Mig.", {
+                          on: reminders.push.on,
+                          all: reminders.push.active,
+                        })}
                 </p>
                 {/* The link on its own line (14 December 2026): its 44px
                     target inside the sentence pushed the lines apart. */}
@@ -2477,13 +2590,13 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       href={`${href("beskeder")}#nyt`}
                       className="inline-flex min-h-11 items-center font-semibold text-brand-200 underline hover:text-paper"
                     >
-                      Bed dem om det i et firmanyt
+                      {t("Bed dem om det i et firmanyt")}
                     </Link>
                   )}
               </div>
             )}
             <div>
-              <button className={PRIMARY_BUTTON}>Gem påmindelserne</button>
+              <button className={PRIMARY_BUTTON}>{t("Gem påmindelserne")}</button>
             </div>
           </form>
         </section>
@@ -2491,12 +2604,10 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       {view === "stempelure" && (
         <section id="terminaler" aria-labelledby="terminal-title" className={`${CARD} p-5`}>
           <h2 id="terminal-title" className="font-semibold">
-            Kontorets stempelur
+            {t("Kontorets stempelur")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Åbn panelet på den tablet, der skal hænge på kontoret, og tryk på knappen her. Tabletten
-            bliver et stempelur, hvor medarbejderne trykker på deres navn og taster deres PIN-kode,
-            og panelet bliver logget ud på den.
+            {t("Åbn panelet på den tablet, der skal hænge på kontoret, og tryk på knappen her. Tabletten bliver et stempelur, hvor medarbejderne trykker på deres navn og taster deres PIN-kode, og panelet bliver logget ud på den.")}
           </p>
           <form
             method="post"
@@ -2506,17 +2617,17 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             <input type="hidden" name="op" value="create" />
             <div>
               <label htmlFor="terminal-label" className={EYEBROW}>
-                Navn på enheden
+                {t("Navn på enheden")}
               </label>
               <input
                 id="terminal-label"
                 name="label"
                 maxLength={60}
-                defaultValue="Kontoret"
+                defaultValue={t("Kontoret|enhed")}
                 className={`${INPUT} mt-1 block`}
               />
             </div>
-            <button className={PRIMARY_BUTTON}>Brug denne enhed som stempelur</button>
+            <button className={PRIMARY_BUTTON}>{t("Brug denne enhed som stempelur")}</button>
           </form>
           {terminals.length > 0 && (
             <ul className="mt-4 divide-y divide-white/10 text-sm">
@@ -2529,17 +2640,20 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                     <span className="font-semibold">{terminal.label}</span>{" "}
                     <span className="text-paper/70">
                       {terminal.revoked_at
-                        ? "fjernet"
+                        ? t("fjernet")
                         : terminal.last_used_at
-                          ? `sidst brugt ${shortDate(localDate(terminal.last_used_at), "da")} kl. ${localTime(terminal.last_used_at)}`
-                          : "ikke brugt endnu"}
+                          ? t("sidst brugt {date} kl. {time}", {
+                              date: t.date(localDate(terminal.last_used_at)),
+                              time: t.d(localTime(terminal.last_used_at)),
+                            })
+                          : t("ikke brugt endnu")}
                     </span>
                   </span>
                   {!terminal.revoked_at && (
                     <form method="post" action="/api/admin/medarbejdere/terminal">
                       <input type="hidden" name="op" value="revoke" />
                       <input type="hidden" name="terminal" value={terminal.id} />
-                      <button className={BUTTON}>Fjern</button>
+                      <button className={BUTTON}>{t("Fjern")}</button>
                     </form>
                   )}
                 </li>
@@ -2552,11 +2666,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
       {view === "eksport" && (
         <section aria-labelledby="export-title" className={`${CARD} p-5`}>
           <h2 id="export-title" className="font-semibold">
-            Løn-eksport
+            {t("Løn-eksport")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            Et regneark pr. måned med afdeling, arbejdstimer, normtid, over-/undertid, pauser og
-            fravær. Semikolon og decimalkomma, så det åbner direkte i dansk Excel.
+            {t("Et regneark pr. måned med afdeling, arbejdstimer, normtid, over-/undertid, pauser og fravær. Semikolon og decimalkomma, så det åbner direkte i dansk Excel.")}
+            {t.lang !== "da" && ` ${t("Filen er på dansk, som lønsystemerne læser den.")}`}
           </p>
           <form
             method="get"
@@ -2565,7 +2679,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
           >
             <div>
               <label htmlFor="export-month" className={EYEBROW}>
-                Måned
+                {t("Måned")}
               </label>
               <input
                 id="export-month"
@@ -2580,7 +2694,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             {departments.length > 0 && (
               <div>
                 <label htmlFor="export-department" className={EYEBROW}>
-                  Afdeling
+                  {t("Afdeling")}
                 </label>
                 <select
                   id="export-department"
@@ -2588,21 +2702,21 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   defaultValue=""
                   className={`${INPUT} mt-1 block`}
                 >
-                  <option value="">Alle</option>
+                  <option value="">{t("Alle")}</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
                     </option>
                   ))}
-                  <option value="ingen">Uden afdeling</option>
+                  <option value="ingen">{t("Uden afdeling")}</option>
                 </select>
               </div>
             )}
             <button name="type" value="summary" className={PRIMARY_BUTTON}>
-              Hent oversigt
+              {t("Hent oversigt")}
             </button>
             <button name="type" value="days" className={BUTTON}>
-              Hent dag for dag
+              {t("Hent dag for dag")}
             </button>
           </form>
           {/* Payroll reads a month that is over and approved (13 December
@@ -2612,23 +2726,25 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
             className="mt-2 text-[13px] text-paper/75"
             data-export-locked={payrollLocked ? "yes" : "no"}
           >
-            {upperFirst(monthName(payrollMonth, "da"))}{" "}
             {payrollLocked
-              ? "er godkendt og låst: tallene ændrer sig ikke."
-              : "er ikke godkendt endnu: tallene kan stadig ændre sig. Godkend den herunder, før den sendes til løn."}
+              ? t("{month} er godkendt og låst: tallene ændrer sig ikke.", {
+                  month: upper(t.month(payrollMonth)),
+                })
+              : t("{month} er ikke godkendt endnu: tallene kan stadig ændre sig. Godkend den herunder, før den sendes til løn.", {
+                  month: upper(t.month(payrollMonth)),
+                })}
           </p>
-          {exportPreview && <ExportPreview preview={exportPreview} />}
+          {exportPreview && <ExportPreview t={t} preview={exportPreview} />}
         </section>
       )}
 
       {view === "eksport" && (
         <section id="laas" aria-labelledby="lock-title" className={`${CARD} p-5`}>
           <h2 id="lock-title" className="font-semibold">
-            Godkend måneden til løn
+            {t("Godkend måneden til løn")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-paper/75">
-            En godkendt måned er låst: ingen rettelse, intet fravær og ingen anmodning kan ændre
-            den, før den åbnes igen med en begrundelse. Kun en måned, der er slut, kan godkendes.
+            {t("En godkendt måned er låst: ingen rettelse, intet fravær og ingen anmodning kan ændre den, før den åbnes igen med en begrundelse. Kun en måned, der er slut, kan godkendes.")}
           </p>
           <ul className="mt-3 divide-y divide-white/10 text-sm">
             {lockMonths.map((month) => {
@@ -2641,16 +2757,16 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   data-locked={lock ? "yes" : "no"}
                 >
                   <span>
-                    <span className="font-semibold">{upperFirst(monthName(month, "da"))}</span>
-                    <span className="ml-2 text-paper/75">
+                    <span className="font-semibold">{upper(t.month(month))}</span>
+                    <span className="ms-2 text-paper/75">
                       {lock
-                        ? `Godkendt ${shortDate(localDate(lock.locked_at), "da")}`
-                        : "Ikke godkendt"}
+                        ? t("Godkendt {date}", { date: t.date(localDate(lock.locked_at)) })
+                        : t("Ikke godkendt")}
                     </span>
                   </span>
                   {lock ? (
                     <details>
-                      <summary className={`${BUTTON} cursor-pointer list-none`}>Åbn igen</summary>
+                      <summary className={`${BUTTON} cursor-pointer list-none`}>{t("Åbn igen")}</summary>
                       <form
                         method="post"
                         action="/api/admin/medarbejdere/lock"
@@ -2658,7 +2774,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       >
                         <input type="hidden" name="month" value={month} />
                         <label className="sr-only" htmlFor={`unlock-${month}`}>
-                          Begrundelse
+                          {t("Begrundelse")}
                         </label>
                         <input
                           id={`unlock-${month}`}
@@ -2666,11 +2782,11 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                           required
                           minLength={3}
                           maxLength={300}
-                          placeholder="Begrundelse"
+                          placeholder={t("Begrundelse")}
                           className={`${INPUT} placeholder:text-paper/65`}
                         />
                         <button name="op" value="unlock" className={BUTTON}>
-                          Åbn måneden
+                          {t("Åbn måneden")}
                         </button>
                       </form>
                     </details>
@@ -2680,16 +2796,15 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-200 hover:text-paper"
                       data-lock-blocked={openInMonth(month)}
                     >
-                      {openInMonth(month)}{" "}
-                      {openInMonth(month) === 1 ? "anmodning venter" : "anmodninger venter"}
+                      {t.n("{n} anmodning venter", "{n} anmodninger venter", openInMonth(month))}
                     </Link>
                   ) : (
                     <Confirm
-                      label="Godkend og lås"
+                      label={t("Godkend og lås")}
                       action="/api/admin/medarbejdere/lock"
                       fields={{ month, op: "lock" }}
-                      tick={`Timerne for ${monthName(month, "da")} er tjekket`}
-                      note="Ingen rettelse, intet fravær og ingen anmodning kan derefter ændre måneden, før den åbnes igen med en begrundelse."
+                      tick={t("Timerne for {month} er tjekket", { month: t.month(month) })}
+                      note={t("Ingen rettelse, intet fravær og ingen anmodning kan derefter ændre måneden, før den åbnes igen med en begrundelse.")}
                     />
                   )}
                 </li>
@@ -2699,5 +2814,6 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
         </section>
       )}
     </div>
+    </PanelFrame>
   );
 }

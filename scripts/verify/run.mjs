@@ -52,6 +52,13 @@ const content = run("node", ["scripts/verify/content.mjs"]);
 const [contentCode] = await once(content, "exit");
 if (contentCode !== 0) process.exit(contentCode);
 
+/* The staff section's English and Persian tables against the keys its pages
+   use (lib/panel-i18n, scripts/verify/panel-i18n.mjs). */
+console.log("verify: staff panel languages");
+const panelLanguages = run("node", ["--no-warnings", "scripts/verify/panel-i18n.mjs"]);
+const [panelLanguagesCode] = await once(panelLanguages, "exit");
+if (panelLanguagesCode !== 0) process.exit(panelLanguagesCode);
+
 console.log("verify: contact validation");
 const contactData = run("node", ["scripts/verify/contact-data.mjs"]);
 const [contactCode] = await once(contactData, "exit");

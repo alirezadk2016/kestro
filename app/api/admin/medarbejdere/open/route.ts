@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
-import { field, staffAdminForm, uuid } from "@/lib/staff-admin-form";
+import { field, staffAdminForm, uuid, numberField } from "@/lib/staff-admin-form";
 import { adminAddOpenShift, adminCancelOpenShift, adminDecideOpenShift } from "@/lib/staff-db";
 import { isIsoDate, weekStart } from "@/lib/staff-time";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       plan: {
         start: field(form, "start", 5),
         end: field(form, "end", 5),
-        break: Number(field(form, "break", 3) || "0"),
+        break: Number(numberField(form, "break", 3) || "0"),
       },
       note: field(form, "note", 120) || null,
       typeId: uuid(field(form, "type", 36)),

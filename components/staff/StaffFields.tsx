@@ -1,4 +1,5 @@
 import { EYEBROW, INPUT } from "@/components/admin/tokens";
+import type { T } from "@/lib/panel-i18n";
 import { EMPLOYMENT_LABEL } from "@/lib/staff-copy";
 import type { Department, StaffMember } from "@/lib/staff-db";
 import { EMPLOYMENTS, formatMinutes } from "@/lib/staff-time";
@@ -12,15 +13,18 @@ import EmploymentHint from "./EmploymentHint";
  * field says so instead of letting the two disagree.
  */
 export default function StaffFields({
+  t,
   today,
   departments,
   values,
 }: {
+  /** A translator over the FORMS table (lib/panel-i18n/forms.ts). */
+  t: T;
   today: string;
   departments: Department[];
   values?: StaffMember;
 }) {
-  const hours = values ? (values.weekly_minutes / 60).toString().replace(".", ",") : "37";
+  const hours = t.input(values ? (values.weekly_minutes / 60).toString() : "37");
   const field = (
     id: string,
     label: string,
@@ -40,7 +44,7 @@ export default function StaffFields({
     <>
       {field(
         "staff-name",
-        "Navn",
+        t("Navn"),
         <input
           id="staff-name"
           name="name"
@@ -53,7 +57,7 @@ export default function StaffFields({
       )}
       {field(
         "staff-title",
-        "Stilling (valgfri)",
+        t("Stilling (valgfri)"),
         <input
           id="staff-title"
           name="title"
@@ -64,14 +68,14 @@ export default function StaffFields({
       )}
       {field(
         "staff-department",
-        "Afdeling",
+        t("Afdeling"),
         <select
           id="staff-department"
           name="department"
           defaultValue={values?.department_id ?? ""}
           className={`${INPUT} block w-full`}
         >
-          <option value="">Ingen afdeling</option>
+          <option value="">{t("Ingen afdeling")}</option>
           {departments.map((department) => (
             <option key={department.id} value={department.id}>
               {department.name}
@@ -81,13 +85,13 @@ export default function StaffFields({
         false,
         !values && departments.length > 0 ? (
           <p className="mt-1 text-[13px] text-paper/70">
-            Vælg afdelingen, så dens ledere og vagtplan får medarbejderen med.
+            {t("Vælg afdelingen, så dens ledere og vagtplan får medarbejderen med.")}
           </p>
         ) : null,
       )}
       {field(
         "staff-employment",
-        "Ansættelse",
+        t("Ansættelse"),
         <select
           id="staff-employment"
           name="employment"
@@ -96,15 +100,15 @@ export default function StaffFields({
         >
           {EMPLOYMENTS.map((kind) => (
             <option key={kind} value={kind}>
-              {EMPLOYMENT_LABEL.da[kind]}
-              {kind === "timeloen" ? " (ingen normtid)" : ""}
+              {t(EMPLOYMENT_LABEL.da[kind])}
+              {kind === "timeloen" ? ` ${t("(ingen normtid)")}` : ""}
             </option>
           ))}
         </select>,
       )}
       {field(
         "staff-email",
-        "E-mail",
+        t("E-mail"),
         <input
           id="staff-email"
           name="email"
@@ -113,28 +117,30 @@ export default function StaffFields({
           maxLength={200}
           defaultValue={values?.email ?? ""}
           aria-describedby="staff-email-use"
-          className={`${INPUT} block w-full`}
+          dir="ltr"
+          className={`${INPUT} block w-full text-start`}
         />,
         false,
         <p id="staff-email-use" className="mt-1 text-[13px] text-paper/70">
-          Påkrævet. Invitationen og koden til en glemt PIN-kode går kun hertil.
+          {t("Påkrævet. Invitationen og koden til en glemt PIN-kode går kun hertil.")}
         </p>,
       )}
       {field(
         "staff-phone",
-        "Telefon (valgfri)",
+        t("Telefon (valgfri)"),
         <input
           id="staff-phone"
           name="phone"
           type="tel"
           maxLength={20}
           defaultValue={values?.phone ?? ""}
-          className={`${INPUT} block w-full`}
+          dir="ltr"
+          className={`${INPUT} block w-full text-start`}
         />,
       )}
       {field(
         "staff-emergency-name",
-        "Pårørende (valgfri)",
+        t("Pårørende (valgfri)"),
         <input
           id="staff-emergency-name"
           name="emergency_name"
@@ -146,7 +152,7 @@ export default function StaffFields({
       )}
       {field(
         "staff-emergency-phone",
-        "Pårørendes telefon (valgfri)",
+        t("Pårørendes telefon (valgfri)"),
         <input
           id="staff-emergency-phone"
           name="emergency_phone"
@@ -154,34 +160,35 @@ export default function StaffFields({
           maxLength={20}
           autoComplete="off"
           defaultValue={values?.emergency_phone ?? ""}
-          className={`${INPUT} block w-full`}
+          dir="ltr"
+          className={`${INPUT} block w-full text-start`}
         />,
       )}
       {field(
         "staff-country",
-        "Ansat i",
+        t("Ansat i"),
         <select
           id="staff-country"
           name="country"
           defaultValue={values?.country ?? "DK"}
           className={`${INPUT} block w-full`}
         >
-          <option value="DK">Danmark (danske helligdage)</option>
-          <option value="NO">Norge (norske helligdage)</option>
+          <option value="DK">{t("Danmark (danske helligdage)")}</option>
+          <option value="NO">{t("Norge (norske helligdage)")}</option>
         </select>,
       )}
       {values?.schedule ? (
         <div>
-          <p className={EYEBROW}>Timer om ugen</p>
+          <p className={EYEBROW}>{t("Timer om ugen")}</p>
           <p className="mt-1 flex min-h-11 items-center text-sm text-paper/85">
-            {formatMinutes(values.weekly_minutes)} efter den faste arbejdstid
+            {t("{time} efter den faste arbejdstid", { time: t.d(formatMinutes(values.weekly_minutes)) })}
           </p>
           <input type="hidden" name="hours" value={hours} />
         </div>
       ) : (
         field(
           "staff-hours",
-          "Timer om ugen",
+          t("Timer om ugen"),
           <input
             id="staff-hours"
             name="hours"
@@ -193,27 +200,25 @@ export default function StaffFields({
           />,
         )
       )}
-      <EmploymentHint />
+      <EmploymentHint lang={t.lang} />
       {field(
         "staff-rate",
-        "Timeløn i kr. (valgfri)",
+        t("Timeløn i kr. (valgfri)"),
         <input
           id="staff-rate"
           name="rate"
           inputMode="decimal"
           maxLength={12}
           defaultValue={
-            values?.hourly_rate_ore
-              ? (values.hourly_rate_ore / 100).toFixed(2).replace(".", ",")
-              : ""
+            values?.hourly_rate_ore ? t.input((values.hourly_rate_ore / 100).toFixed(2)) : ""
           }
-          placeholder="fx 165,00"
+          placeholder={t("fx 165,00")}
           className={`${INPUT} block w-full placeholder:text-paper/65`}
         />,
       )}
       {field(
         "staff-started",
-        "Første arbejdsdag",
+        t("Første arbejdsdag"),
         <input
           id="staff-started"
           name="started"
@@ -226,7 +231,7 @@ export default function StaffFields({
       {values &&
         field(
           "staff-ended",
-          "Sidste arbejdsdag (valgfri)",
+          t("Sidste arbejdsdag (valgfri)"),
           <input
             id="staff-ended"
             name="ended"
