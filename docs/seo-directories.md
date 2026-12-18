@@ -19,7 +19,8 @@ Gule Sider list the company from its basic data, which the owner then
 claims and edits with MitID. Without a CVR number Kestro is in none of
 them, and `lib/company.ts` has `cvr: ""` today. So, in order:
 
-1. Register the company in CVR (virk.dk), if it is not already.
+1. Register the company in CVR (virk.dk). Status on 18 December 2026,
+   from the owner: not registered yet.
 2. Put the CVR number and the address in `lib/company.ts`; the footer, the
    legal pages and the Organization schema read them from there.
 3. The Danish directories then pick the company up from the register; claim
@@ -60,7 +61,7 @@ it is live; record what the published page shows.
 
 | Where | What it gives | What the owner needs |
 | --- | --- | --- |
-| Google Business Profile (business.google.com) | The listing Google shows beside the results and in Maps; the most valuable of all | An address Google can verify (a service-area business may hide it), verification by post, video or phone |
+| Google Business Profile (business.google.com) | The listing Google shows beside the results and in Maps; the most valuable of all | A business that meets its customers or delivers to them (an online-only business is not eligible), an address Google can verify (a service-area business may hide it), verification by post, video or phone. Best started when Kestro trades |
 | Bing Places (bingplaces.com) | The same for Bing, which ChatGPT and Copilot search | Import the Google profile once it is verified |
 | Apple Business Connect (businessconnect.apple.com) | Apple Maps and Siri | The same address and verification |
 | LinkedIn company page | Already exists | Check that its website field is https://www.kestro.dk and the description matches the kit |
