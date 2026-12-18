@@ -4010,6 +4010,14 @@ await step("the time clock reads in Persian, right to left", async () => {
     await phone.page.locator("[data-staff-lang-switch] button[lang=da]").click();
     await phone.page.waitForFunction(() => document.documentElement.lang === "da");
     assert.equal(await phone.page.evaluate(() => document.documentElement.dir), "ltr");
+    /* The three buttons are one group, named in the screen's language: the
+       menu that holds them opens again after the reload. */
+    await phone.page.click("[data-menu-open]");
+    await phone.page.waitForSelector("[data-staff-lang-switch][data-ready]");
+    assert.equal(
+      await phone.page.locator("[data-staff-lang-switch]").first().getAttribute("aria-label"),
+      "Sprog",
+    );
   } finally {
     await phone.ctx.close();
   }
