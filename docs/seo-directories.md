@@ -102,7 +102,7 @@ it is live; record what the published page shows.
 | Apple Business Connect | not started | | | | |
 | LinkedIn | exists | | https://www.linkedin.com/company/kestro-dk | | check website field |
 | Trustpilot | not started | | | | |
-| Crunchbase | not started | | | | |
+| Crunchbase | submitted, waits on Crunchbase | 18 Dec 2026 | | | The owner filled in the kit's text; the profile's address goes into `company.social` (sameAs) once it is live |
 | Krak / De Gule Sider | waits on CVR | | | | |
 | Proff.dk | waits on CVR | | | | |
 
