@@ -67,6 +67,14 @@ export const company = {
     { name: "Instagram", href: "https://www.instagram.com/kestro.dk/" },
     { name: "LinkedIn", href: "https://www.linkedin.com/company/kestro-dk" },
   ],
+  /*
+   * Listings of the company elsewhere: the same entity, so they join `social`
+   * in the schema's sameAs, but not accounts a customer follows, so the
+   * footer does not draw them. Crunchbase since 18 December 2026, filled in
+   * by the owner from docs/seo-directories.md; the Danish directories join
+   * once Kestro has a CVR number.
+   */
+  listings: [{ name: "Crunchbase", href: "https://www.crunchbase.com/organization/kestro" }],
 } as const;
 
 /** Whether there is enough to publish a legal-details block at all. */
