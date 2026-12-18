@@ -169,6 +169,11 @@ playbook are checked against it in the same change.
   (`indexNowBatch`). The SEO page says when it last went. Google reads no
   IndexNow, and its "Request indexing" has no API: that one stays the
   owner's, in Search Console.
+- **Bing Webmaster Tools** (18 December 2026): the owner added
+  www.kestro.dk by hand (the Search Console import failed). Its token is
+  `BING_SITE_VERIFICATION` in `app/[lang]/layout.tsx` (the `msvalidate.01`
+  tag; `NEXT_PUBLIC_BING_SITE_VERIFICATION` overrides it) and
+  `public/BingSiteAuth.xml`. Remove neither: Bing re-checks ownership.
 - **Preserve canonical, hreflang, sitemap and the internal link structure.**
   A new route goes into `app/sitemap.ts` in the same change that creates it.
 - `lib/routes.ts` and `next.config.mjs` must agree on every English path —

@@ -112,14 +112,21 @@ const meta = {
  * Not a secret: the token is a public claim of ownership, visible in the page
  * source of every verified site on the web. It is an environment variable
  * because it differs per deployment, not because it needs hiding.
+ *
+ * Bing's is written here as the fallback (18 December 2026): the owner added
+ * www.kestro.dk to Bing Webmaster Tools by hand after its Search Console
+ * import failed, and Bing issued this token for that account. It is also in
+ * public/BingSiteAuth.xml, Bing's file method, so either check passes. A
+ * different account means a different token: change both.
  */
+const BING_SITE_VERIFICATION = "740525080E90A12DCE425DA5D3082841";
 const verification = {
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
     : {}),
-  ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
-    ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
-    : {}),
+  other: {
+    "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || BING_SITE_VERIFICATION,
+  },
 };
 
 /*
