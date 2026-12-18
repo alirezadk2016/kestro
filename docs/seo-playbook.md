@@ -1996,5 +1996,8 @@ report sooner. It cannot be done from here: Bing's API takes the owner's
 key in the address, which the session's credential form cannot carry, and
 a key is never pasted into the chat.
 
-**Waits on the owner, optional:** the sitemap in Bing's Sitemaps report,
-and Brave's `search.brave.com/submit-url`.
+The owner submitted it anyway the same morning: Bing read it the same day,
+202 addresses discovered, no errors or warnings, which is every `<loc>` in
+the live sitemap (counted 18 December 2026).
+
+**Waits on the owner, optional:** Brave's `search.brave.com/submit-url`.
