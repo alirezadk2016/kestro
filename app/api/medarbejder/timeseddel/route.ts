@@ -46,6 +46,21 @@ const HEAD: Record<StaffLang, string[]> = {
     "Note",
     "Corrected by manager",
   ],
+  fa: [
+    "تاریخ",
+    "برنامه",
+    "ورود",
+    "خروج",
+    "استراحت (دقیقه)",
+    "کارکرد (ساعت:دقیقه)",
+    "کارکرد (ساعت)",
+    "ساعت موظف (ساعت)",
+    "اضافه/کسر (ساعت)",
+    "مرخصی و غیبت",
+    "تعطیل رسمی",
+    "یادداشت",
+    "اصلاح‌شده توسط مدیر",
+  ],
 };
 const WORDS = {
   da: {
@@ -64,6 +79,16 @@ const WORDS = {
     half: "half day",
     file: "timesheet",
   },
+  /* The file name stays Latin: a Persian one needs the encoded form of the
+     header, and the name is read by the phone, not by the employee. */
+  fa: {
+    total: "جمع",
+    rate: "دستمزد ساعتی (کرون)",
+    gross: "ناخالص پیش از مزایا، بازنشستگی و مالیات (کرون)",
+    yes: "بله",
+    half: "نیم‌روز",
+    file: "timesheet",
+  },
 } as const;
 
 /*
@@ -80,7 +105,8 @@ export async function GET(request: Request) {
   const record = await myRecord();
   if (!record) return reply({ ok: false, reason: "session" }, 401);
   const query = new URL(request.url).searchParams;
-  const lang: StaffLang = query.get("sprog") === "en" ? "en" : "da";
+  const sprog = query.get("sprog");
+  const lang: StaffLang = sprog === "en" || sprog === "fa" ? sprog : "da";
   const month = query.get("maaned") ?? "";
   const today = localDate(new Date());
   if (!isMonth(month) || month > today.slice(0, 7) || month < record.me.started_on.slice(0, 7)) {

@@ -20,7 +20,7 @@ export type CalendarFeedView = {
 };
 
 const row =
-  "flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-2 text-left ring-1 ring-ink-200 transition-colors hover:bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+  "flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-2 text-start ring-1 ring-ink-200 transition-colors hover:bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
 
 function RowMark({ icon }: { icon: IconName }) {
   return (

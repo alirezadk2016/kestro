@@ -66,10 +66,10 @@ export function StripeCard({
   className?: string;
 }) {
   return (
-    <div className={`relative min-w-0 overflow-hidden ${CARD} py-3 pl-6 pr-4 ${className}`}>
+    <div className={`relative min-w-0 overflow-hidden ${CARD} py-3 ps-6 pe-4 ${className}`}>
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-2.5 ${muted ? "bg-ink-300" : stripeClass(color)}`}
+        className={`absolute inset-y-0 start-0 w-2.5 ${muted ? "bg-ink-300" : stripeClass(color)}`}
       />
       {children}
     </div>
@@ -95,7 +95,8 @@ export function Initials({
     .filter(Boolean)
     .map((part) => part[0])
     .slice(0, 2)
-    .join("")
+    /* Persian letters join: a zero-width non-joiner keeps two initials two. */
+    .join(/[\u0600-\u06ff]/.test(name) ? "\u200c" : "")
     .toUpperCase();
   return (
     <span
@@ -126,7 +127,7 @@ export function WeekHeading({ title, sub }: { title: string; sub?: string }) {
       <span className="font-display text-[17px] font-extrabold tracking-tight text-ink-900">
         {title}
       </span>
-      {sub && <span className="ml-2 text-sm font-medium tabular-nums text-ink-600">{sub}</span>}
+      {sub && <span className="ms-2 text-sm font-medium tabular-nums text-ink-600">{sub}</span>}
     </p>
   );
 }
@@ -243,7 +244,9 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`flex-none ${className}`}
+      /* A chevron points the way the reading goes: mirrored right to left. The
+         logout arrow leaves the page the same way in both. */
+      className={`flex-none ${name === "chevron" ? "rtl:-scale-x-100" : ""} ${className}`}
     >
       {ICONS[name]}
     </svg>

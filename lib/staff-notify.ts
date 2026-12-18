@@ -60,15 +60,18 @@ export function notifyManager(
 export function notifyEmployee(
   email: string | null,
   what: string,
-  lang: "da" | "en" = "da",
+  lang: "da" | "en" | "fa" = "da",
 ): Promise<boolean> {
   if (!email) return Promise.resolve(false);
   const sentence = what.replace(/\.$/, "");
-  return send(email, lang === "en" ? `Time clock: ${sentence}` : `Stempelur: ${sentence}`, [
-    lang === "en" ? `${sentence}. See it in the time clock:` : `${sentence}. Se det i stempeluret:`,
-    "",
-    `${SITE_ORIGIN}/medarbejder`,
-  ]);
+  /* Persian since 18 December 2026: the subject and the line in the
+     employee's language, the address as it is. */
+  const words = {
+    da: { subject: `Stempelur: ${sentence}`, line: `${sentence}. Se det i stempeluret:` },
+    en: { subject: `Time clock: ${sentence}`, line: `${sentence}. See it in the time clock:` },
+    fa: { subject: `حضور و غیاب: ${sentence}`, line: `${sentence}. آن را در سامانه‌ی حضور و غیاب ببینید:` },
+  }[lang];
+  return send(email, words.subject, [words.line, "", `${SITE_ORIGIN}/medarbejder`]);
 }
 
 /** Whether email can be sent at all: the forgotten-PIN code needs it. */

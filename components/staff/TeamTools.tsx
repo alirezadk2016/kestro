@@ -162,7 +162,7 @@ export function PhoneShare({ lang, shared }: { lang: StaffLang; shared: boolean 
         />
         <span
           aria-hidden="true"
-          className="relative h-7 w-12 flex-none rounded-full bg-ink-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2"
+          className="relative h-7 w-12 flex-none rounded-full bg-ink-300 transition-colors after:absolute after:start-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2"
         />
       </label>
       <p className="text-sm text-ink-600">{on ? t.phoneShareOn : t.phoneShareOff}</p>
@@ -334,7 +334,7 @@ export function TodayTeam({
             <button
               type="button"
               onClick={onRelease}
-              className="-ml-1 mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-1 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="-ms-1 mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full px-1 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               data-today-release
             >
               <Icon name="release" className="h-4 w-4" />

@@ -59,6 +59,13 @@ const panelLanguages = run("node", ["--no-warnings", "scripts/verify/panel-i18n.
 const [panelLanguagesCode] = await once(panelLanguages, "exit");
 if (panelLanguagesCode !== 0) process.exit(panelLanguagesCode);
 
+/* The time clock's words in Danish, English and Persian against one shape
+   (lib/staff-copy.ts, scripts/verify/staff-copy.mjs). */
+console.log("verify: time clock languages");
+const clockLanguages = run("node", ["--no-warnings", "scripts/verify/staff-copy.mjs"]);
+const [clockLanguagesCode] = await once(clockLanguages, "exit");
+if (clockLanguagesCode !== 0) process.exit(clockLanguagesCode);
+
 console.log("verify: contact validation");
 const contactData = run("node", ["scripts/verify/contact-data.mjs"]);
 const [contactCode] = await once(contactData, "exit");

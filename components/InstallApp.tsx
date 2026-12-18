@@ -127,8 +127,30 @@ const SHEET = {
       },
     ],
   },
+  /* The time clock in Persian (18 December 2026); the site itself has no
+     Persian. Safari's own words are given as an iPhone set to Persian shows
+     them. */
+  fa: {
+    title: "{name} روی صفحه‌ی اصلی",
+    lead: "اپل اجازه نمی‌دهد وب‌سایت خودش را نصب کند، پس روی آیفون و آیپد این کار از منوی خود سافاری انجام می‌شود. سه لمس کافی است.",
+    close: "بستن راهنما",
+    steps: [
+      {
+        title: "«اشتراک‌گذاری» را بزنید",
+        text: "دکمه در نوار ابزار سافاری است. در سافاری‌های تازه‌تر زیر ••• قرار دارد.",
+      },
+      {
+        title: "«افزودن به صفحه‌ی اصلی» را انتخاب کنید",
+        text: "اگر بی‌درنگ دیده نمی‌شود، فهرست را کمی پایین بکشید.",
+      },
+      {
+        title: "«افزودن» را بزنید",
+        text: "{name} حالا روی صفحه‌ی اصلی است و در پنجره‌ی خودش باز می‌شود.",
+      },
+    ],
+  },
 } satisfies Record<
-  Lang,
+  Lang | "fa",
   { title: string; lead: string; close: string; steps: { title: string; text: string }[] }
 >;
 
@@ -155,7 +177,8 @@ export default function InstallApp({
   frame,
   tone = "dark",
 }: {
-  lang: Lang;
+  /** The site's language, or Persian inside the time clock. */
+  lang: Lang | "fa";
   name?: string;
   frame?: (control: React.ReactNode) => React.ReactNode;
   /** "light" inside the time clock, which is light since 30 November 2026. */
@@ -218,7 +241,7 @@ export default function InstallApp({
     setOpen(false);
   };
 
-  const label = lang === "da" ? "Installér appen" : "Install the app";
+  const label = { da: "Installér appen", en: "Install the app", fa: "نصب برنامه" }[lang];
   const t = SHEET[lang];
   const c =
     tone === "light"
@@ -287,7 +310,7 @@ export default function InstallApp({
                 type="button"
                 onClick={closeSheet}
                 aria-label={t.close}
-                className={`-mr-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg transition ${c.close}`}
+                className={`-me-2 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg transition ${c.close}`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -310,7 +333,7 @@ export default function InstallApp({
                   {index < t.steps.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className={`absolute -bottom-5 left-[21.5px] top-11 w-px ${c.spine}`}
+                      className={`absolute -bottom-5 start-[21.5px] top-11 w-px ${c.spine}`}
                     />
                   )}
                   <span

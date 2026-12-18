@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { STAFF_COPY, type StaffLang } from "@/lib/staff-copy";
+import { STAFF_COPY, STAFF_LOCALE, shiftTypeName, type StaffLang } from "@/lib/staff-copy";
 import type { LeaderPlan } from "@/lib/staff-db";
 import { addDays, formatMinutes, isoWeek } from "@/lib/staff-time";
 import { CARD, EmptyState, Icon, Initials, Section } from "./look";
@@ -21,7 +21,7 @@ import { field, fieldLabel, post, primaryButton, secondaryButton, smallButton } 
 const ENDPOINT = "/api/medarbejder/leder";
 
 const dayLabel = (date: string, lang: StaffLang) =>
-  new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+  new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -309,7 +309,10 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
     null;
   const cannotOf = (staffId: string, date: string) =>
     plan.unavailable.filter((item) => item.staff_id === staffId && item.date === date);
-  const typeName = (id: string | null) => plan.types.find((type) => type.id === id)?.name ?? null;
+  const typeName = (id: string | null) => {
+    const name = plan.types.find((type) => type.id === id)?.name;
+    return name ? shiftTypeName(name, lang) : null;
+  };
   const current = target ? shiftOf(target.staff.id, target.date) : null;
 
   return (
@@ -427,7 +430,7 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
                             disabled={disabled}
                             onClick={(event) => open({ staff: person, date }, event.currentTarget)}
                             aria-haspopup="dialog"
-                            className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left ring-1 ring-ink-200/70 transition hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:hover:ring-ink-200/70 ${past ? "opacity-[0.85]" : ""}`}
+                            className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-start ring-1 ring-ink-200/70 transition hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:hover:ring-ink-200/70 ${past ? "opacity-[0.85]" : ""}`}
                             data-leader-cell={`${person.name}:${date}`}
                           >
                             <Initials name={person.name} size="sm" />
@@ -450,11 +453,11 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
                                             ? `${t.leaderPlanCannot} ${item.start}–${item.end}`
                                             : t.leaderPlanCannot,
                                         )
-                                        .join(", ")}
+                                        .join(lang === "fa" ? "، " : ", ")}
                                 </span>
                               )}
                             </span>
-                            <span className="flex-none text-right">
+                            <span className="flex-none text-end">
                               <span
                                 className={`block text-sm tabular-nums ${shift ? "font-semibold text-ink-900" : "text-ink-600"}`}
                               >
@@ -543,7 +546,7 @@ function ShiftSheet({
   const [task, setTask] = useState(current?.task ?? "");
   return (
     <>
-      <div className="sticky top-0 -mx-5 flex items-center justify-between gap-3 bg-brand-600 py-2 pl-5 pr-2 text-white">
+      <div className="sticky top-0 -mx-5 flex items-center justify-between gap-3 bg-brand-600 py-2 ps-5 pe-2 text-white">
         <h2 id="leader-sheet-title" className="font-display text-lg font-extrabold">
           {target.staff.name}
         </h2>

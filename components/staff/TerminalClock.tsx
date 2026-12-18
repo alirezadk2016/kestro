@@ -321,7 +321,7 @@ export default function TerminalClock({
               {t.terminalTodaySoFar}: {formatMinutes(step.todayMinutes)}
             </p>
             {step.ask ? (
-              <div className="mt-8 text-left">
+              <div className="mt-8 text-start">
                 <ReasonSheet
                   lang={lang}
                   ask={step.ask}

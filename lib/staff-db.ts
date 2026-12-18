@@ -79,6 +79,7 @@ import {
   type ReminderSettings,
   summarize,
 } from "@/lib/staff-time";
+import { staffLang, type StaffLang } from "@/lib/staff-copy";
 import {
   DEFAULT_RIGHTS,
   LEADER_RIGHTS,
@@ -177,7 +178,7 @@ type StaffRow = Omit<StaffMember, "counts_from"> & {
   pin_hash: string;
   pin_version: number;
   /** The language the employee uses the clock in; their notices follow it. */
-  lang: "da" | "en";
+  lang: StaffLang;
 };
 
 export type AbsenceRecord = Absence & {
@@ -243,7 +244,7 @@ function staffRow(row: Record<string, unknown>): StaffRow {
       row.hourly_rate_ore === null || row.hourly_rate_ore === undefined
         ? null
         : Number(row.hourly_rate_ore),
-    lang: row.lang === "en" ? "en" : "da",
+    lang: staffLang(typeof row.lang === "string" ? row.lang : undefined),
   };
 }
 
@@ -940,7 +941,7 @@ async function leaderMay(leader: Leader, staffId: string): Promise<boolean> {
 /** The leaders of an employee's department who may answer it are told, the employee never. */
 /* A notice in both languages; the employee gets the one they use the clock
    in (11 December 2026). A bare string is Danish for both. */
-type Notice = string | { da: string; en: string };
+type Notice = string | { da: string; en: string; fa: string };
 
 async function tellLeaders(
   staff: StaffRow,
@@ -1520,6 +1521,7 @@ export async function myAbsenceRequest(input: AbsenceInput): Promise<string | nu
       {
         da: "Der venter en anmodning fra din afdeling",
         en: "A request from your department is waiting",
+        fa: "درخواستی از بخش شما منتظر پاسخ است",
       },
       "absence",
     );
@@ -2050,8 +2052,8 @@ async function decideAbsence(
   await tellStaff(
     [rows[0].staff_id],
     approve
-      ? { da: "Dit fravær er godkendt", en: "Your leave is approved" }
-      : { da: "Dit fravær er afvist", en: "Your leave is declined" },
+      ? { da: "Dit fravær er godkendt", en: "Your leave is approved", fa: "مرخصی شما تأیید شد" }
+      : { da: "Dit fravær er afvist", en: "Your leave is declined", fa: "مرخصی شما رد شد" },
     "anmod",
   );
   return rows[0].staff_id;
@@ -2548,6 +2550,7 @@ export async function myCorrectionRequest(input: {
     {
       da: "Der venter en anmodning fra din afdeling",
       en: "A request from your department is waiting",
+      fa: "درخواستی از بخش شما منتظر پاسخ است",
     },
     "corrections",
   );
@@ -2757,7 +2760,11 @@ export async function myData(): Promise<Record<string, unknown>> {
 
 /* ---- Notices to employees: email and push (30 November 2026) ----------- */
 
-const PUSH_TITLE = { da: "Kestro stempelur", en: "Kestro time clock" } as const;
+const PUSH_TITLE = {
+  da: "Kestro stempelur",
+  en: "Kestro time clock",
+  fa: "حضور و غیاب Kestro",
+} as const;
 
 /*
  * Tells employees that something is waiting: an email if they gave an
@@ -2783,7 +2790,7 @@ async function tellStaff(
     }[];
     const person = rows[0];
     if (!person?.active) continue;
-    const lang = person.lang === "en" ? "en" : "da";
+    const lang = staffLang(person.lang ?? undefined);
     const text = typeof what === "string" ? what : what[lang];
     if (email) await notifyEmployee(person.email, text, lang);
     await pushStaff(id, Number(person.pin_version), {
@@ -2796,7 +2803,7 @@ async function tellStaff(
 }
 
 /** Remembers the language the employee uses the clock in, for their notices. */
-export async function staffRememberLang(lang: "da" | "en"): Promise<void> {
+export async function staffRememberLang(lang: StaffLang): Promise<void> {
   const me = await staffOnly();
   if (me.lang === lang || !sql) return;
   await sql`UPDATE staff SET lang = ${lang} WHERE id = ${me.id}`;
@@ -2883,10 +2890,11 @@ export async function myPushTest(): Promise<string | null> {
   const sent = await pushStaff(me.id, me.pin_version, {
     kind: "test",
     title: PUSH_TITLE[me.lang],
-    body:
-      me.lang === "en"
-        ? "Notifications work on this phone."
-        : "Notifikationer virker på denne telefon.",
+    body: {
+      da: "Notifikationer virker på denne telefon.",
+      en: "Notifications work on this phone.",
+      fa: "اعلان‌ها روی این گوشی کار می‌کنند.",
+    }[me.lang],
     url: "/medarbejder#mig",
   });
   return sent ? null : "none";
@@ -3353,7 +3361,7 @@ async function publishDrafts(
   const sent = sentRows.length;
   await tellStaff(
     [...people],
-    { da: "Din vagtplan er opdateret", en: "Your shift plan has been updated" },
+    { da: "Din vagtplan er opdateret", en: "Your shift plan has been updated", fa: "برنامه‌ی شیفت شما به‌روز شد" },
     "vagter",
   );
   await audit(null, actor, "shift:publish", { sent, people: people.size });
@@ -3484,8 +3492,8 @@ async function decideRequest(
   await tellStaff(
     [request.staff_id],
     approve
-      ? { da: "Din rettelse er godkendt", en: "Your correction is approved" }
-      : { da: "Din rettelse er afvist", en: "Your correction is declined" },
+      ? { da: "Din rettelse er godkendt", en: "Your correction is approved", fa: "درخواست اصلاح شما تأیید شد" }
+      : { da: "Din rettelse er afvist", en: "Your correction is declined", fa: "درخواست اصلاح شما رد شد" },
     "anmod",
   );
   return { staffId: request.staff_id };
@@ -3573,7 +3581,7 @@ export async function adminSendMessage(staffId: string, body: string): Promise<s
   await audit(staffId, "admin", "message:send");
   await tellStaff(
     [staffId],
-    { da: "Du har en ny besked fra din leder", en: "You have a new message from your manager" },
+    { da: "Du har en ny besked fra din leder", en: "You have a new message from your manager", fa: "پیام تازه‌ای از مدیرتان دارید" },
     "beskeder",
   );
   return null;
@@ -4412,7 +4420,7 @@ export async function myOfferSwap(input: {
   await audit(me.id, "staff", "swap:offer", { id, date: input.fromDate, to: input.toStaff });
   await tellStaff(
     [swap.to_staff],
-    { da: "En kollega har tilbudt dig en vagt", en: "A colleague has offered you a shift" },
+    { da: "En kollega har tilbudt dig en vagt", en: "A colleague has offered you a shift", fa: "همکاری شیفتی به شما پیشنهاد داده است" },
     "vagter",
   );
   return null;
@@ -4443,7 +4451,7 @@ export async function myAnswerSwap(id: string, accept: boolean): Promise<string 
   } else {
     await tellStaff(
       [String(rows[0].from_staff)],
-      { da: "Svar på dit tilbud om en vagt", en: "An answer to your shift offer" },
+      { da: "Svar på dit tilbud om en vagt", en: "An answer to your shift offer", fa: "پاسخ پیشنهاد شیفت شما رسید" },
       "vagter",
     );
   }
@@ -4524,7 +4532,7 @@ export async function adminDecideSwap(id: string, approve: boolean): Promise<str
   }
   await tellStaff(
     [swap.from_staff, swap.to_staff],
-    { da: "Svar på et vagtbytte", en: "An answer about a shift swap" },
+    { da: "Svar på et vagtbytte", en: "An answer about a shift swap", fa: "پاسخ جابه‌جایی شیفت رسید" },
     "vagter",
   );
   return null;
@@ -4685,7 +4693,7 @@ export async function adminCancelOpenShift(id: string): Promise<boolean> {
   if (!rows[0]) return false;
   await tellStaff(
     [rows[0].requested_by, rows[0].owner_id],
-    { da: "Svar om en ledig vagt", en: "An answer about an open shift" },
+    { da: "Svar om en ledig vagt", en: "An answer about an open shift", fa: "پاسخ درخواست شیفت آزاد رسید" },
     "vagter",
   );
   await audit(null, "admin", "open:cancel", { id });
@@ -4796,7 +4804,7 @@ async function decideOpenShift(
   await audit(taker, actor, approve ? "open:approve" : "open:reject", { id });
   await tellStaff(
     [taker, open.owner_id],
-    { da: "Svar om en ledig vagt", en: "An answer about an open shift" },
+    { da: "Svar om en ledig vagt", en: "An answer about an open shift", fa: "پاسخ درخواست شیفت آزاد رسید" },
     "vagter",
   );
   return null;
@@ -4890,14 +4898,14 @@ export async function myReleaseShift(date: string, note: string): Promise<string
     tellStaff(
       takers.map((row) => String(row.id)).filter((staffId) => !working.has(staffId)),
       soon
-        ? { da: "En kollega har frigivet en vagt i dag", en: "A colleague released a shift today" }
-        : { da: "En kollega har frigivet en vagt", en: "A colleague released a shift" },
+        ? { da: "En kollega har frigivet en vagt i dag", en: "A colleague released a shift today", fa: "همکاری شیفت امروزش را آزاد کرده است" }
+        : { da: "En kollega har frigivet en vagt", en: "A colleague released a shift", fa: "همکاری شیفتی را آزاد کرده است" },
       "vagter",
       false,
     ),
     tellLeaders(
       me,
-      { da: "En vagt i afdelingen er frigivet", en: "A shift in your team was released" },
+      { da: "En vagt i afdelingen er frigivet", en: "A shift in your team was released", fa: "شیفتی در بخش شما آزاد شده است" },
       "plan",
       false,
     ),
@@ -5038,7 +5046,7 @@ export async function adminPostNews(
   ) as { id: string }[];
   await tellStaff(
     readers.map((row) => row.id),
-    { da: "Der er nyt fra firmaet", en: "There is news from the company" },
+    { da: "Der er nyt fra firmaet", en: "There is news from the company", fa: "اطلاعیه‌ی تازه‌ای از شرکت رسیده است" },
     "beskeder",
     false,
   );
@@ -5175,6 +5183,7 @@ export async function myReport(kind: string, body: string): Promise<string | nul
     {
       da: "Der er en ny indmelding fra din afdeling",
       en: "There is a new report from your department",
+      fa: "گزارش تازه‌ای از بخش شما رسیده است",
     },
     "reports",
   );
@@ -5204,8 +5213,8 @@ async function updateReport(
   await tellStaff(
     [rows[0].staff_id],
     status === "done"
-      ? { da: "Din indmelding er klaret", en: "Your report has been dealt with" }
-      : { da: "Din indmelding er opdateret", en: "Your report has been updated" },
+      ? { da: "Din indmelding er klaret", en: "Your report has been dealt with", fa: "به گزارش شما رسیدگی شد" }
+      : { da: "Din indmelding er opdateret", en: "Your report has been updated", fa: "گزارش شما به‌روز شد" },
     "mangler",
   );
   return null;
@@ -5844,7 +5853,7 @@ export async function leaderPostNews(
     WHERE active AND department_id = ${departmentId} AND id <> ${leader.me.id}`);
   await tellStaff(
     readers.map((row) => String(row.id)),
-    { da: "Der er nyt fra din afdeling", en: "There is news from your department" },
+    { da: "Der er nyt fra din afdeling", en: "There is news from your department", fa: "اطلاعیه‌ی تازه‌ای از بخش شما رسیده است" },
     "beskeder",
     false,
   );
@@ -6023,7 +6032,11 @@ export async function runReminders(token: string | null, now = new Date()): Prom
       if (item.kind === "shift_soon") {
         await tellStaff(
           [staff.id],
-          { da: `Din vagt begynder kl. ${item.time}.`, en: `Your shift starts at ${item.time}.` },
+          {
+            da: `Din vagt begynder kl. ${item.time}.`,
+            en: `Your shift starts at ${item.time}.`,
+            fa: `شیفت شما ساعت ${item.time} شروع می‌شود.`,
+          },
           "stempl",
           false,
         );
@@ -6033,6 +6046,7 @@ export async function runReminders(token: string | null, now = new Date()): Prom
           {
             da: `Du er stemplet ind siden kl. ${item.time}. Husk at stemple ud.`,
             en: `You have been clocked in since ${item.time}. Remember to clock out.`,
+            fa: `ورودتان از ساعت ${item.time} ثبت شده است. ثبت خروج را فراموش نکنید.`,
           },
           "stempl",
           false,
@@ -6043,6 +6057,7 @@ export async function runReminders(token: string | null, now = new Date()): Prom
           {
             da: `Du er ikke stemplet ind til din vagt kl. ${item.time}.`,
             en: `You have not clocked in for your shift at ${item.time}.`,
+            fa: `برای شیفت ساعت ${item.time} ورود ثبت نکرده‌اید.`,
           },
           "stempl",
           false,
@@ -6054,6 +6069,7 @@ export async function runReminders(token: string | null, now = new Date()): Prom
           {
             da: "En i din afdeling er ikke stemplet ind til sin vagt.",
             en: "Someone in your department has not clocked in for their shift.",
+            fa: "یکی از کارکنان بخش شما برای شیفتش ورود ثبت نکرده است.",
           },
           "absence",
           false,

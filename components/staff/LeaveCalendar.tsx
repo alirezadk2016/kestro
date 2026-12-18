@@ -144,7 +144,7 @@ export default function LeaveCalendar({
               {day.shift && (
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-1 right-1.5 h-2 w-2 rounded-full ${picked ? "bg-white" : "bg-sky-400"}`}
+                  className={`absolute bottom-1 end-1.5 h-2 w-2 rounded-full ${picked ? "bg-white" : "bg-sky-400"}`}
                 />
               )}
             </button>

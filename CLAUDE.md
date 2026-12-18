@@ -681,9 +681,30 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **Notices and emails follow the employee's language** (11 December
   2026): the language the clock shows on their phone is kept on their
   record (`staff.lang`, saved by `staffRememberLang()` when the page is
-  opened), and `tellStaff()` sends each sentence in Danish or English by
-  it, the push title and the email around it included. A new notice is
-  written in both (`{ da, en }`).
+  opened), and `tellStaff()` sends each sentence in Danish, English or
+  Persian by it, the push title and the email around it included. A new
+  notice is written in all three (`{ da, en, fa }`).
+- **The clock speaks Persian too** (18 December 2026, the owner: the staff
+  section in Persian "even for the employees"). `StaffLang` is `da`, `en`
+  or `fa`; the Persian words are `lib/staff-copy-fa.ts` (the same keys as
+  the Danish in `STAFF_COPY`, in the terms Persian attendance software
+  uses: تردد, حضور و غیاب, مرخصی, کارکرد) and a `fa` row in every label
+  map. The switch is three buttons (`LanguageSwitch`, on the sign-in, in
+  the menu and on the tablet) that reload the page. In Persian the clock's
+  layout sets `dir="rtl"` and Vazirmatn's Farsi Digits cut
+  (`lib/fonts/persian.ts`, also the panel's Persian face), which draws
+  every digit as a Persian one, times, fields and dates included, while
+  what the page sends stays Latin. The screens use logical classes
+  (`ps-`, `start-`, `text-end`, `rounded-s`), a chevron mirrors, the
+  toggles slide the other way, and the week line from 00 to 24 runs from
+  the right (`insetInlineStart`). The seeded shift types and the public
+  holidays read in Persian; what people typed does not. The employee's
+  own timesheet has Persian headings; the payroll export stays Danish.
+  `scripts/verify/staff-copy.mjs` fails the gate on a key, list or
+  placeholder Persian or English lacks against the Danish, and on Persian
+  that breaks the panel's rules; `staff.mjs` opens the sign-in, the tablet
+  and every tab, segment and menu screen in Persian at 390 and fails on a
+  Danish or English sentence left, a wrong `dir`, overflow or axe.
 - **A month approved for payroll is locked** (`staff_month_locks`): no
   correction, leave or request touches it until it is opened again with a
   reason, which is logged. Only a month that is over can be locked, so
@@ -742,7 +763,8 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   `[en, fa]`. The choice is the `kestro_panel_lang` cookie (path `/admin`,
   a year), set by the three buttons at the top, which reload the page (a
   `router.refresh()` was fetched and not applied on a phone).
-  `PanelFrame` sets `lang`, `dir` and Vazirmatn round the section, and
+  `PanelFrame` sets `lang`, `dir` and Vazirmatn (its Farsi Digits cut,
+  `lib/fonts/persian.ts`) round the section, and
   since the owner's second look ("as if this section had always been a
   Persian site") the panel's frame follows while the section is open
   (`components/admin/AdminFrame.tsx`, its words in

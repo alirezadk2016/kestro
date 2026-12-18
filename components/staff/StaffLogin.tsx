@@ -156,7 +156,7 @@ export default function StaffLogin({
             <button
               type="button"
               onClick={() => go("ask")}
-              className={`${quietButton} mt-3`}
+              className={`${quietButton} me-5 mt-3`}
               data-pin-forgot
             >
               {t.forgotLink}

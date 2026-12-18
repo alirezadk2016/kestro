@@ -10,17 +10,42 @@ import type {
   ReportKind,
   ReportStatus,
 } from "@/lib/staff-time";
+import { STAFF_COPY_FA } from "./staff-copy-fa";
 
 /*
- * The time clock's words, in Danish and English (28 November 2026).
+ * The time clock's words, in Danish and English (28 November 2026), and in
+ * Persian since 18 December 2026 (lib/staff-copy-fa.ts, right to left).
  *
  * Danish first, because the people clocking in work in Denmark and Norway;
- * English for anyone who reads it better. The choice is a cookie the screen
- * sets, so the office tablet and a phone can differ.
+ * English and Persian for anyone who reads them better. The choice is a
+ * cookie the screen sets, so the office tablet and a phone can differ.
  */
-export type StaffLang = "da" | "en";
+export type StaffLang = "da" | "en" | "fa";
+export const STAFF_LANGS: readonly StaffLang[] = ["da", "en", "fa"];
 export const STAFF_LANG_COOKIE = "kestro_staff_lang";
-export const staffLang = (value: string | undefined): StaffLang => (value === "en" ? "en" : "da");
+export const staffLang = (value: string | undefined): StaffLang =>
+  value === "en" || value === "fa" ? value : "da";
+/*
+ * The three shift types the clock seeds once (lib/staff-db.ts): in Persian
+ * they are the clock's words and read in Persian; a name the manager typed
+ * stays as typed, and Danish and English show the stored name as before.
+ */
+const SEEDED_TYPE_FA: Record<string, string> = { Tidlig: "صبح", Dag: "روز", Sen: "عصر" };
+export const shiftTypeName = (name: string, lang: StaffLang) =>
+  lang === "fa" ? (SEEDED_TYPE_FA[name] ?? name) : name;
+
+/** Each language in its own words, for the switch. */
+export const STAFF_LANG_NAME: Record<StaffLang, string> = {
+  da: "Dansk",
+  en: "English",
+  fa: "فارسی",
+};
+/** The locale Intl writes dates and numbers in: Persian on the Gregorian calendar. */
+export const STAFF_LOCALE: Record<StaffLang, string> = {
+  da: "da-DK",
+  en: "en-GB",
+  fa: "fa-u-ca-gregory",
+};
 
 export const KIND_LABEL: Record<StaffLang, Record<EventKind, string>> = {
   da: {
@@ -35,16 +60,24 @@ export const KIND_LABEL: Record<StaffLang, Record<EventKind, string>> = {
     break_start: "Break started",
     break_end: "Break ended",
   },
+  fa: {
+    in: "ورود",
+    out: "خروج",
+    break_start: "شروع استراحت",
+    break_end: "پایان استراحت",
+  },
 };
 
 export const ACTION_LABEL: Record<StaffLang, Record<EventKind, string>> = {
   da: { in: "Stempl ind", out: "Stempl ud", break_start: "Start pause", break_end: "Afslut pause" },
   en: { in: "Clock in", out: "Clock out", break_start: "Start break", break_end: "End break" },
+  fa: { in: "ثبت ورود", out: "ثبت خروج", break_start: "شروع استراحت", break_end: "پایان استراحت" },
 };
 
 export const SOURCE_LABEL: Record<StaffLang, Record<EventSource, string>> = {
   da: { phone: "Telefon", terminal: "Kontorets stempelur", admin: "Rettet af leder" },
   en: { phone: "Phone", terminal: "Office clock", admin: "Corrected by manager" },
+  fa: { phone: "گوشی", terminal: "تبلت حضور و غیاب دفتر", admin: "اصلاح‌شده توسط مدیر" },
 };
 
 export const ABSENCE_LABEL: Record<StaffLang, Record<AbsenceKind, string>> = {
@@ -69,6 +102,17 @@ export const ABSENCE_LABEL: Record<StaffLang, Record<AbsenceKind, string>> = {
     omsorgsdag: "Care day",
     barsel: "Parental leave",
     kursus: "Course or training",
+  },
+  fa: {
+    ferie: "مرخصی سالانه",
+    syg: "مرخصی استعلاجی",
+    barn_syg: "روز اول بیماری فرزند",
+    afspadsering: "مرخصی جبرانی",
+    fri: "مرخصی بدون حقوق",
+    feriefridag: "روز مرخصی اضافه",
+    omsorgsdag: "مرخصی مراقبت",
+    barsel: "مرخصی زایمان و والدین",
+    kursus: "دوره یا آموزش",
   },
 };
 
@@ -127,6 +171,29 @@ export const REASON_TEXT: Record<
       extra: "Extra work",
     },
   },
+  fa: {
+    late: {
+      title: "{m} تأخیر دارید",
+      lead: "دلیلی انتخاب کنید. مدیرتان آن را کنار ساعت می‌بیند.",
+      sorry: "ببخشید، دیر رسیدم",
+      agreed: "با مدیرم هماهنگ شده",
+      extra: "ببخشید، دیر رسیدم",
+    },
+    early: {
+      title: "{m} زودتر می‌روید",
+      lead: "دلیلی انتخاب کنید. مدیرتان آن را کنار ساعت می‌بیند.",
+      sorry: "ببخشید، زودتر می‌روم",
+      agreed: "با مدیرم هماهنگ شده",
+      extra: "ببخشید، زودتر می‌روم",
+    },
+    overtime: {
+      title: "{m} اضافه‌کار داشته‌اید",
+      lead: "زمان اضافه، اضافه‌کار حساب می‌شود. دلیلی انتخاب کنید.",
+      sorry: "کار اضافه",
+      agreed: "با مدیرم هماهنگ شده",
+      extra: "کار اضافه",
+    },
+  },
 };
 
 export const REASON_OTHER: Record<
@@ -135,11 +202,13 @@ export const REASON_OTHER: Record<
 > = {
   da: { label: "Anden grund", field: "Skriv grunden", send: "Gem og stempl", back: "Tilbage" },
   en: { label: "Another reason", field: "Write the reason", send: "Save and clock", back: "Back" },
+  fa: { label: "دلیل دیگر", field: "دلیل را بنویسید", send: "ذخیره و ثبت تردد", back: "بازگشت" },
 };
 
 export const DEVIATION_LABEL: Record<StaffLang, Record<Deviation, string>> = {
   da: { late: "For sent", early: "Gik før tid", overtime: "Ekstra tid" },
   en: { late: "Late", early: "Left early", overtime: "Extra time" },
+  fa: { late: "تأخیر", early: "تعجیل در خروج", overtime: "اضافه‌کار" },
 };
 
 /** What the manager reads beside a clock event that left the plan, or null. */
@@ -157,25 +226,29 @@ export function reasonLine(
   return `${label}: ${words}`;
 }
 
-/** Øre as kroner: "4.125,00 kr." in Danish. */
+/** Øre as kroner: "4.125,00 kr." in Danish, "۴٬۱۲۵٫۰۰ کرون" in Persian. */
 export const kroner = (ore: number, lang: StaffLang) =>
-  new Intl.NumberFormat(lang === "da" ? "da-DK" : "en-GB", {
-    style: "currency",
-    currency: "DKK",
-    minimumFractionDigits: 2,
-  }).format(ore / 100);
+  lang === "fa"
+    ? `${new Intl.NumberFormat("fa", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(ore / 100)} کرون`
+    : new Intl.NumberFormat(STAFF_LOCALE[lang], {
+        style: "currency",
+        currency: "DKK",
+        minimumFractionDigits: 2,
+      }).format(ore / 100);
 
 /** "25 min." or "1 t. 10 min." */
 export function minutesInWords(minutes: number, lang: StaffLang): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (lang === "da") return h ? `${h} t.${m ? ` ${m} min.` : ""}` : `${m} min.`;
+  if (lang === "fa") return h ? `${h} ساعت${m ? ` و ${m} دقیقه` : ""}` : `${m} دقیقه`;
   return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
 }
 
 export const STATUS_LABEL: Record<StaffLang, Record<AbsenceStatus, string>> = {
   da: { requested: "Afventer", approved: "Godkendt", rejected: "Afvist" },
   en: { requested: "Pending", approved: "Approved", rejected: "Declined" },
+  fa: { requested: "در انتظار بررسی", approved: "تأییدشده", rejected: "ردشده" },
 };
 
 export const FLAG_LABEL: Record<StaffLang, Record<DayFlag, string>> = {
@@ -195,21 +268,32 @@ export const FLAG_LABEL: Record<StaffLang, Record<DayFlag, string>> = {
     early: "Left early",
     no_day_off: "7th day in a row without a day off",
   },
+  fa: {
+    missing_end: "خروج ثبت نشده",
+    short_rest: "کمتر از ۱۱ ساعت استراحت",
+    long_shift: "شیفت بیش از ۱۳ ساعت",
+    late: "تأخیر در ورود",
+    early: "تعجیل در خروج",
+    no_day_off: "هفتمین روز پشت سر هم بدون روز تعطیل",
+  },
 };
 
 export const EMPLOYMENT_LABEL: Record<StaffLang, Record<Employment, string>> = {
   da: { fuldtid: "Fuldtid", deltid: "Deltid", timeloen: "Timelønnet" },
   en: { fuldtid: "Full time", deltid: "Part time", timeloen: "Hourly" },
+  fa: { fuldtid: "تمام‌وقت", deltid: "پاره‌وقت", timeloen: "ساعتی" },
 };
 
 export const REPORT_KIND_LABEL: Record<StaffLang, Record<ReportKind, string>> = {
   da: { mangler: "Noget mangler", defekt: "Noget er i stykker", andet: "Andet" },
   en: { mangler: "Something is short", defekt: "Something is broken", andet: "Something else" },
+  fa: { mangler: "چیزی کم است", defekt: "چیزی خراب است", andet: "موارد دیگر" },
 };
 
 export const REPORT_STATUS_LABEL: Record<StaffLang, Record<ReportStatus, string>> = {
   da: { new: "Sendt", working: "I gang", done: "Klaret" },
   en: { new: "Sent", working: "In hand", done: "Done" },
+  fa: { new: "ارسال‌شده", working: "در حال رسیدگی", done: "انجام‌شده" },
 };
 
 export const STAFF_COPY = {
@@ -1510,12 +1594,13 @@ export const STAFF_COPY = {
     fixDay: "Correct",
     fixMissing: { in: "Correct: no clock-in", out: "Correct: no clock-out" },
   },
+  fa: STAFF_COPY_FA,
 } as const;
 
 export type StaffCopy = (typeof STAFF_COPY)[StaffLang];
 
 export function longDate(date: string, lang: StaffLang): string {
-  return new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+  return new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -1524,7 +1609,7 @@ export function longDate(date: string, lang: StaffLang): string {
 }
 
 export function shortDate(date: string, lang: StaffLang): string {
-  return new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+  return new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -1532,7 +1617,7 @@ export function shortDate(date: string, lang: StaffLang): string {
 }
 
 export function monthName(month: string, lang: StaffLang): string {
-  return new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+  return new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

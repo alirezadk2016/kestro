@@ -3904,6 +3904,117 @@ await step("the staff section reads in English and in Persian, right to left", a
   }
 });
 
+/*
+ * The clock in Persian (18 December 2026, the owner: the staff section in
+ * Persian "even for the employees"). With the language set to Persian the
+ * sign-in, every tab, segment and menu screen and the tablet read right to
+ * left in Persian: the document says fa and rtl, no Danish or English
+ * sentence of the clock's own is left on the screen, nothing sticks out at
+ * 390px, and axe finds nothing.
+ */
+await step("the time clock reads in Persian, right to left", async () => {
+  const { register } = await import("node:module");
+  register(
+    `data:text/javascript,${encodeURIComponent(
+      "export async function resolve(specifier, context, next) {" +
+        "try { return await next(specifier, context); } catch (error) {" +
+        "if (specifier.startsWith('.') && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + '.ts', context);" +
+        "throw error; } }",
+    )}`,
+  );
+  const { STAFF_COPY } = await import(new URL("../../lib/staff-copy.ts", import.meta.url).href);
+  const sentences = (value) =>
+    typeof value === "string"
+      ? [value]
+      : value && typeof value === "object"
+        ? Object.values(value).flatMap(sentences)
+        : [];
+  const foreign = [
+    ...new Set(
+      [...sentences(STAFF_COPY.da), ...sentences(STAFF_COPY.en)].filter(
+        (text) => !text.includes("{") && text.includes(" ") && text.length >= 14,
+      ),
+    ),
+  ];
+  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core"), "utf8");
+  const shots = process.env.CLOCK_SHOTS;
+  if (shots) mkdirSync(shots, { recursive: true });
+  const check = async (page, label) => {
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.evaluate(() => document.documentElement.lang), "fa", label);
+    assert.equal(await page.evaluate(() => document.documentElement.dir), "rtl", label);
+    const text = await page.innerText("body");
+    const left = foreign.filter((sentence) => text.includes(sentence));
+    assert.deepEqual(left, [], `${label}: Danish or English left on the screen`);
+    assert.ok(/[\u0600-\u06FF]{3}/.test(text), `${label}: no Persian`);
+    await noOverflow(page, label);
+    /* Measured at rest, as the contrast step does: a segment fading in after
+       a tap is a transition, not the colour it settles on. */
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== "running" ||
+            animation.effect?.getTiming().iterations === Infinity,
+        ),
+    );
+    await page.addScriptTag({ content: axeSource });
+    const found = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })
+      ).violations.flatMap((violation) =>
+        violation.nodes.map((node) => `${violation.id}: ${node.html.slice(0, 120)}`),
+      ),
+    );
+    assert.deepEqual(found, [], `${label}: ${found.join(" | ")}`);
+    if (shots)
+      await page.screenshot({ path: join(shots, `${label.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
+  };
+  const persian = {
+    name: "kestro_staff_lang",
+    value: "fa",
+    domain: new URL(base).hostname,
+    path: "/medarbejder",
+  };
+  const sara = await createEmployee("Sara Nur", "37");
+  const phone = await context();
+  try {
+    await phone.ctx.addCookies([persian]);
+    await phone.page.goto(base + "/medarbejder");
+    await check(phone.page, "sign-in");
+    await phone.page.goto(base + "/medarbejder/terminal");
+    await check(phone.page, "tablet not set up");
+    await signIn(phone.page, sara);
+    await check(phone.page, "stempl");
+    for (const tab of ["vagter", "anmod", "beskeder"]) {
+      await openTab(phone.page, tab);
+      await check(phone.page, tab);
+      if (tab !== "vagter") continue;
+      for (const segment of ["open", "team"]) {
+        await phone.page.click(`[data-segment=${segment}]`);
+        await check(phone.page, `vagter ${segment}`);
+      }
+    }
+    for (const item of ["timer", "mig", "kolleger", "mangler", "hjaelp"]) {
+      await phone.page.click("[data-menu-open]");
+      await phone.page.waitForSelector("[data-staff-menu]");
+      if (item === "timer") await check(phone.page, "menu");
+      await phone.page.click(`[data-menu-item=${item}]`);
+      await phone.page.waitForSelector(`#panel-${item}:not([hidden])`);
+      await check(phone.page, item);
+    }
+    /* The switch takes the clock back to Danish, from the menu. */
+    await phone.page.click("[data-menu-open]");
+    await phone.page.waitForSelector("[data-staff-lang-switch][data-ready]");
+    await phone.page.locator("[data-staff-lang-switch] button[lang=da]").click();
+    await phone.page.waitForFunction(() => document.documentElement.lang === "da");
+    assert.equal(await phone.page.evaluate(() => document.documentElement.dir), "ltr");
+  } finally {
+    await phone.ctx.close();
+  }
+});
+
 await step("no email the clock sent carries a message's words", async () => {
   if (!mailPort) return;
   assert.ok(mails.length > 0, "the clock's emails reached the receiver");

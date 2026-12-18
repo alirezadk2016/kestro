@@ -3,7 +3,6 @@ import { cookies, headers } from "next/headers";
 
 import StaffClock, { type StaffView } from "@/components/staff/StaffClock";
 import StaffLogin from "@/components/staff/StaffLogin";
-import { formatDate } from "@/lib/i18n";
 import {
   ABSENCE_LABEL,
   EMPLOYMENT_LABEL,
@@ -14,11 +13,15 @@ import {
   KIND_LABEL,
   STAFF_COPY,
   STAFF_LANG_COOKIE,
+  STAFF_LOCALE,
   longDate,
+  shiftTypeName,
   monthName,
   shortDate,
   staffLang,
 } from "@/lib/staff-copy";
+import { makeT } from "@/lib/panel-i18n";
+import { COMMON } from "@/lib/panel-i18n/common";
 import { SITE_ORIGIN } from "@/lib/site";
 import { staffEmailConfigured } from "@/lib/staff-notify";
 import {
@@ -60,6 +63,10 @@ export const metadata: Metadata = {
   title: "Kestro stempelur",
   robots: { index: false, follow: false, nocache: true },
 };
+const PENDING_WORD = { da: "afventer", en: "pending", fa: "در انتظار بررسی" } as const;
+const HALF_DAY_WORD = { da: " (halv dag)", en: " (half day)", fa: " (نیم‌روز)" } as const;
+const AND_WORD = { da: "og", en: "and", fa: "و" } as const;
+
 export const dynamic = "force-dynamic";
 
 /*
@@ -110,10 +117,11 @@ export default async function StaffPage({
     ),
   };
   const t = STAFF_COPY[lang];
-  const weekdays =
-    lang === "da"
-      ? ["søn", "man", "tir", "ons", "tor", "fre", "lør"]
-      : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const weekdays = {
+    da: ["søn", "man", "tir", "ons", "tor", "fre", "lør"],
+    en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    fa: ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
+  }[lang];
 
   const monday = weekStart(today);
   const week = summarize(monday, addDays(monday, 6), record.events, record.absences, contract, now);
@@ -156,10 +164,11 @@ export default async function StaffPage({
     .days.filter((day) => day.flags.includes("missing_end"))
     .map((day) => day.date);
   const missingEnd = missingEndDates.map((date) => shortDate(date, lang));
-  const dayNames =
-    lang === "da"
-      ? ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"]
-      : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const dayNames = {
+    da: ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"],
+    en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    fa: ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"],
+  }[lang];
 
   /* Nine weeks of the plan from this Monday, what each day holds: as far as
      a day can be marked "Kan ikke" or a shift offered, eight weeks ahead. */
@@ -170,12 +179,24 @@ export default async function StaffPage({
   const absenceAhead = record.absences.filter((item) => item.status !== "rejected");
   /* Swaps, days the employee cannot work, whether the plan changed, and
      who else is on shift: read before the days are built. */
-  const typeName = new Map(extras.types.map((type) => [type.id, type.name]));
+  const typeName = new Map(extras.types.map((type) => [type.id, shiftTypeName(type.name, lang)]));
   const typeColor = new Map(extras.types.map((type) => [type.id, type.color]));
   const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  /* A list of names in the language: "A, B og C", "A, B and C", "A، B و C". */
+  const inWords = (names: string[]) =>
+    names.length < 2
+      ? (names[0] ?? "")
+      : `${names.slice(0, -1).join(lang === "fa" ? "، " : ", ")} ${AND_WORD[lang]} ${names.at(-1)}`;
+  /* Public holidays are named in Danish or Norwegian by lib/staff-time.ts;
+     Persian reads them in Persian, from the panel's table of the same names. */
+  const holidayIn = (name: string | null) =>
+    name && lang === "fa" ? makeT("fa", COMMON)(name) : name;
   const when = (iso: string) => `${shortDate(localDate(iso), lang)} ${localTime(iso)}`;
   const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
-  const together = new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" });
+  const together =
+    lang === "fa"
+      ? { format: (names: string[]) => inWords(names) }
+      : new Intl.ListFormat(lang === "da" ? "da" : "en", { type: "conjunction" });
   /* Who else is on, each with their task that day: "Anna J. (Kasse)". */
   const coworkersOn = (date: string) => {
     const names = extras.colleagues.flatMap((person) => {
@@ -209,9 +230,9 @@ export default async function StaffPage({
           : expectedMinutes(date, contract) > 0
             ? "norm"
             : "off") as "plan" | "fixed" | "norm" | "off",
-      holiday: holidayName(date, contract.country),
+      holiday: holidayIn(holidayName(date, contract.country)),
       absence: absence
-        ? `${ABSENCE_LABEL[lang][absence.kind]}${absence.status === "requested" ? ` (${lang === "da" ? "afventer" : "pending"})` : ""}`
+        ? `${ABSENCE_LABEL[lang][absence.kind]}${absence.status === "requested" ? ` (${PENDING_WORD[lang]})` : ""}`
         : null,
       today: date === today,
       past: date < today,
@@ -243,7 +264,7 @@ export default async function StaffPage({
   };
   const shiftWeeks = Array.from({ length: 9 }, (_, index) => index).map((index) => ({
     number: isoWeek(planDays[index * 7]),
-    range: new Intl.DateTimeFormat(lang === "da" ? "da-DK" : "en-GB", {
+    range: new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
       day: "numeric",
       month: "short",
       timeZone: "UTC",
@@ -332,7 +353,7 @@ export default async function StaffPage({
           rule.until ? t.availUntilPhrase.replace("{date}", shortDate(rule.until, lang)) : null,
         ]
           .filter(Boolean)
-          .join(", "),
+          .join(lang === "fa" ? "، " : ", "),
         note: rule.note,
       })),
       weekNumber: isoWeek(today),
@@ -554,10 +575,7 @@ export default async function StaffPage({
   const reports = ownReports.map(reportItem);
 
   /* A department's leader: the team today, what waits, the reports. */
-  const inWords = (names: string[]) =>
-    names.length < 2
-      ? (names[0] ?? "")
-      : `${names.slice(0, -1).join(", ")} ${lang === "da" ? "og" : "and"} ${names.at(-1)}`;
+
   const leader = led
     ? (() => {
         const departmentOf = new Map(led.departments.map((item) => [item.id, item.name]));
@@ -573,7 +591,7 @@ export default async function StaffPage({
               item.from_date === item.to_date
                 ? shortDate(item.from_date, lang)
                 : `${shortDate(item.from_date, lang)} – ${shortDate(item.to_date, lang)}`
-            }${item.half_day ? (lang === "da" ? " (halv dag)" : " (half day)") : ""}`,
+            }${item.half_day ? HALF_DAY_WORD[lang] : ""}`,
             note: item.note,
           })),
           ...led.requests.map((item) => ({
@@ -753,7 +771,12 @@ export default async function StaffPage({
     profile: {
       title: record.me.title,
       employment: EMPLOYMENT_LABEL[lang][record.me.employment],
-      started: formatDate(record.me.started_on, lang),
+      started: new Intl.DateTimeFormat(STAFF_LOCALE[lang], {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${record.me.started_on}T00:00:00Z`)),
       email: record.me.email,
       phone: record.me.phone,
       phoneShared: !record.me.phone_hidden,
@@ -825,7 +848,7 @@ export default async function StaffPage({
               (item) =>
                 item.status !== "rejected" && item.from_date <= date && item.to_date >= date,
             ) ?? null;
-          const holidayText = holidayName(date, contract.country);
+          const holidayText = holidayIn(holidayName(date, contract.country));
           const shift = shiftOn.get(date);
           return {
             date,
@@ -844,7 +867,7 @@ export default async function StaffPage({
               shift ? `${t.calShift.toLowerCase()} ${shift.start}–${shift.end}` : null,
             ]
               .filter(Boolean)
-              .join(", "),
+              .join(lang === "fa" ? "، " : ", "),
           };
         }),
       };
@@ -904,9 +927,7 @@ export default async function StaffPage({
             out: day.shifts.at(-1)?.end
               ? localTime(day.shifts.at(-1)?.end as string)
               : day.shifts.at(-1)?.running
-                ? lang === "da"
-                  ? "nu"
-                  : "now"
+                ? { da: "nu", en: "now", fa: "اکنون" }[lang]
                 : null,
             breakMinutes: day.breakMinutes,
             worked: day.workedMinutes,

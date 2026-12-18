@@ -592,3 +592,14 @@ was the owner's genuine T480 photograph. These files remain archived design
 alternatives and are not the active sell-to-us imagery after the owner's
 29 November 2026 selection above. Full historical prompts and provenance:
 [`buyback-journey-artwork.md`](buyback-journey-artwork.md).
+
+## Fonts: Vazirmatn for Persian (18 December 2026)
+
+The staff section of the panel and the time clock read in Persian in
+Vazirmatn by Saber Rastikerdar and the Vazirmatn Project Authors, version
+33.0.3 from the `vazirmatn` package, its Farsi Digits cut, which draws the
+digits 0 to 9 as Persian ones. Licence: SIL Open Font License 1.1, which
+allows embedding and redistribution with the licence beside the files; the
+licence is in `lib/fonts/vazirmatn-fd/OFL.txt`. Five weights (400 to 800)
+are served from the site itself through `next/font/local`
+(`lib/fonts/persian.ts`) and downloaded only by a page in Persian.

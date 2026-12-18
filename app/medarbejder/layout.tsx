@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import "../globals.css";
 import { installCaptureScript } from "@/components/InstallApp";
+import { vazirmatn } from "@/lib/fonts/persian";
 import { STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
 import { SITE_ORIGIN } from "@/lib/site";
 
@@ -44,10 +45,13 @@ export const dynamic = "force-dynamic";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const lang = staffLang((await cookies()).get(STAFF_LANG_COOKIE)?.value);
+  /* Persian reads right to left in Vazirmatn with Persian digits (18
+     December 2026); letter-spacing would pull its joined letters apart. */
+  const persian = lang === "fa";
   return (
-    <html lang={lang}>
+    <html lang={lang} dir={persian ? "rtl" : "ltr"}>
       <body
-        className={`${jakarta.variable} min-h-dvh bg-paper-dim font-sans text-ink-900 antialiased`}
+        className={`${persian ? `${vazirmatn.variable} [&_*]:!tracking-normal` : jakarta.variable} min-h-dvh bg-paper-dim font-sans text-ink-900 antialiased`}
       >
         {/* The browser's install offer can come before React; caught here
             for the "Mig" tab's install button, as the site layout does. */}

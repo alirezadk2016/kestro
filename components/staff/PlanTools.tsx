@@ -226,12 +226,12 @@ export function DayActions({
           {left}
           {action && <span className="block">{action}</span>}
         </span>
-        <span className="flex-none text-right tabular-nums">{right}</span>
+        <span className="flex-none text-end tabular-nums">{right}</span>
       </div>
       {below}
     </>
   );
-  const action = `${quietButton} -ml-0.5 justify-start`;
+  const action = `${quietButton} -ms-0.5 justify-start`;
 
   if (!planned || !detail) {
     if (!future || off || planned) return row(null);
@@ -389,7 +389,7 @@ export function DayActions({
         onClick={() => sheet.current?.showModal()}
         aria-haspopup="dialog"
         aria-label={`${t.sheetOpen}: ${detail.longLabel}, ${detail.time}`}
-        className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         data-shift-open={date}
       >
         <span className="min-w-0">
@@ -409,7 +409,7 @@ export function DayActions({
             </span>
           ))}
         </span>
-        <span className="flex-none text-right tabular-nums">{right}</span>
+        <span className="flex-none text-end tabular-nums">{right}</span>
       </button>
 
       <dialog
@@ -420,7 +420,7 @@ export function DayActions({
         data-shift-sheet
       >
         {/* A blue title bar and a cross, as a staff app's details open. */}
-        <div className="sticky top-0 -mx-5 flex items-center justify-between gap-3 bg-brand-600 py-2 pl-5 pr-2 text-white">
+        <div className="sticky top-0 -mx-5 flex items-center justify-between gap-3 bg-brand-600 py-2 ps-5 pe-2 text-white">
           <h2 id={`sheet-${date}`} className="font-display text-lg font-extrabold">
             {t.sheetTitle}
           </h2>
@@ -497,7 +497,7 @@ export function DayActions({
           <button
             type="button"
             disabled={busy}
-            className={`${quietButton} -ml-0.5`}
+            className={`${quietButton} -ms-0.5`}
             onClick={async () => {
               if (await run({ op: "withdraw", id: release.id })) close();
             }}
@@ -1062,13 +1062,15 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
                   key={name}
                   className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-2"
                 >
-                  <span className="text-xs text-ink-600">{upperFirst(name).slice(0, 3)}</span>
+                  <span className="text-xs text-ink-600">
+                    {lang === "fa" ? t.calWeekdays[index] : upperFirst(name).slice(0, 3)}
+                  </span>
                   <span className="relative h-7 overflow-hidden rounded-md bg-ink-50 ring-1 ring-ink-200">
                     {[25, 50, 75].map((at) => (
                       <span
                         key={at}
                         className="absolute inset-y-0 w-px bg-ink-100"
-                        style={{ left: `${at}%` }}
+                        style={{ insetInlineStart: `${at}%` }}
                       />
                     ))}
                     {own.map((rule) => {
@@ -1083,7 +1085,7 @@ export function AvailabilityView({ lang, tools }: { lang: StaffLang; tools: Plan
                               : "bg-rose-400/25 ring-1 ring-inset ring-rose-300/70"
                           }`}
                           style={{
-                            left: `${(from / 1440) * 100}%`,
+                            insetInlineStart: `${(from / 1440) * 100}%`,
                             width: `${((to - from) / 1440) * 100}%`,
                           }}
                         ></span>

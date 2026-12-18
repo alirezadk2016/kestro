@@ -19,6 +19,19 @@
  * have no other imports.
  */
 import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+/* lib/staff-copy.ts imports its Persian half as "./staff-copy-fa", as the
+   app's bundler resolves it; Node wants the extension, so a relative import
+   without one is tried again with ".ts". */
+register(
+  `data:text/javascript,${encodeURIComponent(
+    "export async function resolve(specifier, context, next) {" +
+      "try { return await next(specifier, context); } catch (error) {" +
+      "if (specifier.startsWith('.') && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + '.ts', context);" +
+      "throw error; } }",
+  )}`,
+);
 
 const failures = [];
 const fail = (message) => failures.push(message);

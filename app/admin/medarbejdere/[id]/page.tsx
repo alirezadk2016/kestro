@@ -278,7 +278,14 @@ export default async function StaffDetailPage({
                 ),
                 staff.employment === "timeloen"
                   ? null
-                  : t("{time} timer om ugen", { time: t.d(formatMinutes(staff.weekly_minutes)) }),
+                  : t("{time} timer om ugen", {
+                      /* Danish keeps its "37:00"; English and Persian say
+                         hours as a number, "37.5", "۳۷٫۵". */
+                      time:
+                        t.lang === "da"
+                          ? formatMinutes(staff.weekly_minutes)
+                          : t.num(Math.round((staff.weekly_minutes / 60) * 100) / 100),
+                    }),
                 staff.country === "DK" ? t("Danmark") : t("Norge"),
                 staff.active ? null : t("fratrådt"),
               ].filter((part): part is string => Boolean(part)),
