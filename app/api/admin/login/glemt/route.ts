@@ -6,6 +6,7 @@ import { cookieOptions } from "@/lib/admin-cookies";
 import { accountLink, sendResetLink } from "@/lib/admin-mail";
 import { adminLockedOut, noteAdminFailure } from "@/lib/db";
 import { lockedInMemory, noteFailureInMemory } from "@/lib/login-guard";
+import { panelLang } from "@/lib/panel-i18n";
 import { seeOther } from "@/lib/redirect";
 import { crossSitePost } from "@/lib/same-site";
 import { clientIp } from "@/lib/visits";
@@ -28,9 +29,13 @@ export async function POST(request: Request) {
   }
   await noteAdminFailure(ip);
   await noteFailureInMemory(ip);
-  const email = String((await request.formData()).get("email") ?? "").slice(0, 200);
+  const form = await request.formData();
+  const email = String(form.get("email") ?? "").slice(0, 200);
+  /* The language the sign-in was shown in, from the form: the panel's
+     language cookie is set on /admin and does not reach /api. */
+  const lang = panelLang(String(form.get("lang") ?? ""));
   const reset = await requestReset(email);
-  if (reset) await sendResetLink(reset.email, reset.name, accountLink("reset", reset.link));
+  if (reset) await sendResetLink(reset.email, reset.name, accountLink("reset", reset.link), lang);
   response.cookies.set(FAILED_COOKIE, "reset-sent", cookieOptions(request, FAILED_MAX_AGE, "/admin"));
   return response;
 }

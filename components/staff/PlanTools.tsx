@@ -388,7 +388,7 @@ export function DayActions({
         type="button"
         onClick={() => sheet.current?.showModal()}
         aria-haspopup="dialog"
-        aria-label={`${t.sheetOpen}: ${detail.longLabel}, ${detail.time}`}
+        aria-label={`${t.sheetOpen}: ${detail.longLabel}${t.comma}${detail.time}`}
         className="flex min-h-[44px] w-full items-start justify-between gap-3 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         data-shift-open={date}
       >
@@ -444,7 +444,7 @@ export function DayActions({
           <dd className="tabular-nums">
             {detail.hours}
             {detail.breakMinutes > 0
-              ? `, ${t.breakShort} ${detail.breakMinutes} ${t.minutesShort}`
+              ? `${t.comma}${t.breakShort} ${detail.breakMinutes} ${t.minutesShort}`
               : ""}
           </dd>
           {detail.task && (
@@ -745,7 +745,7 @@ export function OpenShiftsView({ lang, open }: { lang: StaffLang; open: OpenView
                               </span>
                               <span className="block text-xs text-ink-600">
                                 {item.owner ? t.openFrom.replace("{name}", item.owner) : t.openFree}
-                                {item.typeName ? `, ${item.typeName}` : ""}
+                                {item.typeName ? `${t.comma}${item.typeName}` : ""}
                               </span>
                               {item.task && (
                                 <span className="mt-0.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-800">

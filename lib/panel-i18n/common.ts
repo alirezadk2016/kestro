@@ -385,6 +385,8 @@ export const COMMON: Dict = {
   "Pause afsluttet": ["Break ended", "استراحت تمام شد"],
   Telefon: ["Phone", "تلفن"],
   "Kontorets stempelur": ["Office clock", "تبلت حضور و غیاب دفتر"],
+  /* The tablet name the panel suggests (t.deviceName). */
+  "Kontoret|enhed": ["Office", "دفتر"],
   "Rettet af leder": ["Corrected by manager", "اصلاح‌شده توسط مدیر"],
   Ferie: ["Holiday", "مرخصی سالانه"],
   Sygdom: ["Sick", "مرخصی استعلاجی"],

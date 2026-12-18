@@ -98,7 +98,7 @@ export function CallLink({ lang, name, phone }: { lang: StaffLang; name: string;
   return (
     <a
       href={telHref(phone)}
-      aria-label={`${t.colleagueCall} ${name}, ${phone}`}
+      aria-label={`${t.colleagueCall} ${name}${t.comma}${phone}`}
       className="grid h-11 w-11 flex-none place-items-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       data-call={name}
     >
@@ -508,7 +508,7 @@ function LeaderReport({ lang, item }: { lang: StaffLang; item: LeaderData["repor
           <span className="block font-semibold text-ink-900">{item.name}</span>
           <span className="block text-sm text-ink-600">
             {item.kindLabel}
-            {item.department ? `, ${item.department}` : ""}
+            {item.department ? `${t.comma}${item.department}` : ""}
           </span>
         </span>
         <StatusChip status={item.status} label={item.statusLabel} />

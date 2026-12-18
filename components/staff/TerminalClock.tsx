@@ -163,7 +163,7 @@ export default function TerminalClock({
            read "Pause startet. Tak. Registreret kl. 03:14." before: three
            sentences where the employee looks for one. */
         title: `${KIND_LABEL[lang][kind]} ${t.at} ${at}`,
-        thanks: `${t.terminalThanks}, ${step.name.split(/\s+/)[0]}.`,
+        thanks: `${t.terminalThanks}${t.comma}${step.name.split(/\s+/)[0]}.`,
       });
       return;
     }

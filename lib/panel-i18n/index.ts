@@ -43,7 +43,7 @@ export const panelLang = (value: string | undefined): PanelLang =>
 export type Dict = Record<string, readonly [en: string, fa: string]>;
 type Vars = Record<string, string | number>;
 
-const LOCALE: Record<PanelLang, string> = {
+export const LOCALE: Record<PanelLang, string> = {
   da: "da-DK",
   en: "en-GB",
   fa: "fa-u-ca-gregory",
@@ -57,8 +57,8 @@ export type T = {
   n: (one: string, many: string, count: number, vars?: Vars) => string;
   lang: PanelLang;
   dir: "ltr" | "rtl";
-  /** The staff app's own language for its labels: Persian has none there. */
-  staff: "da" | "en";
+  /** The staff app's own language for its labels (lib/staff-copy.ts), Persian included. */
+  staff: PanelLang;
   /** Digits as the language writes them, in text the panel made itself. */
   d: (text: string | number) => string;
   /** A count or amount with the language's digits and grouping. */
@@ -87,6 +87,11 @@ export type T = {
    * language, a name the manager typed as typed.
    */
   typeName: (name: string) => string;
+  /**
+   * An office tablet's name: the one the panel suggests ("Kontoret") in the
+   * language, a name the manager typed as typed.
+   */
+  deviceName: (name: string) => string;
   /** A list of names: "A, B og C", "A, B and C", "A، B و C". */
   list: (items: string[]) => string;
   /** Items side by side: "A, B", "A، B". */
@@ -122,7 +127,14 @@ const at = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
  * in the sentence's flow, so a time range still reads from the right.
  */
 const isolate = (lang: PanelLang, value: string) =>
-  lang === "fa" && /[A-Za-z\u00C0-\u024F]/.test(value) ? `\u2068${value}\u2069` : value;
+  lang === "fa" && !value.includes("\u2068") && /[A-Za-z\u00C0-\u024F]/.test(value)
+    ? `\u2068${value}\u2069`
+    : value;
+/* A value that already holds isolates is a list the translator composed
+   (t.list, t.join): its Latin names are isolated one by one, and wrapping
+   the whole list again made it one left-to-right block, so a Persian
+   sentence read "Microsoft Authenticator، Google Authenticator" backwards
+   (19 December 2026). */
 
 function fill(lang: PanelLang, text: string, vars?: Vars) {
   if (!vars) return text;
@@ -155,9 +167,10 @@ export function makeT(lang: PanelLang, ...dicts: Dict[]): T {
     fill(lang, look(count === 1 ? one : many), { n: count, ...vars });
   t.lang = lang;
   t.dir = lang === "fa" ? "rtl" : "ltr";
-  t.staff = lang === "en" ? "en" : "da";
+  t.staff = lang;
   t.d = (text) => toDigits(lang, text);
   t.typeName = (name) => (SEEDED_TYPES[name] ? look(SEEDED_TYPES[name]) : name);
+  t.deviceName = (name) => (name === "Kontoret" ? look("Kontoret|enhed") : name);
   t.input = (value) => {
     const text = String(value);
     if (lang === "da") return text.replace(".", ",");

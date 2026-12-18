@@ -72,6 +72,8 @@ import {
   localTime,
   monthDays,
   summarize,
+  type Deviation,
+  type ReasonCode,
 } from "@/lib/staff-time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -110,7 +112,7 @@ const ACTOR_TEXT = (t: T, actor: string) =>
       : actor === "staff"
         ? t("medarbejder")
         : actor.startsWith("terminal:")
-          ? t("stempelur ({name})", { name: actor.slice(9) })
+          ? t("stempelur ({name})", { name: t.deviceName(actor.slice(9)) })
           : actor.startsWith("leader:")
             ? t("afdelingsleder")
             : t("system");
@@ -1659,7 +1661,18 @@ function AuditList({
           <span>{t(auditLabel(line.action))}</span>
           <span className="text-paper/70">{t("af {who}", { who: ACTOR_TEXT(t, line.actor) })}</span>
           {typeof line.detail.reason === "string" && (
-            <span className="w-full text-paper/75">{line.detail.reason}</span>
+            <span className="w-full text-paper/75">
+              {/* A stamp off the plan logs its reason as a code ("sorry",
+                  "agreed", "other"), said here as the manager reads it beside
+                  the time; any other reason is the words someone typed. */}
+              {line.action.startsWith("stamp:") && typeof line.detail.deviation === "string"
+                ? reasonText(t, {
+                    deviation: line.detail.deviation as Deviation,
+                    reason: line.detail.reason as ReasonCode,
+                    note: typeof line.detail.note === "string" ? line.detail.note : null,
+                  })
+                : line.detail.reason}
+            </span>
           )}
         </li>
       ))}

@@ -182,11 +182,18 @@ export default async function StaffPage({
   const typeName = new Map(extras.types.map((type) => [type.id, shiftTypeName(type.name, lang)]));
   const typeColor = new Map(extras.types.map((type) => [type.id, type.color]));
   const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-  /* A list of names in the language: "A, B og C", "A, B and C", "A، B و C". */
-  const inWords = (names: string[]) =>
-    names.length < 2
+  /* A list of names in the language: "A, B og C", "A, B and C", "A، B و C".
+     In Persian each Latin name is isolated (FSI … PDI): left bare, the names
+     and the Persian commas between them ran together as one left-to-right
+     block and the list read backwards from the right (19 December 2026). */
+  const isolated = (name: string) =>
+    lang === "fa" && /[A-Za-z\u00C0-\u024F]/.test(name) ? `\u2068${name}\u2069` : name;
+  const inWords = (list: string[]) => {
+    const names = list.map(isolated);
+    return names.length < 2
       ? (names[0] ?? "")
       : `${names.slice(0, -1).join(lang === "fa" ? "، " : ", ")} ${AND_WORD[lang]} ${names.at(-1)}`;
+  };
   /* Public holidays are named in Danish or Norwegian by lib/staff-time.ts;
      Persian reads them in Persian, from the panel's table of the same names. */
   const holidayIn = (name: string | null) =>
@@ -332,7 +339,7 @@ export default async function StaffPage({
     availability: {
       days: extras.unavailable.map((item) => ({
         date: item.date,
-        text: `${weekdays[weekday(item.date)]} ${shortDate(item.date, lang)}, ${
+        text: `${weekdays[weekday(item.date)]} ${shortDate(item.date, lang)}${t.comma}${
           item.start ? `${item.start}–${item.end}` : t.wholeDayLower
         }`,
       })),
@@ -546,7 +553,7 @@ export default async function StaffPage({
           : next
             ? {
                 kind: "next" as const,
-                text: `${t.colleagueNext} ${shortDate(next.date, lang)}, ${next.start}–${next.end}`,
+                text: `${t.colleagueNext} ${shortDate(next.date, lang)}${t.comma}${next.start}–${next.end}`,
               }
             : { kind: "none" as const, text: t.colleagueNone };
     return {
@@ -656,7 +663,7 @@ export default async function StaffPage({
               department,
               phone: person.phone,
               task: person.task,
-              status: department ? { ...status, text: `${status.text}, ${department}` } : status,
+              status: department ? { ...status, text: `${status.text}${t.comma}${department}` } : status,
             };
           }),
           waiting,
@@ -781,7 +788,7 @@ export default async function StaffPage({
       phone: record.me.phone,
       phoneShared: !record.me.phone_hidden,
       emergency:
-        [record.me.emergency_name, record.me.emergency_phone].filter(Boolean).join(", ") || null,
+        [record.me.emergency_name, record.me.emergency_phone].filter(Boolean).join(t.comma) || null,
     },
     missingEnd,
     missingEndDates,
@@ -861,7 +868,7 @@ export default async function StaffPage({
             label: [
               longDate(date, lang),
               absence
-                ? `${ABSENCE_LABEL[lang][absence.kind]}, ${STATUS_LABEL[lang][absence.status].toLowerCase()}`
+                ? `${ABSENCE_LABEL[lang][absence.kind]}${t.comma}${STATUS_LABEL[lang][absence.status].toLowerCase()}`
                 : null,
               holidayText,
               shift ? `${t.calShift.toLowerCase()} ${shift.start}–${shift.end}` : null,

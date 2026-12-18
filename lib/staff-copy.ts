@@ -662,6 +662,8 @@ export const STAFF_COPY = {
     unavailable: "Stempeluret er ikke sat op endnu. Kontakt din leder.",
     logout: "Log ud",
     language: "Sprog",
+    /** Between two parts of a line the screen composes ("Arbejdet, december"). */
+    comma: ", ",
     statusOut: "Ikke stemplet ind",
     statusIn: "Stemplet ind siden",
     statusBreak: "På pause siden",
@@ -1307,6 +1309,7 @@ export const STAFF_COPY = {
     unavailable: "The time clock is not set up yet. Contact your manager.",
     logout: "Sign out",
     language: "Language",
+    comma: ", ",
     statusOut: "Not clocked in",
     statusIn: "Clocked in since",
     statusBreak: "On a break since",

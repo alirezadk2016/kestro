@@ -589,7 +589,8 @@ function Cell({
           cell.shift
             ? t("{from} til {to}", { from: t.d(cell.shift.start), to: t.d(cell.shift.end) })
             : cell.norm,
-          type?.name,
+          /* The name the cell shows: the seeded types in the language. */
+          type ? t.typeName(type.name) : null,
           cell.shift?.task ? t("opgave {task}", { task: cell.shift.task }) : null,
           cell.shift?.note,
           cell.off,

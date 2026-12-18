@@ -40,5 +40,26 @@ export function cookieOptions(request: Request, maxAge: number, path: string) {
 
 /** A short note for the accounts page after a change: "ok:…" or "fejl:…". */
 export const ACCOUNT_NOTE_COOKIE = "kestro_admin_konto";
+
+/**
+ * What a button on the accounts page answered: the Danish sentence and the
+ * values in it, so the page says it in the reader's language
+ * (lib/panel-i18n/accounts.ts). Cookie-safe as it is written.
+ */
+export type AccountNote = { ok: boolean; text: string; vars?: Record<string, string> };
+export const writeAccountNote = (note: AccountNote) => encodeURIComponent(JSON.stringify(note));
+export function readAccountNote(value: string | undefined): AccountNote | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(value)) as Partial<AccountNote>;
+    if (typeof parsed.ok !== "boolean" || typeof parsed.text !== "string") return null;
+    const vars: Record<string, string> = {};
+    for (const [key, item] of Object.entries(parsed.vars ?? {}))
+      if (typeof item === "string") vars[key] = item.slice(0, 200);
+    return { ok: parsed.ok, text: parsed.text.slice(0, 240), vars };
+  } catch {
+    return null;
+  }
+}
 /** An invitation link shown once, when no mail could carry it: two minutes. */
 export const INVITE_LINK_COOKIE = "kestro_admin_invitation";

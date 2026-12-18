@@ -101,12 +101,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
      expires before it can go stale. */
   const failed = jar.get(FAILED_COOKIE)?.value ?? "";
   const wall = authed ? null : await wallState(jar.get(STEP_COOKIE)?.value);
-  /* The staff section's language; the frame takes it only on that section's
-     pages (AdminFrame), and the rest of the panel stays Danish. */
+  /* The panel's chosen language: the frame takes it on the staff section's
+     pages and the accounts page (AdminFrame), the sign-in takes it always,
+     and the rest of the panel stays Danish. */
   const lang = panelLang(jar.get(PANEL_LANG_COOKIE)?.value);
 
   return (
-    <html lang="da">
+    /* Signed out, the sign-in speaks the panel's language from the first
+       byte; signed in, AdminFrame sets the document's language and direction
+       for the page that is open. */
+    <html lang={authed ? "da" : lang} dir={!authed && lang === "fa" ? "rtl" : undefined}>
       <body
         className={`${jakarta.variable} min-h-dvh bg-brand-950 font-sans text-paper antialiased`}
       >
@@ -145,7 +149,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </InboxCountProvider>
           </AdminFrame>
         ) : (
-          <LoginWall state={wall ?? { kind: "unconfigured" }} failed={failed} />
+          <LoginWall
+            state={wall ?? { kind: "unconfigured" }}
+            failed={failed}
+            lang={lang}
+            fontClass={vazirmatn.variable}
+          />
         )}
       </body>
     </html>

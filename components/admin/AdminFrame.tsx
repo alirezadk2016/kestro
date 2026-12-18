@@ -15,16 +15,19 @@ import { CHROME } from "@/lib/panel-i18n/chrome";
  * /admin/medarbejdere is open, the sidebar, the phone's bar and menu, the
  * account box, the search and the notices take the chosen language, and in
  * Persian the whole shell turns right to left: the sidebar moves to the
- * right, the reading starts there. Everywhere else the panel is Danish, as
- * before.
+ * right, the reading starts there. The accounts page follows too, since the
+ * section's notice leads there. Everywhere else the panel is Danish.
  *
  * The choice is the cookie the section's switch sets; the layout reads it
  * once (the switch reloads the page), and the path decides here, so moving
  * between the inbox and the staff section on the client turns the frame
  * without a request.
  */
-const SECTION = "/admin/medarbejdere";
-const inSection = (pathname: string) => pathname === SECTION || pathname.startsWith(`${SECTION}/`);
+/* The accounts page joined on 19 December 2026: the Persian notice's
+   "create your own account" opened it in Danish. */
+const SECTIONS = ["/admin/medarbejdere", "/admin/konti"];
+const inSection = (pathname: string) =>
+  SECTIONS.some((section) => pathname === section || pathname.startsWith(`${section}/`));
 
 const FrameLang = createContext<PanelLang>("da");
 

@@ -43,7 +43,8 @@ const { EMPLOYEE } = await load("lib/panel-i18n/employee.ts");
 const { FORMS } = await load("lib/panel-i18n/forms.ts");
 const { PLANNER } = await load("lib/panel-i18n/planner.ts");
 const { CHROME } = await load("lib/panel-i18n/chrome.ts");
-const TABLES = { COMMON, OVERVIEW, EMPLOYEE, FORMS, PLANNER, CHROME };
+const { ACCOUNTS } = await load("lib/panel-i18n/accounts.ts");
+const TABLES = { COMMON, OVERVIEW, EMPLOYEE, FORMS, PLANNER, CHROME, ACCOUNTS };
 
 /* Which tables each file's translator is made of. A file not listed here is
    not checked, so a new file in the section is added the day it is made. */
@@ -66,6 +67,10 @@ const FILES = {
   /* The panel's frame, in the section's language while it is open. */
   "components/admin/AdminNav.tsx": ["CHROME"],
   "components/admin/AdminFrame.tsx": ["CHROME"],
+  /* The accounts page and the sign-in, which the section's notice leads to. */
+  "app/admin/konti/page.tsx": ["ACCOUNTS"],
+  "components/admin/LoginWall.tsx": ["ACCOUNTS"],
+  "lib/panel-i18n/accounts.ts": ["ACCOUNTS"],
 };
 
 /* ---- The tables themselves --------------------------------------------- */
@@ -136,6 +141,30 @@ for (const [file, tables] of Object.entries(FILES)) {
   if (/\bt\(\s*`/.test(source)) fail(`${file}: t() with a template literal; use {placeholders}`);
 }
 if (used < 500) fail(`only ${used} keys found in the source — has the shape of t() changed?`);
+
+/* ---- The accounts' sentences, looked up by value ------------------------ */
+/* Every sentence the account functions return, every note the two account
+   routes leave and every label the page shows from lib/admin-accounts.ts
+   must be in ACCOUNTS, or it shows in Danish on a Persian page. */
+{
+  const accounts = readFileSync(new URL("../../lib/admin-accounts.ts", import.meta.url), "utf8");
+  const wanted = new Set();
+  /* Sentences, not the codes some functions answer with ("ok", "locked"). */
+  for (const match of accounts.matchAll(/return "([A-ZÆØÅ][^"]+)";/g)) wanted.add(match[1]);
+  for (const name of ["ROLE_LABEL", "ROLE_NOTE", "ACCOUNT_ACTION_LABEL"]) {
+    const block = new RegExp(`export const ${name}[^=]*= \\{([\\s\\S]*?)\\n\\};`).exec(accounts)?.[1];
+    if (!block) fail(`lib/admin-accounts.ts: ${name} not found`);
+    else for (const match of block.matchAll(/: "([^"]+)",/g)) wanted.add(match[1]);
+  }
+  for (const file of ["app/api/admin/konti/route.ts", "app/api/admin/konto/route.ts"]) {
+    const route = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    for (const match of route.matchAll(/(?:text: |bad\(|good\(|: |\? )"([A-ZÆØÅ][^"]+\.)"/g)) wanted.add(match[1]);
+  }
+  if (wanted.size < 40) fail(`only ${wanted.size} account sentences found — has their shape changed?`);
+  for (const key of wanted)
+    if (key.includes("${") || /^Adgangskoden skal have mindst/.test(key)) continue;
+    else if (!(key in ACCOUNTS)) fail(`ACCOUNTS lacks ${JSON.stringify(key)}, which the accounts page or the sign-in shows`);
+}
 
 /* ---- Labels the pages look up by value --------------------------------- */
 const copy = await load("lib/staff-copy.ts");

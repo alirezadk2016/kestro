@@ -409,7 +409,7 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
                     className={`text-sm font-semibold ${date === plan.today ? "text-brand-700" : "text-ink-700"}`}
                   >
                     {upperFirst(dayLabel(date, lang))}
-                    {date === plan.today ? `, ${t.leaderPlanToday}` : ""}
+                    {date === plan.today ? `${t.comma}${t.leaderPlanToday}` : ""}
                   </h3>
                   <ul className="mt-1.5 grid gap-1.5">
                     {plan.team.map((person) => {
@@ -421,7 +421,7 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
                       const unsent = plan.changed.includes(`${person.id}:${date}`);
                       const disabled = past || plan.locked || busy;
                       const detail = shift
-                        ? `${shift.start}–${shift.end}${shift.task ? `, ${shift.task}` : ""}`
+                        ? `${shift.start}–${shift.end}${shift.task ? `${t.comma}${shift.task}` : ""}`
                         : t.leaderPlanFree;
                       return (
                         <li key={person.id}>
@@ -438,7 +438,7 @@ export function LeaderPlanView({ lang, active }: { lang: StaffLang; active: bool
                               <span className="block truncate font-semibold text-ink-900">
                                 {person.name}
                                 {several && person.department_id
-                                  ? `, ${departmentName.get(person.department_id) ?? ""}`
+                                  ? `${t.comma}${departmentName.get(person.department_id) ?? ""}`
                                   : ""}
                               </span>
                               {(away || cannot.length > 0) && (
@@ -562,7 +562,7 @@ function ShiftSheet({
       <p className="mt-4 font-semibold text-ink-900">{upperFirst(dayLabel(target.date, lang))}</p>
       <p className="text-sm text-ink-600">
         {current
-          ? `${current.start}–${current.end}${typeName ? `, ${typeName}` : ""}${current.task ? `, ${current.task}` : ""}`
+          ? `${current.start}–${current.end}${typeName ? `${t.comma}${typeName}` : ""}${current.task ? `${t.comma}${current.task}` : ""}`
           : t.leaderPlanFree}
       </p>
       {away && (

@@ -3059,6 +3059,10 @@ await step(
 await step("the clock's screens keep their contrast", async () => {
   const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core"), "utf8");
   const scan = async (page, label) => {
+    /* The title is streamed after the body (Next 15's metadata streaming):
+       measured before it lands, axe reported a page with none (19 December
+       2026, once in four runs). It has a title; wait for it, not around it. */
+    await page.waitForFunction(() => document.title.length > 0);
     /* Measured at rest: a segment's colour fading in after a tap is a
        transition, not the colour it settles on. */
     await page.waitForFunction(() =>
@@ -3767,7 +3771,7 @@ await step(
 await step("the staff section reads in English and in Persian, right to left", async () => {
   const load = async (path) => import(new URL(`../../${path}`, import.meta.url).href);
   const tables = await Promise.all(
-    ["common", "overview", "employee", "forms", "planner", "chrome"].map((name) =>
+    ["common", "overview", "employee", "forms", "planner", "chrome", "accounts"].map((name) =>
       load(`lib/panel-i18n/${name}.ts`).then((module) => Object.values(module)[0]),
     ),
   );
@@ -3800,6 +3804,9 @@ await step("the staff section reads in English and in Persian, right to left", a
     ...views.map((view) => `/admin/medarbejdere?vis=${view}`),
     new URL(person.url).pathname,
     "/admin/medarbejdere/ny",
+    /* The section's notice ("Opret din egen konto") leads here, and it
+       answered in Danish until 19 December 2026. */
+    "/admin/konti",
   ];
   for (const viewport of [
     { width: 390, height: 844 },
@@ -3901,6 +3908,55 @@ await step("the staff section reads in English and in Persian, right to left", a
     } finally {
       await ctx.close();
     }
+  }
+});
+
+/*
+ * The sign-in in the panel's language (19 December 2026, the owner: making
+ * a new account in Persian ran into Danish screens). Signed out, with the
+ * language set to Persian, the sign-in is Persian and right to left from
+ * the document down, carries the switch, and leaves no Danish sentence.
+ */
+await step("the sign-in reads in Persian, right to left", async () => {
+  const { ACCOUNTS } = await import(new URL("../../lib/panel-i18n/accounts.ts", import.meta.url).href);
+  const danish = [
+    ...new Set(
+      Object.entries(ACCOUNTS)
+        .filter(([key, value]) => value[1] !== key.split("|")[0])
+        .map(([key]) => key.split("|")[0])
+        .filter((key) => !key.includes("{") && key.includes(" ") && key.length >= 14),
+    ),
+  ];
+  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core"), "utf8");
+  const { ctx, page } = await context({ width: 390, height: 844 });
+  try {
+    await ctx.addCookies([
+      { name: "kestro_panel_lang", value: "fa", domain: new URL(base).hostname, path: "/admin" },
+    ]);
+    await page.goto(base + "/admin", { waitUntil: "networkidle" });
+    assert.equal(await page.evaluate(() => document.documentElement.lang), "fa");
+    assert.equal(await page.evaluate(() => document.documentElement.dir), "rtl");
+    assert.equal(await page.locator("[data-login-lang]").getAttribute("dir"), "rtl");
+    assert.ok(await page.locator("[data-panel-switch]").isVisible(), "the language switch is on the sign-in");
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+    const text = await page.innerText("body");
+    const left = danish.filter((sentence) => text.includes(sentence));
+    assert.deepEqual(left, [], `the sign-in: Danish left on the screen`);
+    assert.ok(/[\u0600-\u06FF]{3}/.test(text), "the sign-in: no Persian");
+    await noOverflow(page, "the sign-in in Persian");
+    await page.addScriptTag({ content: axeSource });
+    const found = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })
+      ).violations.flatMap((violation) =>
+        violation.nodes.map((node) => `${violation.id}: ${node.html.slice(0, 120)}`),
+      ),
+    );
+    assert.deepEqual(found, [], found.join(" | "));
+    /* No wrong password is tried here: it would count against this
+       address's limit, which accounts.mjs measures on this server later. */
+  } finally {
+    await ctx.close();
   }
 });
 

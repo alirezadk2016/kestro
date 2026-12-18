@@ -376,6 +376,7 @@ export const STAFF_COPY_FA = {
   unavailable: "سامانه‌ی حضور و غیاب هنوز راه‌اندازی نشده است. با مدیرتان تماس بگیرید.",
   logout: "خروج از حساب",
   language: "زبان",
+  comma: "، ",
   statusOut: "ورود ثبت نشده",
   statusIn: "حاضر از ساعت",
   statusBreak: "در استراحت از ساعت",

@@ -662,7 +662,7 @@ function PendingOverview({ view, onGo }: { view: StaffView; onGo: (tab: Tab) => 
       .filter((item) => item.asked)
       .map((item) => ({
         key: `open-${item.id}`,
-        title: `${t.pendingOpenShift}: ${upperFirst(item.label)}, ${item.time}`,
+        title: `${t.pendingOpenShift}: ${upperFirst(item.label)}${t.comma}${item.time}`,
         status: t.pendingManager,
         you: false,
         go: "vagter" as Tab,
@@ -1158,7 +1158,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
             onClick={() => setMenuOpen(true)}
             aria-label={
               view.leader?.count
-                ? `${t.menuOpen}, ${view.leader.count} ${t.badgeWaiting}`
+                ? `${t.menuOpen}${t.comma}${view.leader.count} ${t.badgeWaiting}`
                 : t.menuOpen
             }
             aria-haspopup="dialog"
@@ -1259,7 +1259,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                 <span>{upperFirst(view.todayLabel)}</span>
                 {view.plannedToday && (
                   <span data-planned-today>
-                    {", "}
+                    {t.comma}
                     {t.plannedToday.toLowerCase()} {view.plannedToday}
                   </span>
                 )}
@@ -1290,7 +1290,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                       ? upperFirst(view.nextShift.date)
                       : view.nextShift.when.toLowerCase()}{" "}
                     {view.nextShift.time}
-                    {view.nextShift.task ? `, ${view.nextShift.task}` : ""}
+                    {view.nextShift.task ? `${t.comma}${view.nextShift.task}` : ""}
                   </p>
                 )}
 
@@ -1723,7 +1723,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                   ) : (
                                     <span className="block text-ink-700">
                                       {day.source === "norm"
-                                        ? `${t.shiftsNorm}, ${formatMinutes(day.minutes)}`
+                                        ? `${t.shiftsNorm}${t.comma}${formatMinutes(day.minutes)}`
                                         : (day.absence ?? day.holiday ?? t.dayOff)}
                                     </span>
                                   )}
@@ -1879,7 +1879,7 @@ export default function StaffClock({ view }: { view: StaffView }) {
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               {view.workingHours.kind === "hourly" ? (
-                <Section id="balance" title={`${t.worked}, ${view.month.label}`}>
+                <Section id="balance" title={`${t.worked}${t.comma}${view.month.label}`}>
                   <p
                     className="font-display text-4xl font-extrabold tabular-nums text-ink-900"
                     data-staff-balance
@@ -2197,14 +2197,14 @@ export default function StaffClock({ view }: { view: StaffView }) {
                                 <p className="mt-1.5 text-xs tabular-nums text-ink-600">
                                   {t.worked} {formatMinutes(row.worked)}
                                   {row.breakMinutes
-                                    ? `, ${t.breaks.toLowerCase()} ${formatMinutes(row.breakMinutes)}`
+                                    ? `${t.comma}${t.breaks.toLowerCase()} ${formatMinutes(row.breakMinutes)}`
                                     : ""}
                                   {row.owed
-                                    ? `, ${t.expected.toLowerCase()} ${formatMinutes(row.owed)}`
+                                    ? `${t.comma}${t.expected.toLowerCase()} ${formatMinutes(row.owed)}`
                                     : ""}
                                   {row.owed || row.balance ? (
                                     <>
-                                      {", "}
+                                      {t.comma}
                                       <span className={signedClass(row.balance)}>
                                         {formatMinutes(row.balance, true)}
                                       </span>

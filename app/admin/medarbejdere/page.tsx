@@ -2637,7 +2637,7 @@ export default async function StaffDirectory({ searchParams }: { searchParams: P
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
                   <span>
-                    <span className="font-semibold">{terminal.label}</span>{" "}
+                    <span className="font-semibold">{t.deviceName(terminal.label)}</span>{" "}
                     <span className="text-paper/70">
                       {terminal.revoked_at
                         ? t("fjernet")

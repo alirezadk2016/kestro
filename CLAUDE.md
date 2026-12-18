@@ -770,8 +770,17 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   (`components/admin/AdminFrame.tsx`, its words in
   `lib/panel-i18n/chrome.ts`): the sidebar moves to the right, the phone's
   bar, menu, account box, search and the shared-password notice speak the
-  language, and the document's own `lang` and `dir` change; on every other
-  panel page the frame is Danish. Layout uses logical classes and
+  language, and the document's own `lang` and `dir` change. Since 19
+  December 2026 (the owner: in Persian, "create your own account" opened a
+  Danish page) the accounts page `/admin/konti` and the sign-in follow too
+  (`lib/panel-i18n/accounts.ts`, `ACCOUNTS`): every step of a new account,
+  the password chosen from the link and the phone's code, the notes the
+  account routes leave (`AccountNote`, the Danish sentence and its values,
+  said in the reader's language), the log, and the invitation or reset
+  mail when the person asks for it themselves (a hidden `lang` field, since
+  the language cookie lives on `/admin` and never reaches `/api`). An
+  invitation to someone else stays Danish. On every other panel page the
+  frame is Danish. Layout uses logical classes and
   properties (`ms-`, `pe-`, `start-`, `inset-inline-*`) so it mirrors by
   itself. Persian uses the words Persian attendance software uses (تردد,
   حضور و غیاب, مرخصی, تاریخچه), Persian digits, also inside form fields
