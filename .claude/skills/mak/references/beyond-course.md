@@ -93,7 +93,8 @@ Rule 12 is the course's part of this. In addition:
   Google's. Verify kestro.dk there as well and submit the same sitemap. It
   can import the property straight from Search Console, or verify with
   `NEXT_PUBLIC_BING_SITE_VERIFICATION` set in Vercel (the layout renders
-  the tag).
+  the tag). Kestro: verified 18 December 2026 by the tag and
+  `public/BingSiteAuth.xml`, the token written in the layout.
 - **Entity consistency.** The business's name, description and services
   read the same everywhere: site, structured data, social profiles,
   directories.

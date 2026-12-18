@@ -80,6 +80,7 @@ Open, for the owner:
 - **Workstations.** Workstation searches land on `/modeller`. A category is
   only right if Kestro sources workstations (rule 2); the owner decides.
 - **Bing Webmaster Tools:** import the property from Search Console.
+  (Done 18 December 2026, by hand: see the entry of that day.)
 
 Next reading: weekly while the site is this young; compare completed
 windows, not a partial week against a full one.
@@ -1973,3 +1974,20 @@ The list of directories and listings, the listing kit and a tracker are in
 Kestro appears in none of them until it has a CVR number; Google Business
 Profile, Bing Places, Apple Business Connect, Trustpilot and Crunchbase do
 not wait for it.
+
+## Bing Webmaster Tools — 18 December 2026
+
+`https://www.kestro.dk/` is verified in Bing Webmaster Tools. The import
+from Search Console failed ("Site addition unsuccessful"), so the owner
+added the site by hand, and Bing's token went on the site in two places:
+the `msvalidate.01` tag on every page (`BING_SITE_VERIFICATION` in
+`app/[lang]/layout.tsx`) and `public/BingSiteAuth.xml`. Both were read on
+the live deployment before the owner pressed Verify, and it passed.
+
+The address without `www` is not needed: it redirects to the one above.
+The sitemap goes in under Sitemaps (`https://www.kestro.dk/sitemap.xml`).
+IndexNow already sends Bing the changed pages every morning; Bing's own
+reports will now show whether it takes them.
+
+**Waits on the owner:** the sitemap in Bing, and Brave's
+`search.brave.com/submit-url`.
