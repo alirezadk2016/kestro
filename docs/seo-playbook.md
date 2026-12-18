@@ -1989,5 +1989,12 @@ The sitemap goes in under Sitemaps (`https://www.kestro.dk/sitemap.xml`).
 IndexNow already sends Bing the changed pages every morning; Bing's own
 reports will now show whether it takes them.
 
-**Waits on the owner:** the sitemap in Bing, and Brave's
-`search.brave.com/submit-url`.
+Bing finds the sitemap without that step: the live `robots.txt` ends with
+`Sitemap: https://www.kestro.dk/sitemap.xml` (read 18 December 2026), and
+Bingbot reads it. Submitting it by hand only puts it in Bing's Sitemaps
+report sooner. It cannot be done from here: Bing's API takes the owner's
+key in the address, which the session's credential form cannot carry, and
+a key is never pasted into the chat.
+
+**Waits on the owner, optional:** the sitemap in Bing's Sitemaps report,
+and Brave's `search.brave.com/submit-url`.
