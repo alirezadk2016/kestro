@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import "../globals.css";
 import { installCaptureScript } from "@/components/InstallApp";
 import { vazirmatn } from "@/lib/fonts/persian";
-import { STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
+import { STAFF_COPY, STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
 import { SITE_ORIGIN } from "@/lib/site";
 
 /*
@@ -20,14 +20,19 @@ import { SITE_ORIGIN } from "@/lib/site";
  * Nothing is gated here, on purpose: a layout is not a boundary (CLAUDE.md).
  * Each page asks lib/staff-db.ts itself, and the functions there ask again.
  */
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ORIGIN),
-  title: "Kestro stempelur",
-  robots: { index: false, follow: false, nocache: true },
-  /* Its own manifest, so installing from here installs the clock. */
-  manifest: "/medarbejder/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Stempelur", statusBarStyle: "default" },
-};
+/* The tab's name and the name an iPhone gives the installed clock, in the
+   clock's language (19 December 2026: Persian read "Kestro stempelur"). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = STAFF_COPY[staffLang((await cookies()).get(STAFF_LANG_COOKIE)?.value)];
+  return {
+    metadataBase: new URL(SITE_ORIGIN),
+    title: t.pageTitle,
+    robots: { index: false, follow: false, nocache: true },
+    /* Its own manifest, so installing from here installs the clock. */
+    manifest: "/medarbejder/manifest.webmanifest",
+    appleWebApp: { capable: true, title: t.homeTitle, statusBarStyle: "default" },
+  };
+}
 
 export const viewport: Viewport = {
   /* The clock is light since 30 November 2026: a white header under a white bar. */

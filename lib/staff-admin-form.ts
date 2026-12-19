@@ -5,6 +5,7 @@ import { adminForm } from "@/lib/admin-form";
 import { crossSitePost } from "@/lib/same-site";
 import type { StaffInput } from "@/lib/staff-db";
 import { WEEKDAY_KEYS, parseSchedule, type Schedule } from "@/lib/staff-time";
+import { asciiDigits } from "@/lib/digits";
 
 /*
  * The panel's time-clock forms (28 November 2026): the session first, then
@@ -31,11 +32,7 @@ export const field = (form: FormData, name: string, max = 200) => {
  * Only for fields that hold a number; a note keeps what was typed.
  */
 export const latinDigits = (value: string) =>
-  value
-    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/\u066B/g, ",")
-    .replace(/\u066C/g, "");
+  asciiDigits(value).replace(/\u066B/g, ",").replace(/\u066C/g, "");
 export const numberField = (form: FormData, name: string, max = 200) =>
   latinDigits(field(form, name, max));
 
@@ -76,7 +73,9 @@ export function staffInputFrom(form: FormData): StaffInput {
     name: field(form, "name", 120),
     email: field(form, "email", 200) || null,
     title: field(form, "title", 120) || null,
-    phone: field(form, "phone", 20) || null,
+    /* Digits as typed on a Persian keyboard are a phone number too: the
+       check below and the tap-to-call link know only Latin digits. */
+    phone: asciiDigits(field(form, "phone", 20)) || null,
     departmentId: field(form, "department", 36) || null,
     employment: (["fuldtid", "deltid", "timeloen"].includes(field(form, "employment", 10))
       ? field(form, "employment", 10)
@@ -87,7 +86,7 @@ export function staffInputFrom(form: FormData): StaffInput {
     endedOn: field(form, "ended", 10) || null,
     hourlyRateOre: oreFromKroner(numberField(form, "rate", 12)),
     emergencyName: field(form, "emergency_name", 120) || null,
-    emergencyPhone: field(form, "emergency_phone", 20) || null,
+    emergencyPhone: asciiDigits(field(form, "emergency_phone", 20)) || null,
   };
 }
 

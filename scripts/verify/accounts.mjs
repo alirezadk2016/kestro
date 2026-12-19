@@ -202,7 +202,9 @@ await step("a wrong code is refused, the right one opens, and a used one is spen
 
   const { code, step: used } = await freshCode(ownerKey, ownerStep);
   ownerStep = used;
-  await page.locator("#login-code").fill(code);
+  /* Typed on a Persian keyboard (19 December 2026: the sign-in speaks
+     Persian, and ۴۸۲۹۱۷ read as no code at all until then). */
+  await page.locator("#login-code").fill(code.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]));
   await page.locator('form[action="/api/admin/login/kode"] button[type="submit"]').click();
   await page.waitForURL(`${base}/admin`);
   await page.locator("a[href=\"/admin/konti\"]", { hasText: OWNER.name }).first().waitFor();

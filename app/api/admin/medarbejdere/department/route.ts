@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seeOther } from "@/lib/redirect";
-import { field, staffAdminForm, uuid, numberField } from "@/lib/staff-admin-form";
+import { field, latinDigits, numberField, staffAdminForm, uuid } from "@/lib/staff-admin-form";
 import {
   adminDeleteDepartment,
   adminSaveDepartment,
@@ -32,7 +32,9 @@ export async function POST(request: Request) {
       const department = uuid(match[1]);
       if (!department) continue;
       const row = needs.get(department) ?? {};
-      row[match[2]] = Number(value.slice(0, 2) || 0);
+      /* The panel fills these with the language's digits (t.input): in
+         Persian a save sent ۲, which Number() reads as nothing. */
+      row[match[2]] = Number(latinDigits(value.trim()).slice(0, 2) || 0);
       needs.set(department, row);
     }
     if (!needs.size || needs.size > 50) return new NextResponse("invalid staffing", { status: 422 });

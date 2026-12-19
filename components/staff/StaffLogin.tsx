@@ -135,7 +135,7 @@ export default function StaffLogin({
                 name="pin"
                 type="password"
                 inputMode="numeric"
-                pattern="[0-9]{6}"
+                pattern="[0-9۰-۹٠-٩]{6}"
                 autoComplete="current-password"
                 required
                 minLength={6}
@@ -299,7 +299,7 @@ export default function StaffLogin({
                 id="forgot-code"
                 name="code"
                 inputMode="numeric"
-                pattern="[0-9]{6}"
+                pattern="[0-9۰-۹٠-٩]{6}"
                 autoComplete="one-time-code"
                 required
                 minLength={6}
@@ -316,7 +316,7 @@ export default function StaffLogin({
                 name="pin"
                 type="password"
                 inputMode="numeric"
-                pattern="[0-9]{6}"
+                pattern="[0-9۰-۹٠-٩]{6}"
                 autoComplete="new-password"
                 required
                 minLength={6}
@@ -333,7 +333,7 @@ export default function StaffLogin({
                 name="repeat"
                 type="password"
                 inputMode="numeric"
-                pattern="[0-9]{6}"
+                pattern="[0-9۰-۹٠-٩]{6}"
                 autoComplete="new-password"
                 required
                 minLength={6}

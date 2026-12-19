@@ -319,7 +319,7 @@ export default async function AccountsPage() {
                     name="code"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    pattern="[0-9 ]{6,7}"
+                    pattern="[0-9۰-۹٠-٩ ]{6,7}"
                     maxLength={7}
                     required
                     dir="ltr"

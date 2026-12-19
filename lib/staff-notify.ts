@@ -129,8 +129,25 @@ export function sendInvitation(
  * Danish first, the same in English under it, since the screen they asked
  * on may be either.
  */
-export function sendPinCode(email: string, code: string, minutes: number): Promise<boolean> {
-  return send(email, "Stempelur: din kode til en ny PIN-kode", [
+export function sendPinCode(
+  email: string,
+  code: string,
+  minutes: number,
+  lang: "da" | "en" | "fa" = "da",
+): Promise<boolean> {
+  /* An employee whose clock is in Persian reads it in Persian first
+     (19 December 2026: the code came in Danish and English only). */
+  const persian =
+    lang === "fa"
+      ? [
+          `کد شما ${code} است.`,
+          `این کد ${minutes} دقیقه اعتبار دارد. آن را همراه با پین تازه\u200cتان در سامانه\u200cی حضور و غیاب بنویسید.`,
+          "اگر شما پین تازه نخواسته\u200cاید، این ایمیل را نادیده بگیرید. پین شما تغییر نکرده است.",
+          "",
+        ]
+      : [];
+  return send(email, lang === "fa" ? "حضور و غیاب: کد شما برای پین تازه" : "Stempelur: din kode til en ny PIN-kode", [
+    ...persian,
     `Din kode er ${code}.`,
     `Den gælder i ${minutes} minutter. Skriv den i stempeluret sammen med din nye PIN-kode.`,
     "Har du ikke bedt om en ny PIN-kode, kan du se bort fra denne e-mail. Din PIN-kode er ikke ændret.",

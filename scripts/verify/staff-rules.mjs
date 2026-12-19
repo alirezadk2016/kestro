@@ -621,6 +621,17 @@ export async function verifyStaffRules() {
   const file = calendar.shiftsCalendar([{ ...shift, type: null }], 7, new Date(), "Vagt");
   assert.doesNotMatch(file, /REFRESH-INTERVAL/, "a file asks for no fetch");
   assert.match(file, /\r\nSUMMARY:Vagt\r\n/);
+  /* In the employee's language (19 December 2026): a Persian employee's
+     phone calendar said "Pause 30 min." under a Danish title. */
+  const persian = calendar.shiftsCalendar(
+    [{ ...shift, type: "روز", task: "Kasse", note: null }],
+    7,
+    new Date(),
+    "شیفت در Kestro",
+    { lang: "fa" },
+  );
+  assert.ok(persian.includes("SUMMARY:شیفت در Kestro: روز، Kasse"), "the Persian title and joint");
+  assert.ok(persian.includes("DESCRIPTION:استراحت 30 دقیقه"), "the Persian break");
 
   /* Reminders on a schedule (11 December 2026): what is due for one
      employee at a known moment, on a fixed Monday of 08:00 to 16:00. */

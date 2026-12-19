@@ -6,7 +6,6 @@ import { STAFF_COPY, STAFF_LANG_COOKIE, staffLang } from "@/lib/staff-copy";
 import { isStaffDenied, terminalRoster } from "@/lib/staff-db";
 
 export const metadata: Metadata = {
-  title: "Kestro stempelur",
   robots: { index: false, follow: false, nocache: true },
 };
 export const dynamic = "force-dynamic";

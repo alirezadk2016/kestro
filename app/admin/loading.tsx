@@ -6,10 +6,16 @@
  * notFound() comes after the status is sent. The panel's own "Findes ikke"
  * page is what the reader sees.
  */
+"use client";
+
+import { useFrameT } from "@/components/admin/AdminFrame";
+
 export default function Loading() {
+  /* Read aloud in the frame's language (19 December 2026). */
+  const t = useFrameT();
   return (
     <div role="status" aria-live="polite" className="py-8">
-      <p className="sr-only">Henter siden…</p>
+      <p className="sr-only">{t("Henter siden…")}</p>
       <div aria-hidden="true" className="space-y-3">
         <div className="h-7 w-48 rounded bg-white/10" />
         <div className="h-3 w-72 max-w-full rounded bg-white/[0.07]" />

@@ -90,7 +90,7 @@ export default function CalendarSync({ lang, feed }: { lang: StaffLang; feed: Ca
           {note}
         </p>
         <div className="mt-2">
-          <a href="/api/medarbejder/kalender" download className={quietButton} data-calendar>
+          <a href={`/api/medarbejder/kalender?sprog=${lang}`} download className={quietButton} data-calendar>
             {t.calendarLink}
           </a>
           <p className="text-[13px] leading-5 text-ink-600">{t.calendarHint}</p>

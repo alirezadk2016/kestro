@@ -1,5 +1,6 @@
 import { feedShifts, isStaffDenied } from "@/lib/staff-db";
 import { shiftsCalendar } from "@/lib/staff-calendar";
+import { STAFF_COPY, shiftTypeName } from "@/lib/staff-copy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,9 +31,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fee
   const token = /^([0-9a-f]{32}[A-Za-z0-9_-]{43})\.ics$/.exec(feed)?.[1];
   if (!token) return gone();
   try {
-    const { number, shifts } = await feedShifts(token);
+    const { number, lang, shifts } = await feedShifts(token);
+    /* In the language the employee's clock shows (19 December 2026). */
+    const named = shifts.map((shift) => ({
+      ...shift,
+      type: shift.type ? shiftTypeName(shift.type, lang) : shift.type,
+    }));
     return new Response(
-      shiftsCalendar(shifts, number, new Date(), "Vagt hos Kestro", { refresh: true }),
+      shiftsCalendar(named, number, new Date(), STAFF_COPY[lang].calendarTitle, {
+        refresh: true,
+        lang,
+      }),
       { headers: { ...HEADERS, "content-type": "text/calendar; charset=utf-8" } },
     );
   } catch (error) {

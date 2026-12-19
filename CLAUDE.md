@@ -772,7 +772,9 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   bar, menu, account box, search and the shared-password notice speak the
   language, and the document's own `lang` and `dir` change. Since 19
   December 2026 (the owner: in Persian, "create your own account" opened a
-  Danish page) the accounts page `/admin/konti` and the sign-in follow too
+  Danish page) the accounts page `/admin/konti`, the search the frame's
+  box opens (`/admin/soeg`), the panel's not-found, error and loading
+  screens, and the sign-in follow too
   (`lib/panel-i18n/accounts.ts`, `ACCOUNTS`): every step of a new account,
   the password chosen from the link and the phone's code, the notes the
   account routes leave (`AccountNote`, the Danish sentence and its values,
@@ -780,7 +782,14 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   mail when the person asks for it themselves (a hidden `lang` field, since
   the language cookie lives on `/admin` and never reaches `/api`). An
   invitation to someone else stays Danish. On every other panel page the
-  frame is Danish. Layout uses logical classes and
+  frame is Danish. **Digits typed on a Persian keyboard are digits**
+  (`lib/digits.ts`, `asciiDigits`; 19 December 2026: JavaScript's `\d`
+  and Postgres's `[0-9]` know only the Latin ones, and «۱۲۵» signed nobody
+  in): every place that reads a number, a PIN, a code, a phone or a
+  search from what was typed reads it through `asciiDigits` or
+  `latinDigits` first, and a six-digit field's `pattern` accepts ۰–۹ and
+  ٠–٩. A phone number shown in a Persian line sits in `<bdi dir="ltr">`
+  or LRI … PDI: its space-separated groups were drawn in reverse order. Layout uses logical classes and
   properties (`ms-`, `pe-`, `start-`, `inset-inline-*`) so it mirrors by
   itself. Persian uses the words Persian attendance software uses (تردد,
   حضور و غیاب, مرخصی, تاریخچه), Persian digits, also inside form fields

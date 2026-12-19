@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { asciiDigits } from "@/lib/digits";
 import { BUTTON, CARD, INPUT } from "@/components/admin/tokens";
 import AutoSubmit from "@/components/admin/AutoSubmit";
 import LeaderCrown from "@/components/admin/LeaderCrown";
@@ -47,7 +48,8 @@ export function Directory({
   monday: string;
   now: Date;
 }) {
-  const q = scalar(params.q).trim().toLowerCase().slice(0, 80);
+  /* A number or a phone typed in Persian digits (۱۲۵) finds the same people. */
+  const q = asciiDigits(scalar(params.q)).trim().toLowerCase().slice(0, 80);
   const department = scalar(params.afdeling);
   const status = [
     "aktive",

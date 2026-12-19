@@ -22,7 +22,13 @@ export async function POST(request: Request) {
   if (form instanceof NextResponse) return form;
   const op = field(form, "op", 10);
   if (op === "create") {
-    const id = await adminCreateTerminal(field(form, "label", 60) || "Kontoret");
+    /* The name the form suggests is "Kontoret" in the panel's language
+       ("Office", «دفتر»); kept as the one Danish word, each language shows
+       it in its own (t.deviceName), as the seeded shift types are. */
+    const typed = field(form, "label", 60);
+    const id = await adminCreateTerminal(
+      !typed || typed === "Office" || typed === "دفتر" ? "Kontoret" : typed,
+    );
     if (!id) return seeOther("/admin/medarbejdere?fejl=terminal#terminaler");
     const terminal = issueTerminal(id);
     const response = seeOther("/medarbejder/terminal");

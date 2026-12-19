@@ -12,6 +12,7 @@ import {
 import { promisify } from "node:util";
 
 import { connect } from "@/lib/db-connection";
+import { asciiDigits } from "@/lib/digits";
 
 /**
  * The panel's accounts (14 December 2026).
@@ -214,7 +215,8 @@ export function totpAt(secret: string, step: number): string {
 
 /** The step a code matches, one step either side for a clock that drifts. */
 function totpStep(secret: string, code: string, now = Date.now()): number | null {
-  const typed = code.replace(/\s/g, "");
+  /* The six digits as a Persian keyboard types them are the same six. */
+  const typed = asciiDigits(code).replace(/\s/g, "");
   if (!/^\d{6}$/.test(typed)) return null;
   const current = Math.floor(now / 30_000);
   for (const step of [current, current - 1, current + 1]) {

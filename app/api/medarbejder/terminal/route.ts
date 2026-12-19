@@ -5,6 +5,7 @@ import { terminalCheck, terminalStamp } from "@/lib/staff-db";
 import { denied, reply, staffJson, stampReason } from "@/lib/staff-request";
 import type { EventKind } from "@/lib/staff-time";
 import { clientIp } from "@/lib/visits";
+import { asciiDigits } from "@/lib/digits";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
   if (body instanceof NextResponse) return body;
   const staffId =
     typeof body.staffId === "string" && /^[0-9a-f-]{36}$/.test(body.staffId) ? body.staffId : null;
+  /* Typed on a Persian keyboard rather than the tablet's own keys: the same digits. */
+  if (typeof body.pin === "string") body.pin = asciiDigits(body.pin);
   if (!staffId || !pinShaped(body.pin)) return reply({ ok: false, reason: "wrong" }, 401);
   const ip = clientIp(request.headers);
   try {

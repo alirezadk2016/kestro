@@ -31,6 +31,52 @@ export const CHROME: Dict = {
   "Luk menu": ["Close menu", "بستن منو"],
   "Søg i hele panelet": ["Search the whole panel", "جست‌وجو در کل پنل"],
   "Søg i panelet": ["Search the panel", "جست‌وجو در پنل"],
+  /* The panel's own screens for a missing page, a failed one and one that
+     is still loading, in the frame's language (19 December 2026: a deleted
+     employee's page said «Findes ikke» inside the Persian frame). */
+  "Findes ikke": ["Not found", "پیدا نشد"],
+  "Siden findes ikke, eller det, den viste, er slettet. Brug søgningen, eller gå til oversigten.": [
+    "The page does not exist, or what it showed has been deleted. Use the search, or go to the overview.",
+    "این صفحه وجود ندارد یا آنچه نشان می‌داد حذف شده است. از جست‌وجو استفاده کنید یا به نمای کلی بروید.",
+  ],
+  Oversigten: ["The overview", "نمای کلی"],
+  "Arbejdsrummet kunne ikke åbnes": ["The workspace could not open", "این صفحه باز نشد"],
+  "Prøv at hente siden igen. En afbrudt visning betyder ikke, at en besked eller handling er blevet gemt.": [
+    "Try loading the page again. An interrupted view does not mean that a message or an action was saved.",
+    "صفحه را دوباره بارگیری کنید. نیمه‌کاره ماندن نمایش به این معنا نیست که پیامی یا کاری ذخیره شده است.",
+  ],
+  "Prøv igen": ["Try again", "دوباره امتحان کنید"],
+  "Henter siden…": ["Loading the page…", "در حال بارگیری صفحه…"],
+  /* The panel's search page, which the frame's search box opens
+     (19 December 2026: in Persian it opened a Danish page). */
+  Søg: ["Search", "جست‌وجو"],
+  "Beskeder, kontakter, medarbejdere og teamet på én gang.": [
+    "Messages, contacts, staff and the team at once.",
+    "پیام‌ها، مخاطبان، کارکنان و تیم، یک‌جا.",
+  ],
+  "Søg efter navn, e-mail, telefon, nummer eller tekst": [
+    "Search by name, email, phone, number or text",
+    "جست‌وجو با نام، ایمیل، تلفن، شماره یا متن",
+  ],
+  "Navn, e-mail, telefon, nummer eller tekst": [
+    "Name, email, phone, number or text",
+    "نام، ایمیل، تلفن، شماره یا متن",
+  ],
+  "Intet fundet for “{q}”.": ["Nothing found for “{q}”.", "برای «{q}» چیزی پیدا نشد."],
+  "{n} resultat for “{q}”": ["{n} result for “{q}”", "{n} نتیجه برای «{q}»"],
+  "{n} resultater for “{q}”": ["{n} results for “{q}”", "{n} نتیجه برای «{q}»"],
+  Kontakter: ["Contacts", "مخاطبان"],
+  "Teamet på sitet": ["The team on the site", "تیم وب‌سایت"],
+  "Se alle": ["See all", "دیدن همه"],
+  "(fratrådt)": ["(left)", "(جداشده)"],
+  "Nr. {n}": ["No. {n}", "شماره‌ی {n}"],
+  "{n} besked": ["{n} message", "{n} پیام"],
+  "{n} beskeder": ["{n} messages", "{n} پیام"],
+  "Skriv et navn, en e-mailadresse, et telefonnummer, et medarbejdernummer eller et ord fra en besked.": [
+    "Type a name, an email address, a phone number, an employee number or a word from a message.",
+    "یک نام، نشانی ایمیل، شماره‌ی تلفن، شماره‌ی کارمند یا واژه‌ای از یک پیام بنویسید.",
+  ],
+  "{date} kl. {time}": ["{date} at {time}", "{date}، ساعت {time}"],
   "{n} nye beskeder": ["{n} new messages", "{n} پیام تازه"],
   "{name}, {role}. Min konto": ["{name}, {role}. My account", "{name}، {role}. حساب من"],
   "Se sitet": ["View site", "دیدن سایت"],

@@ -1,3 +1,5 @@
+import { makeT } from "@/lib/panel-i18n";
+import { COMMON } from "@/lib/panel-i18n/common";
 import { ABSENCE_LABEL, FLAG_LABEL, type StaffLang } from "@/lib/staff-copy";
 import { kronerCell, signedDecimal, staffCsv } from "@/lib/staff-csv";
 import { myRecord } from "@/lib/staff-db";
@@ -150,8 +152,11 @@ export async function GET(request: Request) {
       day.absence
         ? `${ABSENCE_LABEL[lang][day.absence.kind]}${day.absence.half_day ? ` (${words.half})` : ""}`
         : null,
-      day.holiday,
-      day.flags.map((flag) => FLAG_LABEL[lang][flag]).join(", ") || null,
+      /* The holiday is named in Danish or Norwegian by lib/staff-time.ts; the
+         English and Persian sheets name it in their own words, from the
+         panel's table of the same names, as the clock's screen does. */
+      day.holiday && lang !== "da" ? makeT(lang, COMMON)(day.holiday) : day.holiday,
+      day.flags.map((flag) => FLAG_LABEL[lang][flag]).join(lang === "fa" ? "، " : ", ") || null,
       touched ? words.yes : null,
     ]);
   }

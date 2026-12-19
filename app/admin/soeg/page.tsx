@@ -3,13 +3,25 @@ import Link from "next/link";
 
 import { shortWhen } from "@/components/admin/parts";
 import { BUTTON, CARD, INPUT, PAGE_TITLE, SEARCH_ROW } from "@/components/admin/tokens";
+import PanelFrame from "@/components/admin/PanelFrame";
 import { requireAdmin } from "@/lib/admin-auth";
 import { searchContacts, searchEnquiries } from "@/lib/db";
+import { asciiDigits } from "@/lib/digits";
+import { LOCALE, type T } from "@/lib/panel-i18n";
+import { CHROME } from "@/lib/panel-i18n/chrome";
+import { COMMON } from "@/lib/panel-i18n/common";
+import { panelT } from "@/lib/panel-i18n/server";
 import { EMPLOYMENT_LABEL } from "@/lib/staff-copy";
 import { adminSearchStaff } from "@/lib/staff-db";
 import { getTeam } from "@/lib/team";
 
-export const metadata: Metadata = { title: "Søg" };
+/* The frame's search box opens this page, so it speaks the frame's
+   language (19 December 2026): in Persian it opened in Danish. What it
+   finds stays as it was written. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await panelT(CHROME);
+  return { title: t("Søg") };
+}
 export const dynamic = "force-dynamic";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -25,9 +37,29 @@ const ROW =
  * nothing. This one asks every part at once; the lists keep their own
  * filters, which narrow what is already on the screen.
  */
+/* A result's time in the reader's language; Danish keeps the panel's form. */
+const whenIn = (t: T, iso: string) =>
+  t.lang === "da"
+    ? shortWhen(iso)
+    : t("{date} kl. {time}", {
+        date: new Intl.DateTimeFormat(LOCALE[t.lang], {
+          day: "numeric",
+          month: "short",
+          timeZone: "Europe/Copenhagen",
+        }).format(new Date(iso)),
+        time: new Intl.DateTimeFormat(LOCALE[t.lang], {
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+          timeZone: "Europe/Copenhagen",
+        }).format(new Date(iso)),
+      });
+
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Query> }) {
   await requireAdmin();
-  const q = scalar((await searchParams).q)
+  const t = await panelT(CHROME, COMMON);
+  /* Digits typed on a Persian keyboard are the same digits. */
+  const q = asciiDigits(scalar((await searchParams).q))
     .trim()
     .slice(0, 120);
   const [enquiries, contacts, staff, team] = q
@@ -62,7 +94,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               href={more}
               className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-200 hover:text-paper"
             >
-              Se alle
+              {t("Se alle")}
             </Link>
           )}
         </h2>
@@ -71,24 +103,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     );
 
   return (
+    <PanelFrame t={t}>
     <div className="space-y-6">
       <header>
-        <h1 className={PAGE_TITLE}>Søg</h1>
+        <h1 className={PAGE_TITLE}>{t("Søg")}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-paper/75">
-          Beskeder, kontakter, medarbejdere og teamet på én gang.
+          {t("Beskeder, kontakter, medarbejdere og teamet på én gang.")}
         </p>
       </header>
       <form
         key={q}
         role="search"
-        aria-label="Søg i panelet"
+        aria-label={t("Søg i panelet")}
         method="get"
         action="/admin/soeg"
         className={SEARCH_ROW}
       >
         <div className="min-w-0">
           <label htmlFor="panel-search" className="sr-only">
-            Søg efter navn, e-mail, telefon, nummer eller tekst
+            {t("Søg efter navn, e-mail, telefon, nummer eller tekst")}
           </label>
           <input
             id="panel-search"
@@ -97,24 +130,24 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             defaultValue={q}
             maxLength={120}
             autoFocus={!q}
-            placeholder="Navn, e-mail, telefon, nummer eller tekst"
+            placeholder={t("Navn, e-mail, telefon, nummer eller tekst")}
             className={`${INPUT} w-full placeholder:text-paper/65`}
           />
         </div>
-        <button className={BUTTON}>Søg</button>
+        <button className={BUTTON}>{t("Søg")}</button>
       </form>
 
       {q && (
         <p className="text-sm tabular-nums text-paper/75" data-search-total={found}>
           {found === 0
-            ? `Intet fundet for “${q}”.`
-            : `${found.toLocaleString("da-DK")} ${found === 1 ? "resultat" : "resultater"} for “${q}”`}
+            ? t("Intet fundet for “{q}”.", { q })
+            : t.n("{n} resultat for “{q}”", "{n} resultater for “{q}”", found, { q })}
         </p>
       )}
 
       {enquiries &&
         section(
-          "Beskeder",
+          t("Beskeder|indbakke"),
           enquiries.total,
           enquiries.total > enquiries.items.length
             ? `/admin/beskeder?status=all&q=${encodeURIComponent(q)}`
@@ -126,7 +159,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   <span className="block truncate text-sm font-semibold group-hover:text-brand-200">
                     {item.name}
                     {item.company && (
-                      <span className="font-normal text-paper/70">, {item.company}</span>
+                      <span className="font-normal text-paper/70">
+                        {t.lang === "fa" ? "، " : ", "}
+                        {item.company}
+                      </span>
                     )}
                   </span>
                   <span className="block truncate text-[13px] leading-5 text-paper/75">
@@ -137,7 +173,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   dateTime={item.created_at}
                   className="whitespace-nowrap text-[13px] tabular-nums text-paper/70"
                 >
-                  {shortWhen(item.created_at)}
+                  {whenIn(t, item.created_at)}
                 </time>
               </Link>
             </li>
@@ -146,7 +182,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {contacts &&
         section(
-          "Kontakter",
+          t("Kontakter"),
           contacts.total,
           contacts.total > contacts.items.length
             ? `/admin/kontakter?q=${encodeURIComponent(q)}`
@@ -159,11 +195,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     {contact.name || contact.email}
                   </span>
                   <span className="block truncate text-[13px] leading-5 text-paper/75">
-                    {[contact.email, contact.company, contact.phone].filter(Boolean).join(", ")}
+                    {t.join([contact.email, contact.company, contact.phone].filter((part): part is string => Boolean(part)))}
                   </span>
                 </span>
                 <span className="whitespace-nowrap text-[13px] tabular-nums text-paper/70">
-                  {contact.enquiryCount} {contact.enquiryCount === 1 ? "besked" : "beskeder"}
+                  {t.n("{n} besked", "{n} beskeder", contact.enquiryCount)}
                 </span>
               </Link>
             </li>
@@ -171,7 +207,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         )}
 
       {section(
-        "Medarbejdere",
+        t("Medarbejdere"),
         staff.length,
         null,
         staff.map((person) => (
@@ -180,20 +216,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold group-hover:text-brand-200">
                   {person.name}
-                  {!person.active && <span className="font-normal text-paper/70"> (fratrådt)</span>}
+                  {!person.active && (
+                    <span className="font-normal text-paper/70"> {t("(fratrådt)")}</span>
+                  )}
                 </span>
                 <span className="block truncate text-[13px] leading-5 text-paper/75">
-                  {[
-                    `Nr. ${person.number}`,
-                    person.title,
-                    EMPLOYMENT_LABEL.da[person.employment].toLowerCase(),
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
+                  {t.join(
+                    [
+                      t("Nr. {n}", { n: person.number }),
+                      person.title,
+                      t(EMPLOYMENT_LABEL.da[person.employment]).toLocaleLowerCase(
+                        t.lang === "fa" ? "fa" : t.lang === "en" ? "en-GB" : "da-DK",
+                      ),
+                    ].filter((part): part is string => Boolean(part)),
+                  )}
                 </span>
               </span>
               <span className="whitespace-nowrap text-[13px] text-paper/70">
-                {person.phone ?? ""}
+                {/* Its groups keep their order in a right-to-left line. */}
+                {person.phone ? <bdi dir="ltr">{person.phone}</bdi> : ""}
               </span>
             </Link>
           </li>
@@ -202,7 +243,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {q &&
         section(
-          "Teamet på sitet",
+          t("Teamet på sitet"),
           people.length,
           null,
           people.map((person) => (
@@ -213,7 +254,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     {person.name}
                   </span>
                   <span className="block truncate text-[13px] leading-5 text-paper/75">
-                    {person.role.da}
+                    {t.lang === "en" ? person.role.en : person.role.da}
                   </span>
                 </span>
                 <span />
@@ -224,10 +265,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {!q && (
         <p className="text-sm text-paper/75">
-          Skriv et navn, en e-mailadresse, et telefonnummer, et medarbejdernummer eller et ord fra
-          en besked.
+          {t(
+            "Skriv et navn, en e-mailadresse, et telefonnummer, et medarbejdernummer eller et ord fra en besked.",
+          )}
         </p>
       )}
     </div>
+    </PanelFrame>
   );
 }

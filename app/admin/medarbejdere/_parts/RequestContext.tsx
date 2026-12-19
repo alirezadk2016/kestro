@@ -6,7 +6,9 @@ import { hm, names } from "./shared";
 
 const days = (t: T, value: number) =>
   t.n("{days} dag", "{days} dage", value, {
-    days: t.d(value.toLocaleString(t.lang === "da" ? "da-DK" : "en-GB", { maximumFractionDigits: 2 })),
+    /* The language's own decimal sign: "2,5", "2.5", «۲٫۵» (Persian had
+       a Latin point between Persian digits until 19 December 2026). */
+    days: t.num(Math.round(value * 100) / 100),
   });
 
 /** Beside a leave request: what answering it means (13 December 2026). */

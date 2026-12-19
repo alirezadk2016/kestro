@@ -2399,7 +2399,10 @@ export default function StaffClock({ view }: { view: StaffView }) {
                               : "text-ink-900"
                           } ${key === "number" || key === "phone" ? "tabular-nums" : ""}`}
                         >
-                          {value}
+                          {/* A phone number keeps its order: inside a Persian
+                              line "+45 20 30 40 50" was drawn "50 40 30 20 45+"
+                              (19 December 2026). */}
+                          {key === "phone" ? <bdi dir="ltr">{value}</bdi> : value}
                         </dd>
                       </div>
                     ))}
@@ -3061,7 +3064,7 @@ function PinSection({ lang }: { lang: StaffLang }) {
             name="current"
             type="password"
             inputMode="numeric"
-            pattern="[0-9]{6}"
+            pattern="[0-9۰-۹٠-٩]{6}"
             autoComplete="current-password"
             required
             minLength={6}
@@ -3078,7 +3081,7 @@ function PinSection({ lang }: { lang: StaffLang }) {
             name="next"
             type="password"
             inputMode="numeric"
-            pattern="[0-9]{6}"
+            pattern="[0-9۰-۹٠-٩]{6}"
             autoComplete="new-password"
             required
             minLength={6}

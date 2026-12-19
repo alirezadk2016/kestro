@@ -11,6 +11,7 @@ import { myChangePin } from "@/lib/staff-db";
 import { denied, reply, staffJson } from "@/lib/staff-request";
 import { clientIp } from "@/lib/visits";
 import { cookies } from "next/headers";
+import { asciiDigits } from "@/lib/digits";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,9 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const body = await staffJson(request);
   if (body instanceof NextResponse) return body;
+  /* Typed on a Persian keyboard: the same digits. */
+  for (const key of ["current", "next"] as const)
+    if (typeof body[key] === "string") body[key] = asciiDigits(body[key]);
   if (!pinShaped(body.current) || !pinShaped(body.next))
     return reply({ ok: false, reason: "wrong" }, 422);
   try {

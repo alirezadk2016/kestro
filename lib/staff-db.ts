@@ -87,6 +87,7 @@ import {
   type LeaderRight,
   type LeaderRights,
 } from "@/lib/staff-rights";
+import { asciiDigits } from "@/lib/digits";
 
 /*
  * The time clock's records (28 November 2026).
@@ -855,12 +856,12 @@ async function terminalOnly(): Promise<{ id: string; label: string }> {
  * active, the link is on, and neither the PIN generation nor the link's own
  * has moved since it was made.
  */
-async function feedOnly(token: string): Promise<{ id: string; number: number }> {
+async function feedOnly(token: string): Promise<{ id: string; number: number; lang: StaffLang }> {
   const link = readCalendarFeedToken(token);
   if (!link || !sql) throw new StaffDenied("no calendar link");
   await ensureSchema();
   const rows = (await sql`
-    SELECT id, number, active, pin_version, calendar_feed_gen, calendar_feed_on, calendar_feed_pin
+    SELECT id, number, active, pin_version, calendar_feed_gen, calendar_feed_on, calendar_feed_pin, lang
     FROM staff WHERE id = ${link.id}`) as Record<string, unknown>[];
   const row = rows[0];
   const on =
@@ -881,7 +882,7 @@ async function feedOnly(token: string): Promise<{ id: string; number: number }> 
   ) {
     throw new StaffDenied("calendar link no longer valid");
   }
-  return { id: String(row.id), number: Number(row.number) };
+  return { id: String(row.id), number: Number(row.number), lang: staffLang(String(row.lang ?? "")) };
 }
 
 /*
@@ -1188,7 +1189,8 @@ async function checkPin(
 
 /** An employee number or a username, as typed on the login form. */
 export function loginIdentifier(value: string): { number: number } | { username: string } | null {
-  const text = value.trim().toLowerCase();
+  /* A number typed on a Persian keyboard (۱۲۵) is the number 125. */
+  const text = asciiDigits(value).trim().toLowerCase();
   if (/^\d{1,5}$/.test(text)) return { number: Number(text) };
   if (USERNAME.test(text)) return { username: text };
   return null;
@@ -1281,7 +1283,7 @@ export async function staffRequestPinCode(
     VALUES (${randomUUID()}, ${staff.id}, ${hashPin(code)},
             now() + ${`${CODE_MINUTES} minutes`}::interval)`;
   await audit(staff.id, "staff", "pin:code");
-  await sendPinCode(staff.email, code, CODE_MINUTES);
+  await sendPinCode(staff.email, code, CODE_MINUTES, staff.lang);
   return "sent";
 }
 
@@ -1663,7 +1665,8 @@ export type BoardRow = StaffMember & {
 export async function adminSearchStaff(query: string): Promise<StaffMember[]> {
   await adminOnly("searching the employees");
   if (!sql) return [];
-  const term = query.trim().slice(0, 80);
+  /* A number or a phone typed in Persian digits finds the same people. */
+  const term = asciiDigits(query.trim().slice(0, 80));
   if (!term) return [];
   await ensureSchema();
   const pattern = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
@@ -2979,9 +2982,11 @@ export type FeedShift = {
  * from eight weeks back, and nothing else. A shift added appears, one
  * removed disappears, on the calendar's next fetch.
  */
-export async function feedShifts(token: string): Promise<{ number: number; shifts: FeedShift[] }> {
+export async function feedShifts(
+  token: string,
+): Promise<{ number: number; lang: StaffLang; shifts: FeedShift[] }> {
   const owner = await feedOnly(token);
-  if (!sql) return { number: owner.number, shifts: [] };
+  if (!sql) return { number: owner.number, lang: owner.lang, shifts: [] };
   const from = addDays(localDate(new Date()), -56);
   const rows = (await sql`
     SELECT s.date::text AS date, s.start_time, s.end_time, s.break_minutes, s.note, s.task,
@@ -2997,6 +3002,8 @@ export async function feedShifts(token: string): Promise<{ number: number; shift
       AND (calendar_feed_read_at IS NULL OR calendar_feed_read_at < now() - interval '5 minutes')`;
   return {
     number: owner.number,
+    /* The language the employee's clock shows, for the calendar's words. */
+    lang: owner.lang,
     shifts: rows.map((row) => ({
       date: String(row.date),
       start: String(row.start_time),

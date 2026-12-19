@@ -67,8 +67,14 @@ const FILES = {
   /* The panel's frame, in the section's language while it is open. */
   "components/admin/AdminNav.tsx": ["CHROME"],
   "components/admin/AdminFrame.tsx": ["CHROME"],
+  /* The panel's not-found, error and loading screens, in the frame's language. */
+  "app/admin/not-found.tsx": ["CHROME"],
+  "app/admin/error.tsx": ["CHROME"],
+  "app/admin/loading.tsx": ["CHROME"],
   /* The accounts page and the sign-in, which the section's notice leads to. */
   "app/admin/konti/page.tsx": ["ACCOUNTS"],
+  /* The search page, which the frame's search box opens. */
+  "app/admin/soeg/page.tsx": ["CHROME", "COMMON"],
   "components/admin/LoginWall.tsx": ["ACCOUNTS"],
   "lib/panel-i18n/accounts.ts": ["ACCOUNTS"],
 };

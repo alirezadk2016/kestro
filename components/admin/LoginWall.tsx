@@ -334,7 +334,7 @@ export default function LoginWall({
                 id="login-code"
                 name="code"
                 inputMode="numeric"
-                pattern="[0-9 ]{6,7}"
+                pattern="[0-9۰-۹٠-٩ ]{6,7}"
                 maxLength={7}
                 required
                 autoComplete="one-time-code"
@@ -387,7 +387,7 @@ export default function LoginWall({
                 id="setup-code"
                 name="code"
                 inputMode="numeric"
-                pattern="[0-9 ]{6,7}"
+                pattern="[0-9۰-۹٠-٩ ]{6,7}"
                 maxLength={7}
                 required
                 autoComplete="one-time-code"

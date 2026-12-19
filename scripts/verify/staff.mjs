@@ -3807,6 +3807,8 @@ await step("the staff section reads in English and in Persian, right to left", a
     /* The section's notice ("Opret din egen konto") leads here, and it
        answered in Danish until 19 December 2026. */
     "/admin/konti",
+    /* The frame's search box opens this, with what it found. */
+    "/admin/soeg?q=Sprog",
   ];
   for (const viewport of [
     { width: 390, height: 844 },
@@ -3999,6 +4001,9 @@ await step("the time clock reads in Persian, right to left", async () => {
     await page.waitForLoadState("networkidle");
     assert.equal(await page.evaluate(() => document.documentElement.lang), "fa", label);
     assert.equal(await page.evaluate(() => document.documentElement.dir), "rtl", label);
+    /* The tab's name too (19 December 2026: it read "Kestro stempelur"). */
+    await page.waitForFunction(() => document.title.length > 0);
+    assert.ok(/[\u0600-\u06FF]/.test(await page.title()), `${label}: the title in Persian`);
     const text = await page.innerText("body");
     const left = foreign.filter((sentence) => text.includes(sentence));
     assert.deepEqual(left, [], `${label}: Danish or English left on the screen`);
@@ -4041,7 +4046,14 @@ await step("the time clock reads in Persian, right to left", async () => {
     await check(phone.page, "sign-in");
     await phone.page.goto(base + "/medarbejder/terminal");
     await check(phone.page, "tablet not set up");
-    await signIn(phone.page, sara);
+    /* The number and the PIN as a Persian keyboard types them (19 December
+       2026: «۱۲۵» read as neither a number nor a username until then). */
+    const persianDigits = (text) => text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]);
+    await phone.page.goto(base + "/medarbejder");
+    await phone.page.fill("#staff-number", persianDigits(sara.number));
+    await phone.page.fill("#staff-pin", persianDigits(sara.pin));
+    await phone.page.click("main button[type=submit]");
+    await phone.page.waitForSelector("[data-staff-state]");
     await check(phone.page, "stempl");
     for (const tab of ["vagter", "anmod", "beskeder"]) {
       await openTab(phone.page, tab);

@@ -4,6 +4,7 @@ import { STAFF_COOKIE, issueStaffSession, secureCookie, staffConfigured } from "
 import { loginIdentifier, staffRequestPinCode, staffResetPinWithCode } from "@/lib/staff-db";
 import { reply, staffJson, text } from "@/lib/staff-request";
 import { clientIp } from "@/lib/visits";
+import { asciiDigits } from "@/lib/digits";
 
 export const runtime = "nodejs";
 
@@ -32,8 +33,9 @@ export async function POST(request: Request) {
   if (body.op === "reset") {
     const result = await staffResetPinWithCode(
       identifier,
-      text(body.code, 6),
-      text(body.pin, 6),
+      /* A code and a PIN typed on a Persian keyboard: the same digits. */
+      asciiDigits(text(body.code, 6)),
+      asciiDigits(text(body.pin, 6)),
       ip,
     );
     if (!result.ok) {

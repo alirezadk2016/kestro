@@ -30,9 +30,13 @@ export const staffLang = (value: string | undefined): StaffLang =>
  * they are the clock's words and read in Persian; a name the manager typed
  * stays as typed, and Danish and English show the stored name as before.
  */
-const SEEDED_TYPE_FA: Record<string, string> = { Tidlig: "صبح", Dag: "روز", Sen: "عصر" };
+const SEEDED_TYPE: Record<"en" | "fa", Record<string, string>> = {
+  /* English since 19 December 2026, as the panel in English names them. */
+  en: { Tidlig: "Early", Dag: "Day", Sen: "Late" },
+  fa: { Tidlig: "صبح", Dag: "روز", Sen: "عصر" },
+};
 export const shiftTypeName = (name: string, lang: StaffLang) =>
-  lang === "fa" ? (SEEDED_TYPE_FA[name] ?? name) : name;
+  lang === "da" ? name : (SEEDED_TYPE[lang][name] ?? name);
 
 /** Each language in its own words, for the switch. */
 export const STAFF_LANG_NAME: Record<StaffLang, string> = {
@@ -662,6 +666,11 @@ export const STAFF_COPY = {
     unavailable: "Stempeluret er ikke sat op endnu. Kontakt din leder.",
     logout: "Log ud",
     language: "Sprog",
+    /** The calendar on the phone: its name and each shift's title. */
+    calendarTitle: "Vagt hos Kestro",
+    /** The browser tab's name and the name an iPhone gives the installed clock. */
+    pageTitle: "Kestro stempelur",
+    homeTitle: "Stempelur",
     /** Between two parts of a line the screen composes ("Arbejdet, december"). */
     comma: ", ",
     statusOut: "Ikke stemplet ind",
@@ -1309,6 +1318,9 @@ export const STAFF_COPY = {
     unavailable: "The time clock is not set up yet. Contact your manager.",
     logout: "Sign out",
     language: "Language",
+    calendarTitle: "Shift at Kestro",
+    pageTitle: "Kestro time clock",
+    homeTitle: "Time clock",
     comma: ", ",
     statusOut: "Not clocked in",
     statusIn: "Clocked in since",

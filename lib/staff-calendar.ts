@@ -72,13 +72,24 @@ function fold(line: string): string {
   return parts.join("\r\n ");
 }
 
+/* A shift's break and the joint between its type and task in the
+   employee's language (19 December 2026: a Persian employee's phone
+   calendar said "Pause 30 min." under a Danish title). The caller gives
+   the title and the type's name already in that language. */
+const WORDS = {
+  da: { pause: (minutes: number) => `Pause ${minutes} min.`, joint: ", " },
+  en: { pause: (minutes: number) => `Break ${minutes} min`, joint: ", " },
+  fa: { pause: (minutes: number) => `استراحت ${minutes} دقیقه`, joint: "، " },
+} as const;
+
 export function shiftsCalendar(
   shifts: CalendarShift[],
   owner: number,
   stamp: Date,
   title: string,
-  options: { refresh?: boolean } = {},
+  options: { refresh?: boolean; lang?: "da" | "en" | "fa" } = {},
 ): string {
+  const words = WORDS[options.lang ?? "da"];
   const now = stamp
     .toISOString()
     .replace(/[-:]/g, "")
@@ -94,7 +105,7 @@ export function shiftsCalendar(
     ...TIMEZONE,
   ];
   for (const shift of shifts) {
-    const detail = [shift.break ? `Pause ${shift.break} min.` : "", shift.note ?? ""].filter(
+    const detail = [shift.break ? words.pause(shift.break) : "", shift.note ?? ""].filter(
       Boolean,
     );
     lines.push(
@@ -105,7 +116,7 @@ export function shiftsCalendar(
       `DTEND;TZID=Europe/Copenhagen:${local(shift.date, shift.end)}`,
       `SUMMARY:${escape(
         [shift.type, shift.task].some(Boolean)
-          ? `${title}: ${[shift.type, shift.task].filter(Boolean).join(", ")}`
+          ? `${title}: ${[shift.type, shift.task].filter(Boolean).join(words.joint)}`
           : title,
       )}`,
       ...(detail.length ? [`DESCRIPTION:${escape(detail.join(" "))}`] : []),

@@ -23,9 +23,10 @@ import { CHROME } from "@/lib/panel-i18n/chrome";
  * between the inbox and the staff section on the client turns the frame
  * without a request.
  */
-/* The accounts page joined on 19 December 2026: the Persian notice's
-   "create your own account" opened it in Danish. */
-const SECTIONS = ["/admin/medarbejdere", "/admin/konti"];
+/* The accounts page and the search joined on 19 December 2026: the
+   Persian notice's "create your own account" and the frame's own search
+   box opened them in Danish. */
+const SECTIONS = ["/admin/medarbejdere", "/admin/konti", "/admin/soeg"];
 const inSection = (pathname: string) =>
   SECTIONS.some((section) => pathname === section || pathname.startsWith(`${section}/`));
 

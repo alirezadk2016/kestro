@@ -60,7 +60,6 @@ import {
 } from "@/lib/staff-time";
 
 export const metadata: Metadata = {
-  title: "Kestro stempelur",
   robots: { index: false, follow: false, nocache: true },
 };
 const PENDING_WORD = { da: "afventer", en: "pending", fa: "در انتظار بررسی" } as const;
@@ -195,9 +194,11 @@ export default async function StaffPage({
       : `${names.slice(0, -1).join(lang === "fa" ? "، " : ", ")} ${AND_WORD[lang]} ${names.at(-1)}`;
   };
   /* Public holidays are named in Danish or Norwegian by lib/staff-time.ts;
-     Persian reads them in Persian, from the panel's table of the same names. */
+     English and Persian read them in their own words, from the panel's
+     table of the same names (English showed "Juleaften" until 19 December
+     2026, while the panel in English said "Christmas Eve"). */
   const holidayIn = (name: string | null) =>
-    name && lang === "fa" ? makeT("fa", COMMON)(name) : name;
+    name && lang !== "da" ? makeT(lang, COMMON)(name) : name;
   const when = (iso: string) => `${shortDate(localDate(iso), lang)} ${localTime(iso)}`;
   const sentAt = new Map(record.shifts.map((shift) => [shift.date, shift.updated_at ?? ""]));
   const together =
@@ -788,7 +789,16 @@ export default async function StaffPage({
       phone: record.me.phone,
       phoneShared: !record.me.phone_hidden,
       emergency:
-        [record.me.emergency_name, record.me.emergency_phone].filter(Boolean).join(t.comma) || null,
+        [
+          record.me.emergency_name,
+          /* Isolated left to right (LRI … PDI): in a Persian line the groups
+             of a phone number were drawn in reverse order. */
+          record.me.emergency_phone && lang === "fa"
+            ? `\u2066${record.me.emergency_phone}\u2069`
+            : record.me.emergency_phone,
+        ]
+          .filter(Boolean)
+          .join(t.comma) || null,
     },
     missingEnd,
     missingEndDates,
@@ -822,7 +832,7 @@ export default async function StaffPage({
         worked: day.workedMinutes,
         owed: day.owedMinutes,
         absence: day.absence ? ABSENCE_LABEL[lang][day.absence.kind] : null,
-        holiday: day.holiday,
+        holiday: holidayIn(day.holiday),
         today: day.date === today,
       })),
     },
@@ -927,7 +937,7 @@ export default async function StaffPage({
             label: `${weekdays[weekday(day.date)]} ${shortDate(day.date, lang)}`,
             weekdayShort: upper(weekdays[weekday(day.date)]),
             dayNumber: Number(day.date.slice(8)),
-            holiday: day.holiday,
+            holiday: holidayIn(day.holiday),
             absence: day.absence ? ABSENCE_LABEL[lang][day.absence.kind] : null,
             in: day.shifts[0] ? localTime(day.shifts[0].start) : null,
             /* A shift still running reads "03:26–nu", not "03:26–?". */

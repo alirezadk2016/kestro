@@ -10,6 +10,7 @@ import {
 import { loginIdentifier, staffLogin } from "@/lib/staff-db";
 import { reply, staffJson } from "@/lib/staff-request";
 import { clientIp } from "@/lib/visits";
+import { asciiDigits } from "@/lib/digits";
 
 export const runtime = "nodejs";
 
@@ -28,8 +29,10 @@ export async function POST(request: Request) {
   /* Neither a number nor a username (a full name, one letter): said as such,
      since it is the employee's typing, not a guess at an account. */
   if (!identifier) return reply({ ok: false, reason: "identifier" }, 401);
-  if (!pinShaped(body.pin)) return reply({ ok: false, reason: "wrong" }, 401);
-  const result = await staffLogin(identifier, body.pin, clientIp(request.headers));
+  /* A PIN typed on a Persian keyboard (۴۸۲۹۱۷) is the same six digits. */
+  const pin = typeof body.pin === "string" ? asciiDigits(body.pin) : body.pin;
+  if (!pinShaped(pin)) return reply({ ok: false, reason: "wrong" }, 401);
+  const result = await staffLogin(identifier, pin, clientIp(request.headers));
   if (!result.ok) {
     const status =
       result.reason === "ip" || result.reason === "locked"
