@@ -381,7 +381,7 @@ export const practicalGuides: PracticalGuide[] = [
       en: "Slow computer? Check CPU, RAM and disk in Windows | Kestro",
     },
     metaDescription: {
-      da: "Langsom computer? Tjek CPU, RAM og disk i Jobliste, og find det program, der bremser. Følg guiden trin for trin, før du bruger penge på nye dele.",
+      da: "Langsom computer eller pc? Tjek CPU, RAM og disk i Jobliste, og find det program, der bremser. Følg guiden trin for trin, før du køber nyt udstyr.",
       en: "Slow computer? Check CPU, RAM and disk usage. Find the busy app, then follow the steps to decide what to do before you choose new parts.",
     },
     summary: {

@@ -1967,6 +1967,41 @@ Read again at the weekly reading of 21 December; a category on a young
 domain moves slowly, and links from other sites weigh more than anything
 on the page.
 
+## Search Console, week of 13 December — read 21 December 2026
+
+Rule 14, compared with the week before. The figures stay out of this public
+file; the owner has them in the report.
+
+- **Worse on the whole.** Clicks, impressions and the click rate fell, and
+  the average position slipped a little, most of it on 18 and 19 December.
+  The fall is in the English guides read from other countries, above all
+  "HDD or SSD"; Denmark's impressions held almost level, so its share
+  rose. No page is changed for a week's dip that is mostly outside Denmark.
+- **Now in the results:** `/produkter/skaerme` (the "brugte skærme",
+  "brugt skærm", "brugte computerskærme" and "brugt monitor" searches,
+  around position 25), `/produkter/baerbare-computere`,
+  `/modeller/lenovo-thinkpad-x13-gen-2` and the Danish slow-computer
+  guide. The note of 14 December read their absence as an indexing
+  problem; the work of 16 December and the owner's indexing requests have
+  them showing. Read the categories again in two weeks.
+- **"langsom pc" and "langsom computer"** reach both the English guide
+  (higher) and the Danish one (around position 80). Same intent in two
+  languages is the hreflang pair, not cannibalisation (rule 1). The Danish
+  title already opens with "Langsom computer"; its description now says
+  "Langsom computer eller pc?" (rule 5, measured: 146 characters, 898 px),
+  and "langsom pc" is in the keyword map as a secondary of the guide.
+- **New searches without a page, left alone:** "computervogn" (a product
+  Kestro does not sell, rule 2), "x1 carbon" and "thinkpad x1 carbon"
+  without a generation, which land on the Gen 9 and Gen 10 pages. A series
+  page for X1 Carbon would be a new route and needs the owner's yes; one
+  week's handful of impressions is not the evidence for it.
+- **Two addresses for one search:** the brand, Danish and English pairs of
+  one model or guide (hreflang), and generic "arbejdsstationer" spread over
+  three category pages far down. None is cannibalisation.
+- **Old mixed addresses** (`/en/modeller/…`, `/en/produkter/gaming`) still
+  draw a few impressions; each answers with one 301 to its English address,
+  so they drain by themselves.
+
 ## Directories — 17 December 2026
 
 The list of directories and listings, the listing kit and a tracker are in
