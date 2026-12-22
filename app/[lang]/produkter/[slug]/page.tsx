@@ -170,7 +170,8 @@ export default async function CategoryPage(props: {
   /*
    * The category as a collection, not just a page with a breadcrumb.
    *
-   * Model pages already publish Product. What was missing was anything saying
+   * Model pages publish a ProductModel (as a Thing, not a Product, since there
+   * is no price to offer; see the model page). What was missing was anything saying
    * which products this page collects, so the commercial tree read as a set of
    * unconnected product pages under some prose. ItemList is what ties them
    * together, and the positions come from the same list the page renders below,

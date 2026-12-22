@@ -269,6 +269,19 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       /*
+       * The project's vercel.app addresses, out of the index (22 December
+       * 2026). kestro-tau.vercel.app and the other aliases Vercel gives a
+       * production deploy serve every page www.kestro.dk serves, and Vercel
+       * marks only preview deploys noindex. The canonical already names
+       * www.kestro.dk; this makes the copies say so to a crawler that never
+       * reads a page, so only one address can rank.
+       */
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: ".*\\.vercel\\.app" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      /*
        * The installed app's worker, never from a cache.
        *
        * A browser checks this file for a new version on every navigation in

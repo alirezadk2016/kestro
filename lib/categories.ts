@@ -239,13 +239,13 @@ export const categories: Category[] = [
       en: "Refurbished business monitors for fixed desks, 22 to 27 inch",
     },
     metaTitle: {
-      da: "Brugte skærme til kontoret – 22 til 27 tommer | Kestro",
+      da: "Brugte skærme – refurbished, 22 til 27 tommer | Kestro",
       /* "business" (16 December 2026): the English searches that reach this
          page ask for business and enterprise monitors. */
       en: "Refurbished business monitors — 22 to 27 inch | Kestro",
     },
     metaDescription: {
-      da: "Brugte kontorskærme fra Dell, HP og Lenovo i 22 til 27 tommer, tjekket for døde pixels og leveret sammen med maskiner og docks. Tilbud på skrift.",
+      da: "Brugte og refurbished kontorskærme fra Dell, HP og Lenovo i 22 til 27 tommer. Tjekket for døde pixels og sendt med maskiner og docks. Skriv til os.",
       en: "Used office monitors from Dell, HP and Lenovo, 22 to 27 inch, checked for dead pixels and delivered with the machines and docks. A written quote.",
     },
     intro: {

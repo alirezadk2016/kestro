@@ -2002,6 +2002,57 @@ file; the owner has them in the report.
   draw a few impressions; each answers with one 301 to its English address,
   so they drain by themselves.
 
+## SEO bug hunt — 22 December 2026
+
+Asked for by the owner with Search Console's "Generative AI features"
+report on screen. `mak run` on a fresh build, a technical sweep of every
+sitemap page and of every address Search Console showed in the last 30
+days, and the 30 days' queries by page and country.
+
+**Clean:** no rule broken outright. Every one of the 202 sitemap pages
+answers 200 with its own canonical, the right `lang`, hreflang to its pair
+and back with an x-default, and JSON-LD that parses; no page publishes a
+`Product`. Every old address Search Console still shows (`/en/modeller/…`,
+`/en/produkter/gaming`, the half-translated `/en/repairs/…` and
+`/en/services/…`) answers one 301 to its page; a trailing slash is one 308;
+unknown pages answer 404; `kestro.dk` is a 308 to `www`.
+
+**Fixed:**
+
+- **Danish searchers got the English monitor page.** In Denmark
+  "refurbished monitor" reached `/en/products/monitors` and never
+  `/produkter/skaerme`, whose title and description did not say
+  "refurbished", though the keyword map gives the page "refurbished skærme
+  erhverv". The Danish title is now "Brugte skærme – refurbished, 22 til 27
+  tommer | Kestro" (54 characters, 488 px), the description opens "Brugte
+  og refurbished kontorskærme" (147 characters, 917 px), and "refurbished
+  monitor" is in the keyword map as the page's secondary.
+- **The vercel.app copies of the site were indexable.** The aliases Vercel
+  gives a production deploy serve every page, and only preview deploys are
+  marked noindex. They now send `X-Robots-Tag: noindex`
+  (`next.config.mjs`), and `attack.mjs` checks both that and that
+  `www.kestro.dk` stays indexable.
+- **The battery page's knowledge graph no longer asks about a warranty**:
+  the owner chose no warranty section, so the node was a question with an
+  answer.
+
+**Accepted, as before:** five descriptions under 145 characters that sit
+at the 920 px limit, and the H1s on /, /kontakt and two guides (owner's
+design, a local keyword that waits on an address).
+
+**Waits on the owner, in Search Console:**
+
+- The tablet categories have carried noindex since 25 November and still
+  draw a few impressions: Google has not crawled them again. URL
+  inspection, then "Request indexing", on `/produkter/tablets` and
+  `/en/products/tablets` lets it see the noindex.
+- The Product snippets report may still list the model pages from before
+  they stopped publishing `Product`; "Validate fix" there clears it.
+- The "Generative AI features" report shows the English "HDD or SSD" guide
+  as nearly all of the site's appearances in AI answers. Nothing to fix:
+  a cited answer gets few clicks by nature, and the guide already answers
+  first.
+
 ## Directories — 17 December 2026
 
 The list of directories and listings, the listing kit and a tracker are in

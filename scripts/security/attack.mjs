@@ -27,6 +27,7 @@
  * exactly where the layer below has to hold on its own.
  */
 import crypto from "node:crypto";
+import http from "node:http";
 import { readFile } from "node:fs/promises";
 import process from "node:process";
 import vm from "node:vm";
@@ -1026,6 +1027,24 @@ async function main() {
     const { headers } = await ask("/admin");
     const value = headers.get("x-robots-tag") ?? "";
     record("headers", "panel is noindex", value.includes("noindex"), value || "missing");
+  }
+  {
+    /* The vercel.app copies of the site stay out of the index, www does not. */
+    /* fetch() will not send a Host of its own choosing; node:http will. */
+    const copy = await new Promise((resolve) => {
+      const request = http.get(
+        `${ORIGIN}/produkter`,
+        { headers: { host: "kestro-tau.vercel.app" } },
+        (response) => {
+          response.resume();
+          resolve(String(response.headers["x-robots-tag"] ?? ""));
+        },
+      );
+      request.on("error", () => resolve(""));
+    });
+    record("headers", "vercel.app copy is noindex", copy.includes("noindex"), copy || "missing");
+    const own = (await ask("/produkter")).headers.get("x-robots-tag") ?? "";
+    record("headers", "the site itself is indexable", !own.includes("noindex"), own || "none");
   }
 
   /* ---- The page every scanner sees ------------------------------------- */
