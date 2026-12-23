@@ -233,8 +233,14 @@ export default function Hero({ lang }: { lang: Lang }) {
                   without pinning the block to a pixel offset, and it is held
                   back until 2xl: below that the frame has no spare height to
                   give, and asking for it only makes the box taller than the
-                  photograph's own ratio, which is paid for in cropped sides. */
-          className="home-hero-copy-wrap relative z-10 flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-24 2xl:pt-10"
+                  photograph's own ratio, which is paid for in cropped sides.
+                  From 2xl 56px over the title and 64 under the last line
+                  (23 December 2026): 40 and 96 put the headline 47px under
+                  the bar on a 1920 screen, pressed to the ceiling. The two
+                  add up to what they did, so the section keeps the
+                  photograph's ratio and the machine's front edge keeps its
+                  30px over the strip. */
+          className="home-hero-copy-wrap relative z-10 flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-16 2xl:pt-14"
         >
           <Container className="home-hero-copy-container">
             <div className="home-hero-copy max-w-2xl lg:max-w-[54%]">
@@ -309,7 +315,7 @@ export default function Hero({ lang }: { lang: Lang }) {
                 </Button>
               </div>
 
-              <p className="home-hero-status mt-4 max-w-xl text-pretty text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl max-md:[@media(max-height:600px)]:hidden">
+              <p className="home-hero-status mt-4 max-w-xl text-pretty text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl 2xl:max-w-2xl max-md:[@media(max-height:600px)]:hidden">
                 {c.status}{" "}
                 <Link
                   href={localePath("/handelsbetingelser", lang)}

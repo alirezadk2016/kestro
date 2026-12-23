@@ -592,6 +592,39 @@ body {
     }
   }
 
+  /* From lg the bar keeps its quote button on the front page, but quiet
+     (23 December 2026): an outline while the hero's own "Få et tilbud" is
+     on screen, the button blue once that one has slid under the bar. Two
+     solid blue buttons with the same words stood in one screen at 1920.
+     Without scroll-driven animation it is simply the blue button. */
+  @media (min-width: 1024px) {
+    @supports (view-timeline-name: --a) and (timeline-scope: --a) {
+      html:has(.hero-cta) {
+        timeline-scope: --hero-cta;
+      }
+      .hero-cta {
+        view-timeline-name: --hero-cta;
+        view-timeline-inset: 81px 0px;
+      }
+      .header-cta-quiet {
+        animation: header-cta-fill linear both;
+        animation-timeline: --hero-cta;
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+
+  @keyframes header-cta-fill {
+    from {
+      background-color: rgb(255 255 255 / 0);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+    }
+    to {
+      background-color: theme("colors.brand.600");
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0);
+    }
+  }
+
   @keyframes header-cta-in {
     from {
       opacity: 0;
@@ -984,6 +1017,17 @@ body {
        at every width from 768 up. */
     .hero-title {
       font-size: clamp(2rem, 3.3vw, 3.25rem);
+    }
+  }
+
+  /* The one big moment keeps growing past 1576px (23 December 2026, the
+     owner's 1920 screen): held at 52px it was a laptop's headline on a
+     1905px canvas, smaller beside the photograph than its own weight
+     deserves. 3.3vw runs on to 64px at 1940; "erhvervscomputere." still
+     ends on the dark wall, at 750px of the 860 the scrim keeps dark. */
+  @media (min-width: 1600px) {
+    .hero-title {
+      font-size: clamp(3.25rem, 3.3vw, 4rem);
     }
   }
 

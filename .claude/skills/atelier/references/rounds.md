@@ -1133,3 +1133,28 @@ Kept: the fleet's tier numbers (real quantity bands, the subject of the
 heading over them), the quantity chooser's brand ring on the forms (a
 form control's chosen state), the category H1 breaking before
 "computere" at 390 (24 characters at 30px do not fit 358px either way).
+
+## Round 28 (23 December 2026): the front page on the owner's 1920 screen
+
+The owner sent the front page at 1920 and asked for it more professional,
+more luxurious, in better harmony. The photograph stays (the owner's
+rule); what was wrong was everything round it.
+
+1. **Two solid blue "Få et tilbud" in one screen**: the bar's and the
+   hero's. From lg the bar's is an outline while the hero's is on screen
+   and fills blue as that one slides under the bar (a view timeline on the
+   hero's button; without scroll-driven animation it is the blue button).
+2. **The headline was a laptop's**: capped at 52px from 1576px, small on a
+   1905px canvas beside the photograph. It grows on to 64px at 1940
+   (3.3vw); the longest Danish and English lines still end on the dark
+   wall.
+3. **The copy was pressed to the ceiling**: 47px from the bar to the cap
+   height, 106 under the last line. 56 and 64 from 2xl, the same sum, so
+   the section keeps the photograph's ratio and the machine's front edge
+   keeps its 30px over the strip (a first try at 64/80 grew the section and
+   put the laptop on the strip's edge).
+4. **"Status og vilkår" fell to a second line** on its own at 1920; the
+   notice is 2xl wide from 2xl and stands on one line.
+
+Kept: the photograph, its grain and its scrim; the strip's hairline over
+the image's foot.

@@ -433,7 +433,10 @@ export default function Header({ lang }: { lang: Lang }) {
             <Search className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
           <LanguageSwitcher lang={lang} basePath={basePath} />
-          <Link href={localePath("/tilbud", lang)} className={buttonClass("primary")}>
+          <Link
+            href={localePath("/tilbud", lang)}
+            className={`${buttonClass("primary")} ${basePath === "/" ? "header-cta-quiet" : ""}`}
+          >
             {ui.bookCall[lang]}
             <ArrowRight
               className="h-4 w-4 transition-transform group-hover:translate-x-1"
