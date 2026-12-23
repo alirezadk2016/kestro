@@ -255,8 +255,10 @@ export default function Header({ lang }: { lang: Lang }) {
           Fixed by giving the row less to carry rather than by pushing the
           breakpoint up and sending laptops back to the burger menu. The items
           are told not to wrap, the gap tightens below xl, and "Viden" waits
-          for xl (lib/nav.ts, `wide`). The quote button stays at every width:
-          at 1024 px the row has about 16 px to spare, measured.
+          for 1100px (lib/nav.ts, `wide`). The quote button stays at every
+          width. Measured 23 December 2026: the row has 38px to spare at 1024
+          and 76 at 1100, and "Viden" with its gap takes 56; it waited for
+          1280 until then, so a small laptop's bar had no way to the guides.
         */}
         <nav
           aria-label={ui.mainNav[lang]}
@@ -408,7 +410,7 @@ export default function Header({ lang }: { lang: Lang }) {
                 /* aria-current is the half a screen reader hears; the rule
                    below is the half everyone else sees. Both, not either. */
                 aria-current={current ? "page" : undefined}
-                className={`relative ${link.wide ? "hidden xl:inline-flex" : "inline-flex"} min-h-[44px] items-center text-sm transition ${
+                className={`relative ${link.wide ? "hidden min-[1100px]:inline-flex" : "inline-flex"} min-h-[44px] items-center text-sm transition ${
                   current
                     ? "font-semibold text-paper after:absolute after:bottom-[14px] after:left-0 after:right-0 after:h-px after:bg-brand-400"
                     : "font-medium text-paper/75 hover:text-paper"

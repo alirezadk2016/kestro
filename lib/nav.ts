@@ -7,8 +7,8 @@ import type { Localized } from "./i18n";
  * localePath() adds. Keeping one set of slugs keeps one route tree.
  */
 
-/** `wide`: in the bar from xl only. Between 1024 and 1280 px eight words and
-    the search, language and quote controls do not fit on one line. */
+/** `wide`: in the bar from 1100px only. Between 1024 and 1100 px eight words
+    and the search, language and quote controls do not fit on one line. */
 export type NavLink = { href: string; label: Localized; rel?: string; wide?: boolean };
 
 /*

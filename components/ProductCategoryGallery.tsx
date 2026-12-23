@@ -42,6 +42,14 @@ function brandsOf(slug: string, da: boolean) {
   return new Intl.ListFormat(da ? "da" : "en-GB", { type: "conjunction" }).format(names);
 }
 
+/* The span of card `index` of `count` in the six sm tracks: thirds, and
+   a last row of two as halves, of one across. */
+function smSpan(index: number, count: number): string {
+  const rem = count % 3;
+  if (rem === 0 || index < count - rem) return "sm:col-span-2";
+  return rem === 2 ? "sm:col-span-3" : "sm:col-span-6";
+}
+
 export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
   const da = lang === "da";
   const credits = Object.values(categoryMedia).flatMap((media) =>
@@ -58,7 +66,11 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
       <h2 id="product-categories-heading" className="t-h2 font-display font-extrabold text-paper">
         {da ? "Vælg udstyrstype" : "Choose your equipment"}
       </h2>
-      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+      {/* Six tracks from sm, so a last row of two shares the width (three
+          cards of two tracks, then two of three): in three columns, five
+          categories left a hole beside the last two from 640 to 1023
+          (23 December 2026). */}
+      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 lg:grid-cols-5">
         {shown.map((category, index) => {
           const models = getModelsForCategory(category.slug).length;
           /* The category is named "…og tilbehør", but its three models are
@@ -76,7 +88,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
               key={category.slug}
               /* On a phone laptops take the full width, so the 2-column grid
                  below holds the other four without a hole. */
-              className={`min-w-0 ${index === 0 ? "col-span-2 sm:col-span-1" : ""}`}
+              className={`min-w-0 ${index === 0 ? "col-span-2" : ""} ${smSpan(index, shown.length)} lg:col-span-1`}
             >
               {/* One white sheet, the surface of the model rows a buyer meets
                   on the next page, with the picture inset in it. The picture
@@ -127,12 +139,15 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                   /* Three are preloaded; only the first is the largest paint
                      on every width, and two "high" requests share the pipe. */
                   fetchPriority={index === 0 ? "high" : undefined}
-                  sizes={
-                    index === 0
-                      ? "(min-width: 1024px) 19vw, (min-width: 640px) 31vw, 100vw"
-                      : "(min-width: 1024px) 19vw, (min-width: 640px) 31vw, 46vw"
-                  }
-                  className="order-first rounded-md"
+                  sizes={`(min-width: 1024px) 19vw, (min-width: 640px) ${
+                    smSpan(index, shown.length) === "sm:col-span-2" ? "31vw" : "48vw"
+                  }, ${index === 0 ? "100vw" : "46vw"}`}
+                  /* A widened card keeps the row's picture height: at 4:3
+                     the two halves' pictures stood half as tall again as
+                     the thirds above them. */
+                  className={`order-first rounded-md ${
+                    smSpan(index, shown.length) === "sm:col-span-3" ? "sm:aspect-[2/1] lg:aspect-[4/3]" : ""
+                  }`}
                 />
               </Link>
             </li>

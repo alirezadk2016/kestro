@@ -120,7 +120,10 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
               </h2>
               {/* A checklist, not pills: rounded plate-sm pills are the
                   site's onward links, and these went nowhere when tapped. */}
-              <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 min-[400px]:grid-cols-2">
+              {/* One column from lg to xl: in five of twelve columns at 1024
+                  the two-column list broke "Bærbare computere" and every
+                  other item onto two lines (23 December 2026). */}
+              <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 min-[400px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 {accepted.map((item) => (
                   <li key={item.da} className="flex gap-2.5 text-base leading-6 text-paper/85">
                     <Check

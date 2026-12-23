@@ -1174,7 +1174,7 @@ export default function CatalogueExplorer({
                         href={entry.enquiryHref}
                         onFocus={keepComparisonFocusVisible}
                         aria-label={`${da ? "Spørg om modellen" : "Ask about this model"}: ${entry.name}`}
-                        className={`${buttonClass("primary")} max-w-36 px-3 text-center sm:max-w-none`}
+                        className={`${buttonClass("primary")} max-w-36 !px-3 text-center sm:max-w-none`}
                       >
                         {da ? "Spørg om modellen" : "Ask about this model"}
                       </Link>

@@ -63,6 +63,11 @@ body {
   figcaption,
   blockquote {
     text-wrap: pretty;
+    /* A Danish compound longer than the line breaks rather than running
+       out of its box: "standardkontraktbestemmelser." is 250px at 17px,
+       and on a 320px phone the privacy policy's column is 240 (23 December
+       2026). Only a word that cannot fit is broken. */
+    overflow-wrap: break-word;
   }
 
   /*

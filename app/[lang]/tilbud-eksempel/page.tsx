@@ -288,12 +288,17 @@ export default async function SampleQuotePage(props: { params: Promise<{ lang: L
                 <h3 className="label text-ink-600">{c.specTitle}</h3>
                 <dl className="mt-4">
                   {lines.map((line) => (
+                    /* Two columns at every width (23 December 2026): with
+                       flex-wrap a long value dropped under its label on a
+                       phone and a short one stayed beside it, two layouts
+                       in one list. On a phone the values share a left edge;
+                       from sm they end on the right, as before. */
                     <div
                       key={line.label.da}
-                      className="flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-ink-900/8 py-2.5 text-sm last:border-b-0"
+                      className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-4 border-b border-ink-900/8 py-2.5 text-sm last:border-b-0 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
                     >
                       <dt className="text-ink-600">{line.label[lang]}</dt>
-                      <dd className="font-medium text-ink-900">{line.value[lang]}</dd>
+                      <dd className="font-medium text-ink-900 sm:text-right">{line.value[lang]}</dd>
                     </div>
                   ))}
                 </dl>

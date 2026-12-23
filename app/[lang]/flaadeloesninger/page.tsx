@@ -189,7 +189,9 @@ const tradeSides: { mark: CraftMarkName; title: Localized; body: Localized }[] =
 const scaleTiers = [
   {
     figure: "≤ 10",
-    range: { da: "Op til omkring 10 enheder", en: "Up to around 10 units" },
+    /* A no-break space keeps each figure with its unit: at 768 "enheder"
+       stood alone on a second line (23 December 2026). */
+    range: { da: "Op til omkring 10\u00a0enheder", en: "Up to around 10\u00a0units" },
     body: {
       da: "Én model i ét parti er som regel til at finde, og alt kan leveres på én gang. Det handler mest om at ramme den rigtige specifikation.",
       en: "One model in one batch is usually findable, and everything can arrive at once. It is mostly about getting the specification right.",
@@ -197,7 +199,7 @@ const scaleTiers = [
   },
   {
     figure: "10–50",
-    range: { da: "Omkring 10–50 enheder", en: "Around 10–50 units" },
+    range: { da: "Omkring 10–50\u00a0enheder", en: "Around 10–50\u00a0units" },
     body: {
       da: "Halvtreds ens maskiner fra samme byggeår findes ikke altid. Så står valget mellem at vente, betale mere eller tage to nært beslægtede modeller – og I får at vide, hvad der reelt kan skaffes, før I binder jer.",
       en: "Fifty identical machines from the same build year are not always out there. Then the choice is to wait, pay more or take two closely related models — and you hear what can actually be sourced before you commit.",
@@ -205,7 +207,7 @@ const scaleTiers = [
   },
   {
     figure: "50–200+",
-    range: { da: "50–200+ enheder", en: "50–200+ units" },
+    range: { da: "50–200+\u00a0enheder", en: "50–200+\u00a0units" },
     body: {
       da: "Indkøbet løber over flere leverandører, og leverancen deles i hold, så konfigurationen låses tidligt. Til gengæld er support på to hundrede ens maskiner en helt anden opgave end på to hundrede forskellige.",
       en: "Sourcing runs across several suppliers and the delivery is split into batches, so the configuration is locked early. In return, supporting two hundred identical machines is a different job from two hundred different ones.",
@@ -562,7 +564,12 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
 
           <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <p className="max-w-2xl text-base leading-[1.75] text-paper/75">{c.scaleClose}</p>
-            <Link href={localePath("/priser", lang)} className={buttonClass("secondary")}>
+            {/* flex-none and nowrap: beside the sentence at 768 the button
+                broke its label onto two lines (23 December 2026). */}
+            <Link
+              href={localePath("/priser", lang)}
+              className={`${buttonClass("secondary")} flex-none whitespace-nowrap`}
+            >
               {c.scaleCloseLink}
             </Link>
           </div>
@@ -590,7 +597,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               <p className="mt-4 max-w-xl text-base leading-[1.75] text-paper/75">{c.tradeBody}</p>
               <Link
                 href={localePath("/saelg-til-os", lang)}
-                className={`${buttonClass("secondary")} mt-7`}
+                className={`${buttonClass("secondary")} mt-7 max-[359px]:!px-4`}
               >
                 {c.tradeLink}
               </Link>

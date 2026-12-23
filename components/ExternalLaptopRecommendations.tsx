@@ -123,7 +123,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
                     target="_blank"
                     rel="noopener noreferrer nofollow"
                     aria-label={`${c.action} ${item.seller}: ${item.name} (${c.newWindow})`}
-                    className={`${buttonClass("secondary")} mt-4 w-full px-4 py-2 text-center`}
+                    className={`${buttonClass("secondary")} mt-4 w-full !gap-2 !px-3 py-2 text-center`}
                   >
                     <span>
                       {c.action} {item.seller}
@@ -173,7 +173,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 aria-label={`${c.action} ${item.seller}: ${item.name} (${c.newWindow})`}
-                className={`${buttonClass("secondary")} w-full px-4 py-2 text-center`}
+                className={`${buttonClass("secondary")} w-full !gap-2 !px-3 py-2 text-center`}
               >
                 <span>
                   {c.action} {item.seller}

@@ -1,6 +1,7 @@
 import { Phone, Mail } from "lucide-react";
 import Container from "./Container";
 import TeamAvatar from "./TeamAvatar";
+import { fillSpan } from "@/lib/fill-spans";
 import { teamFor, company } from "@/lib/company";
 import { getTeam } from "@/lib/team";
 import type { Lang } from "@/lib/i18n";
@@ -45,10 +46,16 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
           <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.sub}</p>
         </div>
 
-        <ul className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 md:grid-cols-2 lg:grid-cols-3">
-          {team.map((member) => (
+        {/* Spans from lib/fill-spans (23 December 2026): three people in
+            two columns from md left the third alone under the first two. */}
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 md:grid-cols-2 lg:grid-cols-12">
+          {team.map((member, index) => (
             /* id is the anchor target: an article byline links to the real bio. */
-            <li key={member.id} id={member.id} className="plate flex flex-col p-6 sm:p-7">
+            <li
+              key={member.id}
+              id={member.id}
+              className={`plate flex flex-col p-6 sm:p-7 ${fillSpan(index, team.length)}`}
+            >
               {/* items-start: centred, a one-line role put its name 10px
                   below the names beside it (23 December 2026). */}
               <div className="flex items-start gap-4">

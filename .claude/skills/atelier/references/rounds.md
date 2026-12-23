@@ -817,3 +817,49 @@ photograph or none).
 Lesson: a scroll-driven rule written against the screen's height breaks
 silently the day the content above it changes height. Drive it from the
 element it is about.
+
+## Round 21 (23 December 2026): the widths between, and what wraps
+
+Every template at 768 and 1024, the widths no earlier round shot, then
+three measured sweeps over all 25 templates in both languages at 320, 390,
+768 and 1024: buttons whose label breaks onto two lines, text that runs
+out of its box, and the header bar from 1024 to 1280. Ten reasons:
+
+1. **From 1024 to 1279 the bar had no way to the guides**: "Viden" waited
+   for xl, and below lg the burger takes over, so in between it was in
+   neither. Measured: 38px to spare at 1024, 76 at 1100, and the link with
+   its gap takes 56. It shows from 1100; the bar stays one row.
+2. **/kvalitet's footnote started 4px short of the grade panel's text**
+   (icon 20 + gap 16 against the panel's 40). gap-5.
+3. **"Omkring 10–50 enheder" left "enheder" alone at 768.** Balance cannot
+   choose between two equal splits; a no-break space keeps each figure
+   with its unit, on all three tiers.
+4. **"Modeller og specifikationer" broke in two in the footer at 768 and
+   1024**, in auto-fill tracks of 164 and 180px. The track minimum is
+   min(11.5rem, half): one line from 640 up, two columns kept on a phone.
+5. **The sell page's two-column buy list in five of twelve columns at
+   1024** broke every second item. One column from lg to xl.
+6. **Three people in two columns from md left the third alone** on
+   /om-os. Spans from lib/fill-spans, as the rule says for a varying count.
+7. **Five categories in three columns left a hole from 640 to 1023** on
+   /produkter. Six tracks: three thirds, then two halves, whose pictures
+   take a 2:1 frame so the row keeps its height.
+8. **Buttons wrapped, and some overrides never applied.** "Hvad der
+   afgør prisen" broke at 768 beside its sentence; the retailer buttons
+   and "Read more about what we buy" at phone widths. `buttonClass` puts
+   `px-6` in the string, and Tailwind emits `px-6` after `px-4` and
+   `px-3`, so a call site's `px-4` lost and was dead code (two retailer
+   buttons, the comparison table's enquiry button). They use `!px-3` now,
+   as ModelCard already did; the fleet button is `flex-none nowrap`. Left:
+   the retailer labels at 320, which no padding fits.
+9. **The sample quote's spec list had two layouts on a phone**: flex-wrap
+   put a short value beside its label and a long one under it. A
+   two-column grid at every width; values share a left edge on a phone and
+   end on the right from sm.
+10. **"standardkontraktbestemmelser." ran out of the privacy policy's
+    column at 320** (250px against 240). `overflow-wrap: break-word` on
+    running text: only a word that cannot fit is broken.
+
+Lesson: a utility added to a shared class string does not override it
+unless it sorts after it in Tailwind's output. Use `!` or change the
+shared string; never assume the later class in the attribute wins.

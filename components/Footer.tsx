@@ -180,7 +180,11 @@ export default function Footer({ lang }: { lang: Lang }) {
                   on a desktop. Free wrapping put one link on a row, then
                   two, then three, so the eye had no edge to run down. */}
                 <ul
-                  className={`mt-2 grid gap-x-4 [grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr))] ${
+                  /* min(11.5rem, half): 184px fits "Modeller og
+                     specifikationer" (181) on one line, which broke in two
+                     at 768 and 1024 in tracks of 164 and 180 (23 December
+                     2026); a phone keeps its two columns. */
+                  className={`mt-2 grid gap-x-4 [grid-template-columns:repeat(auto-fill,minmax(min(11.5rem,calc(50%-0.5rem)),1fr))] ${
                     /* max-content, not two equal halves: at 1280–1500px each
                        half was 153px and "Modeller og specifikationer" is
                        181, so with nowrap it ran into "Maskinen indeni" beside

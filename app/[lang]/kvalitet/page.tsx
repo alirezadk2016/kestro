@@ -257,7 +257,9 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
                 (23 December 2026): as a plate across the container its words
                 took the left half and the right was 600px of empty box, and
                 fitted to its words it stood under the cards like a lone one. */}
-            <div className="mt-8 flex gap-4 border-t border-white/10 pt-6">
+            {/* gap-5: the icon's 20px and 20 more put the words on the
+                grade panel's text edge above (40px in), not 4px short. */}
+            <div className="mt-8 flex gap-5 border-t border-white/10 pt-6">
               <Info className="mt-0.5 h-5 w-5 flex-shrink-0 text-paper/85" strokeWidth={2} />
               <p className="max-w-[38em] text-sm leading-[1.6] text-paper/85">{c.warning}</p>
             </div>
