@@ -994,6 +994,17 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **Design for the phone.** Every graphic idea must exist at 390px. The
   process section had a spine on desktop and `hidden lg:flex`, so the whole
   argument of the section was invisible to most readers.
+- **Blue is the action; nothing else wears it** (rounds 25 to 27, 23
+  December 2026). A chosen chip, view, tab or market switch is a lighter
+  face with a brighter edge, not the button blue; no card is tinted blue
+  to stand out, and no note has a coloured stripe down its side. Onward
+  links ("Videre herfra") are `.onward`, a list under hairlines, never a
+  row of pills. A tick marks what is checked, tested, accepted or
+  included; any other list takes `.dash-list`. Numbers in a list are
+  `StepNode`, at `sm` inside a panel. A card ends where its content does
+  (`self-start`) rather than stretching to hold empty space, and a light
+  `.sheet` answers the pointer only when it opens or links. Motion
+  switches content by a short fade, never a 3D turn.
 
 ## Pictures of machines are photographs
 
