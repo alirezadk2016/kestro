@@ -20,8 +20,6 @@ import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema, { pageUpdated } from "@/components/PageSchema";
 import Faq from "@/components/Faq";
 import FactNote from "@/components/FactNote";
-import MarkTile from "@/components/MarkTile";
-import { type CraftMarkName } from "@/components/CraftMark";
 import { serviceAnswers } from "@/lib/service-answers";
 
 /*
@@ -72,19 +70,6 @@ const copy = {
     enquire: "Get a quote",
   },
 } satisfies Record<Lang, Record<string, string>>;
-
-/*
- * The mark each service already carries on the services hub, so the page's
- * heading sits beside the same tile as a repair or a category does.
- */
-const serviceMarks: Record<string, CraftMarkName> = {
-  "sourcing-og-indkoeb": "network",
-  "klargoering-og-test": "tested",
-  "nordisk-tilpasning": "nordic",
-  levering: "delivery",
-  "overskudslager-og-returvarer": "batch",
-  "opstart-af-arbejdspladser": "install",
-};
 
 /*
  * "In short", beside the article on a wide screen. Most services have one or
@@ -201,25 +186,19 @@ export default async function ServicePage(props: {
           phone, which read as the page ending. The header now closes short
           and the body opens without its own top padding. */}
       {/* Split from lg like every interior header (5 December 2026): the
-          heading with its tile on the left, the answer and the date on the
+          heading on the left, the answer and the date on the
           right. It was a 768px column that left the right half of a 1440
           screen empty above the body. */}
       <section className="lit bg-brand-950 pb-8 pt-10 text-paper sm:pb-12 sm:pt-20">
         <Container>
           <Breadcrumbs lang={lang} trail={trail} className="mb-5" />
           <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-            {/* The tile above the heading at every width (23 December 2026):
-                beside it from sm, the heading started 77px right of the
-                breadcrumb, the lead and the button, and a sixty-character
-                heading took three narrow lines in its half of the row. */}
-            <div className="flex flex-col items-start gap-5 lg:col-span-6">
-              {serviceMarks[service.slug] && (
-                <MarkTile name={serviceMarks[service.slug]} size="lg" className="flex-none" />
-              )}
-              <h1 className="min-w-0 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
-                {(service.h1 ?? service.name)[lang]}
-              </h1>
-            </div>
+            {/* No icon over the heading (round 22, 23 December 2026): a page
+                title with an icon tile above it is the generated page's
+                header, and the breadcrumb already says where the reader is. */}
+            <h1 className="min-w-0 text-balance font-display t-h1 font-extrabold tracking-display text-paper lg:col-span-6">
+              {(service.h1 ?? service.name)[lang]}
+            </h1>
             <div className="max-w-3xl lg:col-span-6 lg:pt-1.5">
               {/* The answer first. The card one-liner is `summary`; the page opens
                   with what the service is, with the figure in it. */}

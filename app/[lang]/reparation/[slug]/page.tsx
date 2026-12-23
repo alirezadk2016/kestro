@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import MarkTile from "@/components/MarkTile";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -146,14 +145,12 @@ export default async function RepairPage(props: Params) {
 
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="min-w-0 lg:col-span-7">
-              {/* The tile above the heading at every width, so the heading
-                  shares the breadcrumb's and the answer's left edge. */}
-              <div className="mt-6 flex flex-col items-start gap-5">
-                <MarkTile name={repair.mark} size="lg" className="flex-none" />
-                <h1 className="t-h1 min-w-0 text-balance font-display font-extrabold tracking-display text-paper">
-                  {(repair.h1 ?? repair.name)[lang]}
-                </h1>
-              </div>
+              {/* No icon over the heading (round 22, 23 December 2026): the
+                  title sits 20px under the breadcrumb like every interior
+                  page's. */}
+              <h1 className="t-h1 min-w-0 text-balance font-display font-extrabold tracking-display text-paper">
+                {(repair.h1 ?? repair.name)[lang]}
+              </h1>
 
               {/* Keep the answer first; the existing service checklist gives
                   the desktop's second column a useful purpose. */}
@@ -315,7 +312,6 @@ export default async function RepairPage(props: Params) {
               <li key={other.slug}>
                 <ServiceTile
                   href={localePath(`/reparation/${other.slug}`, lang)}
-                  mark={other.mark}
                   title={other.name[lang]}
                   summary={other.summary[lang]}
                   prompt={c.read}

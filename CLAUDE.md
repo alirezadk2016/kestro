@@ -935,10 +935,17 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   #F3F4F6); everything else is navy. That is the page's rhythm — eight navy
   bands in a row read as one. A panel on a light section is `.sheet`, never
   `.plate`.
-- **`.plate` is the panel.** Not `border border-white/10 bg-white/[0.04]`,
-  which is a rectangle lit by nothing. `.plate-lift` is the clickable version,
-  `.plate-sm` the control-size one, `.plate-well` the recess a picture sits
-  in, `.plate-edge` for panels whose content covers their own background.
+- **`.plate` is the panel**: one flat step lighter than the navy, a
+  hairline round it and a faint lip at the top. `.plate-lift` is the
+  clickable version, `.plate-sm` the control-size one, `.plate-well` the
+  recess a picture sits in, `.plate-edge` for panels whose content covers
+  their own background; `ForgedPanel` is the linked card on the same
+  surface. Since 23 December 2026 (round 22, the owner: take the generated
+  look off) nothing on the public site glows: no blue washes on the bands,
+  no gradient border, neon edge or light that follows the pointer on a
+  card, no glass on the closing band, no coloured halo under an icon, no
+  lift on hover. Elevation on navy is a lighter face. Do not hand-roll
+  `border border-white/10 bg-white/[0.04]` beside it.
 - **One type scale**: `t-display`, `t-h1`, `t-h2`, `t-h3` in
   `app/globals.css`. Do not add a new `text-[clamp(...)]`; there were eight of
   them once and the interior pages shouted louder than the front page.
@@ -949,7 +956,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   md 44, lg 56). There were seven hand-rolled wrappers once and the set read
   as collected rather than drawn. New marks follow the language in
   `components/CraftMark.tsx`: 1.5 stroke, round caps, one `km-body` surface,
-  one brand-300 accent on the part that carries the meaning.
+  one brand-300 accent on the part that carries the meaning. A mark is used
+  where it tells apart what the words do not (the menus, the categories, in
+  and out on the fleet page): a card whose heading names its subject has no
+  icon, a page title has none above it, and a step carries its number
+  (`StepNode`), not an icon. An icon tile on every card is the generated
+  page's first tell (round 22).
 - **Design for 1920 too.** The container is about 1600px wide there. A
   section that is one `max-w-3xl` column on the left leaves half the screen
   empty, page after page; give it `split` (globals.css: heading left, the rest

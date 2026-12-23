@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import MarkTile from "@/components/MarkTile";
 import Container from "@/components/Container";
-import { type CraftMarkName } from "@/components/CraftMark";
 import PageHeader from "@/components/PageHeader";
 import CtaSection from "@/components/CtaSection";
 import WhyUs from "@/components/WhyUs";
@@ -50,7 +48,6 @@ export async function generateMetadata(props: {
 
 const sections = [
   {
-    mark: "network" as CraftMarkName,
     title: {
       da: "Vi er leverandør – ikke webshop",
       en: "We are a supplier, not a web shop",
@@ -61,7 +58,6 @@ const sections = [
     },
   },
   {
-    mark: "no-stock" as CraftMarkName,
     title: {
       da: "Fordelen ved ikke at have lager",
       en: "The advantage of holding no stock",
@@ -72,7 +68,6 @@ const sections = [
     },
   },
   {
-    mark: "who" as CraftMarkName,
     title: { da: "Hvem hjælper vi?", en: "Who do we help?" },
     description: {
       da: "IT-indkøbere og beslutningstagere i danske og norske virksomheder – fra et nyt team, der skal udstyres, til større indkøb af mange maskiner på én gang.",
@@ -136,16 +131,13 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
             wide
           />
 
-          {/* Three statements side by side from lg, mark above the words so
-              the columns keep their width; a stack in the left half of a
-              wide page left the right half empty for a screen. */}
+          {/* Three statements side by side from lg; a stack in the left half
+              of a wide page left the right half empty for a screen. Each
+              stands under a hairline (round 22, 23 December 2026): an icon
+              tile over each of three columns was the generated row. */}
           <div className="mt-16 grid max-w-3xl gap-10 lg:max-w-none lg:grid-cols-3 lg:gap-12">
             {sections.map((section) => (
-              <div key={section.title.da} className="flex gap-5 lg:flex-col lg:gap-4">
-                {/* Square plate and a hairline, the same as the feature row:
-                    the mark inside is an orthographic drawing, and a rounded
-                    pill around a technical drawing fights it. */}
-                <MarkTile name={section.mark} size="md" />
+              <div key={section.title.da} className="border-t border-white/15 pt-6">
                 <div>
                   <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                     {section.title[lang]}

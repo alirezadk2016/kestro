@@ -1,7 +1,5 @@
 import Container from "./Container";
 import Ticker from "./Ticker";
-import MarkTile from "@/components/MarkTile";
-import { type CraftMarkName } from "./CraftMark";
 import type { Lang } from "@/lib/i18n";
 
 /*
@@ -11,19 +9,18 @@ import type { Lang } from "@/lib/i18n";
  * (Statement, WhyUs, the /ydelser pages) — this is not a fourth version of
  * the pitch, it is a index into the ones that already exist.
  *
- * The marks are drawn for this site rather than picked from an icon set —
- * see components/CraftMark.tsx for why, and for the rules they share. This is
- * the first row below the hero, so it is where a visitor decides whether the
- * site was made or assembled.
+ * This is the first row below the hero, so it is where a visitor decides
+ * whether the site was made or assembled. It carried five icons in five lit
+ * tiles until round 22 (23 December 2026): the row of feature icons under a
+ * hero is the most generated strip there is. Now each fact stands under a
+ * hairline, like the entries of a specification.
  */
 const features = [
   {
-    mark: "tested",
     title: { da: "Funktionstestet", en: "Function-tested" },
     sub: { da: "Før maskinen sendes videre", en: "Before the machine ships" },
   },
   {
-    mark: "nordic",
     title: { da: "Nordisk tilpasning", en: "Nordic preparation" },
     sub: {
       da: "Dansk eller norsk tastatur og sprog",
@@ -31,12 +28,10 @@ const features = [
     },
   },
   {
-    mark: "business",
     title: { da: "Erhvervsklasse", en: "Business grade" },
     sub: { da: "Ikke forbrugermodeller", en: "Not consumer models" },
   },
   {
-    mark: "sustainable",
     /* Said as what it is (12 December 2026): "Bæredygtigt valg – færre nye
        maskiner skal produceres" was an environmental claim with no source,
        and Danish marketing law asks a green claim for its documentation. */
@@ -44,13 +39,11 @@ const features = [
     sub: { da: "En maskine, der allerede findes", en: "A machine that already exists" },
   },
   {
-    mark: "delivery",
     /* "Levering i Norden" promised Sweden, Finland and Iceland too. */
     title: { da: "Levering i to lande", en: "Delivery to two countries" },
     sub: { da: "Danmark og Norge", en: "Denmark and Norway" },
   },
 ] satisfies {
-  mark: CraftMarkName;
   title: Record<Lang, string>;
   sub: Record<Lang, string>;
 }[];
@@ -71,14 +64,8 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
   const items = features.map((feature) => (
     <li
       key={feature.title.da}
-      className="flex items-center gap-3.5 md:items-start max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-2xl max-md:py-2.5 max-md:pl-2.5 max-md:pr-5"
+      className="min-w-0 md:border-t md:border-white/15 md:pt-3 max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-xl max-md:px-4 max-md:py-2.5"
     >
-      {/* In the site's one mark tile. Bare on the bar, the five marks
-          were line drawings floating on a strip of navy — the row a
-          buyer sees first, reading as a system icon font. The tile is
-          lit from the top left and has no hard border, so five of
-          them read as a set of facts rather than as five buttons. */}
-      <MarkTile name={feature.mark} size="md" />
       <div className="min-w-0 max-md:whitespace-nowrap">
         <p className="text-[13px] font-semibold leading-5 text-paper">{feature.title[lang]}</p>
         <p className="mt-0.5 text-[13px] leading-[1.35] text-paper/75">{feature.sub[lang]}</p>

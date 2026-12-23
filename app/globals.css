@@ -626,17 +626,11 @@ body {
      already have the ground it was providing and the block was dead. */
 
   /*
-   * A stage: a dark band that is lit rather than merely dark.
-   *
-   * The page used to be one lit frame at the top and a long light document
-   * under it, which is why it read as a brochure with a nice cover. A dark
-   * band on its own does not fix that — a flat rectangle of navy is just a
-   * different flat rectangle. What makes it read as a photographed space is
-   * the same three things a set has: a key light coming from somewhere
-   * specific, corners that fall away, and grain.
-   *
-   * Children need `position: relative` or a z-index, since both washes are
-   * ::before/::after inside the section.
+   * A stage: the deep navy band (the front page's process, the closing call
+   * to action). Until round 22 (23 December 2026) it carried a blue key
+   * light, a vignette and grain, so it read as a photographed space; on
+   * every page that is the aurora of the stock dark template. Now it is the
+   * darkest navy, flat, and the hairline of what it holds marks its edge.
    */
   .stage {
     position: relative;
@@ -649,45 +643,8 @@ body {
     z-index: 1;
   }
 
-  /* The key, up and to one side. Not centred: a light source dead in the
-     middle of a band is the one arrangement that never happens on a set. */
-  .stage::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(75% 85% at 78% 8%, rgba(46, 121, 255, 0.18), transparent 62%),
-      radial-gradient(60% 70% at 12% 100%, rgba(20, 44, 110, 0.32), transparent 68%);
-  }
-
-  /* Corners falling away, and the grain.
-   *
-   * The grain is an inline SVG turbulence rather than an image: it costs no
-   * request, tiles at any size, and stays the same weight on a phone as on a
-   * 5K display. It is the difference between a flat digital gradient and
-   * something that looks photographed — at 4% nobody sees it directly, they
-   * only notice its absence.
-   */
-  .stage::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.55;
-    background-image:
-      radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(2, 5, 12, 0.55) 100%),
-      url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
-    background-size:
-      100% 100%,
-      140px 140px;
-  }
-
-  /* The same grain and vignette on a band that carries its own background —
-     the hero, whose light is built in three layers, and the closing call to
-     action. */
+  /* Grain and a vignette on the hero, whose light is built in three layers
+     around the owner's picture. Nothing else on the site carries it. */
   .grain {
     position: relative;
   }
@@ -713,9 +670,10 @@ body {
   }
 
   /*
-   * A soft brand wash, so a dark band is lit from somewhere rather than being
-   * a flat rectangle of navy. Children are lifted above it rather than the
-   * wash being pushed behind the section's own background.
+   * .lit and .lit-paper once laid a blue wash over the top of a band. Round
+   * 22 (23 December 2026) took the washes off with the rest of the generated
+   * light; the classes stay as the hook that lifts a band's children above
+   * anything it draws behind them.
    */
   .lit {
     position: relative;
@@ -724,21 +682,6 @@ body {
   .lit > * {
     position: relative;
     z-index: 1;
-  }
-
-  .lit::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(75% 65% at 80% -10%, rgba(46, 121, 255, 0.22), transparent 68%);
-  }
-
-  /* The same idea on paper: a hint of blue at the top edge so a light section
-     is not a plain white box butted against the one above it. */
-  .lit-paper::after {
-    background: radial-gradient(65% 55% at 50% -20%, rgba(30, 64, 255, 0.055), transparent 70%);
   }
 
   /*
@@ -923,37 +866,18 @@ body {
     }
   }
 
-  /*
-   * The closing band's pane (components/CtaSection.tsx).
-   *
-   * Glass over the stage's key light: a faint fill, a top-left sheen as the
-   * light would lie on a pane, a hairline that is brighter along the top
-   * edge than the bottom, and a soft drop into the band. 28px radius is the
-   * 8px button plus 20px of padding, so the corners run parallel.
-   */
+  /* The closing band's frame (components/CtaSection.tsx). */
   .glass-band {
-    /* 16px, the catalogue card's and the contact card's corner: at 28px the
-       closing band was the one round panel among 12–16px plates. */
-    border-radius: 16px;
-    padding: 1.5rem 1.25rem 1.25rem;
-    background-color: rgb(255 255 255 / 0.035);
-    background-image: linear-gradient(
-      155deg,
-      rgb(255 255 255 / 0.085) 0%,
-      rgb(255 255 255 / 0.02) 40%,
-      rgb(255 255 255 / 0) 75%
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.12),
-      inset 0 0 0 1px rgb(255 255 255 / 0.07),
-      0 30px 70px -30px rgb(0 0 0 / 0.65);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    /* Round 22 (23 December 2026): no pane. Frosted glass over a blue
+       key light, on the foot of every page, was the most generated thing
+       on the site. The close stands on the band under one hairline. */
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding-top: 2rem;
   }
 
   @media (min-width: 640px) {
     .glass-band {
-      padding: 2rem 2.25rem;
+      padding-top: 2.5rem;
     }
   }
 
@@ -1096,30 +1020,16 @@ body {
   }
 
   /*
-   * A tile that lifts.
+   * A linked card's hover (round 22, 23 December 2026).
    *
-   * The card grids were flat rectangles that did nothing when you pointed at
-   * them, which is also how they told you they were not clickable.
-   *
-   * For a while the answer was real depth: the tile tipped back 7 degrees
-   * about its bottom edge, grew 1.2% and carried its icon 34px in front of
-   * the face, over 420ms. On a page with eight linked panels that is eight
-   * small demonstrations on the way to a click, and type on a rotated plane
-   * renders soft at the moment somebody is reading it to decide. Now the
-   * tile rises 3px in 180ms and stays flat. The rim, the sheen and the
-   * pointer light still say it can be pressed; the icon answers with its
-   * own highlight instead of leaving the card.
+   * The tile once tipped back 7 degrees, then rose 3px with a sheen and a
+   * light under the pointer. Now nothing moves: the face lightens a step and
+   * the hairline brightens (.forge in this file), and a mark in the card
+   * takes a blue ring. Stillness is the finish; motion on every card on the
+   * way to a click was a demonstration.
    */
   .tile {
-    transition:
-      transform 180ms cubic-bezier(0.2, 0, 0, 1),
-      box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
-      background-image 240ms ease;
-  }
-
-  .tilt:hover .tile,
-  .tile:focus-visible {
-    transform: translateY(-3px);
+    transition: box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .tile-z {
@@ -1130,10 +1040,7 @@ body {
 
   .tilt:hover .tile-z-near,
   .tile:focus-visible .tile-z-near {
-    box-shadow:
-      0 10px 18px -10px rgb(2 5 12 / 0.9),
-      inset 0 1px 0 0 rgb(255 247 233 / 0.22),
-      inset 0 0 0 1px rgb(96 128 255 / 0.32);
+    box-shadow: inset 0 0 0 1px rgb(102 144 249 / 0.45);
   }
 
   /* The line that says the card goes somewhere. It is not there at rest,
@@ -1164,197 +1071,38 @@ body {
     }
   }
 
-  /* A specular sweep across the face, so the tile reads as a surface catching
-     a light rather than as a rectangle changing colour. */
-  .tile-sheen::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(
-      104deg,
-      transparent 34%,
-      rgb(255 250 238 / 0.09) 48%,
-      transparent 62%
-    );
-    transition: opacity 240ms ease;
-  }
-
-  .tilt:hover .tile-sheen::before,
-  .tile-sheen:focus-visible::before {
-    opacity: 1;
-  }
-
   /*
-   * The forged tile: a panel with a machined edge rather than a rectangle with
-   * a hairline.
-   *
-   * .plate lights one lip and rings the shape, which is right for a panel that
-   * is mostly type. A card whose subject is an object wants an edge you could
-   * run a thumbnail along, and that is three things at once: a lit chamfer at
-   * the top, a dark undercut at the bottom, and a second inner pair a pixel in
-   * — the double line is what separates a machined edge from a drawn one, and
-   * it is the whole difference at 1x.
+   * The card (components/ForgedPanel.tsx): a frame and the face it holds,
+   * one flat surface since round 22. The frame carries the fill and the
+   * hairline; the face only holds the padding each caller sets.
    */
   .forge {
-    /*
-     * A lit frame around a sunk panel, which is the move the whole thing turns
-     * on. A gradient BORDER — painted in border-box, with the padding-box fill
-     * over it — gives an edge that is bright where the light is and dark where
-     * it is not, all the way round, in one declaration. A single-value border
-     * cannot: an edge that is the same brightness facing the light and facing
-     * away from it happens in no photograph, and it is the exact tell that made
-     * the first version read as a rectangle with a hairline.
-     *
-     * Then the content area is pushed IN — a long soft inset shadow from the
-     * top — so the frame stands proud of what it holds. Frame against recess
-     * is the depth; the bevel only sells it.
-     */
-    border: 1px solid transparent;
-    background-image:
-      linear-gradient(177deg, rgb(255 255 255 / 0.055) 0%, rgb(255 255 255 / 0.012) 100%)
-        padding-box,
-      linear-gradient(
-          152deg,
-          rgb(255 247 233 / 0.34) 0%,
-          rgb(255 255 255 / 0.1) 26%,
-          rgb(255 255 255 / 0.03) 52%,
-          rgb(0 0 0 / 0.5) 100%
-        )
-        border-box;
+    border: 0;
+    background-color: rgb(255 255 255 / 0.03);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.1),
-      inset 0 10px 26px -16px rgb(0 0 0 / 0.95),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.5),
-      0 2px 4px -2px rgb(2 5 12 / 0.7),
-      0 28px 52px -28px rgb(2 5 12 / 0.92);
-    /* The same timing as .tile, which shares this element: declared later,
-       this list is the one that applies, so a slower value here would undo
-       the tile's. */
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
     transition:
-      transform 180ms cubic-bezier(0.2, 0, 0, 1),
       box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
-      background-image 240ms ease;
+      background-color 180ms ease;
   }
 
   .tilt:hover .forge,
   .forge:focus-visible {
-    background-image:
-      linear-gradient(177deg, rgb(255 255 255 / 0.075) 0%, rgb(255 255 255 / 0.02) 100%) padding-box,
-      linear-gradient(
-          152deg,
-          rgb(255 247 233 / 0.46) 0%,
-          rgb(120 152 255 / 0.4) 30%,
-          rgb(255 255 255 / 0.05) 58%,
-          rgb(0 0 0 / 0.5) 100%
-        )
-        border-box;
+    background-color: rgb(255 255 255 / 0.05);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.14),
-      inset 0 10px 26px -16px rgb(0 0 0 / 0.9),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.5),
-      0 2px 4px -2px rgb(2 5 12 / 0.7),
-      0 34px 60px -30px rgb(2 5 12 / 0.95);
-  }
-
-  /*
-   * The face: the panel the frame holds.
-   *
-   * Shadows alone could not do this. A bevel drawn in inset shadow is a few
-   * pixels of gradient at the edge of one box, and next to a reference whose
-   * cards have a visible bezel around a darker inset it read as a rectangle
-   * with a nice border — which is what it was. A frame needs two surfaces at
-   * two depths, so there are two elements: .forge is the frame and this is the
-   * face, set in from it and lit the other way up, dark at the top lip and
-   * catching light along the bottom, the way anything sunk is.
-   */
-  .forge-face {
-    background-image: linear-gradient(
-      178deg,
-      rgb(2 5 12 / 0.55) 0%,
-      rgb(2 5 12 / 0.28) 34%,
-      rgb(255 255 255 / 0.018) 100%
-    );
-    box-shadow:
-      inset 0 2px 6px -2px rgb(0 0 0 / 0.85),
-      inset 0 0 0 1px rgb(0 0 0 / 0.4),
-      inset 0 -1px 0 0 rgb(255 247 233 / 0.09);
-    transition:
-      background-image 240ms ease,
-      box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
-  }
-
-  .tilt:hover .forge-face {
-    box-shadow:
-      inset 0 2px 6px -2px rgb(0 0 0 / 0.8),
-      inset 0 0 0 1px rgb(96 128 255 / 0.22),
-      inset 0 -1px 0 0 rgb(255 247 233 / 0.12);
-  }
-
-  /*
-   * The edge light along the top, and the pool under the pointer.
-   *
-   * The reference for this runs a different neon down every card. One hue, at
-   * two strengths, does the same work here and does not turn a grid into a
-   * paint chart — the accent is already what this site uses to mean "this goes
-   * somewhere", and twelve of it in twelve colours would mean nothing.
-   *
-   * The pool tracks the pointer because that is what makes a flat panel read
-   * as a surface: a highlight that stays put is printed on, one that moves is
-   * reflected. --px/--py come from components/PointerLight.tsx, and both
-   * default to the top centre so the card is lit correctly before any script
-   * runs and on any device that never sends a pointer.
-   */
-  .forge-rim {
-    position: relative;
-  }
-
-  .forge-rim::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      radial-gradient(
-          220px circle at var(--px, 50%) var(--py, 0%),
-          rgb(150 182 255 / 0.14),
-          transparent 68%
-        )
-        border-box,
-      linear-gradient(90deg, transparent 6%, rgb(96 128 255 / 0.5) 50%, transparent 94%) top / 100%
-        1px no-repeat;
-    opacity: 0.45;
-    transition: opacity 240ms ease;
-  }
-
-  .tilt:hover .forge-rim::before,
-  .forge-rim:focus-visible::before,
-  .forge-rim:focus-within::before {
-    opacity: 1;
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+      inset 0 0 0 1px rgb(255 255 255 / 0.2);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .forge,
-    .forge-face,
-    .forge-rim::before {
-      transition-duration: 1ms;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
     .tile,
     .tile-z,
-    .tile-prompt,
-    .tile-sheen::before {
+    .tile-prompt {
       transition-duration: 1ms;
     }
 
-    .tilt:hover .tile,
-    .tile:focus-visible,
     .tilt:hover .tile-prompt,
     .tile:focus-visible .tile-prompt {
       transform: none;
@@ -1364,31 +1112,18 @@ body {
   /*
    * The panel edge.
    *
-   * Every card and panel on the site was `border border-white/10` over a flat
-   * 4% white fill: one hairline of the same value on all four sides, over a
-   * surface with no falloff across it. That is a rectangle, not an object.
-   * Nothing in the room it sits in is lit that way — the hero's key light
-   * comes from the left and above, off warm concrete, which is why the card
-   * artwork is drawn with a lit top face and a shadow side.
+   * From 18 November to 23 December 2026 every panel was lit like an object
+   * on a set: a falling gradient, a warm lip, a black undercut and a wide
+   * ambient shadow, and the linked cards (.forge) added a bevelled border, a
+   * sunk face, a neon line and a light that followed the pointer. Together
+   * with blue washes on the bands and a glow under every icon, that is the
+   * stock dark template, and the owner asked for the generated look to go
+   * (round 22). A panel is now one flat step lighter than the navy, a
+   * hairline round it and a faint lip at the top: the elevation is the
+   * lighter face, which is how a dark surface shows height.
    *
-   * A panel gets the same treatment. Four things, in this order:
-   *
-   *   The surface falls off. A gradient from 6.5% to 2.2% white, so the top of
-   *   the panel is nearer the light than the bottom.
-   *
-   *   The top edge catches the light, and it catches it warm — rgb(255 247
-   *   233), the same cream as the lit edges in the artwork, not white.
-   *
-   *   The underside gets no light at all: a black inset line along the
-   *   bottom, which is what makes the top edge read as a raised lip rather
-   *   than as a stripe.
-   *
-   *   The panel sits on the page rather than being printed on it: a tight
-   *   contact shadow, then a wide ambient one at -20px spread so it stays
-   *   under the panel instead of haloing it.
-   *
-   * Replaces `border border-white/10 bg-white/[0.04]` — take both off when
-   * you add it, or the ring doubles and the falloff is buried.
+   * Replaces `border border-white/10 bg-white/[0.04]`: take both off when
+   * you add it, or the ring doubles.
    */
   /*
    * The sheet: the panel on a light section.
@@ -1430,22 +1165,16 @@ body {
   }
 
   .plate {
-    /* 12px, the radius of every ForgedPanel and the mark tiles. The plate
-       was square while the cards around it were rounded, and next to each
-       other the square ones read as the older half of the site. */
+    /* 12px, the radius of every ForgedPanel and the mark tiles. Round 22
+       (23 December 2026): one flat step lighter than the ground, a
+       hairline round it and a faint lip at the top. The falling gradient
+       and the 34px drop shadow are gone: on navy a shadow is a smudge, and
+       the lit, shaded panel was part of the generated look. */
     border-radius: 0.75rem;
-    background-image: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.065) 0%,
-      rgb(255 255 255 / 0.036) 42%,
-      rgb(255 255 255 / 0.022) 100%
-    );
+    background-color: rgb(255 255 255 / 0.03);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.16),
-      inset 0 0 0 1px rgb(255 255 255 / 0.075),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.45),
-      0 1px 2px -1px rgb(2 5 12 / 0.6),
-      0 18px 34px -20px rgb(2 5 12 / 0.85);
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
   }
 
   /*
@@ -1492,45 +1221,43 @@ body {
     justify-content: center;
     border-radius: 0.75rem;
     color: rgb(255 255 255 / 0.92);
-    background-image:
-      radial-gradient(120% 120% at 18% 0%, rgb(102 144 249 / 0.24) 0%, rgb(102 144 249 / 0) 58%),
-      linear-gradient(180deg, rgb(255 255 255 / 0.075) 0%, rgb(255 255 255 / 0.02) 100%);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.16),
-      inset 0 0 0 1px rgb(255 255 255 / 0.09),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.45),
-      0 10px 22px -12px rgb(30 64 255 / 0.55),
-      0 2px 4px -2px rgb(2 5 12 / 0.7);
+    /* Round 22: no blue key light inside and no blue glow under it. A
+       glowing icon square is the generated-UI tell. */
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+
+  /* components/StepNode.tsx: a step's number in a hairline ring. */
+  .step-node {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: rgb(255 255 255 / 0.03);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+    color: theme("colors.paper.DEFAULT");
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
   }
 
   .plate-sm {
-    background-image: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.07) 0%,
-      rgb(255 255 255 / 0.03) 100%
-    );
+    background-color: rgb(255 255 255 / 0.04);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.14),
-      inset 0 0 0 1px rgb(255 255 255 / 0.08),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.4),
-      0 1px 2px -1px rgb(2 5 12 / 0.55);
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      inset 0 0 0 1px rgb(255 255 255 / 0.1);
     transition:
       box-shadow 200ms ease,
-      background-image 200ms ease;
+      background-color 200ms ease;
   }
 
   .plate-sm:hover,
   .plate-sm:focus-visible {
-    background-image: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.1) 0%,
-      rgb(255 255 255 / 0.045) 100%
-    );
+    background-color: rgb(255 255 255 / 0.07);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.22),
-      inset 0 0 0 1px rgb(96 128 255 / 0.38),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.4),
-      0 1px 3px -1px rgb(2 5 12 / 0.6);
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+      inset 0 0 0 1px rgb(255 255 255 / 0.24);
   }
 
   /*
@@ -1575,22 +1302,12 @@ body {
   .plate-lift:hover,
   .plate-lift:focus-visible,
   .plate-lift:focus-within {
-    transform: translateY(-2px);
-    background-image: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.085) 0%,
-      rgb(255 255 255 / 0.05) 42%,
-      rgb(255 255 255 / 0.03) 100%
-    );
+    /* Round 22: no lift and no shadow. The face lightens a step and the
+       hairline brightens; the heading's own colour says the rest. */
+    background-color: rgb(255 255 255 / 0.05);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 247 233 / 0.28),
-      inset 0 0 0 1px rgb(96 128 255 / 0.34),
-      inset 0 -1px 0 0 rgb(0 0 0 / 0.45),
-      0 2px 4px -2px rgb(2 5 12 / 0.65),
-      0 26px 46px -22px rgb(2 5 12 / 0.95);
-    /* No coloured halo: on a dark surface elevation reads from the lighter
-       face and the deeper shadow, and a blue glow around a lifted card is
-       the generated-UI tell, not depth. */
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+      inset 0 0 0 1px rgb(255 255 255 / 0.2);
   }
 
   /*
@@ -2006,7 +1723,7 @@ html[data-lang-hint="on"] .lang-hint {
   top: 52px;
   bottom: calc(-2.25rem + 8px);
   width: 1px;
-  background: linear-gradient(180deg, theme("colors.brand.300 / 55%"), rgb(255 255 255 / 0.08));
+  background: rgb(255 255 255 / 0.15);
 }
 .fleet-step:last-child::before {
   display: none;
@@ -2037,7 +1754,7 @@ html[data-lang-hint="on"] .lang-hint {
     bottom: auto;
     width: auto;
     height: 1px;
-    background: linear-gradient(90deg, theme("colors.brand.300 / 55%"), rgb(255 255 255 / 0.08));
+    background: rgb(255 255 255 / 0.15);
   }
 }
 

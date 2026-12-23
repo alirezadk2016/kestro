@@ -10,7 +10,6 @@ const steps: RolloutPhase[] = [
   {
     step: { da: "Udstyr", en: "Equipment" },
     title: { da: "Beskriv udstyret", en: "Describe the equipment" },
-    mark: "batch",
     body: {
       da: "Send modeller, antal, cirka alder og stand. Fortæl også, hvornår udstyret er klar.",
       en: "Send the models, quantity, approximate age and condition, plus when the equipment is available.",
@@ -19,7 +18,6 @@ const steps: RolloutPhase[] = [
   {
     step: { da: "Vurdering", en: "Assessment" },
     title: { da: "Se vores vurdering", en: "Review our assessment" },
-    mark: "written",
     body: {
       da: "Vi vurderer udstyret og giver et bud. I vælger, om I vil gå videre.",
       en: "We assess the equipment and make an offer. You decide whether to continue.",
@@ -28,7 +26,6 @@ const steps: RolloutPhase[] = [
   {
     step: { da: "Afhentning", en: "Collection" },
     title: { da: "Aftal afhentning", en: "Arrange collection" },
-    mark: "delivery",
     body: {
       da: "Vi aftaler afhentning og datasletning. Krav til dokumentation afklarer vi på forhånd.",
       en: "We agree collection and data erasure. Documentation requirements are discussed in advance.",
@@ -37,7 +34,6 @@ const steps: RolloutPhase[] = [
   {
     step: { da: "Betaling", en: "Payment" },
     title: { da: "Betaling som aftalt", en: "Payment as agreed" },
-    mark: "payment",
     body: {
       da: "Betaling sker efter de vilkår, vi aftaler med jer på forhånd.",
       en: "Payment follows the terms we agree with you in advance.",

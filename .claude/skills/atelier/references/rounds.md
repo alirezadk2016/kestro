@@ -871,3 +871,58 @@ shared string; never assume the later class in the attribute wins.
 Lesson: before changing a shape the gate measures, grep the checks for
 it. A frame ratio, a tap size or a count may be a rule somebody wrote
 down in a test, and the gate is the only place it is written.
+
+## Round 22 (23 December 2026): the generated look
+
+The owner: make the graphic parts more expert, more luxurious, more up to
+date, and take the AI look off. Read against hallmark's anti-patterns, the
+site's generated feel was not one picture but a vocabulary used on every
+page: light effects on every surface and an icon on every card. Ten
+reasons, all in the system rather than page by page:
+
+1. **Linked cards dressed as lit hardware** (`.forge`): a bevelled
+   gradient border, a sunk face, a neon line along the top edge, a light
+   that followed the pointer and a sweep across the face on hover. The
+   stock dark-template card. One flat surface and a hairline now; on hover
+   the face lightens a step and the hairline brightens.
+2. **A blue glow under every icon tile** and a blue key light inside it.
+   Flat tile, hairline.
+3. **Blue light washes on the bands** (`.stage` key light, vignette and
+   grain; `.lit` and `.lit-paper` washes). Flat navy; the hairline of what
+   a band holds marks its edge. The hero keeps its grain round the owner's
+   picture.
+4. **The closing band as frosted glass** on the foot of every page: a pane
+   with backdrop blur, a sheen and a 70px shadow. Unboxed under one
+   hairline (`.glass-band` keeps its name for site-ux.mjs).
+5. **Every panel shaded like an object on a set** (`.plate`, `.plate-sm`):
+   falling gradient, warm lip, black undercut, 34px drop shadow; and
+   `.plate-lift` rose 2px with a growing shadow. One flat step lighter than
+   the navy, a hairline and a faint lip; no lift.
+6. **An icon tile on parallel cards whose heading already names them**: the
+   six on /ydelser and the repair pages' other services (`ServiceTile`),
+   the front page's four situations, the fleet page's four needs, the
+   about page's three statements. Gone; the about statements stand under a
+   hairline each.
+7. **The row of feature icons under the hero** (five tiles). Five facts
+   under a hairline each, like a specification; pills without icons in the
+   phone's ticker.
+8. **Steps told by icons** with "Trin 1" or "01" over them (front page,
+   /ydelser, fleet rollout). A step's number in a hairline ring
+   (`StepNode`), and the eyebrow that repeated it went.
+9. **An icon tile over the H1** on the service and repair pages. Gone; the
+   title stands 20px under the breadcrumb like every interior page's.
+10. **A client component on every linked card for a highlight**
+    (`PointerLight`, a pointermove handler per card) and fading blue
+    gradient spines. Deleted; `ForgedPanel` is a server component again,
+    the spines plain hairlines at 15% white.
+
+Kept on purpose: the marks in the menus, on the category artwork and on
+the fleet page's in-and-out pair, where they tell apart what the words do
+not; the front page's and the fleet header's pictures (the owner's).
+
+Measured at 390 and 1440: the cards, steps and closing bands on home,
+/ydelser, /om-os, /flaadeloesninger and the service and repair pages.
+
+Lesson: a site reads as generated less from any one element than from a
+vocabulary of effects repeated everywhere. Before adding a light, a glow
+or an icon, ask what it says that the type does not.

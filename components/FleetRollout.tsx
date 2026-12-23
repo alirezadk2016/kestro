@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Container from "./Container";
-import MarkTile from "./MarkTile";
-import { type CraftMarkName } from "./CraftMark";
+import StepNode from "./StepNode";
 import { localePath, type Lang, type Localized } from "@/lib/i18n";
 
 export type RolloutPhase = {
@@ -9,7 +8,6 @@ export type RolloutPhase = {
   step: Localized;
   title: Localized;
   body: Localized;
-  mark: CraftMarkName;
   link?: { href: string; label: Localized };
 };
 
@@ -21,7 +19,8 @@ export type RolloutPhase = {
  * a list of steps: a spine. Down the left on a phone, and from lg in the
  * right-hand column under the lead, the heading held on the left as on
  * every split section; a rail across from xl, the five steps as columns.
- * Each is a mark, when, what and one or two sentences.
+ * Each is its number (StepNode, round 22: an icon tile on each station was
+ * the generated feature row), when, what and one or two sentences.
  */
 export default function FleetRollout({
   lang,
@@ -76,14 +75,9 @@ export default function FleetRollout({
                 className="fleet-step"
                 data-journey-step
               >
-                <MarkTile name={phase.mark} size="md" className="relative z-10 flex-none" />
+                <StepNode n={index + 1} className="relative z-10" />
                 <div className="min-w-0">
-                  <p className="flex items-baseline gap-2 text-sm font-semibold text-brand-300">
-                    <span className="tabular-nums text-paper/75">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    {phase.step[lang]}
-                  </p>
+                  <p className="pt-3 text-sm font-semibold text-brand-300 xl:pt-0">{phase.step[lang]}</p>
                   <h3 className="mt-1.5 text-balance font-display text-lg font-bold tracking-tight text-paper">
                     {phase.title[lang]}
                   </h3>

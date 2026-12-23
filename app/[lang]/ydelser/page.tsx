@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import MarkTile from "@/components/MarkTile";
+import StepNode from "@/components/StepNode";
 import Link from "next/link";
 
 import Container from "@/components/Container";
-import { type CraftMarkName } from "@/components/CraftMark";
 import ServiceTile from "@/components/ServiceTile";
 import PageHeader from "@/components/PageHeader";
 import CtaSection from "@/components/CtaSection";
@@ -62,7 +61,6 @@ export async function generateMetadata(props: {
 
 const services = [
   {
-    mark: "network" as CraftMarkName,
     title: { da: "Indkøb og sourcing", en: "Sourcing and purchasing" },
     description: {
       da: "I fortæller, hvad I skal bruge. Vi finder maskinerne i vores leverandørnetværk, klargør dem og leverer dem – fra enkelte enheder til hele afdelinger.",
@@ -72,7 +70,6 @@ const services = [
     linkLabel: { da: "Se produkterne", en: "See the products" },
   },
   {
-    mark: "who" as CraftMarkName,
     title: { da: "Flådeleverancer", en: "Fleet deliveries" },
     description: {
       da: "Samme konfiguration til alle medarbejdere, faste specifikationer og mulighed for at bytte det gamle udstyr ind som en del af aftalen.",
@@ -82,7 +79,6 @@ const services = [
     linkLabel: { da: "Se flådeløsninger", en: "See fleet solutions" },
   },
   {
-    mark: "repair" as CraftMarkName,
     title: { da: "Opgradering og reparation", en: "Upgrades and repairs" },
     description: {
       da: "Mere hukommelse, ny disk, nyt batteri, nordisk tastatur, Windows og licenser. Ofte billigere end at udskifte maskinen – og vi siger til, hvis det ikke kan betale sig.",
@@ -92,7 +88,6 @@ const services = [
     linkLabel: { da: "Se opgraderinger", en: "See upgrades" },
   },
   {
-    mark: "sustainable" as CraftMarkName,
     title: { da: "Opkøb af brugt udstyr", en: "Buying used equipment" },
     description: {
       da: "Vi køber og henter gamle maskiner og sletter lagermedierne. I får en vurdering, før I beslutter jer.",
@@ -102,7 +97,6 @@ const services = [
     linkLabel: { da: "Få en vurdering", en: "Get a valuation" },
   },
   {
-    mark: "batch" as CraftMarkName,
     title: { da: "Overskudslager og returvarer", en: "Overstock and returns" },
     description: {
       da: "Ligger der udstyr, der aldrig kom ud til kunderne – returvarer, demoenheder eller varer fra en aflyst ordre? Vi finder køberne i stedet for, at det står og taber værdi.",
@@ -112,7 +106,6 @@ const services = [
     linkLabel: { da: "Læs mere", en: "Read more" },
   },
   {
-    mark: "install" as CraftMarkName,
     title: { da: "Opstart af nye arbejdspladser", en: "Setting up new workstations" },
     description: {
       da: "Skal alt stå klar til første arbejdsdag, hjælper vi med at vælge udstyret, klargøre det og få det leveret samlet – skærme, docks og kabler indregnet.",
@@ -125,7 +118,6 @@ const services = [
 
 const steps = [
   {
-    mark: "network" as CraftMarkName,
     slug: "sourcing-og-indkoeb",
     title: { da: "Sourcing og indkøb", en: "Sourcing and purchasing" },
     description: {
@@ -134,7 +126,6 @@ const steps = [
     },
   },
   {
-    mark: "tested" as CraftMarkName,
     slug: "klargoering-og-test",
     title: { da: "Klargøring, test og opgradering", en: "Preparation, testing and upgrades" },
     description: {
@@ -143,7 +134,6 @@ const steps = [
     },
   },
   {
-    mark: "nordic" as CraftMarkName,
     slug: "nordisk-tilpasning",
     title: { da: "Nordisk tilpasning og software", en: "Nordic preparation and software" },
     description: {
@@ -152,7 +142,6 @@ const steps = [
     },
   },
   {
-    mark: "delivery" as CraftMarkName,
     slug: "levering",
     title: { da: "Levering til virksomheden", en: "Delivery to the company" },
     description: {
@@ -190,15 +179,14 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
           />
 
           {/* Was a hand-rolled Link card with a .plate and an 11px chip. It is
-              the same object as the repair tiles — a card that goes somewhere,
-              with a mark naming what is there — so it is the same component,
-              and the site stops running two card languages on two pages. */}
+              the same object as the repair tiles — a card that goes somewhere —
+              so it is the same component, and the site stops running two card
+              languages on two pages. */}
           <div className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {services.map((service) => (
               <ServiceTile
                 key={service.title.da}
                 href={localePath(service.href, lang)}
-                mark={service.mark}
                 title={service.title[lang]}
                 summary={service.description[lang]}
                 prompt={service.linkLabel[lang]}
@@ -225,14 +213,14 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
                   {index < steps.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-3 left-[22px] top-[68px] w-px bg-gradient-to-b from-brand-400/60 to-paper/10"
+                      className="pointer-events-none absolute -bottom-3 left-[22px] top-[68px] w-px bg-white/15"
                     />
                   )}
                   <Link
                     href={localePath(`/ydelser/${step.slug}`, lang)}
                     className="group -mx-4 flex gap-5 rounded-xl px-4 py-4 transition-colors hover:bg-white/5 sm:gap-6"
                   >
-                    <MarkTile name={step.mark} size="md" className="relative flex-none" />
+                    <StepNode n={index + 1} className="relative" />
                     <div className="min-w-0">
                       <h3 className="text-lg font-semibold text-paper transition-colors group-hover:text-brand-300">
                         {step.title[lang]}

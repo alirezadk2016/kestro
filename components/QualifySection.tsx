@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import Container from "./Container";
-import { type CraftMarkName } from "./CraftMark";
 import { localePath, type Lang } from "@/lib/i18n";
 import ForgedPanel from "@/components/ForgedPanel";
-import MarkTile from "@/components/MarkTile";
 
 const situations = [
   {
@@ -16,7 +14,6 @@ const situations = [
       da: "Ofte er det batteriet, RAM'en eller disken. Vi opgraderer i stedet for at udskifte – når det kan betale sig.",
       en: "Often it is the battery, the memory or the disk. We upgrade instead of replacing — when it is worth it.",
     },
-    mark: "adjust" as CraftMarkName,
     href: "/reparation",
     linkLabel: { da: "Se opgradering", en: "See upgrades" },
   },
@@ -29,7 +26,6 @@ const situations = [
       da: "Vi køber og henter brugte erhvervsmaskiner og sletter lagermedierne. I får en vurdering, før I beslutter jer.",
       en: "We buy and collect used business machines and erase the storage. You get a valuation before you decide.",
     },
-    mark: "sustainable" as CraftMarkName,
     href: "/saelg-til-os",
     linkLabel: { da: "Få en vurdering", en: "Get a valuation" },
   },
@@ -53,7 +49,6 @@ const situations = [
       },
       { da: "Mulighed for at bytte det gamle ind", en: "The option to trade the old kit in" },
     ],
-    mark: "batch" as CraftMarkName,
     href: "/flaadeloesninger",
     linkLabel: { da: "Se flådeløsninger", en: "See fleet solutions" },
   },
@@ -66,7 +61,6 @@ const situations = [
       da: "Udstyret valgt, klargjort og leveret samlet – klar til første arbejdsdag.",
       en: "Equipment chosen, prepared and delivered together — ready for the first day of work.",
     },
-    mark: "delivery" as CraftMarkName,
     href: "/kontakt",
     linkLabel: { da: "Tal med os om opstart", en: "Talk to us about setup" },
   },
@@ -115,11 +109,11 @@ export default function QualifySection({ lang }: { lang: Lang }) {
          * intent moments on the front page: a visitor who recognises their own
          * situation here is the one who writes to us.
          *
-         * Each carries the mark of what happens next — the values we change,
-         * the second life, the lot, the delivery — so the four are told apart
-         * by a picture before a word of them is read. A surface and a border
-         * that both answer to hover give the row something to be pressed,
-         * which a rule between two paragraphs never does.
+         * A surface and a hairline that both answer to hover give the row
+         * something to be pressed, which a rule between two paragraphs never
+         * does. The marks that told the four apart went in round 22 (23
+         * December 2026): the questions are the headings, and an icon tile
+         * on each door was the generated card.
          */}
         {/*
          * One door large, three beside it.
@@ -129,8 +123,7 @@ export default function QualifySection({ lang }: { lang: Lang }) {
          * ordinals numbered things that are not a sequence. The four are
          * parallel doors into the business, but they are not equal: buying
          * for a team is the core of what Kestro does, so that one is the
-         * large panel and the other three sit beside it as compact rows with
-         * the mark inline.
+         * large panel and the other three sit beside it as compact rows.
          */}
         <ul className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
           {[featured].map((item) => (
@@ -138,15 +131,14 @@ export default function QualifySection({ lang }: { lang: Lang }) {
               <ForgedPanel
                 href={localePath(item.href, lang)}
                 /* p-5 on a phone, the padding of the three cards under it, so
-                   the four marks stand on one left edge in the stack. */
+                   the four headings stand on one left edge in the stack. */
                 faceClassName="justify-between p-5 sm:p-9"
               >
                 <div>
-                  <MarkTile name={item.mark} size="lg" className="tile-z tile-z-near" />
                   {/* 24px at every width (round 7): at 30px from sm the featured card's
                       title stood 4px under the section's own 34px heading, two
                       headings of one weight competing on one screen. */}
-                  <h3 className="mt-8 text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
+                  <h3 className="text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
                     {item.question[lang]}
                   </h3>
                   {item.points ? (
@@ -187,12 +179,7 @@ export default function QualifySection({ lang }: { lang: Lang }) {
               {rest.map((item) => (
                 <li key={item.href}>
                   <ForgedPanel href={localePath(item.href, lang)} faceClassName="p-5 sm:p-6">
-                    <div className="flex items-start gap-4 sm:gap-5">
-                      <MarkTile
-                        name={item.mark}
-                        size="md"
-                        className="tile-z tile-z-near flex-none"
-                      />
+                    <div className="flex items-start">
                       <div className="min-w-0">
                         <h3 className="font-display text-base font-bold leading-snug tracking-tight text-paper transition-colors group-hover:text-brand-100 sm:text-lg">
                           {item.question[lang]}

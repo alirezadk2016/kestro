@@ -103,7 +103,6 @@ export async function generateMetadata(props: {
 
 const capabilities = [
   {
-    mark: "batch" as CraftMarkName,
     title: {
       da: "Ensartet opsætning på tværs af flåden",
       en: "One configuration across the fleet",
@@ -114,7 +113,6 @@ const capabilities = [
     },
   },
   {
-    mark: "assembly" as CraftMarkName,
     title: {
       da: "Specifikationer tilpasset opgaven",
       en: "Specifications matched to the work",
@@ -125,7 +123,6 @@ const capabilities = [
     },
   },
   {
-    mark: "install" as CraftMarkName,
     title: { da: "Windows, software og licenser", en: "Windows, software and licences" },
     description: {
       da: "Windows, drivere og dansk sprogopsætning på plads. Vi bruger jeres licensaftaler eller hjælper med nye.",
@@ -133,7 +130,6 @@ const capabilities = [
     },
   },
   {
-    mark: "nordic" as CraftMarkName,
     title: {
       da: "Nordisk tastatur i hele leverancen",
       en: "Danish or Norwegian keyboards across the delivery",
@@ -227,7 +223,6 @@ const rolloutPhases: RolloutPhase[] = [
   {
     step: { da: "Uge 1", en: "Week 1" },
     title: { da: "Afklaring", en: "Scoping" },
-    mark: "written" as CraftMarkName,
     body: {
       da: "Antal, brugstyper og deadline – og om gammelt udstyr skal væk samtidig. Ud af det kommer én specifikation, vi begge kan læse.",
       en: "Quantity, user types and deadline — and whether old equipment has to go at the same time. Out of it comes one specification we can both read.",
@@ -236,7 +231,6 @@ const rolloutPhases: RolloutPhase[] = [
   {
     step: { da: "Uge 1–2", en: "Weeks 1–2" },
     title: { da: "Sourcing og tilbud", en: "Sourcing and quote" },
-    mark: "network" as CraftMarkName,
     body: {
       da: "Vi vender tilbage med det, der faktisk kan skaffes: model, stand, antal, pris pr. enhed og leveringstid – eller det nærmeste alternativ.",
       en: "We come back with what can actually be sourced: model, condition, quantity, price per unit and delivery time — or the closest alternative.",
@@ -249,7 +243,6 @@ const rolloutPhases: RolloutPhase[] = [
   {
     step: { da: "Efter accept", en: "After acceptance" },
     title: { da: "Klargøring", en: "Preparation" },
-    mark: "tested" as CraftMarkName,
     body: {
       da: "Test, RAM og lagring efter aftale, Windows og drivere, dansk eller norsk tastatur. Skal I bruge en serienummerliste til aktivregistret, aftales den her.",
       en: "Testing, memory and storage as agreed, Windows and drivers, a Danish or Norwegian keyboard. If you need a serial-number list for the asset register, it is agreed here.",
@@ -262,7 +255,6 @@ const rolloutPhases: RolloutPhase[] = [
   {
     step: { da: "Levering", en: "Delivery" },
     title: { da: "Samlet eller i hold", en: "In one go or in batches" },
-    mark: "delivery" as CraftMarkName,
     body: {
       da: "Ved større ordrer kan I rulle ud på den første portion, mens resten er på vej.",
       en: "On larger orders you can roll out the first portion while the rest is on its way.",
@@ -275,7 +267,6 @@ const rolloutPhases: RolloutPhase[] = [
   {
     step: { da: "Efter levering", en: "After delivery" },
     title: { da: "Det gamle og det næste", en: "The old and the next" },
-    mark: "sustainable" as CraftMarkName,
     body: {
       da: "Vi kan hente det gamle udstyr, slette lagermedierne og modregne værdien. Den aftalte konfiguration kan holdes ved lige til nye medarbejdere.",
       en: "We can collect the old equipment, erase the storage and offset its value. The agreed configuration can be kept on file for new employees.",
@@ -505,16 +496,15 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
 
             {/* Panels, not cards: these describe what the service covers and
               there is nowhere for them to go. ForgedPanel without an href is
-              static — no tilt, no pointer light — because a card that lifts
-              when you point at it is saying it is clickable. */}
+              static: a card that answers the pointer is saying it is
+              clickable. */}
             <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:mt-0 lg:grid-cols-1 xl:grid-cols-2">
               {capabilities.map((item) => (
-                /* Mark beside the heading, as on every other card on the site:
-                 a large tile stacked on top of each of six panels was the
-                 icon-tile grid in its plainest form. */
+                /* No mark (round 22, 23 December 2026): an icon tile on each
+                 panel was the icon-tile grid in its plainest form, and the
+                 heading already names the need. */
                 <ForgedPanel key={item.title.da} faceClassName="p-5 sm:p-7">
-                  <div className="flex items-start gap-4">
-                    <MarkTile name={item.mark} size="md" className="flex-none" />
+                  <div className="flex items-start">
                     <div className="min-w-0">
                       <h3 className="font-display t-h3 font-bold tracking-tight text-paper">
                         {item.title[lang]}

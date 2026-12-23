@@ -1,8 +1,7 @@
 import Link from "next/link";
-import MarkTile from "@/components/MarkTile";
+import StepNode from "@/components/StepNode";
 
 import Container from "./Container";
-import { type CraftMarkName } from "./CraftMark";
 import { localePath, type Lang } from "@/lib/i18n";
 
 const services = [
@@ -41,20 +40,13 @@ const copy = {
     title: "Fra brugt til klar til brug",
     sub: "Fra maskinen står i Sydeuropa, til den er sat op på et skrivebord i Danmark eller Norge.",
     link: "Se hele processen",
-    step: "Trin",
   },
   en: {
     title: "From used to ready to use",
     sub: "From the machine sitting in southern Europe to it being set up on a desk in Denmark or Norway.",
     link: "See the whole process",
-    step: "Step",
   },
 } satisfies Record<Lang, Record<string, string>>;
-
-/* One mark per station, in the order the steps run. Kept beside the component
-   rather than in lib/services.ts: these four are the front page's summary of
-   the process, not the service records themselves. */
-const STEP_MARKS: CraftMarkName[] = ["network", "tested", "nordic", "delivery"];
 
 export default function Services({ lang }: { lang: Lang }) {
   const c = copy[lang];
@@ -70,22 +62,11 @@ export default function Services({ lang }: { lang: Lang }) {
         </div>
 
         {/*
-         * One route, four stations, and the station is the mark.
-         *
-         * The first spine drew the route as a hairline with a 7px diamond at
-         * each step, a tick dropping from it to a mark tile that floated
-         * below the line, and a monospace "01" set beside the tile: three
-         * markers for one step, none of them touching the line, so the line
-         * read as a rule over four unrelated columns. Seen at 1920 the owner
-         * called it amateur, and it was.
-         *
-         * Now the mark tile sits on the route itself: one line through the
-         * middle of the four tiles, broken only where a tile stands on it,
-         * brighter as it leaves a station and fading as it reaches the next.
-         * The step number is a word, "Trin 1", in the label style the rest
-         * of the site uses, over the step's name.
-         *
-         * Below lg the same route runs down the left edge of the stack.
+         * One route, four stations. The station is its number (StepNode,
+         * round 22): an icon in a lit tile over each step was the generated
+         * feature row, and "Trin 1" over a node that says 1 was the same
+         * fact twice. One plain hairline runs between the nodes, across from
+         * lg and down the left edge of the stack below it.
          */}
         <ol className="mt-10 grid grid-cols-1 sm:mt-12 lg:grid-cols-4 lg:gap-x-8 xl:gap-x-12">
           {services.map((service, i) => {
@@ -96,23 +77,20 @@ export default function Services({ lang }: { lang: Lang }) {
                 className="relative flex gap-5 pb-10 last:pb-0 lg:block lg:pb-0"
               >
                 <div aria-hidden="true" className="relative flex-none lg:mb-6">
-                  <MarkTile name={STEP_MARKS[i] ?? "adjust"} size="lg" className="relative z-10" />
+                  <StepNode n={i + 1} size="lg" className="relative z-10" />
                   {!last && (
                     <>
                       {/* Down the stack, from under this tile to the next. */}
-                      <span className="absolute left-7 top-[68px] h-[calc(100%-40px)] w-px -translate-x-1/2 bg-gradient-to-b from-brand-400/60 to-paper/10 lg:hidden" />
+                      <span className="absolute left-7 top-[68px] h-[calc(100%-40px)] w-px -translate-x-1/2 bg-white/15 lg:hidden" />
                       {/* Across the row, from this tile's edge to the next
                           one's, leaving 12px of air at both ends. */}
-                      <span className="absolute left-[68px] top-7 hidden h-px w-[calc(100%+var(--gap)-80px)] bg-gradient-to-r from-brand-400/70 to-paper/15 lg:block [--gap:2rem] xl:[--gap:3rem]" />
+                      <span className="absolute left-[68px] top-7 hidden h-px w-[calc(100%+var(--gap)-80px)] bg-white/15 lg:block [--gap:2rem] xl:[--gap:3rem]" />
                     </>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 pt-1 lg:pt-0">
-                  <p className="eyebrow text-brand-300">
-                    {c.step} {i + 1}
-                  </p>
-                  <h3 className="mt-2 font-display text-lg font-bold tracking-tight text-paper">
+                <div className="min-w-0 flex-1 pt-3.5 lg:pt-0">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-paper">
                     {service.title[lang]}
                   </h3>
                   <p className="mt-2 text-sm leading-[1.65] text-paper/75 lg:pr-2">

@@ -43,7 +43,7 @@ const taskCopy: Record<
 };
 
 /*
- * The close of a page: one glass band, one sentence, one action.
+ * The close of a page: one heading, one sentence, one action.
  *
  * It used to be a display-size heading, two full buttons and the two people
  * behind the inbox with their photographs and titles — 786px on a phone, at
@@ -53,8 +53,10 @@ const taskCopy: Record<
  * where somebody deciding whether to write is looking for them; here the band
  * says the one thing and gets out of the way.
  *
- * Glass on the stage's own light: the key light up and to the right shows
- * through the panel, which is what makes it read as a pane and not a box.
+ * Since round 22 (23 December 2026) it stands on the navy under one hairline
+ * (.glass-band, a name the verification still looks for): the frosted pane
+ * over a blue key light, at the foot of every page, was the most generated
+ * thing on the site.
  */
 export default function CtaSection({ lang, intent = "purchase" }: { lang: Lang; intent?: Intent }) {
   const c = copy[lang];
