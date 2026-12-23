@@ -2091,6 +2091,33 @@ The 30 days of Search Console queries read page by page (rules 1, 4, 5, 9).
 canonical, or the page as not indexed, request indexing once the links of
 today are live.
 
+## Google's own index, inspected — 23 December 2026
+
+Windsor's Search Console connector can run Google's URL inspection and list
+the sitemaps, read-only, so the index is now checked here rather than by
+hand. What Google said that day:
+
+- **The sitemap** is read, with no errors or warnings; Google last fetched
+  it on 22 December.
+- **Category and hub pages are crawled about weekly:** the front page on
+  21 December, the laptop and monitor categories on 17 December, `/modeller`
+  on 16 December. Their server HTML links every model (59 on the laptop
+  category, 33 on `/modeller`), so this is not a site fault.
+- **Model pages are crawled rarely.** The T14 and L14 line pages were last
+  read on 7 September, the X1 Carbon line page on 2 November, the
+  generations on 17 and 18 November. Google still reads them as they were
+  then, with the old `Product` markup and its "offers, review or
+  aggregateRating" error, which clears when each is crawled again.
+- **Two line pages Google has not read:** `/modeller/lenovo-thinkpad-x13-gen-4`
+  is "unknown to Google", `/modeller/lenovo-thinkpad-e16-gen-1` "discovered,
+  currently not indexed". The links to them from the X13 Yoga Gen 4 and
+  E16 Gen 2 pages (23 December) give Google one more path.
+- **The tablet categories** were crawled on 18 December and are now
+  "excluded by noindex", as intended; their impressions stop by themselves.
+- **Request indexing has no API** (Google's Indexing API takes only job and
+  livestream pages), so it is the one thing that stays in the Search
+  Console UI. The weekly reading now runs these inspections itself.
+
 ## Directories — 17 December 2026
 
 The list of directories and listings, the listing kit and a tracker are in
