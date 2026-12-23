@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ContactForm from "@/components/ContactForm";
@@ -335,14 +334,7 @@ export default async function QuotePage(props: { params: Promise<{ lang: Lang }>
           <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2">
             {c.needItems.map((item) => (
               <div key={item.title} className="plate p-5 sm:p-8">
-                <h3 className="flex gap-2.5 text-base font-semibold text-paper">
-                  <Check
-                    aria-hidden="true"
-                    className="mt-1 h-4 w-4 flex-none text-brand-300"
-                    strokeWidth={2}
-                  />
-                  {item.title}
-                </h3>
+                <h3 className="text-base font-semibold text-paper">{item.title}</h3>
                 <p className="mt-2 text-sm leading-[1.6] text-paper/75">{item.body}</p>
               </div>
             ))}

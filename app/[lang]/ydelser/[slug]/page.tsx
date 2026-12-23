@@ -227,14 +227,9 @@ export default async function ServicePage(props: {
               <div className="plate p-6 lg:sticky lg:top-28 lg:max-w-3xl">
                 <p className="text-sm font-semibold text-paper">{c.inShort}</p>
                 <p className="mt-2 text-sm leading-6 text-paper/75">{service.summary[lang]}</p>
-                <ul className="mt-5 space-y-3 border-t border-white/10 pt-5">
+                <ul className="dash-list mt-5 space-y-3 border-t border-white/10 pt-5">
                   {inShort[isBuyback ? "surplus" : "supply"][lang].map((line) => (
-                    <li key={line} className="flex gap-3 text-sm leading-6 text-paper/75">
-                      <Check
-                        aria-hidden="true"
-                        className="mt-1 h-4 w-4 flex-none text-brand-300"
-                        strokeWidth={2}
-                      />
+                    <li key={line} className="text-sm leading-6 text-paper/75">
                       {line}
                     </li>
                   ))}
@@ -328,12 +323,12 @@ export default async function ServicePage(props: {
                 >
                   {c.next}
                 </p>
-                <ul className="mt-4 flex flex-wrap gap-2">
+                <ul className="onward onward-3 mt-4">
                   {onward.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={localePath(link.href, lang)}
-                        className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
+                        className="onward-link"
                       >
                         {link.label[lang]}
                       </Link>

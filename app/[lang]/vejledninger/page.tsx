@@ -184,15 +184,18 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
             {c.indexTitle}
           </h2>
           <nav aria-label={c.jump}>
-            <ul className="mt-5 flex flex-wrap gap-2 sm:gap-3">
+            {/* An index under hairlines, the topic and its count apart
+                (round 25): the four were chips in a wrapping row, the same
+                shape as a filter. */}
+            <ul className={`onward mt-6 ${groups.length >= 4 ? "onward-4" : "onward-3"}`}>
               {groups.map(({ cluster, articles }) => (
                 <li key={cluster.id}>
                   <a
                     href={"#" + cluster.anchor}
-                    className="plate-sm inline-flex min-h-11 items-baseline gap-3 rounded-lg px-4 py-3 text-sm text-paper/85 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                    className="onward-link onward-link-split focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                   >
                     <span className="font-semibold">{cluster.name[lang]}</span>
-                    <span className="text-xs tabular-nums text-paper/65">
+                    <span className="flex-none text-[13px] tabular-nums text-paper/65">
                       {articles.length} {articles.length === 1 ? c.article : c.articles}
                     </span>
                   </a>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import Container from "@/components/Container";
 import Button from "@/components/Button";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -201,15 +200,10 @@ export default async function RepairPage(props: Params) {
                   <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                     {heading}
                   </h2>
-                  <ul className="mt-5 space-y-3">
+                  <ul className="dash-list mt-5 space-y-3">
                     {items.map((item) => (
-                      <li key={item.da} className="flex gap-3 text-sm leading-[1.6] text-paper/75">
-                        <Check
-                          aria-hidden="true"
-                          className="mt-[3px] h-4 w-4 flex-none text-brand-300"
-                          strokeWidth={2}
-                        />
-                        <span className="min-w-0">{item[lang]}</span>
+                      <li key={item.da} className="text-sm leading-[1.6] text-paper/75">
+                        {item[lang]}
                       </li>
                     ))}
                   </ul>

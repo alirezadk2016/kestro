@@ -4,7 +4,7 @@ import PracticalGuidePage, { practicalMetadata } from "@/components/practical/Pr
 import { practicalGuides, getPracticalGuide } from "@/lib/practical-guides";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Check, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Faq from "@/components/Faq";
@@ -488,14 +488,9 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                   )}
 
                   {section.list && (
-                    <ul className="mt-6 space-y-3.5">
+                    <ul className="dash-list mt-6 space-y-3.5">
                       {section.list.map((item) => (
-                        <li key={item.da} className="flex gap-3 text-base leading-7 text-paper/75">
-                          <Check
-                            aria-hidden="true"
-                            className="mt-1.5 h-4 w-4 flex-none text-brand-300"
-                            strokeWidth={2}
-                          />
+                        <li key={item.da} className="text-base leading-7 text-paper/75">
                           {item[lang]}
                         </li>
                       ))}
@@ -524,7 +519,9 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                 difference between a page that asserts and a page that cites. */}
               {guide.sources && guide.sources.length > 0 && (
                 <div className="mt-10 border-t border-white/15 pt-8">
-                  <p className="eyebrow text-brand-300">{c.sources}</p>
+                  {/* The same label as "Videre herfra" under it (round 25): two
+                      labels a hairline apart were blue and white. */}
+                  <p className="text-[13px] font-semibold leading-5 text-paper">{c.sources}</p>
                   <ul className="mt-4 space-y-2">
                     {guide.sources.map((source) => (
                       <li key={source.href.da}>
@@ -553,12 +550,12 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
               {guide.related.length > 0 && (
                 <div className="mt-10 border-t border-white/15 pt-8">
                   <p className="text-[13px] font-semibold leading-5 text-paper">{c.next}</p>
-                  <ul className="mt-5 flex flex-wrap gap-2">
+                  <ul className="onward mt-4">
                     {guide.related.map((link) => (
                       <li key={link.href}>
                         <Link
                           href={localePath(link.href, lang)}
-                          className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
+                          className="onward-link"
                         >
                           {link.label[lang]}
                         </Link>
@@ -595,10 +592,10 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                     href={localePath(`/vejledninger/${other.slug}`, lang)}
                     className="plate plate-lift group flex h-full flex-col p-5"
                   >
-                    {other.cluster === guide.cluster && (
-                      <span className="label text-brand-300">{cluster.name[lang]}</span>
-                    )}
-                    <span className="mt-1.5 font-display text-base font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300">
+                    {/* No topic label on the cards (round 25): it was the page's
+                        own topic, in blue, on most of the six, and said nothing
+                        the heading over them does not. */}
+                    <span className="font-display text-base font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300">
                       {other.title[lang]}
                     </span>
                     <span className="mt-1.5 text-sm leading-6 text-paper/75">

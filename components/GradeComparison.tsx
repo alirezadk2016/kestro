@@ -1,11 +1,9 @@
 "use client";
 
-import { Sparkles, ScanLine, ScanEye } from "lucide-react";
 import { useId } from "react";
 import type { Lang } from "@/lib/i18n";
 
 type Grade = { grade: string; label: string; description: string; suits: string };
-const icons = [Sparkles, ScanLine, ScanEye];
 
 /*
  * The three grades, chosen with native radios and shown one at a time by CSS,
@@ -17,6 +15,12 @@ const icons = [Sparkles, ScanLine, ScanEye];
  * They went on 28 November 2026; what each grade means is in the words, and
  * the photograph that counts is the one of the individual unit, which the
  * text tells the buyer to ask for.
+ *
+ * The letter is the mark (round 25, 23 December 2026). Each choice carried
+ * an icon as well, a sparkle on grade A among them, the generated page's
+ * own emblem, and each grade had its own accent: blue, teal and grey, a
+ * teal used nowhere else on the site. The three choices are one colour now,
+ * and the chosen one is told by its brand-300 edge and lighter face.
  */
 export default function GradeComparison({
   lang,
@@ -35,9 +39,8 @@ export default function GradeComparison({
       <fieldset className="grade-selector">
         <legend className="sr-only">{label}</legend>
         {grades.map((grade, index) => {
-          const Icon = icons[index];
           return (
-            <label key={grade.grade} className={`grade-choice grade-choice-${index}`}>
+            <label key={grade.grade} className="grade-choice">
               <input
                 type="radio"
                 name={id}
@@ -49,11 +52,10 @@ export default function GradeComparison({
                 <span className="grade-letter" aria-hidden="true">
                   {String.fromCharCode(65 + index)}
                 </span>
-                <span>
-                  <strong>{grade.grade}</strong>
+                <span className="min-w-0">
+                  <strong className="grade-choice-name">{grade.grade}</strong>
                   <span className="grade-choice-label">{grade.label}</span>
                 </span>
-                <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
               </span>
             </label>
           );
@@ -77,7 +79,6 @@ export default function GradeComparison({
               <p className="mt-2 text-sm font-semibold text-brand-300">{grade.label}</p>
               <p className="mt-5 text-base leading-[1.75] text-paper/85">{grade.description}</p>
               <div className="grade-suits">
-                <ScanEye size={20} strokeWidth={1.6} aria-hidden="true" />
                 <p className="text-sm leading-[1.7] text-paper/75">
                   <strong className="text-paper">{suitsLabel}</strong> {grade.suits}
                 </p>

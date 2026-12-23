@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
 import Container from "./Container";
 import Button from "./Button";
 import FeatureStrip from "./FeatureStrip";
@@ -304,7 +303,6 @@ export default function Hero({ lang }: { lang: Lang }) {
                   href={localePath("/produkter", lang)}
                   intent="secondary"
                   size="lg"
-                  icon={<LayoutGrid className="h-4 w-4 text-paper/65" strokeWidth={2} />}
                   className="max-sm:min-h-[44px] max-sm:border-transparent max-sm:bg-transparent max-sm:text-paper/85"
                 >
                   {c.secondary}

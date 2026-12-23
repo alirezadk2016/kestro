@@ -535,12 +535,12 @@ export default async function CategoryPage(props: {
                     className="shrink-0 text-brand-300 transition-transform duration-150 group-open/guides:rotate-180"
                   />
                 </summary>
-                <ul className="flex flex-wrap gap-2 pb-3">
+                <ul className="onward pb-3">
                   {category.guides.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={localePath(link.href, lang)}
-                        className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
+                        className="onward-link"
                       >
                         {link.label[lang]}
                       </Link>

@@ -141,20 +141,22 @@
 }
 .pageHeroGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  align-items: center;
-  gap: 64px;
-  margin-top: 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 48px;
+  margin-top: 20px;
 }
 .pageHeroCopy {
   min-width: 0;
 }
+/* The lead beside the title, set as PageHeader's (18px from sm, 6px down
+   so its first line sits on the title's cap height). */
 .pageIntro {
-  margin-top: 20px;
-  max-width: 58ch;
+  margin-top: 6px;
+  max-width: 42em;
   color: rgb(255 255 255 / 0.85);
-  font-size: 16px;
-  line-height: 1.75;
+  font-size: 18px;
+  line-height: 1.65;
 }
 .heroFigure {
   min-width: 0;
@@ -369,8 +371,14 @@
   .quickGuide > svg {
     display: none;
   }
+  /* One column until lg, as PageHeader's split: a t-h1 in half of 720px
+     broke every compound. */
   .pageHeroGrid {
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pageIntro {
+    margin-top: 24px;
   }
 }
 @media (max-width: 767px) {
@@ -421,7 +429,11 @@
   }
   .pageHeroGrid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 0;
+  }
+  .pageIntro {
+    margin-top: 24px;
+    font-size: 16px;
   }
   .heroFigure {
     max-width: 560px;
@@ -507,61 +519,6 @@
   }
 }
 
-/*
- * A guide with no picture: its steps stand where the picture would, as an
- * outline. A list of steps, so a spine, not hairlines between rows.
- */
-.heroSteps {
-  min-width: 0;
-  padding: 24px 28px;
-}
-.heroStepsLabel {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.6;
-  color: #93aefb;
-}
-.heroSteps ol {
-  position: relative;
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-}
-.heroSteps ol::before {
-  content: "";
-  position: absolute;
-  top: 24px;
-  bottom: 24px;
-  left: 14px;
-  width: 1px;
-  background: #93aefb55;
-}
-.heroSteps li {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-block: 6px;
-  color: rgb(255 255 255 / 0.85);
-  font-size: 15px;
-  line-height: 1.5;
-}
-.heroSteps li span {
-  position: relative;
-  flex: none;
-  width: 29px;
-  height: 29px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #6690f9;
-  border-radius: 50%;
-  background: #0b1426;
-  color: #93aefb;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Five steps: five columns where there is room for them, the vertical spine
    until there is. At 1024 a fifth column left about 175px a step, and Danish
    compounds do not fit in that. */
@@ -618,11 +575,6 @@
 @media (max-width: 767px) {
   .moreList {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* One column: the outline would sit straight above the steps it lists,
-     the same five titles twice in a row on a phone. */
-  .heroSteps {
-    display: none;
   }
 }
 

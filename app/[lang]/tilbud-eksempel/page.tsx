@@ -386,13 +386,15 @@ export default async function SampleQuotePage(props: { params: Promise<{ lang: L
                 {c.whyBody}
               </p>
 
-              <p className="eyebrow mt-10 text-brand-300">{c.relatedTitle}</p>
-              <ul className="mt-5 flex flex-wrap gap-2">
+              <p className="mt-10 text-[13px] font-semibold leading-5 text-paper">
+                {c.relatedTitle}
+              </p>
+              <ul className="onward onward-1 mt-4">
                 {c.related.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={localePath(link.href, lang)}
-                      className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
+                      className="onward-link"
                     >
                       {link.label}
                     </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, MapPin, Globe2 } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import TeamAvatar from "./TeamAvatar";
 import { company, type TeamMember } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
@@ -33,10 +33,13 @@ const copy = {
 /*
  * Two contacts, two markets: one for Denmark and the Nordics, one for
  * everyone reaching in from abroad — the people the panel marks as each
- * market's first contact, handed in by the page (lib/team.ts). A flip rather than a plain toggle,
- * because the two are not variations on one card — they are two different
- * people to call, and the card should feel like it is turning to reveal one
- * or the other rather than merely relabelling itself.
+ * market's first contact, handed in by the page (lib/team.ts).
+ *
+ * The two faces cross-fade (round 25, 23 December 2026). The card turned
+ * over in 3D for 700ms, with a pin and a globe on the switch and the chosen
+ * side in the call button's own blue: a show where the reader only wanted
+ * the other person's number, and two bright blues competing for one tap.
+ * The switch is quiet now and the call is the one blue thing on the card.
  */
 export default function ContactFlipCard({
   lang,
@@ -75,35 +78,27 @@ export default function ContactFlipCard({
           type="button"
           aria-pressed={!showIntl}
           onClick={() => setShowIntl(false)}
-          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full min-h-[44px] px-3 py-2 transition sm:flex-none sm:px-4 ${
-            !showIntl ? "bg-brand-600 text-white" : "hover:text-paper"
+          className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full min-h-[44px] px-3 py-2 transition-colors sm:flex-none sm:px-5 ${
+            !showIntl ? "bg-white/[0.12] text-paper ring-1 ring-inset ring-white/20" : "hover:text-paper"
           }`}
         >
-          <MapPin className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={2} />
           {c.nordic}
         </button>
         <button
           type="button"
           aria-pressed={showIntl}
           onClick={() => setShowIntl(true)}
-          className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full min-h-[44px] px-3 py-2 transition sm:flex-none sm:px-4 ${
-            showIntl ? "bg-brand-600 text-white" : "hover:text-paper"
+          className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full min-h-[44px] px-3 py-2 transition-colors sm:flex-none sm:px-5 ${
+            showIntl ? "bg-white/[0.12] text-paper ring-1 ring-inset ring-white/20" : "hover:text-paper"
           }`}
         >
-          <Globe2 className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={2} />
           {c.international}
         </button>
       </div>
 
-      <div className="[perspective:1600px]">
-        <div
-          className={`relative grid min-h-[272px] w-full transition-transform duration-700 ease-out motion-reduce:transition-none [transform-style:preserve-3d] sm:min-h-[248px] ${
-            showIntl ? "[transform:rotateY(180deg)]" : ""
-          }`}
-        >
-          <Face lang={lang} c={c} member={nordicContact} hidden={showIntl} />
-          <Face lang={lang} c={c} member={intlContact} hidden={!showIntl} flipped />
-        </div>
+      <div className="grid min-h-[272px] w-full sm:min-h-[248px]">
+        <Face lang={lang} c={c} member={nordicContact} hidden={showIntl} />
+        <Face lang={lang} c={c} member={intlContact} hidden={!showIntl} />
       </div>
     </div>
   );
@@ -114,20 +109,18 @@ function Face({
   c,
   member,
   hidden,
-  flipped = false,
 }: {
   lang: Lang;
   c: (typeof copy)["da"];
   member: TeamMember;
   hidden: boolean;
-  flipped?: boolean;
 }) {
   return (
     <div
       aria-hidden={hidden}
-      className={`plate flex min-w-0 flex-col bg-brand-950 p-6 text-white [grid-area:1/1] [backface-visibility:hidden] sm:p-8 ${
-        hidden ? "pointer-events-none" : ""
-      } ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
+      className={`plate flex min-w-0 flex-col bg-brand-950 p-6 text-white transition-opacity duration-200 ease-out [grid-area:1/1] motion-reduce:transition-none sm:p-8 ${
+        hidden ? "pointer-events-none opacity-0" : "opacity-100"
+      }`}
     >
       <div className="flex items-center gap-4">
         <TeamAvatar member={member} lang={lang} size={64} tone="plate" className="h-16 w-16" />

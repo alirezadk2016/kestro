@@ -30,12 +30,12 @@ export default function RelatedLinks({
       <Container>
         <div className="max-w-6xl">
           <p className="text-[13px] font-semibold leading-5 text-paper">{heading[lang]}</p>
-          <ul className="mt-5 flex flex-wrap gap-2">
+          <ul className="onward onward-3 mt-4">
             {links.map((link) => (
               <li key={link.href}>
                 <Link
                   href={localePath(link.href, lang)}
-                  className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-semibold text-paper/85 transition hover:text-paper"
+                  className="onward-link"
                 >
                   {link.label[lang]}
                 </Link>

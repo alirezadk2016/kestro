@@ -159,8 +159,11 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
               size of a lead it fills the row from the edge every other
               section starts on. The marks follow the language: Danish
               quotes »…«, and “…” is only right in English. */}
-          <figure className="max-w-4xl">
-            <blockquote className="text-pretty text-xl font-medium leading-9 text-paper sm:text-2xl sm:leading-10">
+          {/* Set as a statement in the display face (round 25): at lead size
+              in a 4xl column it left 44% of the row empty at 1920 and read as
+              a paragraph that had lost its section. */}
+          <figure className="max-w-6xl">
+            <blockquote className="text-balance font-display t-h2 font-semibold leading-[1.28] tracking-tight text-paper">
               {lang === "da" ? "»" : "\u201C"}
               {c.quote}
               {lang === "da" ? "«" : "\u201D"}
@@ -168,7 +171,7 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
             {/* The words are the company's, so the caption says so. It used to
                 name the market's sales contact, which put the same sentence in
                 Mehdi's mouth in Danish and Ismail's in English. */}
-            <figcaption className="mt-6 text-sm font-semibold text-paper">Kestro</figcaption>
+            <figcaption className="mt-8 text-sm font-semibold text-paper/75">Kestro</figcaption>
           </figure>
         </Container>
       </section>

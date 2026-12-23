@@ -86,7 +86,6 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
     lang === "da"
       ? {
           home: "Viden",
-          label: "Praktisk guide til Windows",
           steps: "Sådan gør du",
           tool: "Brug værktøjet",
           browser: "Prøv et browsertjek",
@@ -94,13 +93,11 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
           related: "Dit næste skridt",
           source: "Kilder og dokumentation",
           stepLink: "Se trinnene",
-          inGuide: "I guiden",
           battery: "Beregn batteriets kapacitet",
           ram: "Beregn dit RAM-forbrug",
         }
       : {
           home: "Knowledge",
-          label: "A practical Windows guide",
           steps: "Step by step",
           tool: "Use the tool",
           browser: "Try a browser check",
@@ -108,7 +105,6 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
           related: "Your next step",
           source: "Sources and documentation",
           stepLink: "View the steps",
-          inGuide: "In this guide",
           battery: "Calculate battery capacity",
           ram: "Calculate memory usage",
         };
@@ -138,12 +134,16 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
               { name: guide.title[lang], href: `/vejledninger/${guide.slug}` },
             ]}
           />
+          {/* Split, as every interior header is (round 25, 23 December
+              2026): the title left, the answer and its action right. The
+              right half was a panel listing the guide's steps, the same
+              titles the next section numbers a screen below, and a blue
+              "Praktisk guide til Windows" over every title. */}
           <div className={styles.pageHeroGrid}>
+            <h1 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
+              {guide.title[lang]}
+            </h1>
             <div className={styles.pageHeroCopy}>
-              <p className="eyebrow text-brand-300">{c.label}</p>
-              <h1 className="mt-4 font-display t-h1 font-extrabold tracking-display text-paper">
-                {guide.title[lang]}
-              </h1>
               <p className={styles.pageIntro}>{keepKeys(guide.intro[lang])}</p>
               <div className={styles.pageActions}>
                 <a className={buttonClass("primary")} href={guide.tool ? "#vaerktoej" : "#trin"}>
@@ -159,23 +159,6 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
                   </a>
                 )}
               </div>
-            </div>
-            {/* The right half carries the guide's outline. Plain text, not
-                links: a step title that wraps at 390px would be two-line
-                clickable text, and the button beside it already goes to the
-                steps. */}
-            <div className={`plate ${styles.heroSteps}`}>
-              <p id="guide-outline" className={styles.heroStepsLabel}>
-                {c.inGuide}
-              </p>
-              <ol aria-labelledby="guide-outline">
-                {guide.steps.map((step, index) => (
-                  <li key={step.title.da}>
-                    <span aria-hidden="true">{index + 1}</span>
-                    {step.title[lang]}
-                  </li>
-                ))}
-              </ol>
             </div>
           </div>
         </Container>

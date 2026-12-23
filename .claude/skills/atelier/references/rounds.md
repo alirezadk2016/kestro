@@ -997,3 +997,59 @@ no empty half).
 
 Lesson: an eyebrow, a tick and a centre line each look harmless alone;
 together on every page they are what a generated site is made of.
+
+## Round 25 (23 December 2026): the templates the earlier rounds skimmed
+
+Every template shot at 390 and 1440 from a fresh build; `tells.mjs` found
+almost nothing left (a command in monospace, which is right, and one
+contrast sentence in one article), so this round was read by eye, page by
+page, on the quality page, the guides, the articles, the quote pages, the
+services, the repairs, about and contact.
+
+1. **The quality page's grades carried a sparkle.** Each grade choice had
+   an icon (Sparkles on A, ScanLine on B, ScanEye on C) and its own accent,
+   blue, teal and grey, a teal used nowhere else. The letter is the mark
+   now, one colour for all three; the chosen one has the brand-300 edge and
+   a white letter. On a phone the letter stands over its short label
+   ("Som ny") instead of alone.
+2. **The contact card turned over in 3D** for 700ms when the reader picked
+   Norden or International, the switch carried a pin and a globe, and the
+   chosen side was in the call button's blue. The faces cross-fade in
+   200ms, the switch is words on a quiet pill, and the call is the one blue
+   thing on the card.
+3. **"Videre herfra" was a row of pills on seven templates** (the shared
+   RelatedLinks, the guide, the service, /priser, the quote example and a
+   category's guides). A wrapping row of chips reads as filters. It is
+   `.onward` now: a list under hairlines, two columns from sm, three where
+   there is room.
+4. **Ticks on lines nothing had checked**: a tick in every card title on
+   /tilbud, on the summary of a service, on "what we need from you" on a
+   repair, on the conditions in an article. `.dash-list` puts a short rule
+   before those. A tick stays where it means a check: what is tested, what
+   is accepted, what is included.
+5. **The guide header listed its steps twice.** The right half was a panel
+   of the four step titles that the next section numbers a screen below,
+   under a blue "Praktisk guide til Windows". The header is split like
+   every interior header: the title left, the answer and its action right.
+6. **The about page's statement was a paragraph that had lost its
+   section**: lead size in a 4xl column, 44% of the row empty at 1920. Set
+   in the display face at t-h2, 6xl wide.
+7. **The guide hub's topics were chips**, name and count in a plate each.
+   An index under hairlines, four across, the count apart on the baseline.
+8. **Two labels a hairline apart in two colours**: "Kilder" in blue and
+   "Videre herfra" in white under an article, and the quote example's
+   "Videre herfra" in blue. One label: 13px semibold, white.
+9. **The article's six "Flere fra Viden" cards repeated the page's own
+   topic** in blue on most of them. Gone; the heading over them says it.
+10. **The front page's second button carried a grid icon.** Only the one
+    forward action carries a mark (its arrow).
+
+Also: the column rules for `.onward-3` and `.onward-4` lost to the
+two-column rule, whose `:not()` gave it a second class of weight; caught on
+the re-shoot and written two classes deep.
+
+Looked at and kept: the FactNote "Kilder" plate (made a plate on 9
+December so it would not read as a seam), the 404 page (a centred utility
+page is the convention), the fleet steps' kicker 6px over its title (a
+label and its heading), the category chips' marks (they tell categories
+apart), "God til" and the tested and accepted lists' ticks.
