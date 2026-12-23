@@ -144,9 +144,11 @@ export async function verifyBuybackJourney(browser, base, fail) {
             language.titles[index],
             "the steps keep the sale's order and titles",
           );
+          /* Plain 1 to 4 since round 23 (23 December 2026): "01" was the
+             generated page's zero-padded counter. */
           assert.equal(
             (await step.locator("[aria-hidden='true']").first().innerText()).trim(),
-            String(index + 1).padStart(2, "0"),
+            String(index + 1),
             "each step carries its number, hidden from screen readers",
           );
           assert.ok(
