@@ -1,5 +1,6 @@
 "use client";
 
+import StepNode from "./StepNode";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -573,12 +574,7 @@ export default function ContactForm({
           <ol className="mt-6 space-y-3 border-t border-white/10 pt-5">
             {nextSteps[lang].map((step, i) => (
               <li key={step} className="flex gap-3 text-sm leading-6 text-paper/75">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-600/25 text-xs font-bold text-brand-200"
-                >
-                  {i + 1}
-                </span>
+                <StepNode n={i + 1} size="sm" className="mt-0.5 flex-none" />
                 {step}
               </li>
             ))}
@@ -620,7 +616,7 @@ export default function ContactForm({
         {projectNotice[lang].formLine}{" "}
         <Link
           href={localePath("/handelsbetingelser", lang)}
-          className="font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+          className="whitespace-nowrap font-semibold text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
         >
           {projectNotice[lang].link}
         </Link>

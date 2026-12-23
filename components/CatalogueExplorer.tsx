@@ -901,7 +901,7 @@ export default function CatalogueExplorer({
                       : toggle(chip.key as "brands" | "series" | "types", chip.value)
                   }
                   aria-label={`${da ? "Fjern filter" : "Remove filter"}: ${chip.label}`}
-                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-brand-300/40 bg-brand-600/10 px-3 text-sm text-paper"
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-white/25 bg-white/[0.06] px-3 text-sm text-paper transition-colors hover:border-white/50"
                 >
                   <span className="break-words">{chip.label}</span>
                   <X size={14} className="shrink-0" aria-hidden="true" />

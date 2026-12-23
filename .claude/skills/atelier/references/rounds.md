@@ -1097,3 +1097,39 @@ its columns (measured to fit 1280), the consent banner first in the tab
 order (a deliberate choice: a screen reader meets the question first),
 the "Worth knowing" callout's info mark, the white category tiles on
 /produkter.
+
+## Round 27 (23 December 2026): the phone, then what the phone showed
+
+Every template at 390 from a fresh build, read as a contact sheet and then
+screen by screen; `tells.mjs` and `inspect.mjs` over everything again
+(nothing new: the command in monospace, one contrast sentence in one
+article, the fleet steps' kicker, the 404 as a centred utility page).
+Seven reasons were worth a reader noticing; a fourth round on the same
+eyes would be polishing what is already right.
+
+1. **The about page's statement ran seven heavy lines on a phone**: t-h2
+   and semibold at 390 was louder than the section headings round it.
+   20px and medium on a phone, the display size from sm.
+2. **The fleet hero put two full-width bars under each other** on a
+   phone, "Få et tilbud" and "Se forløbet uge for uge", the competition
+   for the thumb the front page settled in round 7. The second is a quiet
+   link under the first.
+3. **The quote page's three steps had filled blue dots** for numbers,
+   the one list on the site that did not use the step node. `StepNode`
+   has a 24px size for a list inside a panel; the form's thank-you steps
+   use it too.
+4. **"Se et tilbud, før I beder om et" was a blue-tinted box with a blue
+   edge**, the one coloured card on the page. A plate like the panel over
+   it.
+5. **The form card on /tilbud held 170px of nothing** under its last line
+   at 1440, stretched to the aside beside it. It ends with the form.
+6. **"Status og vilkår" broke across two lines** at the end of the form's
+   notice ("Status / og vilkår"). The link keeps its two words together.
+7. **The catalogue's applied-filter chips were blue-tinted**, beside the
+   chosen chip round 26 made neutral. Neutral too, with a brighter edge on
+   hover.
+
+Kept: the fleet's tier numbers (real quantity bands, the subject of the
+heading over them), the quantity chooser's brand ring on the forms (a
+form control's chosen state), the category H1 breaking before
+"computere" at 390 (24 characters at 30px do not fit 358px either way).

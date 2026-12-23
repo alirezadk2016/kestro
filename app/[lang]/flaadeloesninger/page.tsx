@@ -446,12 +446,18 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                 {c.intro}
               </p>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
+              {/* One bar on a phone, as on the front page (round 27, 23
+                  December 2026): the second action is a quiet link under the
+                  first, not a second full-width box of the same height. */}
+              <div className="mt-9 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Link href={localePath(QUOTE_HREF, lang)} className={buttonClass("primary")}>
                   {c.sendEnquiry}
                   <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
                 </Link>
-                <a href="#fleet-rollout-title" className={buttonClass("secondary")}>
+                <a
+                  href="#fleet-rollout-title"
+                  className={`${buttonClass("secondary")} max-sm:min-h-[44px] max-sm:border-transparent max-sm:bg-transparent max-sm:text-paper/85`}
+                >
                   {c.seeRollout}
                 </a>
                 {salesContact.phoneHref && (

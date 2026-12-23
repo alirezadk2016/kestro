@@ -161,9 +161,11 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
               quotes »…«, and “…” is only right in English. */}
           {/* Set as a statement in the display face (round 25): at lead size
               in a 4xl column it left 44% of the row empty at 1920 and read as
-              a paragraph that had lost its section. */}
+              a paragraph that had lost its section. On a phone it is 20px and
+              medium (round 27): at t-h2 and semibold it ran seven heavy lines,
+              louder than the section headings round it. */}
           <figure className="max-w-6xl">
-            <blockquote className="text-balance font-display t-h2 font-semibold leading-[1.28] tracking-tight text-paper">
+            <blockquote className="text-pretty font-display max-sm:text-xl font-medium leading-[1.5] tracking-tight text-paper sm:t-h2 sm:text-balance sm:font-semibold sm:leading-[1.28]">
               {lang === "da" ? "»" : "\u201C"}
               {c.quote}
               {lang === "da" ? "«" : "\u201D"}

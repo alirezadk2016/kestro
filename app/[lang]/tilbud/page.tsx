@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import StepNode from "@/components/StepNode";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ContactForm from "@/components/ContactForm";
@@ -238,7 +239,10 @@ export default async function QuotePage(props: { params: Promise<{ lang: Lang }>
               </div>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            {/* The form's panel ends with the form (round 27, 23 December
+                2026): stretched to the column beside it, it held 170px of
+                nothing under its last line at 1440. */}
+            <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
               <div className="plate p-6 sm:p-8">
                 <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                   {c.formTitle}
@@ -258,12 +262,7 @@ export default async function QuotePage(props: { params: Promise<{ lang: Lang }>
                   <ol className="mt-4 space-y-3">
                     {c.nextSteps.map((step, i) => (
                       <li key={step} className="flex gap-3 text-sm leading-6 text-paper/75">
-                        <span
-                          aria-hidden="true"
-                          className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-600/25 text-xs font-bold text-brand-200"
-                        >
-                          {i + 1}
-                        </span>
+                        <StepNode n={i + 1} size="sm" className="mt-0.5 flex-none" />
                         {step}
                       </li>
                     ))}
@@ -272,8 +271,11 @@ export default async function QuotePage(props: { params: Promise<{ lang: Lang }>
 
                 {/* The strongest thing we can show someone who has not written
                   yet is the document they would get back. It was one link in a
-                  list of four; here it is the thing you cannot miss. */}
-                <div className="border border-brand-400/40 bg-brand-600/10 p-6">
+                  list of four; here it is the thing you cannot miss. A plate
+                  like the panel above it since round 27 (23 December 2026): a
+                  blue-tinted box with a blue edge was the one coloured card on
+                  the page, and the promo box of every generated one. */}
+                <div className="plate p-6">
                   <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                     {c.exampleTitle}
                   </h2>

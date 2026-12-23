@@ -12,6 +12,8 @@
  * the number.
  */
 const SIZE = {
+  /* A list's numbers inside a panel, beside 14px text (round 27). */
+  sm: "h-6 w-6 text-xs",
   md: "h-11 w-11 text-base",
   lg: "h-14 w-14 text-xl",
 } as const;
