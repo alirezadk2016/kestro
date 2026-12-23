@@ -542,18 +542,16 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 <h2 className="mt-12 text-balance font-display t-h2 font-extrabold tracking-display text-paper sm:mt-16">
                   {c.whyTitle}
                 </h2>
+                {/* Each reason under a hairline (round 23, 23 December 2026):
+                    a tick before every title made six reasons a feature
+                    checklist, the generated page's commonest list. */}
                 <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
                   {model.why.map((reason) => (
-                    <div key={reason.title.da}>
-                      <dt className="flex gap-3 text-base font-semibold text-paper">
-                        <Check
-                          aria-hidden="true"
-                          className="mt-1 h-4 w-4 flex-none text-brand-300"
-                          strokeWidth={2}
-                        />
+                    <div key={reason.title.da} className="border-t border-white/15 pt-4">
+                      <dt className="text-base font-semibold text-paper">
                         {reason.title[lang]}
                       </dt>
-                      <dd className="mt-1.5 max-w-[38em] pl-7 text-sm leading-6 text-paper/75">
+                      <dd className="mt-1.5 max-w-[38em] text-sm leading-6 text-paper/75">
                         {reason.description[lang]}
                       </dd>
                     </div>

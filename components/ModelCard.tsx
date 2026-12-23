@@ -74,7 +74,7 @@ export default function ModelCard({
            instead (/modeller). */
         <div
           aria-hidden="true"
-          className="relative flex aspect-[4/3] items-center justify-center border-b border-white/[0.06] bg-ink-950/70 bg-[radial-gradient(ellipse_at_50%_35%,rgb(46_121_255/0.10),transparent_65%)]"
+          className="relative flex aspect-[4/3] items-center justify-center border-b border-white/[0.06] bg-ink-950/70"
         >
           <Logo tone="light" className="h-10 w-auto opacity-[0.14]" />
         </div>

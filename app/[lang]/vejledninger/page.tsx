@@ -20,7 +20,6 @@ const copy = {
     metaTitle: "Artikler og guides: bærbare, RAM og Windows | Kestro",
     metaDescription:
       "Artikler og guides til dit næste køb eller en opgradering: RAM, SSD, Windows og refurbished eller nyt. Find svar, kilder og tips til at vælge rigtigt.",
-    eyebrow: "Kestro Viden",
     title: "Artikler og guides om computere",
     description:
       "Hvad skal du købe, hvad kan du opgradere, og hvad kan du gøre selv? Konkrete svar til private og virksomheder, med kilder og tydelige begrænsninger.",
@@ -42,7 +41,6 @@ const copy = {
     metaTitle: "Articles and guides: laptops, RAM and Windows | Kestro",
     metaDescription:
       "Articles and guides: RAM, SSD, Windows and refurbished or new laptops. Find the right fit for your needs, with clear tips, limits and links to sources.",
-    eyebrow: "Kestro Knowledge",
     title: "Computer articles and guides",
     description:
       "What should you buy, what can you upgrade and what can you do yourself? Practical answers for individuals and companies, with sources and clear limits.",
@@ -146,15 +144,17 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
         <Container>
           <Breadcrumbs lang={lang} trail={[{ name: c.crumb, href: "/vejledninger" }]} className="mb-5" />
           <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+            {/* No label above the title (round 23, 23 December 2026): the
+                breadcrumb already says Viden, and a small blue word over
+                the heading was the template's eyebrow. */}
             <div>
-              <p className="eyebrow text-brand-300">{c.eyebrow}</p>
-              <h1 className="mt-4 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
+              <h1 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
               </h1>
             </div>
-            {/* Level with the heading, under the eyebrow, as the lead of every
-                split header sits level with its h1. */}
-            <div className="mt-5 lg:mt-0 lg:pt-[2.65rem]">
+            {/* Level with the heading, as the lead of every split header
+                sits level with its h1. */}
+            <div className="mt-5 lg:mt-0 lg:pt-2">
               <p className="max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg">
                 {lang === "da"
                   ? `${guides.length} artikler om at vælge, opgradere og udskifte computere, og ${practicalGuides.length} trin-for-trin-guides til Windows, når computeren driller.`

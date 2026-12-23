@@ -65,7 +65,7 @@ export default function TeamAvatar({
         tone === "quiet"
           ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200"
           : tone === "plate"
-            ? "bg-gradient-to-b from-brand-900 to-brand-950 text-brand-200 ring-1 ring-inset ring-white/15"
+            ? "bg-brand-900 text-brand-200 ring-1 ring-inset ring-white/15"
             : "bg-brand-600 text-white"
       } ${rounded} ${className}`}
     >

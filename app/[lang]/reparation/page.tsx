@@ -1,4 +1,5 @@
 import Image from "next/image";
+import StepNode from "@/components/StepNode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
@@ -217,13 +218,13 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
                   it read as body copy that happened to be numbered. */}
               {/* The rail is the list's own ::before: an <ol> may only hold
                   <li>, and the span it used to be was a child of it. */}
-              <ol className="relative mt-6 space-y-6 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-gradient-to-b before:from-brand-400/60 before:via-paper/15 before:to-paper/5 before:content-['']">
+              {/* The site's step node and a plain hairline rail (round 23,
+                  23 December 2026), as on the front page and /ydelser. */}
+              <ol className="relative mt-6 space-y-6 before:absolute before:bottom-3 before:left-[21px] before:top-3 before:w-px before:bg-white/15 before:content-['']">
                 {[c.step1, c.step2, c.step3, c.step4].map((step, i) => (
                   <li key={step} className="relative flex gap-4">
-                    <span className="plate-sm relative flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-950 font-display text-xs font-bold tabular-nums text-brand-300">
-                      {i + 1}
-                    </span>
-                    <span className="pt-1 text-base leading-7 text-paper/75">{step}</span>
+                    <StepNode n={i + 1} className="relative bg-brand-950" />
+                    <span className="pt-2 text-base leading-7 text-paper/75">{step}</span>
                   </li>
                 ))}
               </ol>

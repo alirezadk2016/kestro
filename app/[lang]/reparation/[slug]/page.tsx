@@ -278,7 +278,7 @@ export default async function RepairPage(props: Params) {
                     {block.steps.map((step, i) => (
                       <li key={step.da} className="flex gap-3 text-sm leading-[1.6] text-paper/75">
                         <span className="font-display text-xs font-bold tabular-nums text-brand-300">
-                          {String(i + 1).padStart(2, "0")}
+                          {i + 1}
                         </span>
                         <span className="min-w-0">{step[lang]}</span>
                       </li>

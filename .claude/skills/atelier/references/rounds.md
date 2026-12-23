@@ -926,3 +926,44 @@ Measured at 390 and 1440: the cards, steps and closing bands on home,
 Lesson: a site reads as generated less from any one element than from a
 vocabulary of effects repeated everywhere. Before adding a light, a glow
 or an icon, ask what it says that the type does not.
+
+## Round 23 (23 December 2026): the details round 22 left
+
+Fresh shots of every template after round 22, read with `tells.mjs`.
+Ten reasons, none a repeat of round 22's:
+
+1. **The front page's hero faded up in three stages on load** (`.rise`,
+   tells.mjs "3 elements animate on load"): the template hero's entrance.
+   The page arrives whole; `.rise`, `.settle` and their keyframes are gone.
+2. **Counters zero-padded as "01", "02"** in an article's contents, the
+   source lists, a repair page's how-to steps and the sell page's four
+   steps (tells.mjs "marker 01"). Plain 1, 2, 3.
+3. **A model without a photograph showed a drawn laptop icon** above its
+   name on the catalogue card. Set as type alone: brand, model, generation
+   and "Modelreference" on the card's white.
+4. **The catalogue card dropped a 30px shadow on hover.** The border turns
+   blue; nothing rises.
+5. **A model page's six reasons were a tick-mark checklist in two
+   columns.** Each reason stands under a hairline. Ticks stay where they
+   mean "included" (what a quote shows, what a service covers).
+6. **Eyebrow labels on the guide hub** ("Kestro Viden" over the H1 the
+   breadcrumb already names, "Praktisk hjælp" over "Praktiske guides").
+   Gone; the lead sits level with the title.
+7. **The repair page's four steps** used a pill per number and a rail
+   fading from blue: the shared `StepNode` and a plain hairline rail now,
+   as on the front page and /ydelser.
+8. **A blue radial glow behind the empty picture well** on a model card
+   without a photograph. Flat.
+9. **The team avatar's gradient face.** One flat brand-900.
+10. **The clickable plate's comment and transition still described a
+    lift and a glow** it no longer had. Rewritten, and it transitions only
+    what changes.
+
+Kept, looked at: ticks in lists of what is included; the guide hub's dark
+"start here" card (one focal point on a light band); the category chips'
+marks (they tell categories apart); the header's glass (it sits over the
+page); a sentence tells.mjs called a contrast reveal in an article (it is
+a real qualification, and an article's words are content, not design).
+
+Measured at 390 and 1440 on home, /ydelser, /reparation, a category, a
+model page and /vejledninger.

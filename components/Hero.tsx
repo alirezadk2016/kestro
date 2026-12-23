@@ -9,7 +9,9 @@ import { localePath, type Lang } from "@/lib/i18n";
 /*
  * No "use client" here on purpose. The hero is a photograph, six lines of text
  * and two links — it renders on the server and ships no JavaScript of its own.
- * The entrance is the .rise utility in globals.css.
+ * No entrance (round 23, 23 December 2026): the headline, the buttons and
+ * the status line fading up one after another was the template hero; the
+ * page now arrives whole.
  */
 
 const copy = {
@@ -237,7 +239,7 @@ export default function Hero({ lang }: { lang: Lang }) {
         >
           <Container className="home-hero-copy-container">
             <div className="home-hero-copy max-w-2xl lg:max-w-[54%]">
-              <div className="rise">
+              <div>
                 {/* Sized for the longest word it has to hold rather than for
                   the English: "Erhvervscomputere." is one 18-character word
                   that cannot break, and at too large a cap it runs straight
@@ -289,7 +291,7 @@ export default function Hero({ lang }: { lang: Lang }) {
               {/* One primary action. On a phone the second one is a quiet link
                 under it rather than a second full-width box of the same
                 height, which made two equal bars compete for the thumb. */}
-              <div className="home-hero-actions rise rise-1 mt-6 flex flex-col gap-1 sm:mt-9 sm:flex-row sm:items-center sm:gap-4">
+              <div className="home-hero-actions mt-6 flex flex-col gap-1 sm:mt-9 sm:flex-row sm:items-center sm:gap-4">
                 {/*
                 The same words as the header's button and the closing one,
                 from lib/nav.ts. There is one primary action on this site and
@@ -309,7 +311,7 @@ export default function Hero({ lang }: { lang: Lang }) {
                 </Button>
               </div>
 
-              <p className="home-hero-status rise rise-1 mt-4 max-w-xl text-pretty text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl max-md:[@media(max-height:600px)]:hidden">
+              <p className="home-hero-status mt-4 max-w-xl text-pretty text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl max-md:[@media(max-height:600px)]:hidden">
                 {c.status}{" "}
                 <Link
                   href={localePath("/handelsbetingelser", lang)}

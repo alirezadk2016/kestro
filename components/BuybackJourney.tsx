@@ -120,7 +120,7 @@ export default function BuybackJourney({
                     aria-hidden="true"
                     className="text-sm font-semibold tabular-nums text-brand-300"
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {index + 1}
                   </span>
                   <h3 className="font-display text-lg font-bold text-paper">{step.title[lang]}</h3>
                 </div>

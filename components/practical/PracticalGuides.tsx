@@ -37,7 +37,6 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
   const c =
     lang === "da"
       ? {
-          label: "Praktisk hjælp",
           title: "Praktiske guides",
           intro:
             "Det, du selv kan tjekke og ordne i Windows: batteriet, RAM, drevet, en langsom eller varm maskine, nedbrud, filer til en ny pc og dansk tastatur.",
@@ -46,7 +45,6 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
           feature: "Start her, hvis du er i tvivl",
         }
       : {
-          label: "Practical help",
           title: "Practical guides",
           intro:
             "What you can check and fix yourself in Windows: the battery, the RAM, the drive, a slow or hot machine, crashes, files for a new PC and a Danish keyboard.",
@@ -60,10 +58,9 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
       <Container>
         <div className={styles.sectionHeading}>
           <div>
-            <p className="eyebrow text-brand-700">{c.label}</p>
             <h2
               id="practical-title"
-              className="mt-3 font-display t-h2 font-extrabold tracking-display text-ink-900"
+              className="font-display t-h2 font-extrabold tracking-display text-ink-900"
             >
               {c.title}
             </h2>

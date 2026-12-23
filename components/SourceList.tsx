@@ -44,7 +44,7 @@ export default function SourceList({
         {items.map((source, index) => (
           <li key={source.id} className="flex gap-3 text-sm leading-6">
             <span className="text-[13px] leading-6 text-paper/65 tabular-nums">
-              {String(index + 1).padStart(2, "0")}
+              {index + 1}
             </span>
             <div className="min-w-0">
               <a

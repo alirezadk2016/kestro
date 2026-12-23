@@ -834,10 +834,6 @@ body {
       background: none;
       padding-inline: 0;
     }
-
-    .home-hero .rise {
-      animation: none;
-    }
   }
 
   @media (min-width: 360px) and (max-width: 767px) {
@@ -1283,20 +1279,15 @@ body {
   }
 
   /*
-   * A plate you can click. It lifts, the light on its top edge gets stronger
-   * because it has moved closer to it, and the hairline turns to brand blue
-   * with a glow that stays tucked under the panel.
-   *
-   * The lift is 2px. At 4 it reads as a tooltip detaching from the page; at 1
-   * nobody sees it. The shadow has to grow with the lift or the card rises
-   * without leaving anything behind, which is the single most common way this
-   * effect looks cheap.
+   * A plate you can click. Until round 22 (23 December 2026) it rose 2px
+   * with a growing shadow and a blue glow under it; now the face lightens a
+   * step and the hairline brightens, which says "this answers you" without
+   * the card leaving the page.
    */
   .plate-lift {
     transition:
-      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-image 300ms ease;
+      box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 180ms ease;
   }
 
   .plate-lift:hover,
@@ -1381,51 +1372,6 @@ body {
 }
 
 @layer utilities {
-  /*
-   * The hero's entrance. This used to be framer-motion, which cost 42 kB
-   * gzipped on the one page that used it and forced the whole hero to be a
-   * client component. Four elements fading up on load do not need a
-   * JavaScript animation library.
-   *
-   * Elements start at the finished state and the animation runs backwards
-   * from it, so if the stylesheet somehow never applies, the hero is visible
-   * rather than blank.
-   */
-  .rise {
-    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
-  .rise-1 {
-    animation-delay: 0.15s;
-  }
-
-  .rise-2 {
-    animation-delay: 0.3s;
-  }
-
-  .rise-3 {
-    animation-delay: 0.4s;
-  }
-
-  /*
-   * The same entrance, for the one element that must not fade in.
-   *
-   * The largest thing on the front page is the carousel's poster, which makes
-   * it the Largest Contentful Paint — the number Google grades the page on.
-   * .rise holds an element at opacity 0 for its delay and then fades it, and a
-   * browser does not record a paint for something that is not visible: the
-   * image had finished downloading at 1080 ms and LCP was still reported at
-   * 2008 ms. Nearly a second of that metric was this animation.
-   *
-   * So this moves and does not fade. The element is on screen at full opacity
-   * from the first frame and simply settles into place, which is what the
-   * entrance was for anyway.
-   */
-  .settle {
-    animation: settle 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-    animation-delay: 0.3s;
-  }
-
   /* A value that has just changed in the enquiry panel. */
   .swap-in {
     animation: swap-in 0.35s ease-out backwards;
@@ -1441,19 +1387,6 @@ body {
   }
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-@keyframes settle {
-  from {
-    transform: translateY(14px);
-  }
-}
-
 @keyframes swap-in {
   from {
     opacity: 0;
@@ -1463,8 +1396,6 @@ body {
 
 /* Asked for less motion: everything arrives, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
-  .rise,
-  .settle,
   .swap-in {
     animation: none;
   }
