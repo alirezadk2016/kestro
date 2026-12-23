@@ -127,7 +127,10 @@ export default function QualifySection({ lang }: { lang: Lang }) {
          */}
         <ul className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
           {[featured].map((item) => (
-            <li key={item.href} className="lg:col-span-5">
+            /* Its own height from lg (round 26, 23 December 2026): stretched
+               to the three rows beside it, the large card held 180px of
+               nothing between its list and its link at 1440. */
+            <li key={item.href} className="lg:col-span-5 lg:self-start">
               <ForgedPanel
                 href={localePath(item.href, lang)}
                 /* p-5 on a phone, the padding of the three cards under it, so

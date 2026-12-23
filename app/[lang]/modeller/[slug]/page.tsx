@@ -13,7 +13,6 @@ import { additionalModelPhotos, modelMedia } from "@/lib/model-media";
 import { Check, ChevronDown, Info } from "lucide-react";
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import CraftMark from "@/components/CraftMark";
 import PriceOnRequest from "@/components/PriceOnRequest";
 import WhatIsFixed from "@/components/WhatIsFixed";
 import CtaSection from "@/components/CtaSection";
@@ -315,20 +314,6 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                     {lang === "da" ? "Modelreference" : "Model reference"}
                   </p>
                   <div className="py-8 sm:py-12">
-                    {/* The kind's drawn mark, as on the catalogue's cards
-                        without a photograph (10 December 2026). */}
-                    <CraftMark
-                      name={
-                        model.group === "skaerme"
-                          ? "screen"
-                          : model.group === "docking"
-                            ? "dock"
-                            : model.group === "stationaere"
-                              ? "desktop"
-                              : "laptop"
-                      }
-                      className="mb-5 h-12 w-12 text-paper/65"
-                    />
                     <p className="mb-2 text-sm font-semibold text-brand-300">{model.brand}</p>
                     <p
                       className={`${styles.referenceName} font-display t-h2 font-bold tracking-display text-paper/90`}
@@ -337,7 +322,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                     </p>
                     <p className="mt-3 text-base text-paper/65">{model.format[lang]}</p>
                   </div>
-                  <p className="max-w-md border-t border-white/10 pt-4 text-sm leading-6 text-paper/65">
+                  <p className="border-t border-white/10 pt-4 text-sm leading-6 text-paper/65">
                     {lang === "da"
                       ? "Et verificeret frontfoto af denne model er endnu ikke tilføjet."
                       : "A verified front photo of this model has not been added yet."}

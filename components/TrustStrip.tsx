@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "./Button";
-import { ArrowRight, Check, FileText } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Container from "./Container";
 import TeamAvatar from "./TeamAvatar";
 import { enquiryContacts } from "@/lib/company";
@@ -149,7 +149,6 @@ export default async function TrustStrip({ lang }: { lang: Lang }) {
               href={localePath("/tilbud-eksempel", lang)}
               className="group mt-8 inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-ink-300 bg-white px-5 text-sm font-semibold text-ink-900 transition hover:border-brand-600 hover:text-brand-700"
             >
-              <FileText className="h-4 w-4 text-brand-600" strokeWidth={1.75} aria-hidden="true" />
               {c.cta}
             </Link>
           </div>

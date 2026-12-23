@@ -614,7 +614,9 @@ export default function ContactForm({
       }}
       className="relative space-y-5"
     >
-      <p className="max-w-[38em] border-l-2 border-brand-400 pl-4 text-sm leading-6 text-paper/85">
+      {/* A plain line (round 26, 23 December 2026): a blue stripe down its
+          left edge was the callout every generated form wears. */}
+      <p className="max-w-[38em] text-sm leading-6 text-paper/75">
         {projectNotice[lang].formLine}{" "}
         <Link
           href={localePath("/handelsbetingelser", lang)}

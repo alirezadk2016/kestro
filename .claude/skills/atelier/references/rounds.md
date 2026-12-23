@@ -1053,3 +1053,47 @@ December so it would not read as a seam), the 404 page (a centred utility
 page is the convention), the fleet steps' kicker 6px over its title (a
 label and its heading), the category chips' marks (they tell categories
 apart), "God til" and the tested and accepted lists' ticks.
+
+## Round 26 (23 December 2026): fresh eyes, the shared parts, focus
+
+Shot the templates round 25 did not open (the hubs, the model generation
+page, sell, repair, the legal pages) in Danish and English, the footer,
+the open search, a first visit on a phone, and a keyboard run through the
+products page.
+
+1. **The model page without a photograph kept the lit look**: a blue wash
+   in the corner, a bevel, and a drawn laptop over the name, both of which
+   rounds 22 and 23 took off everywhere else. A flat face, a hairline, the
+   name; its note's rule now runs the panel's width.
+2. **Four "Læs mere" in a column** under the services hub's four steps,
+   each row already a link whose title turns blue. The cue shows only
+   where there is no pointer, as on the cards; the last two service cards
+   say where they go ("Om overskudslager", "Om nye arbejdspladser").
+3. **Every light sheet answered the pointer**: the whole privacy policy,
+   the quote form and the battery calculator took a blue edge and a deeper
+   shadow under the mouse. Only what opens or goes somewhere does now.
+4. **Three solid blues on the catalogue's first screen**: the chosen use
+   chip and the chosen view were the button blue beside "Få et tilbud".
+   A lighter face and a brighter edge; blue is the action.
+5. **Focus rings were hard squares on links** (the breadcrumb, the menu's
+   chevron) beside the buttons' rounded rings. Bare links and buttons get
+   a 4px corner and 3px of air; the skip link is rounded too.
+6. **The front page's large card held 180px of nothing** at 1440,
+   stretched to the three rows beside it. It takes its own height.
+7. **The quote section's second link carried a document icon**, the same
+   chrome round 25 took off the hero's second button.
+8. **A blue stripe down the left of three notes**: the "Under etablering"
+   line on every form, the note under the external retailers, the battery
+   calculator's reading. The form line is a plain line, the retailer note
+   plain text, the reading under a top hairline.
+9. **A fifteenth pixel size**: `.onward-link` at 15px added a size the
+   type census counted once; it is the body's 16px.
+10. **(with 1)** the placeholder's rule stopped at 28rem inside a wider
+    panel.
+
+Looked at and kept: the grain over the front page's hero (part of the
+picture the owner keeps), the footer's products group with 16px between
+its columns (measured to fit 1280), the consent banner first in the tab
+order (a deliberate choice: a screen reader meets the question first),
+the "Worth knowing" callout's info mark, the white category tiles on
+/produkter.

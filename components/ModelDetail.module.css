@@ -55,8 +55,13 @@
  * in the page's own material (9 December 2026). It was a light-grey tile the
  * size of the picture it stands in for, the brightest thing on the screen,
  * carrying the model's name in t-h1 beside the page's h1 in t-h1: two titles
- * of one size, and the eye landed on the tile. Now it is a lit plate, the
+ * of one size, and the eye landed on the tile. Now it is a plate, the
  * name a step down (t-h2) and quieter, so the heading leads.
+ *
+ * Flat since round 26 (23 December 2026): it kept the lit look round 22
+ * took off the site, a blue wash in the corner and a bevel, and a drawn
+ * laptop over the name, the icon placeholder round 23 took off the
+ * catalogue's cards.
  */
 .reference {
   display: flex;
@@ -67,15 +72,8 @@
   border-radius: 0.875rem;
   padding: 1.5rem;
   color: #f7f8fa;
-  background-color: #0e1a33;
-  background-image:
-    radial-gradient(ellipse 80% 60% at 28% 18%, rgb(59 130 246 / 0.12), transparent 62%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.055) 0%, rgb(255 255 255 / 0.02) 100%);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 247 233 / 0.14),
-    inset 0 0 0 1px rgb(255 255 255 / 0.08),
-    inset 0 -1px 0 0 rgb(0 0 0 / 0.45),
-    0 18px 34px -20px rgb(2 5 12 / 0.85);
+  background-color: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 .referenceName {

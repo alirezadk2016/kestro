@@ -103,7 +103,7 @@ const services = [
       en: "Sitting on equipment that never reached a customer — returns, demo units or goods from a cancelled order? We find the buyers instead of letting it lose value on a shelf.",
     },
     href: "/ydelser/overskudslager-og-returvarer",
-    linkLabel: { da: "Læs mere", en: "Read more" },
+    linkLabel: { da: "Om overskudslager", en: "About overstock" },
   },
   {
     title: { da: "Opstart af nye arbejdspladser", en: "Setting up new workstations" },
@@ -112,7 +112,7 @@ const services = [
       en: "If everything has to be ready for the first day of work, we help choose the equipment, prepare it and deliver it in one go — monitors, docks and cables included.",
     },
     href: "/ydelser/opstart-af-arbejdspladser",
-    linkLabel: { da: "Læs mere", en: "Read more" },
+    linkLabel: { da: "Om nye arbejdspladser", en: "About new workstations" },
   },
 ];
 
@@ -228,7 +228,11 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
                       <p className="mt-2 text-base leading-[1.75] text-paper/75">
                         {step.description[lang]}
                       </p>
-                      <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-300">
+                      {/* The whole row is the link and its title turns blue
+                          under the pointer, so the cue is for touch only, as
+                          on the cards (ServiceTile): four "Læs mere" in a
+                          column were the one repeated phrase on the page. */}
+                      <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-300 [@media(hover:hover)]:hidden">
                         {c.stepLink}
                       </span>
                     </div>

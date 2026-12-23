@@ -657,6 +657,10 @@ export default function CatalogueExplorer({
           <p className="mb-2 hidden text-sm font-medium text-paper/75 sm:block">
             {da ? "Vælg efter jeres arbejde" : "Choose around your work"}
           </p>
+          {/* The chosen chip and view are a lighter face with a brighter edge
+              (round 26, 23 December 2026), not the button blue: with the
+              header's "Få et tilbud" there were three solid blues in one
+              screen, and blue is the colour of the one action. */}
           <div
             className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
             role="group"
@@ -673,7 +677,7 @@ export default function CatalogueExplorer({
                   onClick={() =>
                     setState((previous) => ({ ...previous, use: use.id, shown: PAGE_SIZE }))
                   }
-                  className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 disabled:cursor-not-allowed ${state.use === use.id ? "border-brand-300 bg-brand-600 text-white" : "border-white/20 bg-ink-950 text-paper/85 hover:border-brand-300 hover:text-white"}`}
+                  className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 disabled:cursor-not-allowed ${state.use === use.id ? "border-white/50 bg-white/[0.12] text-white" : "border-white/20 bg-ink-950 text-paper/85 hover:border-white/40 hover:text-white"}`}
                 >
                   {da ? use.da : use.en}
                 </button>
@@ -808,7 +812,7 @@ export default function CatalogueExplorer({
                             : "List view"
                       }
                       onClick={() => setState((previous) => ({ ...previous, view }))}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${state.view === view ? "bg-brand-600 text-paper" : "text-paper/75 hover:bg-white/10 hover:text-paper"}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${state.view === view ? "bg-white/[0.12] text-paper ring-1 ring-inset ring-white/25" : "text-paper/75 hover:bg-white/10 hover:text-paper"}`}
                     >
                       <Icon size={18} aria-hidden="true" />
                     </button>

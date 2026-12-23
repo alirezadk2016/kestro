@@ -292,7 +292,7 @@ function CapacityTool({ lang, kind }: { lang: Lang; kind: ToolKind }) {
                   <p className="mt-5 text-sm leading-relaxed text-ink-700">{t.above}</p>
                 )}
                 {kind === "battery" && result.percentage <= 100 && (
-                  <div className="mt-6 border-l-2 border-brand-600 pl-4">
+                  <div className="mt-6 border-t border-ink-200 pt-5">
                     <p className="text-sm font-semibold text-ink-700">
                       {batteryBandFor(result.percentage).range}
                     </p>

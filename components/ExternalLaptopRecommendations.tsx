@@ -228,7 +228,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
             </ul>
             <p className="pb-5 text-sm leading-6 text-paper/75">{c.processed}</p>
           </details>
-          <p className="mt-5 border-l-2 border-brand-400/50 pl-4 text-sm leading-6 text-paper/75">
+          <p className="mt-5 text-sm leading-6 text-paper/75">
             {c.future}
           </p>
         </div>

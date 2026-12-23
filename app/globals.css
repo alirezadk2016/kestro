@@ -214,6 +214,15 @@ body {
   outline-offset: 2px;
 }
 
+/* A ring with a corner (round 26, 23 December 2026). Links and bare
+   buttons have no radius, so their ring was a hard square hugging the
+   breadcrumb and the menu's chevron, beside the buttons' rounded rings.
+   `:where` weighs nothing: anything with its own radius keeps it. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  border-radius: 4px;
+  outline-offset: 3px;
+}
+
 :where(.bg-paper, .bg-paper-dim, .bg-white, .sheet) :focus-visible {
   outline-color: #1e40ff;
 }
@@ -1140,7 +1149,11 @@ body {
     transition: box-shadow 200ms ease;
   }
 
-  .sheet:hover {
+  /* Only what opens or goes somewhere answers the pointer (round 26, 23
+     December 2026). Every sheet did: the whole privacy policy, the quote
+     form and the battery calculator took a blue edge and a deeper shadow
+     under the mouse, as if the page itself were a button. */
+  :is(a, details, summary, button, label).sheet:hover {
     box-shadow:
       0 0 0 1px rgb(30 64 255 / 0.22),
       0 1px 2px 0 rgb(11 20 38 / 0.06),
@@ -1997,7 +2010,7 @@ html[data-lang-hint="on"] .lang-hint {
   min-height: 48px;
   align-items: center;
   padding: 12px 0;
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.45;
   font-weight: 500;
   color: rgb(255 255 255 / 0.85);
