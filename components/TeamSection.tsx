@@ -49,7 +49,9 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
           {team.map((member) => (
             /* id is the anchor target: an article byline links to the real bio. */
             <li key={member.id} id={member.id} className="plate flex flex-col p-6 sm:p-7">
-              <div className="flex items-center gap-4">
+              {/* items-start: centred, a one-line role put its name 10px
+                  below the names beside it (23 December 2026). */}
+              <div className="flex items-start gap-4">
                 <TeamAvatar
                   member={member}
                   lang={lang}

@@ -19,7 +19,7 @@ export default function ProjectNotice({ lang }: { lang: Lang }) {
           </p>
           <Link
             href={localePath("/handelsbetingelser", lang)}
-            className="inline-flex min-h-11 flex-none items-center font-semibold text-brand-200 underline underline-offset-4 hover:text-paper"
+            className="inline-flex min-h-11 flex-none items-center font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
           >
             {c.link}
           </Link>

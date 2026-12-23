@@ -522,26 +522,60 @@ body {
     }
   }
 
+  /* A run of catalogue disclosures ends with air (23 December 2026): each
+     is its own 12px-padded section, so the last stood 13px over the next
+     section's hairline. */
+  .product-disclosure {
+    padding-bottom: 0.75rem;
+  }
+  .product-disclosure:not(:has(+ .product-disclosure)) {
+    padding-bottom: 2.5rem;
+  }
+  @media (min-width: 640px) {
+    .product-disclosure:not(:has(+ .product-disclosure)) {
+      padding-bottom: 4rem;
+    }
+  }
+
   /* The bar's quote button on the front page, below lg: hidden while the
-     hero's own button is on screen, in over the next 80px of scroll after
-     it has gone. visibility, not only opacity, so a hidden button cannot be
-     tapped. Without scroll-driven animation it is simply always there. */
+     hero's own button is on screen, in while that one slides under the bar.
+     visibility, not only opacity, so a hidden button cannot be tapped.
+     Without scroll-driven animation it is simply always there.
+
+     Timed by the hero's button itself (23 December 2026), not by the
+     screen's height: the range was 100svh - 170px, written when the button
+     sat at the foot of a one-screen hero. It sits at about 360px now, so on
+     a 390 x 844 phone it went under the bar 330px of scroll before this one
+     came in, and for that stretch the page had no quote button at all.
+     The inset is the bar's own height. */
   @media (max-width: 1023px) {
-    @supports (animation-timeline: scroll()) {
+    @supports (view-timeline-name: --a) and (timeline-scope: --a) {
+      html:has(.hero-cta) {
+        timeline-scope: --hero-cta;
+      }
+      .hero-cta {
+        view-timeline-name: --hero-cta;
+        view-timeline-inset: 64px 0px;
+      }
       .header-cta-home {
         animation: header-cta-in linear both;
-        animation-timeline: scroll(root);
-        /* The hero is one screen tall on a phone and its button sits at the
-           foot of it, so the bar's button follows the screen's height. */
-        animation-range: calc(100svh - 170px) calc(100svh - 110px);
+        animation-timeline: --hero-cta;
+        animation-range: exit 0% exit 100%;
       }
     }
   }
 
-  html[data-consent-open] .header-cta-home {
-    animation: none;
-    opacity: 1;
-    visibility: visible;
+  /* While the consent bar is open it covers the foot of the screen; only
+     where that is where the hero's button stands (a phone held sideways)
+     does the bar's button come in early. On an upright phone the hero's
+     button is well above the consent bar, and two "Få et tilbud" stood on
+     the first screen (23 December 2026). */
+  @media (max-height: 600px) {
+    html[data-consent-open] .header-cta-home {
+      animation: none;
+      opacity: 1;
+      visibility: visible;
+    }
   }
 
   @keyframes header-cta-in {

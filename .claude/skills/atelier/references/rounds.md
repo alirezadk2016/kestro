@@ -766,3 +766,54 @@ Lesson: a page gets two column systems when one section is built from a
 twelve-column grid and its neighbour from `split`; it only shows where
 they meet. Grep for `lg:col-span-4` beside `lg:col-span-8` when a section
 sits next to a split one.
+
+## Round 20 (23 December 2026): the English mirror, the open states, the details
+
+Shot all 25 templates in English at 390 and 1440, the forms submitted
+empty, the compare tray, the phone filters, the consent bar on a first
+visit, hover and keyboard focus on four kinds of card, and every text
+colour on five pages by computed value. Ten reasons:
+
+1. **The front page bar's quote button was timed by the screen's height**
+   (`100svh - 170px`), written when the hero's button sat at the foot of a
+   one-screen hero. It sits at about 360px now: on a 390 x 844 phone the
+   hero's button went under the bar 330px of scroll before the bar's came
+   in, and with the consent bar open both stood on the first screen. The
+   bar's button now follows the hero's button's own view timeline (inset
+   by the bar's height), and the consent override applies only to a phone
+   held sideways. That needed the hero to clip with `overflow-clip`: with
+   `overflow-hidden` it is a scroll container, and the view timeline found
+   no scrolling there and stayed at its first frame.
+2. **The practical guides spoke in their own colours**, `#e3e6ec` for text
+   and `#becffd` for links and kickers, a shade off paper/85 and brand-300
+   everywhere else; three links elsewhere used brand-200. One pair now.
+3. **An article's table ended in two rules**: its last row's border, and
+   the section's hairline 32px under it. The last row has none.
+4. **The model page's headed blocks were 32, 48 and 48px apart**, so each
+   H2 sat closer to the block above than to its own text. 48 and 64 from sm.
+5. **A run of catalogue disclosures ended 13px over the next hairline**,
+   each being its own 12px-padded section. The last in a run gets 40/64.
+6. **"Cookies og statistik" in the footer was brighter than the links
+   beside it** (paper/75 against the row's /65). It takes the row's colour.
+7. **The products hub's photo note was 13px running text in English**, three
+   lines on a phone. 14px, as round 18 said for small print that grows.
+8. **On /om-os the third name sat 10px below the other two**: the name
+   block was centred on the photo, and a one-line role centred lower.
+   `items-start`.
+9. **The machine drawing's labels collided**: "Bundkort" on the chassis
+   line, "Køling" against the corner screw, "CMOS" on its connector. Moved
+   by the drawing's own coordinates; the board's name sits in its own
+   bottom-right corner (a label can now anchor at its end).
+10. **The practical guides' section lead stood in a 330px column at the far
+    right**, its top above the kicker. It is on the split's columns.
+
+Also measured and left: native form validation (the browser's own
+message, in the visitor's language), the compare tray over the open
+filters on a phone, focus rings on every card (offset, following the
+radius), the wooden-table photo of the Latitude 7490 among cutouts (the
+only licensed photograph of that model; the owner's rule is a real
+photograph or none).
+
+Lesson: a scroll-driven rule written against the screen's height breaks
+silently the day the content above it changes height. Drive it from the
+element it is about.

@@ -153,7 +153,7 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
                 {hasTool && (
                   <a
                     href={guide.tool ? "#trin" : "#vaerktoej"}
-                    className="text-sm text-brand-200 underline decoration-brand-300/50 underline-offset-4"
+                    className="text-sm text-brand-300 underline decoration-brand-300/50 underline-offset-4"
                   >
                     {guide.tool ? c.stepLink : c.browser}
                   </a>

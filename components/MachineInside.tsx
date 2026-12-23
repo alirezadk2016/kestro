@@ -250,9 +250,14 @@ export default function MachineInside({ lang }: { lang: Lang }) {
                       "which one is the RAM" should be answerable by looking.
                       Scaled by the zoom so the text stays one size on screen
                       however far in the viewBox has travelled. */}
+                  {/* 23 December 2026: "Bundkort" stood on the chassis
+                      line above the board, and "Køling" touched the corner
+                      screw; the board's name now sits inside its own
+                      bottom-right corner, clear of the screw there. */}
                   <text
                     x={part.label.x}
                     y={part.label.y}
+                    textAnchor={part.label.anchor ?? "start"}
                     fontSize={19 * zoom}
                     letterSpacing={2 * zoom}
                     className="pointer-events-none select-none font-semibold uppercase"

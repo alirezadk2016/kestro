@@ -16,7 +16,7 @@ export default function ProductDisclosure({
 }) {
   if (!enabled) return <>{children}</>;
   return (
-    <section className="py-3">
+    <section className="product-disclosure pt-3">
       <Container>
         <details id={id} className="plate group/catalogue px-5 sm:px-7">
           <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 py-5 [&::-webkit-details-marker]:hidden">

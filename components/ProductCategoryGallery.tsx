@@ -140,7 +140,10 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
         })}
       </ul>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-x-6 text-[13px] leading-5 text-paper/65">
-        <p className="max-w-2xl pt-3">
+        {/* 14px: two sentences are running text, not a caption, and in
+            English they took three lines of 13px on a phone (23 December
+            2026, the round 18 rule for small print that grows). */}
+        <p className="max-w-2xl pt-3 text-sm leading-6">
           {da
             ? "Bærbaren og docken er referencefotos, de øvrige tegninger. De viser udstyrstypen – ikke lager eller den enkelte enheds stand."
             : "The laptop and the dock are reference photos, the others drawings. They show the type of equipment, not stock or the condition of an individual unit."}

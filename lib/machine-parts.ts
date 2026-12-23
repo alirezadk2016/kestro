@@ -198,7 +198,8 @@ export type InteriorPart = {
    * something drawn inside it, so a label positioned automatically lands on top
    * of a fan blade or a row of contacts. These sit in the gaps.
    */
-  label: { x: number; y: number };
+  /** Where the name sits on the drawing; anchor "end" sets x as its right edge. */
+  label: { x: number; y: number; anchor?: "end" };
 };
 
 /*
@@ -285,7 +286,7 @@ export const interiorParts: InteriorPart[] = [
     },
     swappable: "yes",
     region: { x: 60, y: 60, width: 250, height: 210 },
-    label: { x: 62, y: 50 },
+    label: { x: 70, y: 50 },
   },
   {
     id: "cpu",
@@ -325,7 +326,7 @@ export const interiorParts: InteriorPart[] = [
     },
     swappable: "yes",
     region: { x: 96, y: 320, width: 700, height: 250 },
-    label: { x: 98, y: 310 },
+    label: { x: 98, y: 312 },
   },
   {
     id: "cmos",
@@ -342,7 +343,7 @@ export const interiorParts: InteriorPart[] = [
     },
     swappable: "yes",
     region: { x: 838, y: 300, width: 96, height: 96 },
-    label: { x: 824, y: 418 },
+    label: { x: 848, y: 424 },
   },
   {
     id: "board",
@@ -362,7 +363,7 @@ export const interiorParts: InteriorPart[] = [
     },
     swappable: "no",
     region: { x: 40, y: 30, width: 920, height: 260 },
-    label: { x: 44, y: 22 },
+    label: { x: 928, y: 280, anchor: "end" },
   },
 ];
 

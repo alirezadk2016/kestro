@@ -124,8 +124,12 @@ export default function Hero({ lang }: { lang: Lang }) {
      * matching padding puts the copy back below it. 81px is what the header
      * measures at every width from 768 up; verify's overflow pass is what
      * catches it if that ever stops being true.
+     *
+     * overflow-clip, not -hidden (23 December 2026): the same cut edge, but
+     * no scroll container, so the hero's button can drive the bar's button
+     * by its own view timeline (globals.css, header-cta-home).
      */
-    <section className="home-hero under-bar grain relative flex w-full flex-col overflow-hidden bg-brand-950 max-md:-mt-[65px] md:-mt-[81px] md:pt-[81px] min-[1460px]:min-h-[calc(100vw*800/1942)]">
+    <section className="home-hero under-bar grain relative flex w-full flex-col overflow-clip bg-brand-950 max-md:-mt-[65px] md:-mt-[81px] md:pt-[81px] min-[1460px]:min-h-[calc(100vw*800/1942)]">
       {/*
        * The scene.
        *
@@ -291,7 +295,7 @@ export default function Hero({ lang }: { lang: Lang }) {
                 from lib/nav.ts. There is one primary action on this site and
                 it is worded in one place.
               */}
-                <Button href={localePath("/tilbud", lang)} size="lg">
+                <Button href={localePath("/tilbud", lang)} size="lg" className="hero-cta">
                   {ui.bookCall[lang]}
                 </Button>
                 <Button

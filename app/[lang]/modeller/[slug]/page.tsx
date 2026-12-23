@@ -423,7 +423,11 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
       <section className="border-t border-white/10 py-10 sm:py-20">
         <Container>
           <div className="max-w-6xl xl:max-w-none">
-            <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
+            {/* One step between the section's headed blocks, 48px and 64
+                from sm (23 December 2026): it was 32 under "God til", 48
+                over the specifications and 48 over "Hvorfor", so the H2s
+                sat closer to the block above than to their own text. */}
+            <div className="mb-12 grid grid-cols-1 gap-6 sm:mb-16 lg:grid-cols-2 lg:gap-10">
               <div>
                 <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                   {c.goodFor}
@@ -460,7 +464,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
             {/* What sets this generation apart from its line, said where a
                 buyer comparing generations reads it: before the specs. */}
             {model.generation && (
-              <div className="mb-8" id="model-generation">
+              <div className="mb-12 sm:mb-16" id="model-generation">
                 <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                   {model.generation.title[lang]}
                 </h2>
@@ -483,7 +487,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 about a model they are the content, and a closed bar titled
                 "Specifikationer" read as a page with nothing in it. Labels
                 quiet, values bright, as a datasheet reads. */}
-            <div id="model-specifications" className="mt-12 scroll-mt-28">
+            <div id="model-specifications" className="mt-12 scroll-mt-28 sm:mt-16">
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.configTitle}
               </h2>
@@ -535,7 +539,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
 
             {model.why && (
               <>
-                <h2 className="mt-12 text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                <h2 className="mt-12 text-balance font-display t-h2 font-extrabold tracking-display text-paper sm:mt-16">
                   {c.whyTitle}
                 </h2>
                 <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">

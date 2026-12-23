@@ -458,7 +458,10 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                             <tr
                               key={row[0].da}
                               role="row"
-                              className="border-b border-white/10 align-top max-sm:block max-sm:py-4"
+                              /* last:border-b-0: the section's own hairline
+                                 follows 32px below, and two rules stood
+                                 there (23 December 2026). */
+                              className="border-b border-white/10 align-top last:border-b-0 max-sm:block max-sm:py-4"
                             >
                               <th
                                 role="rowheader"
