@@ -25,7 +25,6 @@ const copy = {
     metaTitle: "Computere til medarbejdere – én model, én levering | Kestro",
     metaDescription:
       "Fra ti maskiner til hele virksomheden: samme konfiguration hele vejen rundt, samlet levering og de gamle maskiner hentet retur. Ét samlet tilbud.",
-    badge: "Til større virksomheder",
     title: "Computere til medarbejdere i hele virksomheden",
     intro:
       "Skal alle medarbejdere have en computer – eller skal hele flåden skiftes ud? Vi leverer renoverede erhvervsmaskiner i større antal, med den opsætning I vælger, og tager gerne jeres gamle udstyr i bytte.",
@@ -58,7 +57,6 @@ const copy = {
     metaTitle: "Business computers in bulk — fleet solutions | Kestro",
     metaDescription:
       "From 10 machines to the whole company: one configuration across the fleet, a single delivery and the old machines collected. All of it in one quote.",
-    badge: "For larger companies",
     title: "Computers for every employee in the company",
     intro:
       "Does every employee need a computer — or does the whole fleet need replacing? We deliver refurbished business machines in volume, with the configuration you choose, and we are happy to take your old equipment in part exchange.",
@@ -438,11 +436,10 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                 ]}
                 className="mb-8 sm:mb-10"
               />
-              <p className="label flex items-center gap-3 text-brand-300">
-                <span aria-hidden="true" className="h-px w-8 bg-brand-300/70" />
-                {c.badge}
-              </p>
-              <h1 className="mt-4 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
+              {/* No label over the title (round 24, 23 December 2026): a
+                  blue word after a short rule was the template's eyebrow,
+                  and the lead says who the page is for. */}
+              <h1 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
               </h1>
               <p className="mt-6 text-pretty text-base leading-[1.7] text-paper/85 sm:text-lg sm:leading-[1.7]">

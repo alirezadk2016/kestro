@@ -967,3 +967,33 @@ a real qualification, and an article's words are content, not design).
 
 Measured at 390 and 1440 on home, /ydelser, /reparation, a category, a
 model page and /vejledninger.
+
+## Round 24 (23 December 2026): English, the middle widths, open states
+
+Shot in English at 768 and 1920, the product menu open at 1440, the phone
+drawer open at 390, and a linked card hovered and focused. Five reasons
+were worth a reader noticing; the rest of what was looked at held.
+
+1. **The fleet page's title wore an eyebrow**: "Til større virksomheder"
+   in blue after a short rule, the template's label. Gone; the lead says
+   who the page is for.
+2. **The contact page's six points were six plates with a tick in each**
+   under a one-column heading. The heading and lead stand left, the six
+   points right in two columns, each under a hairline, no tick.
+3. **The about page's company quote was centred**, the testimonial band.
+   It starts on the page's left edge at 4xl, the size of a lead.
+4. **The hero strip's five rules were five lengths** from xl, where each
+   track took its text's width. Five equal tracks from lg; the rules meet
+   the container's right edge.
+5. **The open product menu had no edge** over the dark hero: `shadow-2xl`
+   replaced `.plate`'s inset hairline. A ring-1 at white/10 with it.
+
+Looked at and kept: the phone drawer (plain list, one action), card hover
+and focus (the face lightens, the hairline brightens, the focus ring is
+the site's brand-300), the team cards at 768 (the third spans both
+columns, from `fill-spans`), the category filters collapsing to one
+button at 768, the English mirror at 1920 (no line runs past its measure,
+no empty half).
+
+Lesson: an eyebrow, a tick and a centre line each look harmless alone;
+together on every page they are what a generated site is made of.

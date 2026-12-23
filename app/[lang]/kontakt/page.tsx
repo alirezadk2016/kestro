@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
 import Container from "@/components/Container";
 import ContactFlipCard from "@/components/ContactFlipCard";
 import ContactForm from "@/components/ContactForm";
@@ -284,25 +283,28 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
-          <div className="max-w-3xl">
-            <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
-              {c.briefTitle}
-            </h2>
-            <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.briefBody}</p>
+          {/* Heading left, the six points right (round 24, 23 December
+              2026). They were six plates with a tick in each, the
+              generated checklist grid; a point to put in a message is a
+              line of text, so each stands under a hairline. */}
+          <div className="lg:grid lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-5">
+              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+                {c.briefTitle}
+              </h2>
+              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.briefBody}</p>
+            </div>
+            <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:col-span-7 lg:mt-0">
+              {[c.brief1, c.brief2, c.brief3, c.brief4, c.brief5, c.brief6].map((item) => (
+                <li
+                  key={item}
+                  className="border-t border-white/15 py-4 text-base leading-7 text-paper/85"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
-          {/* Parallel items, so plates rather than hairline rows. */}
-          <ul className="mt-8 grid max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:max-w-none xl:grid-cols-3">
-            {[c.brief1, c.brief2, c.brief3, c.brief4, c.brief5, c.brief6].map((item) => (
-              <li key={item} className="plate flex gap-3 p-5 text-base leading-7 text-paper/75">
-                <Check
-                  aria-hidden="true"
-                  className="mt-1.5 h-4 w-4 flex-none text-brand-300"
-                  strokeWidth={2}
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
         </Container>
       </section>
 

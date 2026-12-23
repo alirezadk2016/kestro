@@ -341,7 +341,7 @@ export default function Header({ lang }: { lang: Lang }) {
                     model index at its foot. It was six bare labels in a black
                     box, the plainest surface on the site, opened from the
                     most-used control on it. */}
-                <div className="plate max-h-[calc(100svh-10rem)] overflow-y-auto overscroll-contain bg-ink-950 p-2 shadow-2xl shadow-black/50">
+                <div className="plate max-h-[calc(100svh-10rem)] overflow-y-auto overscroll-contain bg-ink-950 p-2 shadow-2xl shadow-black/50 ring-1 ring-white/10">
                   <ul className="grid grid-cols-2 gap-1">
                     {directoryCategories.map((category) => {
                       const current = isCurrent(`/produkter/${category.slug}`);
