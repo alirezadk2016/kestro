@@ -84,6 +84,14 @@ because the search was for "failed".
 - **Shoot from a fresh `npm run build`, never after verify.** Verify's
   fixture servers regenerate pages into the same `.next`, and the local
   server then shows a test person on /kontakt and fixture photographs.
+- **Pushing the working branch deploys production.** Vercel builds this
+  branch as the live site, so a push is a release: push only after
+  `verify exit 0`. On 23 December 2026 a push ahead of the gate put a
+  gallery the gate then failed on the live site for 25 minutes.
+- **Before changing a shape the gate measures, grep the checks for it.**
+  A frame's ratio, a step's number format and a section's class names are
+  asserted in `scripts/verify/`; change the check in the same commit, and
+  only to the new form of the same promise.
 - **A full-page screenshot can lie.** Card prompts shown only on touch
   (`@media (hover: none)`) were missing from the phone sheets and the cards
   looked half empty. Before calling space empty, shoot the element itself.
