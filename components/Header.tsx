@@ -325,7 +325,10 @@ export default function Header({ lang }: { lang: Lang }) {
             </div>
 
             {productsOpen && (
-              <div id="header-products" className="absolute left-0 top-full w-[34rem] pt-3">
+              <div id="header-products" className="absolute left-0 top-full w-[34rem] pt-[27px]">
+                {/* pt-[27px]: the trigger ends 19px above the header's foot,
+                    so the panel opens 8px under the hairline instead of 7px
+                    over it, where its top edge hid the line (23 December 2026). */}
                 {/* A disclosure opens on activation. Opening it on pointer enter
                     first made the same click immediately toggle it shut. Keep
                     the list inside short viewports and give it an opaque ground:

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STAFF_COPY, STAFF_LOCALE, shiftTypeName, type StaffLang } from "@/lib/staff-copy";
 import type { LeaderPlan } from "@/lib/staff-db";
 import { addDays, formatMinutes, isoWeek } from "@/lib/staff-time";
-import { CARD, EmptyState, Icon, Initials, Section } from "./look";
+import { EmptyState, Icon, Initials, Section } from "./look";
 import { field, fieldLabel, post, primaryButton, secondaryButton, smallButton } from "./ui";
 
 /*

@@ -88,8 +88,12 @@ export default function Faq({
           by construction the questions on the page. */}
       <FaqSchema lang={lang} items={items} />
       <Container>
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
+        {/* The split's own columns (4fr and 7fr, its gap), not twelve
+            columns at four and eight (23 December 2026): the questions began
+            64px left of the section above them on every page, which uses
+            `split`. */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-x-[clamp(3rem,5vw,6rem)] lg:gap-y-0">
+          <div className="lg:sticky lg:top-28 lg:self-start">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-ink-900">
               {title[lang]}
             </h2>
@@ -108,7 +112,7 @@ export default function Faq({
 
           {/* Native <details> keeps this a server component: no JS, keyboard
               and screen-reader behaviour come for free. */}
-          <div className="space-y-2.5 lg:col-span-8">
+          <div className="space-y-2.5">
             {items.map((faq) => (
               <details key={faq.question.da} className="sheet group px-5 sm:px-6">
                 {/*

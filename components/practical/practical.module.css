@@ -273,13 +273,15 @@
   margin-top: 10px;
 }
 .limits {
-  /* The row's full width (round 7): at 48rem it stood under the first of
-     two result cards with the right half empty, a lone card in a last row.
-     The line inside keeps its 38em measure. */
+  /* A footnote under the result cards, ruled off by a hairline (23 December
+     2026). A panel at 48rem stood under the first of two cards like a lone
+     one (round 7); across the row its words left the right half of the box
+     empty. The line inside keeps its 38em measure. */
   display: flex;
   gap: 12px;
-  margin-top: 24px;
-  padding: 20px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
 }
 .limits p {
   /* 14px text: 38em is about 80 characters, 44em was 92. */

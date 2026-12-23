@@ -221,7 +221,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
             <div className="flex flex-none flex-wrap items-center gap-x-6 gap-y-2">
               <Link href={localePath("/tilbud", lang)} className={buttonClass("primary")}>
                 {c.enquiry}
-                <ArrowRight size={16} aria-hidden="true" />
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
               </Link>
               <Link
                 href={localePath("/tilbud-eksempel", lang)}

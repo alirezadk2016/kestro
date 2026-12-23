@@ -146,7 +146,9 @@ export default async function RepairPage(props: Params) {
 
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="min-w-0 lg:col-span-7">
-              <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:gap-5">
+              {/* The tile above the heading at every width, so the heading
+                  shares the breadcrumb's and the answer's left edge. */}
+              <div className="mt-6 flex flex-col items-start gap-5">
                 <MarkTile name={repair.mark} size="lg" className="flex-none" />
                 <h1 className="t-h1 min-w-0 text-balance font-display font-extrabold tracking-display text-paper">
                   {(repair.h1 ?? repair.name)[lang]}

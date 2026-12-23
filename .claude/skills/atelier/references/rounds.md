@@ -716,3 +716,53 @@ stays in the footer.
 
 Lesson: a sentence added to a caption changes what the caption is. When a
 line of small print grows, measure it again as running text.
+
+## Round 19 (23 December 2026): the whole site, ten reasons
+
+The owner asked for every page reviewed for graphic, design, code and
+security faults, phone and desktop, in at least three rounds. Shot all 25
+templates at 390 and 1440 (and twelve at 1920), read every screen past the
+first through contact strips, and opened the states no sheet shows: the
+product menu, the search, the phone drawer and keyboard focus. The
+webapp-testing sweep (98 loads, menus, the contact form) found nothing.
+
+1. **An icon beside the H1 broke the left edge** on the service and repair
+   item pages: the heading started 77px right of the breadcrumb, the lead
+   and the button, and the service heading took three narrow lines. The
+   tile now stands above the heading at every width, as it already did on
+   a phone.
+2. **The service page's "Kort fortalt" panel stopped 136px short** of the
+   lead above it (`lg:max-w-md` against the lead's 48rem). Both now end on
+   the same edge.
+3. **The FAQ sat on twelve columns at four and eight** while every
+   heading-beside-content section uses `split` (4fr and 7fr): the
+   questions began 64px left of the section above them, on every page.
+   `Faq.tsx` and the category page's own FAQ now use the split's columns.
+4. **The search cut a model's line at "Intel 10."**: the excerpt took the
+   first full stop, and a Danish ordinal has one. A stop after a number or
+   a short abbreviation no longer ends the sentence.
+5. **The contact form's panel read 54px at the top and 32 at the sides**:
+   the 44px line box of its first link added ten pixels above the words.
+6. **Two note panels were half empty**: /kvalitet's grade note and the
+   practical guides' limits line, full-width plates with their words in
+   the left half. They are footnotes under a hairline now; fitted to their
+   words they stood under the cards like a lone one.
+7. **The arrow on a hand-built primary button was not the button's**: 18px
+   on the guide, 16 without the hover nudge on /flaadeloesninger, /priser
+   and the front page's quote form. All four now draw `Button`'s own.
+8. **The guides hub's topic rows were on four and eight of twelve** too,
+   64px off the FAQ below them after reason 3. Same split columns.
+9. **The topic chips' counts sat off the label's baseline** (`items-center`
+   with two type sizes). `items-baseline`.
+10. **The product menu covered the header's hairline**: it opened 7px above
+    the header's foot. It opens 8px under it.
+
+Trap: a stale `next-server` from before the build was still on 4411 and
+served old HTML whose stylesheet no longer existed, so the first re-shoot
+was unstyled pages fifteen thousand pixels tall. `pkill -f "next start"`
+stops the npm wrapper, not the server; stop the `next-server` process.
+
+Lesson: a page gets two column systems when one section is built from a
+twelve-column grid and its neighbour from `split`; it only shows where
+they meet. Grep for `lg:col-span-4` beside `lg:col-span-8` when a section
+sits next to a split one.

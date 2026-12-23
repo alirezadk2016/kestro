@@ -459,7 +459,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Link href={localePath(QUOTE_HREF, lang)} className={buttonClass("primary")}>
                   {c.sendEnquiry}
-                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
                 </Link>
                 <a href="#fleet-rollout-title" className={buttonClass("secondary")}>
                   {c.seeRollout}
@@ -668,7 +668,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
               <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
                 <Link href={localePath(QUOTE_HREF, lang)} className={buttonClass("primary")}>
                   {c.ctaButton}
-                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
                 </Link>
                 {/* Only when there is a number: without the guard this was a
                     blue pill with a phone icon, no label and href="tel:". */}

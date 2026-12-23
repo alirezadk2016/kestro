@@ -174,9 +174,20 @@ const categoryWords: Record<string, string> = {
   dockingstationer: "dock docks docking usb-c tilbehør accessories kabler cables",
 };
 
-/* A one-line excerpt: the first sentence, cut at a word if it is long. */
+/* A one-line excerpt: the first sentence, cut at a word if it is long.
+   A full stop after a number or a short abbreviation does not end one
+   (23 December 2026): "Intel 10. eller 11. generation" was cut to
+   "Intel 10." under eight models in the search. */
+const NOT_AN_END = /(?:^|[\s(])(?:\d+|ca|pr|nr|inkl|ekskl|evt|bl\.a|f\.eks|dvs|osv|e\.g|i\.e|approx|incl)\.$/i;
+const firstSentence = (s: string) => {
+  for (const m of s.matchAll(/[.!?](?=\s)/g)) {
+    const head = s.slice(0, (m.index ?? 0) + 1);
+    if (!NOT_AN_END.test(head)) return head;
+  }
+  return s;
+};
 const line = (s: string) => {
-  const first = s.split(/(?<=[.!?])\s/)[0] ?? s;
+  const first = firstSentence(s);
   return first.length <= 110 ? first : `${first.slice(0, 107).replace(/\s+\S*$/, "")}…`;
 };
 

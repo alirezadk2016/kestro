@@ -227,7 +227,7 @@ export default async function TrustStrip({ lang }: { lang: Lang }) {
                 className={`${buttonClass("primary", "lg")} mt-7 w-full sm:w-auto`}
               >
                 {c.submit}
-                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
               </button>
               <p className="mt-3 text-sm leading-[1.5] text-ink-600">{c.next}</p>
             </form>

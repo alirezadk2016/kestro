@@ -197,7 +197,10 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
                   is the form's first, inside its plate (12 December 2026):
                   above it, it hung between the header and the form. */}
               <div className="plate p-6 sm:p-8">
-                <p className="mb-5 border-b border-white/10 pb-3 text-sm leading-[1.6] text-paper/75">
+                {/* -mt-2.5 and pb-1.5: the link's 44px line box added ten
+                    pixels above and below the words, and the plate's top read
+                    as 54px against 32 at its sides (23 December 2026). */}
+                <p className="-mt-2.5 mb-5 border-b border-white/10 pb-1.5 text-sm leading-[1.6] text-paper/75">
                   {c.quoteHint}{" "}
                   <Link
                     href={localePath("/tilbud", lang)}

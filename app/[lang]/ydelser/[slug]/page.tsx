@@ -208,10 +208,11 @@ export default async function ServicePage(props: {
         <Container>
           <Breadcrumbs lang={lang} trail={trail} className="mb-5" />
           <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-            {/* The tile above the heading on a phone, beside it from sm: the
-                service headings run to sixty characters, and beside a tile
-                they took five lines at 390px. */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5 lg:col-span-6">
+            {/* The tile above the heading at every width (23 December 2026):
+                beside it from sm, the heading started 77px right of the
+                breadcrumb, the lead and the button, and a sixty-character
+                heading took three narrow lines in its half of the row. */}
+            <div className="flex flex-col items-start gap-5 lg:col-span-6">
               {serviceMarks[service.slug] && (
                 <MarkTile name={serviceMarks[service.slug]} size="lg" className="flex-none" />
               )}
@@ -244,7 +245,7 @@ export default async function ServicePage(props: {
               340px from the text at 1920, with nothing above it to align to. */}
           <div className="lg:grid lg:grid-cols-12 lg:gap-12">
             <aside className="hidden lg:order-2 lg:col-span-6 lg:block">
-              <div className="plate p-6 lg:sticky lg:top-28 lg:max-w-md">
+              <div className="plate p-6 lg:sticky lg:top-28 lg:max-w-3xl">
                 <p className="text-sm font-semibold text-paper">{c.inShort}</p>
                 <p className="mt-2 text-sm leading-6 text-paper/75">{service.summary[lang]}</p>
                 <ul className="mt-5 space-y-3 border-t border-white/10 pt-5">

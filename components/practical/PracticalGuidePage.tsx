@@ -148,7 +148,7 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
               <div className={styles.pageActions}>
                 <a className={buttonClass("primary")} href={guide.tool ? "#vaerktoej" : "#trin"}>
                   {guide.tool ? c.tool : c.stepLink}
-                  <ArrowRight size={18} aria-hidden="true" />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
                 </a>
                 {hasTool && (
                   <a
@@ -234,11 +234,11 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
               </div>
             ))}
           </div>
-          {/* What the guide cannot tell, as the site's note panel (the same as
-              /kvalitet's): it carries the one safety line on the page (a
-              swollen battery), and as 14px small print it ran 125 characters
-              to a line across a desktop (5 December 2026). */}
-          <div className={`plate ${styles.limits}`}>
+          {/* What the guide cannot tell, as a footnote under a hairline (the
+              same as /kvalitet's): it carries the one safety line on the page
+              (a swollen battery). As a panel across the row its words took
+              the left half of an empty box (23 December 2026). */}
+          <div className={styles.limits}>
             <Info className="mt-0.5 h-5 w-5 flex-none text-paper/85" strokeWidth={2} aria-hidden="true" />
             <p>{keepKeys(guide.limits[lang])}</p>
           </div>

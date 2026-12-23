@@ -253,7 +253,11 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
                 Its icon and text on the grade panel's own lines: 22px in on a
                 phone, 40 from sm, 16 after the icon (round 14: 20 and 12 left
                 the two rows 6px apart on a phone and 20 on a desktop). */}
-            <div className="plate mt-6 flex gap-4 px-[22px] py-5 sm:px-10 sm:py-6">
+            {/* A footnote to the grades under a hairline, not a panel
+                (23 December 2026): as a plate across the container its words
+                took the left half and the right was 600px of empty box, and
+                fitted to its words it stood under the cards like a lone one. */}
+            <div className="mt-8 flex gap-4 border-t border-white/10 pt-6">
               <Info className="mt-0.5 h-5 w-5 flex-shrink-0 text-paper/85" strokeWidth={2} />
               <p className="max-w-[38em] text-sm leading-[1.6] text-paper/85">{c.warning}</p>
             </div>

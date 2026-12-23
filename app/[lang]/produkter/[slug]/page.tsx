@@ -556,8 +556,9 @@ export default async function CategoryPage(props: {
       <section className="border-y border-ink-200 bg-paper-dim py-14 text-ink-900 sm:py-20">
         <FaqSchema lang={lang} items={faqItems} />
         <Container>
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-14">
-            <div className="lg:col-span-4">
+          {/* On the split's columns, like components/Faq.tsx. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-x-[clamp(3rem,5vw,6rem)] lg:gap-y-0">
+            <div>
               <h2 className="t-h2 text-balance font-display font-extrabold tracking-display text-ink-900">
                 {lang === "da"
                   ? `Spørgsmål om ${lowerFirst(category.name.da)}`
@@ -573,7 +574,7 @@ export default async function CategoryPage(props: {
                 </Link>
               </p>
             </div>
-            <div className="space-y-2.5 lg:col-span-8">
+            <div className="space-y-2.5">
               {primaryFaqs.map(renderQuestion)}
               {secondaryFaqs.length > 0 && (
                 <details data-category-more-faq className="group/more border-t border-ink-200 pt-1">

@@ -189,7 +189,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                 <li key={cluster.id}>
                   <a
                     href={"#" + cluster.anchor}
-                    className="plate-sm inline-flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm text-paper/85 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                    className="plate-sm inline-flex min-h-11 items-baseline gap-3 rounded-lg px-4 py-3 text-sm text-paper/85 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                   >
                     <span className="font-semibold">{cluster.name[lang]}</span>
                     <span className="text-xs tabular-nums text-paper/65">
@@ -242,8 +242,12 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              * width. A column of panels beside the heading reads the same at
              * one guide and at five, and the heading stays in view beside them.
              */}
-            <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-            <header className="border-b border-white/20 pb-7 lg:sticky lg:top-28 lg:col-span-4 lg:border-b-0 lg:pb-0">
+            {/* On the split's columns (4fr and 7fr, its gap), like every
+                other heading-beside-content section and the FAQ below
+                (23 December 2026); at four and eight of twelve the panels
+                began 64px left of them. */}
+            <div className="lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:items-start lg:gap-x-[clamp(3rem,5vw,6rem)]">
+            <header className="border-b border-white/20 pb-7 lg:sticky lg:top-28 lg:border-b-0 lg:pb-0">
               {/* The topics are not a sequence, so the heading stands alone:
                   a "01 / 04" marker over each one numbered what has no order
                   (frontend-design, 9 December 2026). */}
@@ -266,7 +270,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              * two across from sm (an odd last one across both) and one column
              * beside the topic from lg.
              */}
-            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:col-span-8 lg:mt-0 lg:grid-cols-1">
+            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1">
               {articles.map((guide, index) => (
                 <li
                   key={guide.slug}
