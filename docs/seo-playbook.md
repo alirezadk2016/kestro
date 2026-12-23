@@ -2053,6 +2053,44 @@ design, a local keyword that waits on an address).
   a cited answer gets few clicks by nature, and the guide already answers
   first.
 
+## Wrong-page searches, 30 days to 21 December — 23 December 2026
+
+The 30 days of Search Console queries read page by page (rules 1, 4, 5, 9).
+
+- **Eight held-out generations are back in the index.** Held out since
+  25 November, they were still on Google's page one for their own names
+  through the month: X1 Yoga Gen 7, X13 Yoga Gen 4, X13 Yoga Gen 3 (the
+  English page), T14 Gen 4, L14 Gen 3, E14 Gen 5, E16 Gen 2 and P16s Gen 2,
+  each around position 8 to 9, while the line's lead page drew next to
+  nothing for those names. Each already had its difference from the line
+  written on the page (the `generation` block of 2 December), which is the
+  rule's condition, so they leave `heldOut` for `returned` in
+  `lib/model-index.json`, as six did on 2 and 9 December. The rest stay out:
+  T14s Gen 2, X1 Yoga Gen 8 and T16 Gen 3 sit on page two.
+- **"thinkpad x13 gen 4" reached the X13 Yoga Gen 4 page,** the 2-in-1,
+  and the X13 Gen 4 page drew no impressions at all. The two pages did not
+  link to each other. A model page now links to the same generation in its
+  line's other series at the same size (X13 Gen 4 and X13 Yoga Gen 4, T14
+  Gen 4 and T14s Gen 4, P16 Gen 2 and P16s Gen 2) by its full name, after
+  its own siblings.
+- **The desktop category** draws "brugt stationær pc", "brugt pc
+  stationær", "brugt stationær" and "refurbished stationær pc", the
+  largest searches to the page, around position 30 to 55. Its title said
+  "computere" and named OptiPlex and EliteDesk, which are the children's
+  words (rule 4). It is now "Brugte stationære computere og pc'er til
+  erhverv | Kestro" (57 characters, 501 px), and the description opens
+  with "Brugt stationær pc eller workstation" (158 characters, 920 px).
+  "brugt stationær pc" is in the keyword map.
+- **Left alone:** "x1 carbon" without a generation lands on the Gen 9 and
+  Gen 10 pages far down; the line page is the Gen 6–8, and a page for the
+  whole series would be a new route. "dansk tastatur" splits between the
+  guide and the service at position 40 to 50, two intents, too few to act on.
+
+**For the owner, in Search Console:** inspect
+`/modeller/lenovo-thinkpad-x13-gen-4`. If Google shows another page as its
+canonical, or the page as not indexed, request indexing once the links of
+today are live.
+
 ## Directories — 17 December 2026
 
 The list of directories and listings, the listing kit and a tracker are in

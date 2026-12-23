@@ -161,7 +161,21 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
         Number(b.format.da === model.format.da) - Number(a.format.da === model.format.da) ||
         generation(b.name) - generation(a.name),
     );
-  const near = [...siblings, ...sameLine];
+  const kind = (format: string) => format.replace(/^[\d,]+"\s*(eller [\d,]+"\s*)?/, "");
+  const inches = (format: string) => Number(format.match(/^([\d,]+)"/)?.[1].replace(",", "."));
+  /* The same generation in the line's other series, at the same size: the
+     X13 Gen 4 and the X13 Yoga Gen 4, the T14 Gen 4 and the T14s Gen 4, the
+     P16 Gen 2 and the P16s Gen 2. Two machines one word apart are the pair a
+     search confuses (23 December 2026: "thinkpad x13 gen 4" reached the X13
+     Yoga Gen 4 page, and the X13 Gen 4 page linked to no Yoga at all), so
+     each page links to the other by its full name. */
+  const twin = sameLine.find(
+    (m) =>
+      generation(m.name) > 0 &&
+      generation(m.name) === generation(model.name) &&
+      inches(m.format.da) === inches(model.format.da),
+  );
+  const near = [...siblings, ...(twin ? [twin] : []), ...sameLine.filter((m) => m !== twin)];
   const peers = [
     ...near,
     ...picturesFirst([...sameCategory, ...sameGroup]).filter((m) => !near.includes(m)),
@@ -174,8 +188,6 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
      of all going to one. */
   /* The same kind of machine within an inch: a 16" ThinkPad's counterpart
      is the 15.6" ProBook, a 16" P-series the 15.6" ZBook. */
-  const kind = (format: string) => format.replace(/^[\d,]+"\s*(eller [\d,]+"\s*)?/, "");
-  const inches = (format: string) => Number(format.match(/^([\d,]+)"/)?.[1].replace(",", "."));
   const comparable = (m: (typeof models)[number]) =>
     kind(m.format.da) === kind(model.format.da) &&
     (Number.isNaN(inches(model.format.da)) ||
@@ -188,7 +200,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
   /* Every generation of the line, not three of them: one page per line is
      indexed (lib/model-index.ts), so the line's page is where the X1 Carbon
      Gen 9 to Gen 12 are reached from, and a fourth sibling must not fall off. */
-  const shelf = Math.max(3, siblings.length);
+  const shelf = Math.max(3, siblings.length + (twin ? 1 : 0));
   const related =
     near.length >= 3 && alternative
       ? [...near.slice(0, shelf), alternative]

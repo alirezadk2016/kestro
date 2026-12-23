@@ -166,11 +166,11 @@ export const categories: Category[] = [
       en: "Refurbished desktops and workstations for fixed desks",
     },
     metaTitle: {
-      da: "Brugte stationære computere – OptiPlex og EliteDesk | Kestro",
+      da: "Brugte stationære computere og pc'er til erhverv | Kestro",
       en: "Refurbished business desktops and workstations | Kestro",
     },
     metaDescription: {
-      da: "Refurbished stationære pc'er og workstations – OptiPlex, EliteDesk og ThinkCentre – i tårn, lille kabinet eller mini. Skaffet til ordren, stand på skrift.",
+      da: "Brugt stationær pc eller workstation: OptiPlex, EliteDesk og ThinkCentre i tårn, lille kabinet eller mini, refurbished og skaffet til ordren. Stand på skrift.",
       en: "Refurbished desktops and workstations: OptiPlex, EliteDesk and ThinkCentre as tower, small or mini. Sourced per order, with condition in writing.",
     },
     intro: {
