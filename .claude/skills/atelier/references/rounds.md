@@ -842,8 +842,12 @@ out of its box, and the header bar from 1024 to 1280. Ten reasons:
 6. **Three people in two columns from md left the third alone** on
    /om-os. Spans from lib/fill-spans, as the rule says for a varying count.
 7. **Five categories in three columns left a hole from 640 to 1023** on
-   /produkter. Six tracks: three thirds, then two halves, whose pictures
-   take a 2:1 frame so the row keeps its height.
+   /produkter. Six tracks: two halves first, then three thirds, every
+   picture 4:3. (The first try put the halves last with 2:1 pictures to
+   keep the row's height; the gate's product-browsing check holds every
+   category frame at 4:3 and failed it at 768. The larger cards leading
+   read as hierarchy, laptops first, where halves at the end read as
+   leftovers.)
 8. **Buttons wrapped, and some overrides never applied.** "Hvad der
    afgør prisen" broke at 768 beside its sentence; the retailer buttons
    and "Read more about what we buy" at phone widths. `buttonClass` puts
@@ -863,3 +867,7 @@ out of its box, and the header bar from 1024 to 1280. Ten reasons:
 Lesson: a utility added to a shared class string does not override it
 unless it sorts after it in Tailwind's output. Use `!` or change the
 shared string; never assume the later class in the attribute wins.
+
+Lesson: before changing a shape the gate measures, grep the checks for
+it. A frame ratio, a tap size or a count may be a rule somebody wrote
+down in a test, and the gate is the only place it is written.

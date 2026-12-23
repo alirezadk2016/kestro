@@ -42,12 +42,17 @@ function brandsOf(slug: string, da: boolean) {
   return new Intl.ListFormat(da ? "da" : "en-GB", { type: "conjunction" }).format(names);
 }
 
-/* The span of card `index` of `count` in the six sm tracks: thirds, and
-   a last row of two as halves, of one across. */
+/* The span of card `index` of `count` in the six sm tracks. Thirds; when
+   they do not come out even, the first row or two are halves, so the
+   larger cards lead (the first category is the main one) and no card is
+   left over at the end. Every picture stays 4:3, so a row of halves is
+   simply taller than a row of thirds (product-browsing.mjs holds the
+   ratio). */
 function smSpan(index: number, count: number): string {
+  if (count === 1) return "sm:col-span-6";
   const rem = count % 3;
-  if (rem === 0 || index < count - rem) return "sm:col-span-2";
-  return rem === 2 ? "sm:col-span-3" : "sm:col-span-6";
+  const halves = rem === 0 ? 0 : rem === 2 ? 2 : 4;
+  return index < halves ? "sm:col-span-3" : "sm:col-span-2";
 }
 
 export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
@@ -140,14 +145,9 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                      on every width, and two "high" requests share the pipe. */
                   fetchPriority={index === 0 ? "high" : undefined}
                   sizes={`(min-width: 1024px) 19vw, (min-width: 640px) ${
-                    smSpan(index, shown.length) === "sm:col-span-2" ? "31vw" : "48vw"
+                    { "sm:col-span-2": "31vw", "sm:col-span-3": "48vw" }[smSpan(index, shown.length)] ?? "96vw"
                   }, ${index === 0 ? "100vw" : "46vw"}`}
-                  /* A widened card keeps the row's picture height: at 4:3
-                     the two halves' pictures stood half as tall again as
-                     the thirds above them. */
-                  className={`order-first rounded-md ${
-                    smSpan(index, shown.length) === "sm:col-span-3" ? "sm:aspect-[2/1] lg:aspect-[4/3]" : ""
-                  }`}
+                  className="order-first rounded-md"
                 />
               </Link>
             </li>
