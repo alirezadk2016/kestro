@@ -1234,3 +1234,19 @@ have. A demo, then the owner's go-ahead.
 
 Kept: the five facts in their strip, without icons (round 22's reason
 stands: an icon row under a hero is the most generated strip there is).
+
+## Round 32 (24 December 2026): the fact strip
+
+The owner, from a screenshot of the five facts: does it not need
+something to look at, a picture or similar? No real photograph exists
+for testing, the keyboard or delivery, and a third band of pictures
+between the hero and the category cards would compete with both. Two
+demos with the site's own marks (tested, nordic, business, sustainable,
+delivery): A, the mark in a flat `MarkTile` sm beside the title; B, the
+bare mark over it. The owner chose A.
+
+1. **The strip read as plain text** at every width. Each fact now has its
+   mark in a 36px tile to its left; the row stays one line high (the
+   hero 885px at 1905, as before), and on a phone each moving plate
+   carries its mark too. Round 22's reason holds for lit tiles and glow;
+   these are flat, in the colour of the menus' marks.

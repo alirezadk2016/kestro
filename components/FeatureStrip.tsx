@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Container from "./Container";
 import Ticker from "./Ticker";
+import MarkTile from "./MarkTile";
+import type { CraftMarkName } from "./CraftMark";
 import { localePath, type Lang } from "@/lib/i18n";
 
 /*
@@ -13,14 +15,17 @@ import { localePath, type Lang } from "@/lib/i18n";
  * This is the first row below the hero, so it is where a visitor decides
  * whether the site was made or assembled. It carried five icons in five lit
  * tiles until round 22 (23 December 2026): the row of feature icons under a
- * hero is the most generated strip there is. Now each fact stands under a
- * hairline, like the entries of a specification.
+ * hero is the most generated strip there is. Each fact stands under a
+ * hairline, like the entries of a specification, and since 24 December 2026
+ * (round 32, the owner's choice) carries the site's own drawn mark in a flat
+ * MarkTile beside its title: the same marks, without the light.
  */
 const features = [
   {
     title: { da: "Funktionstestet", en: "Function-tested" },
     sub: { da: "Før maskinen sendes videre", en: "Before the machine ships" },
     href: "/ydelser/klargoering-og-test",
+    mark: "tested",
   },
   {
     title: { da: "Nordisk tilpasning", en: "Nordic preparation" },
@@ -29,11 +34,13 @@ const features = [
       en: "Danish or Norwegian keyboard and language",
     },
     href: "/ydelser/nordisk-tilpasning",
+    mark: "nordic",
   },
   {
     title: { da: "Erhvervsklasse", en: "Business grade" },
     sub: { da: "Ikke forbrugermodeller", en: "Not consumer models" },
     href: "/modeller",
+    mark: "business",
   },
   {
     /* Said as what it is (12 December 2026): "Bæredygtigt valg – færre nye
@@ -42,17 +49,20 @@ const features = [
     title: { da: "Brugt frem for nyt", en: "Used before new" },
     sub: { da: "En maskine, der allerede findes", en: "A machine that already exists" },
     href: "/vejledninger/refurbished-eller-ny-baerbar",
+    mark: "sustainable",
   },
   {
     /* "Levering i Norden" promised Sweden, Finland and Iceland too. */
     title: { da: "Levering i to lande", en: "Delivery to two countries" },
     sub: { da: "Danmark og Norge", en: "Denmark and Norway" },
     href: "/ydelser/levering",
+    mark: "delivery",
   },
 ] satisfies {
   title: Record<Lang, string>;
   sub: Record<Lang, string>;
   href: string;
+  mark: CraftMarkName;
 }[];
 
 export default function FeatureStrip({ lang }: { lang: Lang }) {
@@ -72,21 +82,30 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
      owner chose it from a demo). Only the first list links: the second is
      the loop's copy, hidden from assistive technology and inert, and a link
      in it would be a focusable thing inside aria-hidden. */
+  /* Each fact carries the site's own mark for it, in its small tile
+     (24 December 2026, the owner: the strip had nothing to look at, and
+     chose this from two demos). They are the marks round 22 took out with
+     their lit tiles; flat in MarkTile, beside the words rather than over
+     them, they keep the strip one line high. The marks are aria-hidden:
+     the title says it. */
   const factText = (feature: (typeof features)[number], linked: boolean) => (
-    <>
-      <span
-        className={`block text-[13px] font-semibold leading-5 text-paper ${
-          linked
-            ? "underline decoration-transparent underline-offset-4 transition-colors group-hover/fact:decoration-brand-300/70"
-            : ""
-        }`}
-      >
-        {feature.title[lang]}
+    <span className="flex items-center gap-3">
+      <MarkTile name={feature.mark} size="sm" className="shrink-0" />
+      <span className="block min-w-0">
+        <span
+          className={`block text-[13px] font-semibold leading-5 text-paper ${
+            linked
+              ? "underline decoration-transparent underline-offset-4 transition-colors group-hover/fact:decoration-brand-300/70"
+              : ""
+          }`}
+        >
+          {feature.title[lang]}
+        </span>
+        <span className="mt-0.5 block text-[13px] leading-[1.35] text-paper/75">
+          {feature.sub[lang]}
+        </span>
       </span>
-      <span className="mt-0.5 block text-[13px] leading-[1.35] text-paper/75">
-        {feature.sub[lang]}
-      </span>
-    </>
+    </span>
   );
   const list = (linked: boolean) =>
     features.map((feature) => (
