@@ -3326,6 +3326,13 @@ export const guides: Guide[] = [
         },
       },
       {
+        href: "/produkter/stationaere-computere",
+        label: {
+          da: "Stationære til faste skriveborde",
+          en: "Desktops for fixed desks",
+        },
+      },
+      {
         href: "/modeller/lenovo-thinkpad-t16-gen-1",
         label: {
           da: "Til bogholderiet: ThinkPad T16 Gen 1",
@@ -3678,6 +3685,13 @@ export const guides: Guide[] = [
         label: {
           da: "Brugte skærme i den samlede pris",
           en: "Refurbished monitors in the total cost",
+        },
+      },
+      {
+        href: "/produkter/stationaere-computere",
+        label: {
+          da: "Stationære pc'er til faste pladser",
+          en: "Desktop PCs for fixed desks",
         },
       },
     ],
@@ -4060,8 +4074,8 @@ export const guides: Guide[] = [
             en: "The machine must send video out two ways at once. If it has HDMI and a USB-C port that carries video, each monitor can have its own output. Lenovo states, for example, that the ThinkPad T480 sends video over HDMI and USB-C and supports three independent displays.",
           },
           {
-            da: "Ikke alle USB-C-porte sender billede. Porten skal understøtte DisplayPort over USB-C eller Thunderbolt; det står i maskinens specifikationer, og mange producenter sætter et DisplayPort- eller Thunderbolt-symbol ved porten. Har maskinen kun én udgang med billede, går vejen gennem en dock.",
-            en: "Not every USB-C port carries video. The port must support DisplayPort over USB-C or Thunderbolt; the machine's specifications say so, and many makers put a DisplayPort or Thunderbolt symbol beside the port. If the machine has only one output with video, the way is through a dock.",
+            da: "Ikke alle USB-C-porte sender billede. Porten skal understøtte DisplayPort over USB-C eller Thunderbolt; det står i maskinens specifikationer, og mange producenter sætter et DisplayPort- eller Thunderbolt-symbol ved porten. Har maskinen kun én udgang med billede, går vejen gennem en dock. En stationær har som regel udgangene selv: Dell OptiPlex 5060 har to DisplayPort som standard, og Lenovo ThinkCentre M720q har DisplayPort og HDMI.",
+            en: "Not every USB-C port carries video. The port must support DisplayPort over USB-C or Thunderbolt; the machine's specifications say so, and many makers put a DisplayPort or Thunderbolt symbol beside the port. If the machine has only one output with video, the way is through a dock. A desktop usually has the outputs itself: the Dell OptiPlex 5060 has two DisplayPort outputs as standard, and the Lenovo ThinkCentre M720q has DisplayPort and HDMI.",
           },
         ],
       },
@@ -4204,6 +4218,13 @@ export const guides: Guide[] = [
         label: { da: "Dell UltraSharp U2419H", en: "Dell UltraSharp U2419H" },
       },
       {
+        href: "/vejledninger/mini-pc-eller-stationaer",
+        label: {
+          da: "Stationær eller mini-pc ved skrivebordet",
+          en: "A desktop or mini PC at the desk",
+        },
+      },
+      {
         href: "/tilbud",
         label: { da: "Få et tilbud på arbejdspladser", en: "Get a quote for desks" },
       },
@@ -4248,6 +4269,258 @@ export const guides: Guide[] = [
         answer: {
           da: "Det afhænger af docken og maskinen. HP USB-C Dock G5 har to skærmudgange, og Dell WD19 og ThinkPad Ultra Dock kan drive op til tre. Dells vejledning viser, at opløsningen pr. skærm falder, jo flere skærme der sættes på.",
           en: "It depends on the dock and the machine. The HP USB-C Dock G5 has two monitor outputs, and the Dell WD19 and ThinkPad Ultra Dock can drive up to three. Dell's guide shows that the resolution per monitor falls as more monitors are added.",
+        },
+      },
+    ],
+  },
+  {
+    slug: "mini-pc-eller-stationaer",
+    cluster: "workplace-hardware",
+    type: "beslutning",
+    intent: "commercial-education",
+    primaryKeyword: "mini pc eller stationær",
+    author: "alireza",
+    title: {
+      da: "Mini-pc eller stationær: tårn, lille kabinet eller mini?",
+      en: "Mini PC or desktop: tower, small form factor or mini?",
+    },
+    metaTitle: {
+      da: "Mini-pc eller stationær pc: tårn, SFF eller mini | Kestro",
+      en: "Mini PC or desktop: tower, SFF or mini for offices | Kestro",
+    },
+    metaDescription: {
+      da: "Mini-pc eller stationær pc til kontoret? Se forskellen på tårn, lille kabinet og mini-pc: grafikkort, RAM, skærmudgange, montering og strømforsyning.",
+      en: "Mini PC or desktop for the office? See how a tower, small form factor and mini PC differ in graphics cards, memory, monitor outputs and mounting.",
+    },
+    summary: {
+      da: "Tårn, lille kabinet eller mini-pc: hvad hver kan rumme, og hvad der skal med i købet.",
+      en: "Tower, small form factor or mini PC: what each can hold, and what has to come with it.",
+    },
+    audience: {
+      da: "Virksomheder, der vælger stationære pc'er til faste arbejdspladser",
+      en: "Companies choosing desktops for fixed desks",
+    },
+    readingMinutes: 5,
+    published: "2026-12-24",
+    updated: "2026-12-24",
+    tldr: {
+      da: "Vælg kabinet efter det, maskinen skal kunne om et par år. Et tårn har mest plads til grafikkort og ekstra diske. Et lille kabinet (SFF) fylder mindre og tager kun grafikkort i lavprofil. En mini-pc på omkring én liter kan sidde bag skærmen på et VESA-beslag, men har færrest muligheder for udvidelse og bruger processorer fra bærbare. HP EliteDesk 800, Dell OptiPlex 5060 og Lenovo ThinkCentre M720q har alle mindst to skærmudgange.",
+      en: "Choose the case by what the machine must do in a couple of years. A tower has the most room for graphics cards and extra drives. A small form factor (SFF) case takes less space and accepts low-profile graphics cards only. A mini PC of about one litre can sit behind the monitor on a VESA mount, but has the fewest options for expansion and uses laptop processors. The HP EliteDesk 800, Dell OptiPlex 5060 and Lenovo ThinkCentre M720q all have at least two monitor outputs.",
+    },
+    intro: {
+      da: "Kabinettet er det første valg ved en stationær pc, og det binder længst. Et grafikkort eller en ekstra disk kan sættes i senere, men kun hvis der er plads til det. Her er de tre størrelser side om side, hvad de kan rumme, og hvad der skal stå i tilbuddet.",
+      en: "The case is the first choice with a desktop, and it commits you longest. A graphics card or an extra drive can go in later, but only if there is room for it. Here are the three sizes side by side, what each can hold, and what belongs in the quote.",
+    },
+    sections: [
+      {
+        heading: { da: "Tre størrelser side om side", en: "Three sizes side by side" },
+        body: [
+          {
+            da: "Navnene varierer fra mærke til mærke. Lenovo kalder sin mini-pc Tiny, Dell kalder sin Micro, og samme modelnavn kan dække flere kabinetter: OptiPlex 5060 findes både som SFF og Micro.",
+            en: "The names vary from brand to brand. Lenovo calls its mini PC Tiny, Dell calls its Micro, and one model name can cover several cases: the OptiPlex 5060 comes as both SFF and Micro.",
+          },
+        ],
+        table: {
+          caption: { da: "Tårn, lille kabinet og mini-pc", en: "Tower, small form factor and mini PC" },
+          head: [
+            { da: "Kabinet", en: "Case" },
+            { da: "Plads til udvidelse", en: "Room to expand" },
+            { da: "Grafikkort", en: "Graphics card" },
+            { da: "Placering", en: "Placement" },
+            { da: "Eksempler", en: "Examples" },
+          ],
+          rows: [
+            [
+              { da: "Tårn", en: "Tower" },
+              { da: "Mest", en: "The most" },
+              { da: "Også store kort", en: "Large cards too" },
+              { da: "Under eller ved siden af bordet", en: "Under or beside the desk" },
+              {
+                da: "Workstations som Dell Precision, HP Z og Lenovo ThinkStation",
+                en: "Workstations such as Dell Precision, HP Z and Lenovo ThinkStation",
+              },
+            ],
+            [
+              { da: "Lille kabinet (SFF)", en: "Small form factor (SFF)" },
+              { da: "Mindre; plads til en ekstra disk", en: "Less; room for an extra drive" },
+              { da: "Kun lavprofil", en: "Low-profile only" },
+              { da: "På eller under bordet", en: "On or under the desk" },
+              {
+                da: "HP EliteDesk 800, Dell OptiPlex 5060 SFF",
+                en: "HP EliteDesk 800, Dell OptiPlex 5060 SFF",
+              },
+            ],
+            [
+              { da: "Mini-pc (Tiny, Micro)", en: "Mini PC (Tiny, Micro)" },
+              { da: "Færrest", en: "The fewest" },
+              { da: "Intet almindeligt grafikkort", en: "No ordinary graphics card" },
+              { da: "Bag skærmen på et VESA-beslag", en: "Behind the monitor on a VESA mount" },
+              {
+                da: "Lenovo ThinkCentre M720q, Dell OptiPlex 5060 Micro",
+                en: "Lenovo ThinkCentre M720q, Dell OptiPlex 5060 Micro",
+              },
+            ],
+          ],
+        },
+      },
+      {
+        heading: {
+          da: "Hvad skal maskinen kunne om et par år?",
+          en: "What must the machine do in a couple of years?",
+        },
+        body: [
+          {
+            da: "RAM og diske afgør, hvor længe en maskine kan følge med. HP EliteDesk 800 fås med 8–⁠64 GB RAM i fire sokler og har plads til en ekstra disk; ThinkCentre M720q fås med 8–⁠32 GB i to sokler.",
+            en: "Memory and drives decide how long a machine can keep up. The HP EliteDesk 800 comes with 8–⁠64 GB of memory in four sockets and has room for an extra drive; the ThinkCentre M720q comes with 8–⁠32 GB in two sockets.",
+          },
+          {
+            da: "Skal der senere i et grafikkort eller flere diske, så vælg SFF eller tårn fra start. Micro-udgaven af OptiPlex 5060 har færre udvidelsesmuligheder end SFF-udgaven, og et grafikkort i et SFF-kabinet skal være i lavprofil-udgave.",
+            en: "If a graphics card or more drives may go in later, choose SFF or a tower from the start. The Micro version of the OptiPlex 5060 has fewer expansion options than the SFF version, and a graphics card in an SFF case must be a low-profile model.",
+          },
+        ],
+      },
+      {
+        heading: { da: "Skærme og porte", en: "Monitors and ports" },
+        body: [
+          {
+            da: "Kontrollér skærmudgangene på netop den konfiguration, I får. HP EliteDesk 800 har DisplayPort og HDMI, ThinkCentre M720q har DisplayPort og HDMI og driver to skærme som standard, og OptiPlex 5060 har to DisplayPort som standard, mens HDMI er ekstraudstyr.",
+            en: "Check the monitor outputs on the exact configuration you get. The HP EliteDesk 800 has DisplayPort and HDMI, the ThinkCentre M720q has DisplayPort and HDMI and drives two monitors as standard, and the OptiPlex 5060 has two DisplayPort outputs as standard, with HDMI as an option.",
+          },
+          {
+            da: "Skærmene sættes direkte i pc'en, så der skal ingen dock til. Hvert kabel skal passe til både pc'ens udgang og skærmens indgang, og kablerne mangler ofte på brugt udstyr.",
+            en: "The monitors plug straight into the PC, so no dock is needed. Each cable must fit both the PC's output and the monitor's input, and cables are often missing from used equipment.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Støj, strøm og montering",
+          en: "Noise, power and mounting",
+        },
+        body: [
+          {
+            da: "En mini-pc som ThinkCentre M720q bruger processorer fra bærbare. Det gør den stille og sparsom, men den er ikke til tunge beregninger eller 3D. OptiPlex 5060 Micro bruger på samme måde strømbesparende T-varianter af processoren.",
+            en: "A mini PC such as the ThinkCentre M720q uses laptop processors. That makes it quiet and economical, but it is not for heavy computation or 3D. The OptiPlex 5060 Micro likewise uses power-saving T variants of the processor.",
+          },
+          {
+            da: "En mini-pc kan sidde bag skærmen, så bordet er frit. Dell UltraSharp U2419H har VESA 100 × 100, som et beslag til en Tiny-pc sættes på. Beslaget og strømforsyningen mangler tit på brugte mini-pc'er, så få dem skrevet ind i aftalen.",
+            en: "A mini PC can sit behind the monitor and leave the desk clear. The Dell UltraSharp U2419H has VESA 100 × 100, which a bracket for a Tiny PC fits onto. The bracket and the power supply are often missing from used mini PCs, so have them written into the agreement.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Hvad skal stå i tilbuddet?",
+          en: "What belongs in the quote?",
+        },
+        body: [
+          {
+            da: "Et modelnavn alene siger ikke, hvilket kabinet og hvilke porte der kommer.",
+            en: "A model name alone does not say which case and which ports will arrive.",
+          },
+        ],
+        list: [
+          {
+            da: "Den præcise variant, fx SFF eller Micro, og ikke kun modelnavnet.",
+            en: "The exact variant, for example SFF or Micro, and not just the model name.",
+          },
+          {
+            da: "Skærmudgangene på netop den konfiguration.",
+            en: "The monitor outputs on that exact configuration.",
+          },
+          {
+            da: "RAM, SSD og om der er plads til mere.",
+            en: "Memory, SSD and whether there is room for more.",
+          },
+          {
+            da: "Windows-licens og dokumentation for sletning af tidligere data.",
+            en: "The Windows licence and documentation that earlier data was erased.",
+          },
+          {
+            da: "Tastatur, mus og skærmkabler, som ikke følger med som standard.",
+            en: "Keyboard, mouse and monitor cables, which are not included as standard.",
+          },
+          {
+            da: "Strømforsyning og VESA-beslag til en mini-pc.",
+            en: "The power supply and VESA bracket for a mini PC.",
+          },
+        ],
+      },
+    ],
+    closing: {
+      da: "Fortæl os, hvad maskinerne skal bruges til, og hvor mange skærme der skal på, så foreslår vi kabinet og konfiguration og skriver varianten og tilbehøret ind i tilbuddet.",
+      en: "Tell us what the machines are for and how many monitors they will drive, and we will suggest the case and configuration and write the variant and accessories into the quote.",
+    },
+    related: [
+      {
+        href: "/produkter/stationaere-computere",
+        label: { da: "Brugte stationære pc'er", en: "Refurbished desktop PCs" },
+      },
+      {
+        href: "/produkter/mini-pc",
+        label: { da: "Brugte mini-pc'er", en: "Refurbished mini PCs" },
+      },
+      {
+        href: "/modeller/lenovo-thinkcentre-m720q",
+        label: { da: "ThinkCentre M720q Tiny", en: "ThinkCentre M720q Tiny" },
+      },
+      {
+        href: "/modeller/hp-elitedesk-800",
+        label: { da: "HP EliteDesk 800 i lille kabinet", en: "HP EliteDesk 800 small form factor" },
+      },
+      {
+        href: "/modeller/dell-optiplex-5060",
+        label: { da: "Dell OptiPlex 5060: SFF eller Micro", en: "Dell OptiPlex 5060: SFF or Micro" },
+      },
+      {
+        href: "/vejledninger/dobbeltskaerm-opsaetning",
+        label: { da: "To skærme ved skrivebordet", en: "Two monitors at the desk" },
+      },
+      {
+        href: "/tilbud",
+        label: { da: "Få et tilbud på stationære", en: "Get a quote for desktops" },
+      },
+    ],
+    sources: [guideSource("optiplexSpecs")],
+    faqs: [
+      {
+        question: {
+          da: "Hvad er forskellen på en mini-pc og en stationær?",
+          en: "What is the difference between a mini PC and a desktop?",
+        },
+        answer: {
+          da: "En mini-pc er en stationær i det mindste kabinet, omkring én liter. Den fylder mindst og kan sidde bag skærmen, men har færrest muligheder for udvidelse. Et lille kabinet (SFF) og et tårn har plads til mere.",
+          en: "A mini PC is a desktop in the smallest case, about one litre. It takes the least space and can sit behind the monitor, but has the fewest options for expansion. A small form factor case and a tower have room for more.",
+        },
+      },
+      {
+        question: {
+          da: "Kan en mini-pc drive to skærme?",
+          en: "Can a mini PC drive two monitors?",
+        },
+        answer: {
+          da: "ThinkCentre M720q har DisplayPort og HDMI og driver to skærme som standard. Kontrollér udgangene på den konkrete maskine, fordi porte kan være ekstraudstyr.",
+          en: "The ThinkCentre M720q has DisplayPort and HDMI and drives two monitors as standard. Check the outputs on the actual machine, because ports can be optional.",
+        },
+      },
+      {
+        question: {
+          da: "Kan man sætte et grafikkort i en SFF-pc?",
+          en: "Can you fit a graphics card in an SFF PC?",
+        },
+        answer: {
+          da: "Ja, hvis kortet er i lavprofil-udgave. HP EliteDesk 800 kan udvides med et grafikkort i SFF-kabinettet. Kontrollér også, at strømforsyningen kan bære kortet.",
+          en: "Yes, if the card is a low-profile model. The HP EliteDesk 800 can take a graphics card in its SFF case. Check too that the power supply can carry the card.",
+        },
+      },
+      {
+        question: {
+          da: "Hvad betyder Tiny og Micro?",
+          en: "What do Tiny and Micro mean?",
+        },
+        answer: {
+          da: "Det er Lenovos og Dells navne for deres mini-pc'er: ThinkCentre Tiny og OptiPlex Micro. OptiPlex 5060 findes både som Micro og SFF, så skriv varianten i bestillingen.",
+          en: "They are Lenovo's and Dell's names for their mini PCs: ThinkCentre Tiny and OptiPlex Micro. The OptiPlex 5060 comes as both Micro and SFF, so write the variant in the order.",
         },
       },
     ],

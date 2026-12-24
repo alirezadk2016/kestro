@@ -217,6 +217,13 @@ export const categories: Category[] = [
     },
     guides: [
       {
+        href: "/vejledninger/mini-pc-eller-stationaer",
+        label: {
+          da: "Tårn, lille kabinet eller mini-pc?",
+          en: "Tower, small form factor or mini PC?",
+        },
+      },
+      {
         href: "/vejledninger/reparere-eller-koebe-ny",
         label: { da: "Reparere eller købe ny?", en: "Repair or replace?" },
       },
@@ -288,6 +295,10 @@ export const categories: Category[] = [
       {
         href: "/produkter/dockingstationer",
         label: { da: "Docks, der driver skærmene", en: "Docks that drive the monitors" },
+      },
+      {
+        href: "/produkter/mini-pc",
+        label: { da: "Mini-pc'er, der sidder bag skærmen", en: "Mini PCs that sit behind the monitor" },
       },
       {
         href: "/vejledninger/standardiser-firmacomputere",
@@ -370,6 +381,23 @@ export const categories: Category[] = [
       da: "Mini-pc'er fås i flere ydelsesniveauer – fra let kontorarbejde til modeller, der kan måle sig med en almindelig stationær.",
       en: "Mini PCs come at several performance levels — from light office use to models that match an ordinary desktop.",
     },
+    guides: [
+      {
+        href: "/vejledninger/mini-pc-eller-stationaer",
+        label: {
+          da: "Mini-pc eller stationær med plads til mere?",
+          en: "A mini PC or a desktop with room for more?",
+        },
+      },
+      {
+        href: "/vejledninger/dobbeltskaerm-opsaetning",
+        label: { da: "To skærme på en mini-pc", en: "Two monitors on a mini PC" },
+      },
+      {
+        href: "/produkter/skaerme",
+        label: { da: "Skærme med VESA-beslag", en: "Monitors with a VESA mount" },
+      },
+    ],
   },
   {
     slug: "tablets",

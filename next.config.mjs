@@ -181,6 +181,7 @@ const englishRoutes = [
   ["/vejledninger/tco-paa-firmacomputere", "/knowledge/tco-company-computers"],
   ["/vejledninger/vaelg-dockingstation", "/knowledge/choose-a-docking-station"],
   ["/vejledninger/dobbeltskaerm-opsaetning", "/knowledge/dual-monitor-setup"],
+  ["/vejledninger/mini-pc-eller-stationaer", "/knowledge/mini-pc-or-desktop"],
   ["/produkter/baerbare-computere", "/products/business-laptops"],
   ["/produkter/stationaere-computere", "/products/desktop-computers"],
   ["/produkter/skaerme", "/products/monitors"],

@@ -1043,6 +1043,47 @@
           "Drivere": ["driver"]
         }
       }
+    },
+    "/vejledninger/mini-pc-eller-stationaer": {
+      "main": ["mini-pc", "stationær"],
+      "nodes": {
+        "Kabinetter": {
+          "Tårn": ["tårn"],
+          "Lille kabinet (SFF)": ["sff", "lille kabinet"],
+          "Mini-pc": ["mini-pc"],
+          "Tiny og Micro": ["tiny", "micro"]
+        },
+        "Udvidelse": {
+          "Grafikkort": ["grafikkort"],
+          "Lavprofil": ["lavprofil"],
+          "RAM-sokler": ["sokler"],
+          "Ekstra disk": ["ekstra disk"]
+        },
+        "Skærme og porte": {
+          "DisplayPort": ["displayport"],
+          "HDMI": ["hdmi"],
+          "To skærme": ["to skærme"]
+        },
+        "Brug": {
+          "Kontorarbejde": ["kontor"],
+          "CAD og 3D": ["3d"],
+          "Støj og strøm": ["stille", "strømbesparende"]
+        },
+        "Montering": {
+          "VESA-beslag": ["vesa"],
+          "Strømforsyning": ["strømforsyning"]
+        },
+        "Modeller": {
+          "HP EliteDesk 800": ["elitedesk"],
+          "Dell OptiPlex 5060": ["optiplex"],
+          "Lenovo ThinkCentre M720q": ["m720q"]
+        },
+        "Tilbuddet": {
+          "Variant": ["variant"],
+          "Windows-licens": ["windows-licens"],
+          "Tilbehør": ["tastatur", "mus"]
+        }
+      }
     }
   }
 }

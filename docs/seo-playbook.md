@@ -2195,3 +2195,27 @@ November "until a real guide exists".
   impressions and one click at position 9 in the same weeks, most from
   outside Denmark. Its opening paragraph already gives the answer Google
   shows on the results page, so the low clicks are no gap in the page.
+
+### A third article: mini PC or desktop — same day
+
+Asked to continue, the next gap in the same data: "brugt stationær pc"
+and its variants gave about 150 impressions in the four weeks at position
+30–55 on `/produkter/stationaere-computere`, whose title had been changed
+the day before (23 December) and was left alone to be read. What the page
+lacked was links: 9 pages linked to it with 5 anchors, and 6 to
+`/produkter/mini-pc` with 3, the fewest of all categories, and the mini
+PC page had no article links at all.
+
+- **`/vejledninger/mini-pc-eller-stationaer`** (`/en/knowledge/mini-pc-or-desktop`,
+  primary "mini pc eller stationær"): tower, small form factor and mini PC
+  side by side, room to expand, monitors and ports, noise and mounting,
+  and what belongs in the quote. Title 57/59 characters, description
+  149/145 (910/904 px). Facts from the three desktop model pages and
+  Dell's OptiPlex 5060 sheet in the registry; Lenovo's PSREF no longer
+  lists the M720q, so nothing is cited for it beyond its model page.
+- **Links in:** the desktop category (first), the mini PC category (a new
+  list: this article, the two-monitor guide and the monitors), the
+  monitor category ("Mini-pc'er, der sidder bag skærmen"), the TCO and
+  standardisation articles (desktops), and the two-monitor guide, which
+  now says a desktop usually has the outputs itself.
+
