@@ -3,6 +3,8 @@ import { ArrowDown } from "lucide-react";
 import Container from "./Container";
 import PageHeader from "./PageHeader";
 import Button from "./Button";
+import MarkTile from "./MarkTile";
+import StepNode from "./StepNode";
 import type { RolloutPhase } from "./FleetRollout";
 import type { Lang } from "@/lib/i18n";
 
@@ -41,6 +43,36 @@ const steps: RolloutPhase[] = [
   },
 ];
 
+/* The three things a seller wants settled before writing, each said further
+   down in full: the offer comes first (step two), the collection is agreed
+   (step three), the storage is erased (the data section). Under the action
+   on the first screen (24 December 2026, the owner: the page looked
+   amateur): the column was a heading, one sentence and a button beside a
+   400px picture, and read as unfinished. */
+const promises = [
+  {
+    mark: { name: "written" },
+    title: { da: "Vurdering først", en: "A valuation first" },
+    body: {
+      da: "I beslutter jer, når I har set vores bud.",
+      en: "You decide once you have seen our offer.",
+    },
+  },
+  {
+    mark: { name: "delivery" },
+    title: { da: "Vi henter udstyret", en: "We collect the equipment" },
+    body: { da: "Afhentningen aftaler vi med jer.", en: "Collection is agreed with you." },
+  },
+  {
+    mark: { spec: "ssd" },
+    title: { da: "Lagermedierne slettes", en: "The storage is erased" },
+    body: {
+      da: "Før udstyret klargøres til videresalg.",
+      en: "Before the equipment is prepared for resale.",
+    },
+  },
+] as const;
+
 const copy = {
   da: {
     lead: "Vi køber jeres virksomheds brugte IT-udstyr i Danmark og Norge.",
@@ -66,8 +98,11 @@ export default function BuybackJourney({
   const c = copy[lang];
   return (
     <>
-      <section className="buyback-hero border-b border-white/10 py-10 sm:py-12" data-buyback-journey>
-        <Container className="grid items-center gap-6 md:grid-cols-[.9fr_1.1fr] lg:gap-14">
+      <section
+        className="buyback-hero border-b border-white/10 py-10 sm:py-16 lg:py-20"
+        data-buyback-journey
+      >
+        <Container className="grid items-center gap-8 md:grid-cols-[.9fr_1.1fr] lg:gap-16">
           <div>
             <PageHeader
               title={title}
@@ -78,12 +113,33 @@ export default function BuybackJourney({
             />
             <Button
               href="#saelg-formular"
-              className="mt-6 w-full sm:w-auto"
+              className="mt-7 w-full sm:w-auto"
               icon={<ArrowDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
             >
               {action}
             </Button>
+            <ul className="mt-8 grid gap-4 border-t border-white/10 pt-6 sm:mt-10 sm:pt-7">
+              {promises.map((promise) => (
+                <li key={promise.title.da} className="flex items-center gap-3.5">
+                  {"spec" in promise.mark ? (
+                    <MarkTile spec={promise.mark.spec} size="sm" className="shrink-0" />
+                  ) : (
+                    <MarkTile name={promise.mark.name} size="sm" className="shrink-0" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-5 text-paper">
+                      {promise.title[lang]}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-5 text-paper/75">
+                      {promise.body[lang]}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
+          {/* The owner's picture (11 December 2026), with the hairline the
+              site's photographs carry so its edge holds on the navy. */}
           <Image
             priority
             src="/buyback-fleet.webp"
@@ -95,11 +151,19 @@ export default function BuybackJourney({
                 : "Used business laptops and a power adapter grouped for valuation."
             }
             sizes="(min-width:768px) 48vw, 94vw"
-            className="aspect-[1.9] w-full rounded-lg object-cover object-center md:aspect-[1.65] lg:max-h-[25rem]"
+            className="aspect-[1.9] w-full rounded-xl object-cover object-center ring-1 ring-white/10 md:aspect-[1.4] lg:aspect-[1.5] lg:max-h-[30rem]"
           />
         </Container>
       </section>
-      <section className="py-9 sm:py-12" aria-labelledby="buyback-process-title" data-sell-journey>
+      {/* The four steps as stations on one line (24 December 2026): each
+          number in the site's node, the line between them from lg, two by
+          two from sm, a spine down the left on a phone. They were a small
+          blue digit beside each title, which read as a typed list. */}
+      <section
+        className="py-12 sm:py-20"
+        aria-labelledby="buyback-process-title"
+        data-sell-journey
+      >
         <Container>
           <h2
             id="buyback-process-title"
@@ -107,24 +171,21 @@ export default function BuybackJourney({
           >
             {howTitle}
           </h2>
-          <ol className="mt-6 grid gap-x-7 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="sell-steps mt-8 sm:mt-12">
             {steps.map((step, index) => (
               <li
                 key={step.step.da}
                 id={`buyback-process-step-${index + 1}`}
                 data-journey-step
-                className="border-t border-white/15 py-4"
+                className="sell-step"
               >
-                <div className="flex items-baseline gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="text-sm font-semibold tabular-nums text-brand-300"
-                  >
-                    {index + 1}
-                  </span>
-                  <h3 className="font-display text-lg font-bold text-paper">{step.title[lang]}</h3>
+                <StepNode n={index + 1} className="relative z-10" />
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-paper">
+                    {step.title[lang]}
+                  </h3>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{step.body[lang]}</p>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-paper/75">{step.body[lang]}</p>
               </li>
             ))}
           </ol>

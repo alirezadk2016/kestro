@@ -1250,3 +1250,34 @@ bare mark over it. The owner chose A.
    hero 885px at 1905, as before), and on a phone each moving plate
    carries its mark too. Round 22's reason holds for lit tiles and glow;
    these are flat, in the colour of the menus' marks.
+
+## Round 33 (24 December 2026): the sell page
+
+The owner, from a 1920 screenshot of /saelg-til-os: very amateur, make it
+look professional. The owner's picture (11 December) stays.
+
+1. **The header's column was thin**: a heading, one sentence and a button
+   beside a 400px picture, centred so the breadcrumb stood 150px under
+   the bar. Under the action now three promises, each with its mark in a
+   MarkTile sm (the valuation first, the collection agreed, the storage
+   erased: steps two and three and the data section, said short), under a
+   hairline; the picture has the photographs' hairline ring and a radius
+   of 12.
+2. **The steps were a small blue digit beside each title**, a typed list.
+   They are stations now: the 44px StepNode, a line between them from
+   lg, two by two from sm, a spine down the left on a phone
+   (`.sell-steps` in globals.css). The page check's rules hold: one row
+   from 1024, two by two from 640, the number hidden from readers.
+3. **The data answer stood as loose text** beside the list of what is
+   bought and ended halfway down it, and the fleet panel ran the whole
+   width with its button 700px from its words at 1920. Both are panels in
+   the right-hand column now, the button under its own text, the text
+   capped at 42em (inspect found 91 characters a line).
+4. **Kept: the closing band after the form.** It reads as a repeat of the
+   form just above it, but every task page closes on its own enquiry band
+   (the repair page does too), and `site-ux.mjs` holds that rule; a first
+   pass took it out and the gate failed on it.
+
+Measured: tells none; inspect none at 390, 1440 and 1920; the sell page
+check passes in both languages at 320 to 1920, without JavaScript and at
+200% text.

@@ -138,30 +138,32 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
               <p className="mt-5 text-sm leading-[1.6] text-paper/65">{c.buyNote}</p>
             </div>
 
-            <div className="lg:col-span-7">
-              <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
-                {c.dataTitle}
-              </h2>
-              <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.dataBody}</p>
+            {/* The data answer and the fleet offer as two panels on the
+                right (24 December 2026): the answer stood as loose text
+                beside the list and ended halfway down it, and the fleet
+                panel ran the whole width with its button 700px from its
+                words at 1920. Stacked here, each panel ends where its text
+                does and the button stays beside it. */}
+            <div className="grid gap-5 lg:col-span-7 lg:self-start">
+              <div className="plate p-6 sm:p-8">
+                <h2 className="text-balance font-display t-h3 font-bold tracking-tight text-paper">
+                  {c.dataTitle}
+                </h2>
+                <p className="mt-3 max-w-[42em] text-base leading-[1.75] text-paper/75">{c.dataBody}</p>
+              </div>
+              <div className="plate p-6 sm:p-8">
+                <h2 className="text-balance font-display t-h3 font-bold tracking-tight text-paper">
+                  {c.fleetTitle}
+                </h2>
+                <p className="mt-3 max-w-[42em] text-base leading-[1.75] text-paper/75">{c.fleetBody}</p>
+                <Link
+                  href={localePath("/flaadeloesninger", lang)}
+                  className={`${buttonClass("secondary")} mt-5`}
+                >
+                  {c.fleetLink}
+                </Link>
+              </div>
             </div>
-          </div>
-
-          {/* The site's panel, with the way on beside the words from lg: a
-              tinted box with its text in the left half and its link under
-              it left the right half of a full-width box empty. */}
-          <div className="plate mt-12 p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-12">
-            <div>
-              <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
-                {c.fleetTitle}
-              </h2>
-              <p className="mt-2 max-w-2xl text-base leading-[1.75] text-paper/75">{c.fleetBody}</p>
-            </div>
-            <Link
-              href={localePath("/flaadeloesninger", lang)}
-              className={`${buttonClass("secondary")} mt-5 flex-none lg:mt-0`}
-            >
-              {c.fleetLink}
-            </Link>
           </div>
         </Container>
       </section>

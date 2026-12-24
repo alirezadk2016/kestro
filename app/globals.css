@@ -1766,6 +1766,70 @@ html[data-lang-hint="on"] .lang-hint {
   }
 }
 
+/* The sell page's four steps (24 December 2026): a spine down the left on
+   a phone, two by two with no line from sm, one row on a line from lg. The
+   node is the 44px StepNode, so every line meets it at 21.5px. */
+.sell-steps {
+  display: grid;
+  row-gap: 2rem;
+}
+.sell-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 1.25rem;
+}
+.sell-step > div {
+  padding-top: 0.6rem;
+}
+.sell-step::before {
+  content: "";
+  position: absolute;
+  left: 21.5px;
+  top: 52px;
+  bottom: calc(-2rem + 8px);
+  width: 1px;
+  background: rgb(255 255 255 / 0.15);
+}
+.sell-step:last-child::before {
+  display: none;
+}
+@media (min-width: 640px) {
+  .sell-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    row-gap: 2.5rem;
+  }
+  .sell-step {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+  }
+  .sell-step > div {
+    padding-top: 0;
+  }
+  .sell-step::before {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .sell-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sell-step::before {
+    display: block;
+    left: 52px;
+    right: calc(-2rem + 8px);
+    top: 21.5px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+  }
+  .sell-step:last-child::before {
+    display: none;
+  }
+}
+
 .product-phone-hero {
   position: relative;
   isolation: isolate;
