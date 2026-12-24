@@ -603,3 +603,23 @@ allows embedding and redistribution with the licence beside the files; the
 licence is in `lib/fonts/vazirmatn-fd/OFL.txt`. Five weights (400 to 800)
 are served from the site itself through `next/font/local`
 (`lib/fonts/persian.ts`) and downloaded only by a page in Persian.
+
+## Makers' marks: Lenovo, HP and Dell (24 December 2026)
+
+The front page's category section shows the marks of the three brands the
+site carries models of (`components/BrandMarks.tsx`), at the owner's
+request for a logo where the band under the hero read as empty.
+
+- Paths: Simple Icons 16.41.0 (npm `simple-icons`, the compilation released
+  under CC0 1.0), `icons/lenovo.svg`, `hp.svg` and `dell.svg`, copied
+  verbatim. Their recorded sources: Lenovo's press kits
+  (news.lenovo.com/press-kits), HP Brand Central
+  (brandcentral.hp.com, the HP logo page) and dell.com, with Dell
+  Technologies' logo guidelines.
+- The marks are trademarks of Lenovo, HP Inc. and Dell Inc. The CC0
+  covers the drawing, not the trademark. They are used only to name the
+  makers of the machines Kestro resells, in one colour, under the label
+  "Maskiner fra" / "Machines from", never as a partner, customer or
+  endorsement; the footer's line says Kestro is not affiliated with them.
+- Lenovo's viewBox is cropped to its mark (`0 7.997 24 8.006`, measured
+  with getBBox); the paths are not altered.

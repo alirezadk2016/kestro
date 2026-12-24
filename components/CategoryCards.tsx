@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Container from "./Container";
+import BrandMarks from "./BrandMarks";
 import { localePath, type Lang } from "@/lib/i18n";
 import ForgedPanel from "@/components/ForgedPanel";
 
@@ -76,7 +77,7 @@ export default function CategoryCards({ lang }: { lang: Lang }) {
   const c = copy[lang];
 
   return (
-    <section className="border-b border-white/10 bg-brand-950 py-14 sm:py-24">
+    <section className="border-b border-white/10 bg-brand-950 pb-14 pt-12 sm:pb-24 sm:pt-20">
       <Container>
         {/* A heading that reads as one. It was an h2 set as a tracked-caps
             label ("HVAD VI SKAFFER") with a rule beside it — a heading in the
@@ -84,9 +85,16 @@ export default function CategoryCards({ lang }: { lang: Lang }) {
             page's h2s found a row of labels among them. Now it is set on the
             type scale like every other section heading, and it says what the
             cards are in the words a buyer searches with. */}
-        <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
-          {c.title}
-        </h2>
+        {/* The heading on the left and the makers' marks on the right from
+            lg (24 December 2026): at 1920 the heading left the row's right
+            half empty under a band of small text, and the owner read the
+            two together as a gap. */}
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
+            {c.title}
+          </h2>
+          <BrandMarks lang={lang} className="lg:pb-0.5" />
+        </div>
 
         {/* Two up on a phone. Six full-bleed cards stacked was most of a
             metre of scrolling for what is a menu — as a compact grid the

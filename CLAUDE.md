@@ -962,6 +962,14 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   icon, a page title has none above it, and a step carries its number
   (`StepNode`), not an icon. An icon tile on every card is the generated
   page's first tell (round 22).
+- **The makers' marks** (24 December 2026, the owner: the band under the
+  hero had no logo, as current sites have): the front page's category
+  heading carries Lenovo's, HP's and Dell's own marks
+  (`components/BrandMarks.tsx`, Simple Icons paths, recorded in
+  `docs/media-licenses.md`), in one colour under "Maskiner fra". Only a
+  brand the site carries a model of; never as a partner, customer or
+  endorsement, and the footer's trademark line stays. They are not
+  `MarkTile` marks and do not go on cards.
 - **Design for 1920 too.** The container is about 1600px wide there. A
   section that is one `max-w-3xl` column on the left leaves half the screen
   empty, page after page; give it `split` (globals.css: heading left, the rest

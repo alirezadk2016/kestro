@@ -1215,3 +1215,22 @@ said what the category cards under the hero already show.
 Measured: the hero is 885px at 1905 (787 before), the strip on the first
 screen at 1280×800, 1440×900 and 1905×1000 in Danish; the phone button
 444px down at 320 and 390, over the consent sheet at 676.
+
+## Round 31 (24 December 2026): the band under the hero
+
+The owner, from a 1790px screenshot of the fact strip and the gap under
+it: it is empty, with no professional picture or logo as current sites
+have. A demo, then the owner's go-ahead.
+
+1. **The heading row's right half was bare** at 1440 and 1920, under a
+   band of 13px text, and the two read as one gap. The makers' own marks
+   (Lenovo, HP, Dell: the only brands with models in lib/models.ts) stand
+   to the right of the category heading from lg and under it below, one
+   colour at 80%, under "Maskiner fra". Circles 44px, Lenovo's 3:1 box
+   22px high (its viewBox cropped to the mark), sized by weight rather
+   than by a square. No customer logos, since there are none.
+2. **The section's top padding** came down from 96 to 80 (48 on a phone),
+   since the row now fills the band the owner read as empty.
+
+Kept: the five facts in their strip, without icons (round 22's reason
+stands: an icon row under a hero is the most generated strip there is).
