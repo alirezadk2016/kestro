@@ -28,7 +28,17 @@ const copy = {
   en: { label: "Sources", title: "What the sources say" },
 } satisfies Record<Lang, Record<string, string>>;
 
-export default function FactNote({ lang, ids }: { lang: Lang; ids: readonly SourceId[] }) {
+export default function FactNote({
+  lang,
+  ids,
+  spacing = "py-8 sm:py-10",
+}: {
+  lang: Lang;
+  ids: readonly SourceId[];
+  /** The band's padding. The front page closes its process on the same
+      navy and sets the line between equal air instead (round 29). */
+  spacing?: string;
+}) {
   if (!ids.length) return null;
   const c = copy[lang];
   const items = sourceList(ids);
@@ -43,7 +53,7 @@ export default function FactNote({ lang, ids }: { lang: Lang; ids: readonly Sour
    * plates inside a plate.
    */
   return (
-    <section className="bg-brand-950 py-8 sm:py-10">
+    <section className={`bg-brand-950 ${spacing}`}>
       <Container>
         <details className="plate group">
           <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">

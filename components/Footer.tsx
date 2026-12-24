@@ -192,7 +192,7 @@ export default function Footer({ lang }: { lang: Lang }) {
                        second the short ones; sized to them, both fit the
                        322px the group has from 1280 up. */
                     gi === 0
-                      ? "xl:[grid-template-columns:repeat(2,max-content)]"
+                      ? "xl:[grid-template-columns:repeat(2,max-content)] 2xl:gap-x-10"
                       : "xl:[grid-template-columns:minmax(0,1fr)]"
                   }`}
                 >

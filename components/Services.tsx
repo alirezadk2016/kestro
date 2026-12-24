@@ -52,7 +52,11 @@ export default function Services({ lang }: { lang: Lang }) {
   const c = copy[lang];
 
   return (
-    <section className="stage py-14 sm:py-24">
+    /* The process ends 64px over the sources line that follows it on the
+       same navy, and the line 64 over the light section (round 29, 24
+       December 2026): 96 + 40 over the line against 40 under it left it
+       hanging off the band below. */
+    <section className="stage pb-10 pt-14 sm:pb-16 sm:pt-24">
       <Container>
         <div className="max-w-3xl">
           <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">

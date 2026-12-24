@@ -1158,3 +1158,24 @@ rule); what was wrong was everything round it.
 
 Kept: the photograph, its grain and its scrim; the strip's hairline over
 the image's foot.
+
+## Round 29 (24 December 2026): the rest of the front page at 1920
+
+The owner: continue, on kestro only. The front page below the hero, at
+1905 and 390, screen by screen.
+
+1. **The sources line hung off the band below it**: 96 + 40px over the
+   "Kilder" plate after the process, 40 under it, so it read as a seam of
+   the quote section rather than the close of the process. The process
+   ends 64 over it and the line 64 over the light section (`FactNote`
+   takes its band's padding as a prop; every other page keeps 40/40).
+2. **The footer's two product columns stood 16px apart** at 1920, with
+   100px of the group empty beside them, while every other column had
+   about 100 between. 40 from 2xl; 1280 keeps its measured 16.
+
+Looked at and kept: the category cards (the owner's pictures, one room
+across four), the answer block's split and its eight questions in two
+columns, the qualifying section's large card at its own height (round
+26), the four steps on their spine, the quote section's split with the
+form on a sheet, the phone at every screen (the bar's button appears
+only once the hero's has gone).
