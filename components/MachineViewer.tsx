@@ -327,8 +327,8 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
               aria-pressed={item.id === active.id}
               className={`inline-flex min-h-[44px] items-center rounded-full border px-4 text-xs font-semibold tracking-tight transition ${
                 item.id === active.id
-                  ? "border-brand-600 bg-brand-600 text-white"
-                  : "border-white/15 text-paper/75 hover:border-white/35 hover:text-paper"
+                  ? "border-white/50 bg-white/[0.12] text-white"
+                  : "border-white/20 text-paper/85 hover:border-white/40 hover:text-white"
               }`}
             >
               {item.name[lang]}

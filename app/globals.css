@@ -101,8 +101,11 @@ body {
     max-width: 34em;
   }
 
+  /* Not .onward either (round 36): it is a grid in CSS, not in its class
+     name, so a one-column onward list stopped its hairlines at 34em beside
+     a full-width rule under it. */
   main
-    :is(ul, ol):not([class*="grid"]):not([class*="flex"])
+    :is(ul, ol):not([class*="grid"]):not([class*="flex"]):not(.onward)
     > li:where(:not(:is(.plate, .plate-lift, .forge-face, .sheet:not(details)) li)) {
     max-width: 34em;
   }

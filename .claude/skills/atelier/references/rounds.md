@@ -1340,3 +1340,68 @@ clear button that was not there); it gives the room back while empty.
 Measured: the search in a browser ("batteri" 2, "ram" 5, nonsense 0 with
 the way to write, empty 22, no console errors); inspect leaves only the
 page's deliberate rhythm (80/64 header, 40/40 index band, 64/64 topics).
+
+## Round 36 (24 December 2026): every template again, then the middle widths
+
+The owner asked for the site's graphics reviewed in a question-and-answer
+loop. Shot all 25 templates at 390 and 1440, inspect and tells, then ten
+templates at 768 and 1024. Nine reasons; a tenth was not invented.
+
+1. **The machine page's chosen part wore the button blue** ("Hele
+   maskinen", "Vis det hele"), the one place round 26's rule had not
+   reached. Both chip rows (`MachineViewer`, `MachineInside`) now use the
+   catalogue's chosen face: `border-white/50 bg-white/[0.12]`.
+2. **The knowledge hub's topic index put five topics in four columns**, so
+   "Øvrige vejledninger" stood alone once the workplace topic arrived the
+   same morning. Four across only when four fill the rows
+   (`groups.length % 4 === 0`), three otherwise: 3+2, and "Køb, stand og
+   afhændelse" keeps its count on one line.
+3. **"Andre kategorier" was a wrapping row of pills with icons** on every
+   category page, the filter shape round 25 took off "Videre herfra". Now
+   one column under hairlines beside its heading (CLAUDE.md: a list beside
+   a heading is one column), each row with its category's mark.
+4. **The practical guides' "Dit næste skridt" was blue link text**, the
+   only onward list on the site not drawn as `.onward`. Same component
+   now; the module's link styles went.
+5. **The prices page's two onward links had no label** and read as two
+   loose headings under the panel. "Videre herfra" above them, as
+   everywhere else.
+6. **The fleet page's three tiers ran three columns from 768**: twenty
+   characters a line, "Omkring 10– / 50 enheder" broken at its dash. Three
+   across from lg; between md and lg each tier is a row, the figure beside
+   its words.
+7. **The about page's third team card spanned both columns between md and
+   lg** (fill-spans) and its bio ran 95 characters a line. The bio is
+   capped at 40em; in three columns and on a phone the cap does not bite.
+8. **The contact page's six points stood under hairlines**, the onward
+   links' shape, and read as six links. A `.dash-list` in two columns:
+   CLAUDE.md, any list that is not ticked takes the dash list.
+9. **(found proving 3) The global list measure capped onward rows at
+   34em**: `.onward` is a grid in CSS, not in its class name, so a
+   one-column onward list stopped its hairlines short of the full-width
+   rule under it. `.onward` is excluded from that cap.
+
+Looked at and left: the "Kilder" plate between the FAQ and the closing
+band (a decided panel since 9 December), the model-reference placeholder
+(kept out of the tab order on purpose, and the gate reads it), the
+services tiles' hidden prompt (shown on touch, on hover with a mouse), the
+fleet "Uge 1" eyebrow over its step title (it belongs to the title).
+
+## Round 37 (24 December 2026): fresh eyes in English, open states, focus
+
+Every template shot again in English at 390 and 1440, the eight touched
+templates inspected in English at 768 and 1024, the product menu, the
+search with results and the phone drawer opened, and keyboard focus put on
+each element round 36 changed. No new reason worth a reader noticing:
+"Other categories" runs one column with full-width hairlines, the chosen
+machine chip is the catalogue's face, the focus rings are brand-300 and
+follow their elements' corners. The phone drawer's items sit 12px in from
+the search field and the button because the current page's highlight
+needs the room; left as it is.
+
+## Round 38 (24 December 2026): the touched templates at 1920
+
+The eight templates round 36 changed, shot and inspected at 1920. Nothing
+alone, nothing orphaned; the hub's "empty half" is its header's left grid
+column measured on its own, with the search panel filling the right. The
+loop stopped here: a fourth pass would find nothing a reader notices.

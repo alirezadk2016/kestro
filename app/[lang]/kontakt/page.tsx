@@ -286,7 +286,8 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
           {/* Heading left, the six points right (round 24, 23 December
               2026). They were six plates with a tick in each, the
               generated checklist grid; a point to put in a message is a
-              line of text, so each stands under a hairline. */}
+              line of text. A dash list since round 36: under hairlines
+              they had the onward links' shape and read as six links. */}
           <div className="lg:grid lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
@@ -294,12 +295,9 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
               </h2>
               <p className="mt-4 text-base leading-[1.75] text-paper/75">{c.briefBody}</p>
             </div>
-            <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:col-span-7 lg:mt-0">
+            <ul className="dash-list mt-8 grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2 lg:col-span-7 lg:mt-1">
               {[c.brief1, c.brief2, c.brief3, c.brief4, c.brief5, c.brief6].map((item) => (
-                <li
-                  key={item}
-                  className="border-t border-white/15 py-4 text-base leading-7 text-paper/85"
-                >
+                <li key={item} className="text-base leading-7 text-paper/85">
                   {item}
                 </li>
               ))}

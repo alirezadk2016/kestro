@@ -236,14 +236,21 @@ export default function PracticalGuidePage({ guide, lang }: { guide: PracticalGu
         >
           <div>
             <h2 className="font-display t-h3 font-bold text-paper">{c.related}</h2>
-            <ul className={styles.relatedList}>
+            {/* The site's onward list under hairlines (round 36): this was the
+                one list of next steps drawn as blue link text instead. */}
+            <ul className={`onward mt-4 ${guide.sourceIds.length > 0 ? "onward-1" : ""}`}>
               {guide.related.map((link) => (
                 <li key={link.href}>
-                  <Link href={localePath(link.href, lang)}>{link.label[lang]}</Link>
+                  <Link href={localePath(link.href, lang)} className="onward-link">
+                    {link.label[lang]}
+                  </Link>
                 </li>
               ))}
               <li>
-                <Link href={`${localePath("/vejledninger", lang)}#praktiske-guides`}>
+                <Link
+                  href={`${localePath("/vejledninger", lang)}#praktiske-guides`}
+                  className="onward-link"
+                >
                   {lang === "da" ? "Alle praktiske guides" : "All practical guides"}
                 </Link>
               </li>

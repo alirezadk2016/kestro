@@ -234,8 +234,12 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
 
           {/* The onward links as the site's onward links: a list under
               hairlines (`.onward`, round 25), as "Videre herfra" is on every
-              other page. */}
-          <ul className="onward mt-8">
+              other page, with its label (round 36): without it the two links
+              under the panel read as two loose headings. */}
+          <p className="mt-10 text-[13px] font-semibold leading-5 text-paper">
+            {lang === "da" ? "Videre herfra" : "Where to go next"}
+          </p>
+          <ul className="onward mt-4">
             {c.related.map((link) => (
               <li key={link.href}>
                 <Link

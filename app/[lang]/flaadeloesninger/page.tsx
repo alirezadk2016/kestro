@@ -538,19 +538,28 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
           {/* The quantity as the figure a buyer looks for first, large, and
               the range in words under it as the heading. Three plates that
               opened on a small bold line read as three paragraphs. */}
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-14 sm:gap-6 md:grid-cols-3">
+          {/* Three across from lg only (round 36): at 768 three columns ran
+              twenty characters a line and broke "Omkring 10–50 enheder" at
+              its dash. Between md and lg each tier is a row, the figure
+              beside its words. */}
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-14 sm:gap-6 lg:grid-cols-3">
             {scaleTiers.map((tier) => (
-              <div key={tier.range.da} className="plate flex flex-col p-6 sm:p-8">
+              <div
+                key={tier.range.da}
+                className="plate flex flex-col p-6 sm:p-8 md:max-lg:flex-row md:max-lg:items-start md:max-lg:gap-10"
+              >
                 <p
                   aria-hidden="true"
-                  className="font-display t-h1 font-extrabold tabular-nums tracking-display text-paper"
+                  className="font-display t-h1 font-extrabold tabular-nums tracking-display text-paper md:max-lg:w-48 md:max-lg:flex-none"
                 >
                   {tier.figure}
                 </p>
-                <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-brand-300">
-                  {tier.range[lang]}
-                </h3>
-                <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tier.body[lang]}</p>
+                <div className="min-w-0">
+                  <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-brand-300 md:max-lg:mt-1.5 md:max-lg:border-t-0 md:max-lg:pt-0">
+                    {tier.range[lang]}
+                  </h3>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tier.body[lang]}</p>
+                </div>
               </div>
             ))}
           </div>

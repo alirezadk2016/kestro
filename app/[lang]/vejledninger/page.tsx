@@ -232,8 +232,11 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
           <nav aria-label={c.jump}>
             {/* An index under hairlines, the topic and its count apart
                 (round 25): the four were chips in a wrapping row, the same
-                shape as a filter. */}
-            <ul className={`onward mt-6 ${groups.length >= 4 ? "onward-4" : "onward-3"}`}>
+                shape as a filter. Four across only when four fill the rows
+                (round 36): the fifth topic of 24 December stood alone under
+                four, and three across also keeps "Køb, stand og afhændelse"
+                and its count on one line. */}
+            <ul className={`onward mt-6 ${groups.length % 4 === 0 ? "onward-4" : "onward-3"}`}>
               {groups.map(({ cluster, articles }) => (
                 <li key={cluster.id}>
                   <a

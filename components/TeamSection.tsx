@@ -76,7 +76,12 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
                   </p>
                 </div>
               </div>
-              <p className="mt-5 flex-1 text-sm leading-[1.65] text-paper/75">{member.bio[lang]}</p>
+              {/* Capped at 40em (round 36): the third card spans both columns
+                  between md and lg, and its bio ran 95 characters a line. In
+                  three columns and on a phone the cap does not bite. */}
+              <p className="mt-5 max-w-[40em] flex-1 text-sm leading-[1.65] text-paper/75">
+                {member.bio[lang]}
+              </p>
 
               <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
                 {/* A direct line only when there is one. Without it, writing

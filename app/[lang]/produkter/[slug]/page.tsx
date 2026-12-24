@@ -500,15 +500,22 @@ export default async function CategoryPage(props: {
         <Container>
           <div className="split max-w-3xl">
             <h2 className="font-display t-h3 font-bold tracking-tight text-paper">{c.other}</h2>
-            <ul className="mt-6 flex flex-wrap gap-3">
+            {/* One column under hairlines, each with its category's mark
+                (round 36): a wrapping row of pills is the shape of a filter,
+                the one round 25 took off "Videre herfra" on seven templates,
+                and a list beside a heading is one column (CLAUDE.md). */}
+            <ul className="onward onward-1 mt-6">
               {others.map((other) => {
                 return (
                   <li key={other.slug}>
                     <Link
                       href={localePath(`/produkter/${other.slug}`, lang)}
-                      className="plate-sm inline-flex min-h-[44px] items-center gap-2 rounded-full pl-2 pr-4 text-sm font-medium text-paper/85 transition-colors hover:text-brand-300"
+                      className="onward-link gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                     >
-                      <CraftMark name={getCategoryMark(other.slug)} className="h-5 w-5" />
+                      <CraftMark
+                        name={getCategoryMark(other.slug)}
+                        className="h-5 w-5 flex-none"
+                      />
                       {other.name[lang]}
                     </Link>
                   </li>
