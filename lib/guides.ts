@@ -3000,6 +3000,13 @@ export const guides: Guide[] = [
         },
       },
       {
+        href: "/vejledninger/vaelg-dockingstation",
+        label: {
+          da: "Tjek, om en dock passer til maskinen",
+          en: "Check whether a dock fits the machine",
+        },
+      },
+      {
         href: "/vejledninger/standardiser-firmacomputere",
         label: {
           da: "Én model til hele gruppen",
@@ -3310,6 +3317,13 @@ export const guides: Guide[] = [
       {
         href: "/produkter/dockingstationer",
         label: { da: "Dockingstationer til flere mærker", en: "Docks for several brands" },
+      },
+      {
+        href: "/vejledninger/vaelg-dockingstation",
+        label: {
+          da: "Stik, strøm og skærme på en dock",
+          en: "Connector, power and monitors on a dock",
+        },
       },
       {
         href: "/modeller/lenovo-thinkpad-t16-gen-1",
@@ -3710,6 +3724,530 @@ export const guides: Guide[] = [
         answer: {
           da: "Det afhænger af aftalen. Læg alle ydelser og gebyrer sammen, og sammenlign med indkøb minus restværdi over den samme periode. Se også, hvem der ejer maskinen, og hvad der kræves ved tilbagelevering.",
           en: "It depends on the agreement. Add up all the payments and fees, and compare with purchase minus resale value over the same period. Check too who owns the machine and what is required at return.",
+        },
+      },
+    ],
+  },
+  /*
+   * The first two articles of the workplace cluster (24 December 2026). The
+   * cluster had none, the dock category stood far down the results for its own
+   * searches, and the keyword map held »dobbeltskærm opsætning kontor« for a
+   * real guide. Every figure is Dell's (WD19 user guide), Lenovo's (T480
+   * PSREF) or already on the site's model pages; HP's documents could not be
+   * read, so the G5 says only what its model page says.
+   *
+   * A number and its unit are joined by a no-break space (U+00A0) in these
+   * two articles: »130 W-strømforsyning« and »20 V« broke across lines.
+   */
+  {
+    slug: "vaelg-dockingstation",
+    cluster: "workplace-hardware",
+    type: "beslutning",
+    intent: "commercial-education",
+    primaryKeyword: "hvilken dockingstation passer til min bærbar",
+    author: "alireza",
+    title: {
+      da: "Hvilken dockingstation passer til din bærbare?",
+      en: "Which docking station fits your laptop?",
+    },
+    metaTitle: {
+      da: "Hvilken dockingstation passer til din bærbare? | Kestro",
+      en: "Which docking station fits your laptop? How to check | Kestro",
+    },
+    metaDescription: {
+      da: "Hvilken dockingstation passer til din bærbare? Tjek stikket, opladningen og skærmudgangene, før I køber, og sikr jer, at strømforsyningen er med.",
+      en: "Which docking station fits your laptop? Check the port, the charging power and the outputs for the screens, and that the power supply is in the box.",
+    },
+    summary: {
+      da: "Sådan tjekker I stik, opladning og skærmudgange, før I køber en dock til jeres bærbare.",
+      en: "How to check the port, charging and monitor outputs before you buy a dock for your laptops.",
+    },
+    audience: {
+      da: "Virksomheder, der køber docks til nye eller eksisterende bærbare",
+      en: "Companies buying docks for new or existing laptops",
+    },
+    readingMinutes: 6,
+    published: "2026-12-24",
+    updated: "2026-12-24",
+    tldr: {
+      da: "En dockingstation passer, når tre ting stemmer med maskinen: stikket, opladningen og skærmene. Stikket kan være USB-C med billede, Thunderbolt eller et mekanisk dockstik, der kun passer til bestemte generationer. Docken skal levere mindst den effekt, maskinens egen oplader har; Dells WD19 giver maskinen 90 W med sin 130 W-strømforsyning. Og maskinen skal kunne sende billede til det antal skærme, I vil bruge. Svarene står i maskinens og dockens specifikationer.",
+      en: "A docking station fits when three things match the machine: the connector, the charging and the monitors. The connector may be USB-C with video, Thunderbolt or a mechanical dock connector that fits certain generations only. The dock must deliver at least the power of the machine's own charger; Dell's WD19 gives the machine 90 W with its 130 W power supply. And the machine must be able to send video to as many monitors as you plan to use. The answers are in the machine's and the dock's specifications.",
+    },
+    intro: {
+      da: "Svaret står i maskinens og dockens specifikationer. Her er de tre ting, der skal sammenlignes, hvor I finder dem, hvad der ofte mangler på en brugt dock, og hvornår mærket betyder noget.",
+      en: "The answer is in the machine's and the dock's specifications. Here are the three things to compare, where to find them, what a used dock is often missing, and when the brand matters.",
+    },
+    sections: [
+      {
+        heading: { da: "Hvilket stik har maskinen?", en: "Which connector does the machine have?" },
+        body: [
+          {
+            da: "Der findes tre slags. Et mekanisk dockstik sidder på selve maskinen, og docken klikker fast i det. ThinkPad Ultra Dock er sådan en, og den passer kun til bestemte ThinkPad-generationer: T480 og maskiner fra samme periode bruger 40A2-typen. USB-C-docks som Dell WD19 og HP USB-C Dock G5 sættes i med ét kabel. Thunderbolt-docks som WD19TB bruger samme stik, men kræver, at maskinen selv har Thunderbolt; ellers falder docken ned på færre skærme.",
+            en: "There are three kinds. A mechanical dock connector sits on the machine itself, and the dock clicks onto it. The ThinkPad Ultra Dock is one, and it fits only certain ThinkPad generations: the T480 and machines from the same period use the 40A2 type. USB-C docks such as the Dell WD19 and the HP USB-C Dock G5 connect with one cable. Thunderbolt docks such as the WD19TB use the same connector but need the machine itself to have Thunderbolt; otherwise the dock drops to fewer monitors.",
+          },
+          {
+            da: "Et USB-C-stik giver ikke altid billede. Dell skriver, at maskinen skal have DisplayPort over USB-C, der er beregnet til docken. Mange producenter sætter et DisplayPort- eller Thunderbolt-symbol ved porten. Står der intet, så slå maskinens model op i producentens specifikationer: Lenovos PSREF, HP's QuickSpecs eller Dells tekniske specifikationer.",
+            en: "A USB-C port does not always carry video. Dell writes that the machine must have DisplayPort over USB-C designed to support the dock. Many makers put a DisplayPort or Thunderbolt symbol beside the port. If there is none, look the machine's model up in the maker's specifications: Lenovo's PSREF, HP's QuickSpecs or Dell's technical specifications.",
+          },
+        ],
+      },
+      {
+        heading: { da: "Kan docken oplade maskinen?", en: "Can the dock charge the machine?" },
+        body: [
+          {
+            da: "Sammenlign det, docken leverer til maskinen, med effekten på maskinens egen oplader. Tallet på dockens strømforsyning er et andet end det, maskinen får. Dells WD19 leverer 90 W til maskinen med sin 130 W-strømforsyning og 130 W med 180 W-udgaven, og de 130 W gælder kun Dell-maskiner. Til andre mærker leverer den 90 W med USB Power Delivery.",
+            en: "Compare what the dock delivers to the machine with the power of the machine's own charger. The figure on the dock's power supply is not what the machine gets. Dell's WD19 delivers 90 W to the machine with its 130 W power supply and 130 W with the 180 W version, and the 130 W apply to Dell machines only. To other brands it delivers 90 W over USB Power Delivery.",
+          },
+          {
+            da: "Opladerens effekt står på mærkaten, i watt eller som volt og ampere: 20 V og 3,25 A er 65 W. Får maskinen mindre, end dens egen oplader giver, lader den langsommere, og en workstation under fuld belastning kan bruge mere, end docken leverer. En dock med 130 W oplader ikke en workstation ordentligt.",
+            en: "The charger's power is on its label, in watts or as volts and amps: 20 V at 3.25 A is 65 W. If the machine gets less than its own charger gives, it charges more slowly, and a workstation under full load can draw more than the dock delivers. A 130 W dock does not charge a workstation properly.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Hvor mange skærme kan den drive?",
+          en: "How many monitors can it drive?",
+        },
+        body: [
+          {
+            da: "Det afhænger af docken og maskinen sammen. Dells vejledning viser, hvorfor maskinen tæller med: to skærme på WD19's to DisplayPort-udgange kan køre op til Full HD ved 60 Hz, når maskinens DisplayPort-forbindelse er HBR2, og op til 2560 × 1440 ved 60 Hz, når den er HBR3. Bruges HDMI-udgangen, kan USB-C-videoudgangen bag på ikke drive en skærm samtidig.",
+            en: "It depends on the dock and the machine together. Dell's guide shows why the machine counts: two monitors on the WD19's two DisplayPort outputs can run up to Full HD at 60 Hz when the machine's DisplayPort link is HBR2, and up to 2560 × 1440 at 60 Hz when it is HBR3. With the HDMI output in use, the rear USB-C video port cannot drive a monitor at the same time.",
+          },
+          {
+            da: "Maskinens egen grænse står i dens specifikationer. Lenovo angiver fx, at T480 sender billede via HDMI og USB-C og kan drive tre uafhængige skærme.",
+            en: "The machine's own limit is in its specifications. Lenovo states, for example, that the T480 sends video over HDMI and USB-C and supports three independent displays.",
+          },
+        ],
+        table: {
+          caption: {
+            da: "Tre erhvervsdocks side om side",
+            en: "Three business docks side by side",
+          },
+          head: [
+            { da: "Dock", en: "Dock" },
+            { da: "Tilslutning", en: "Connection" },
+            { da: "Skærme", en: "Monitors" },
+            { da: "Strøm til maskinen", en: "Power to the machine" },
+          ],
+          rows: [
+            [
+              { da: "ThinkPad Ultra Dock", en: "ThinkPad Ultra Dock" },
+              {
+                da: "Mekanisk dockstik; kun bestemte ThinkPad-generationer",
+                en: "Mechanical dock connector; certain ThinkPad generations only",
+              },
+              {
+                da: "Op til tre via DisplayPort, DVI og VGA",
+                en: "Up to three via DisplayPort, DVI and VGA",
+              },
+              {
+                da: "Egen strømforsyning, der oplader maskinen",
+                en: "Its own power supply, which charges the machine",
+              },
+            ],
+            [
+              { da: "Dell WD19", en: "Dell WD19" },
+              {
+                da: "USB-C med DisplayPort; WD19TB kræver Thunderbolt",
+                en: "USB-C with DisplayPort; the WD19TB needs Thunderbolt",
+              },
+              {
+                da: "Op til tre afhængigt af variant og maskine",
+                en: "Up to three, depending on variant and machine",
+              },
+              {
+                da: "90 W med 130 W-strømforsyning; 130 W til Dell-maskiner med 180 W",
+                en: "90 W with the 130 W supply; 130 W to Dell machines with the 180 W",
+              },
+            ],
+            [
+              { da: "HP USB-C Dock G5", en: "HP USB-C Dock G5" },
+              { da: "USB-C", en: "USB-C" },
+              { da: "To via DisplayPort og HDMI", en: "Two via DisplayPort and HDMI" },
+              {
+                da: "Egen strømforsyning, der oplader maskinen",
+                en: "Its own power supply, which charges the machine",
+              },
+            ],
+          ],
+        },
+      },
+      {
+        heading: {
+          da: "Hvad skal I tjekke på en brugt dock?",
+          en: "What should you check on a used dock?",
+        },
+        body: [
+          {
+            da: "En brugt dock er den samme dock, men det, der fulgte med den fra ny, er ikke altid med.",
+            en: "A used dock is the same dock, but what came with it when new is not always included.",
+          },
+        ],
+        list: [
+          {
+            da: "Strømforsyningen følger med og har den rigtige effekt. Docken virker ikke uden, og den mangler ofte på brugte docks.",
+            en: "The power supply is included and has the right power. The dock does not work without it, and used docks often lack it.",
+          },
+          {
+            da: "Varianten er den rigtige. WD19, WD19S og WD19TB er forskellige docks.",
+            en: "The variant is the right one. The WD19, WD19S and WD19TB are different docks.",
+          },
+          {
+            da: "En mekanisk dock passer til jeres generation. Ultra Dock til T480 er 40A2-typen.",
+            en: "A mechanical dock fits your generation. The Ultra Dock for the T480 is the 40A2 type.",
+          },
+          {
+            da: "Skærmkablerne passer til dockens udgange og skærmenes indgange. De mangler ofte på brugt udstyr.",
+            en: "The monitor cables suit the dock's outputs and the monitors' inputs. They are often missing from used equipment.",
+          },
+          {
+            da: "Maskinens BIOS og grafikdriver er opdateret. Dell beder om det, før WD19 tages i brug, og udgiver firmware til selve docken.",
+            en: "The machine's BIOS and graphics driver are up to date. Dell asks for this before the WD19 is used, and publishes firmware for the dock itself.",
+          },
+          {
+            da: "Docken er prøvet med én af jeres egne maskiner og skærme, før I bestiller til alle pladser.",
+            en: "The dock has been tried with one of your own machines and monitors before you order for every desk.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Samme mærke eller en universal USB-C-dock?",
+          en: "Same brand or a universal USB-C dock?",
+        },
+        body: [
+          {
+            da: "En USB-C-dock virker på tværs af mærker, men nogle funktioner følger mærket. På HP USB-C Dock G5 virker tænd og sluk fra docken kun sammen med HP, og på WD19 får kun Dell-maskiner de 130 W fra 180 W-udgaven. Dell understøtter sine docks med udvalgte Dell-maskiner, så prøv en dock af med jeres egen model, før den bliver standard.",
+            en: "A USB-C dock works across brands, but some functions follow the brand. On the HP USB-C Dock G5, power on and off from the dock works only with HP, and on the WD19 only Dell machines get the 130 W of the 180 W version. Dell supports its docks with select Dell machines, so try a dock with your own model before it becomes the standard.",
+          },
+          {
+            da: "Står der allerede docks på skrivebordene, så vælg maskinen efter docken. Ellers følger der en ny dock med hver ny maskine.",
+            en: "If there are already docks on the desks, choose the machine to suit the dock. Otherwise every new machine brings a new dock with it.",
+          },
+        ],
+      },
+    ],
+    closing: {
+      da: "Fortæl os, hvilke maskiner og skærme I har, så finder vi en dock, der passer til dem, og skriver strømforsyningen og kablerne ind i tilbuddet. Der er ingen binding i at spørge.",
+      en: "Tell us which machines and monitors you have, and we will find a dock that fits them and write the power supply and cables into the quote. Asking commits you to nothing.",
+    },
+    related: [
+      {
+        href: "/produkter/dockingstationer",
+        label: { da: "Brugte dockingstationer", en: "Refurbished docking stations" },
+      },
+      {
+        href: "/vejledninger/dobbeltskaerm-opsaetning",
+        label: { da: "Sæt to skærme op på kontoret", en: "Set up two monitors at the office" },
+      },
+      {
+        href: "/modeller/dell-wd19",
+        label: { da: "Dell WD19 i detaljer", en: "The Dell WD19 in detail" },
+      },
+      {
+        href: "/modeller/lenovo-thinkpad-ultra-dock",
+        label: { da: "ThinkPad Ultra Dock", en: "ThinkPad Ultra Dock" },
+      },
+      {
+        href: "/modeller/hp-usb-c-dock-g5",
+        label: { da: "HP USB-C Dock G5", en: "HP USB-C Dock G5" },
+      },
+      {
+        href: "/vejledninger/thinkpad-elitebook-latitude",
+        label: {
+          da: "Docks i ThinkPad, EliteBook og Latitude",
+          en: "Docks across ThinkPad, EliteBook and Latitude",
+        },
+      },
+      {
+        href: "/tilbud",
+        label: { da: "Få et tilbud på docks og skærme", en: "Get a quote for docks and monitors" },
+      },
+    ],
+    sources: [
+      guideSource("wd19Power"),
+      guideSource("wd19Displays"),
+      guideSource("thinkpadT480Displays"),
+    ],
+    faqs: [
+      {
+        question: {
+          da: "Virker en Dell-dock på en Lenovo eller HP?",
+          en: "Does a Dell dock work on a Lenovo or HP?",
+        },
+        answer: {
+          da: "En USB-C-dock som WD19 kan bruges på andre mærker, når maskinen har DisplayPort over USB-C. Til andre mærker leverer WD19 90 W, og Dell understøtter sine docks med udvalgte Dell-maskiner. Prøv den med jeres egen model, før I køber mange.",
+          en: "A USB-C dock such as the WD19 can be used on other brands when the machine has DisplayPort over USB-C. To other brands the WD19 delivers 90 W, and Dell supports its docks with select Dell machines. Try it with your own model before buying many.",
+        },
+      },
+      {
+        question: {
+          da: "Hvad er forskellen på WD19 og WD19TB?",
+          en: "What is the difference between the WD19 and the WD19TB?",
+        },
+        answer: {
+          da: "WD19TB er Thunderbolt-udgaven. Den kræver, at maskinen selv har Thunderbolt; ellers falder den ned på færre skærme. WD19 og WD19S bruger USB-C.",
+          en: "The WD19TB is the Thunderbolt version. It needs the machine itself to have Thunderbolt; otherwise it drops to fewer monitors. The WD19 and WD19S use USB-C.",
+        },
+      },
+      {
+        question: {
+          da: "Kan en dock oplade en workstation?",
+          en: "Can a dock charge a workstation?",
+        },
+        answer: {
+          da: "Kun hvis den leverer den effekt, maskinens egen oplader har. En dock med 130 W oplader ikke en workstation ordentligt; WD19 leverer 130 W til Dell-maskiner, når den har 180 W-strømforsyningen.",
+          en: "Only if it delivers the power of the machine's own charger. A 130 W dock does not charge a workstation properly; the WD19 delivers 130 W to Dell machines when it has the 180 W power supply.",
+        },
+      },
+      {
+        question: {
+          da: "Hvorfor får jeg ikke billede gennem USB-C?",
+          en: "Why do I get no picture over USB-C?",
+        },
+        answer: {
+          da: "Porten skal kunne sende billede: DisplayPort over USB-C eller Thunderbolt. Tjek maskinens specifikationer, opdatér BIOS og grafikdriver, og kontrollér, at skærmen står på den rigtige indgang.",
+          en: "The port has to carry video: DisplayPort over USB-C or Thunderbolt. Check the machine's specifications, update the BIOS and graphics driver, and make sure the monitor is set to the right input.",
+        },
+      },
+    ],
+  },
+  {
+    slug: "dobbeltskaerm-opsaetning",
+    cluster: "workplace-hardware",
+    type: "praktisk",
+    intent: "informational",
+    primaryKeyword: "dobbeltskærm opsætning kontor",
+    author: "alireza",
+    title: {
+      da: "Dobbeltskærm på kontoret: opsætning trin for trin",
+      en: "Dual monitor setup at the office, step by step",
+    },
+    metaTitle: {
+      da: "Dobbeltskærm på kontoret: opsætning trin for trin | Kestro",
+      en: "Dual monitor setup at the office, step by step | Kestro",
+    },
+    metaDescription: {
+      da: "Dobbeltskærm på kontoret: stik, kabler og dock, I skal bruge, og hvordan I udvider skrivebordet til to skærme i Windows, når I trykker Windows + P.",
+      en: "Dual monitor setup at the office: the ports, cables and the dock it takes, and how Windows will extend the desktop to both screens with Windows + P.",
+    },
+    summary: {
+      da: "Hvad to skærme kræver af maskinen, kablerne og docken, og hvordan Windows sættes op.",
+      en: "What two monitors need from the laptop, the cables and the dock, and how Windows is set up.",
+    },
+    audience: {
+      da: "Kontorer, der sætter arbejdspladser op med to skærme",
+      en: "Offices setting up desks with two monitors",
+    },
+    readingMinutes: 6,
+    published: "2026-12-24",
+    updated: "2026-12-24",
+    tldr: {
+      da: "Til to skærme skal maskinen kunne sende billede ud to veje, fx HDMI og en USB-C-port med billede, eller gennem en dock med to skærmudgange. Hver skærm skal have et kabel, der passer til både udgang og indgang. Tryk derefter Windows-tasten + P, og vælg Udvid, så skrivebordet går over begge skærme. Under Indstillinger → System → Skærm trækker I skærmene på plads, så musen går over, hvor de mødes.",
+      en: "For two monitors the machine must send video out two ways, for example HDMI and a USB-C port with video, or through a dock with two monitor outputs. Each monitor needs a cable that fits both the output and the input. Then press the Windows key + P and choose Extend, so the desktop spans both monitors. Under Settings → System → Display, drag the monitors into place so the mouse crosses where they meet.",
+    },
+    intro: {
+      da: "Når udstyret passer sammen, er resten et par indstillinger i Windows. Udstyret kommer derfor først: porte, kabler og eventuelt en dock. Bagefter følger Windows, placeringen på bordet og det, I gør, når den ene skærm ikke viser billede.",
+      en: "Once the equipment fits together, the rest is a few settings in Windows. So the equipment comes first: ports, cables and perhaps a dock. Then Windows, the placing on the desk, and what to do when one monitor shows nothing.",
+    },
+    sections: [
+      {
+        heading: { da: "Hvad skal maskinen kunne?", en: "What does the laptop need?" },
+        body: [
+          {
+            da: "Maskinen skal kunne sende billede ud to veje på én gang. Har den HDMI og en USB-C-port, der sender billede, kan hver skærm få sin egen udgang. Lenovo angiver fx, at ThinkPad T480 sender billede via HDMI og USB-C og kan drive tre uafhængige skærme.",
+            en: "The machine must send video out two ways at once. If it has HDMI and a USB-C port that carries video, each monitor can have its own output. Lenovo states, for example, that the ThinkPad T480 sends video over HDMI and USB-C and supports three independent displays.",
+          },
+          {
+            da: "Ikke alle USB-C-porte sender billede. Porten skal understøtte DisplayPort over USB-C eller Thunderbolt; det står i maskinens specifikationer, og mange producenter sætter et DisplayPort- eller Thunderbolt-symbol ved porten. Har maskinen kun én udgang med billede, går vejen gennem en dock.",
+            en: "Not every USB-C port carries video. The port must support DisplayPort over USB-C or Thunderbolt; the machine's specifications say so, and many makers put a DisplayPort or Thunderbolt symbol beside the port. If the machine has only one output with video, the way is through a dock.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Kabler og skærmenes indgange",
+          en: "Cables and the monitors' inputs",
+        },
+        body: [
+          {
+            da: "Hver skærm skal have et kabel, der passer i begge ender: HDMI til HDMI, DisplayPort til DisplayPort eller USB-C til DisplayPort fra en USB-C-port med billede. Lenovo sælger fx en USB-C til DisplayPort-adapter til T480.",
+            en: "Each monitor needs a cable that fits at both ends: HDMI to HDMI, DisplayPort to DisplayPort, or USB-C to DisplayPort from a USB-C port with video. Lenovo sells, for example, a USB-C to DisplayPort adapter for the T480.",
+          },
+          {
+            da: "Kablerne mangler ofte på brugte skærme, så aftal på forhånd, hvilke der følger med. Har skærmen en USB-hub, virker den kun med et USB-kabel mellem skærm og maskine eller dock. Enkelte varianter af HP EliteDisplay E243 har VGA som eneste ekstra indgang; tjek, at maskinerne har DisplayPort eller HDMI, før I bestiller mange.",
+            en: "Cables are often missing from used monitors, so agree in advance which ones come with them. If the monitor has a USB hub, it works only with a USB cable between the monitor and the machine or dock. Some variants of the HP EliteDisplay E243 have VGA as their only extra input; check that the machines have DisplayPort or HDMI before ordering many.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Med en dock: ét kabel til begge skærme",
+          en: "With a dock: one cable for both monitors",
+        },
+        body: [
+          {
+            da: "En dock samler skærme, netværk og opladning i ét stik, så medarbejderen kun sætter én ting i ved skrivebordet. HP USB-C Dock G5 har to skærmudgange, DisplayPort og HDMI; Dell WD19 og ThinkPad Ultra Dock kan drive op til tre.",
+            en: "A dock gathers monitors, network and charging in one connector, so the employee plugs in one thing at the desk. The HP USB-C Dock G5 has two monitor outputs, DisplayPort and HDMI; the Dell WD19 and the ThinkPad Ultra Dock can drive up to three.",
+          },
+          {
+            da: "Hvor skarpt de to skærme kan køre, afhænger også af maskinen. Dells vejledning til WD19 viser to skærme i Full HD ved 60 Hz på en maskine med HBR2 og 2560 × 1440 ved 60 Hz med HBR3. To 24-tommer kontorskærme i Full HD ligger inden for begge.",
+            en: "How sharp the two monitors can run also depends on the machine. Dell's guide for the WD19 shows two monitors at Full HD and 60 Hz on a machine with HBR2, and 2560 × 1440 at 60 Hz with HBR3. Two 24-inch Full HD office monitors are within both.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Sådan udvider I skrivebordet i Windows",
+          en: "How to extend the desktop in Windows",
+        },
+        body: [
+          {
+            da: "Tryk Windows-tasten + P, og vælg Udvid. Så bliver de to skærme ét skrivebord, hvor vinduer kan flyttes fra den ene til den anden. Dupliker viser det samme billede på begge og hører til præsentationer.",
+            en: "Press the Windows key + P and choose Extend. The two monitors then become one desktop, where windows can be moved from one to the other. Duplicate shows the same picture on both and belongs to presentations.",
+          },
+          {
+            da: "Åbn derefter Indstillinger → System → Skærm. Skærmene står som nummererede felter; tryk Identificer for at se, hvilket nummer der er hvilken skærm, og træk felterne, så de står, som skærmene står på bordet. Så går musen over der, hvor skærmene mødes. Vælg den skærm, der står lige foran, og gør den til hovedskærm under Flere skærme.",
+            en: "Then open Settings → System → Display. The monitors appear as numbered boxes; press Identify to see which number is which monitor, and drag the boxes to match how the monitors stand on the desk. The mouse then crosses where the monitors meet. Select the monitor straight ahead and make it the main display under Multiple displays.",
+          },
+          {
+            da: "To ens skærme får samme opløsning og skalering, så et vindue ikke skifter størrelse, når det flyttes. Med to forskellige skærme sætter I skaleringen for hver skærm i samme vindue. Arbejder medarbejderen med låget lukket, kan det sættes i strømindstillingerne, at intet sker, når låget lukkes med strøm tilsluttet; på en administreret firmacomputer kan IT have låst den indstilling.",
+            en: "Two identical monitors get the same resolution and scaling, so a window does not change size when it is moved. With two different monitors, set the scaling for each monitor in the same window. If the employee works with the lid closed, the power settings can make closing the lid do nothing while plugged in; on a managed company computer, IT may have locked that setting.",
+          },
+        ],
+      },
+      {
+        heading: { da: "Placering på bordet", en: "Placing them on the desk" },
+        body: [
+          {
+            da: "Bruges begge skærme lige meget, så stil dem side om side med samlingen lige foran medarbejderen. Bruges den ene mest, så stil den lige foran og den anden ved siden af, vinklet ind.",
+            en: "If both monitors are used equally, stand them side by side with the join straight in front of the employee. If one is used most, put it straight ahead and the other beside it, angled in.",
+          },
+          {
+            da: "Stil skærmene i samme højde, så blikket ikke skal op og ned mellem dem. En fod med højdejustering gør det let: Dell UltraSharp U2419H, HP EliteDisplay E243 og Lenovo ThinkVision T24i har alle højdejustering, tilt, drejning og pivot og VESA 100 × 100, hvis de skal sidde på en arm.",
+            en: "Set the monitors at the same height, so the eyes do not move up and down between them. A height-adjustable stand makes that easy: the Dell UltraSharp U2419H, HP EliteDisplay E243 and Lenovo ThinkVision T24i all have height adjustment, tilt, swivel and pivot, and VESA 100 × 100 if they are to sit on an arm.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Når den anden skærm ikke viser billede",
+          en: "When the second monitor shows nothing",
+        },
+        body: [
+          {
+            da: "Gå det igennem i denne rækkefølge, og stop, når billedet kommer.",
+            en: "Work through it in this order, and stop when the picture appears.",
+          },
+        ],
+        list: [
+          {
+            da: "Tjek, at skærmen står på den indgang, kablet sidder i. Indgangen vælges i skærmens egen menu.",
+            en: "Check that the monitor is set to the input the cable is in. The input is chosen in the monitor's own menu.",
+          },
+          {
+            da: "Sæt kablet i igen i begge ender, og prøv et andet kabel, hvis I har ét.",
+            en: "Reseat the cable at both ends, and try another cable if you have one.",
+          },
+          {
+            da: "Bed Windows om at finde skærmen under Flere skærme i skærmindstillingerne.",
+            en: "Ask Windows to detect the monitor under Multiple displays in the display settings.",
+          },
+          {
+            da: "Tjek, at USB-C-porten sender billede. En port til data alene giver ingen skærm.",
+            en: "Check that the USB-C port carries video. A data-only port gives no monitor.",
+          },
+          {
+            da: "Går skærmen gennem en dock, så opdatér maskinens BIOS og grafikdriver og dockens firmware. Dell beder om det, før WD19 tages i brug.",
+            en: "If the monitor runs through a dock, update the machine's BIOS and graphics driver and the dock's firmware. Dell asks for this before the WD19 is used.",
+          },
+          {
+            da: "Sæt opløsningen ned, hvis skærmen kan mere, end docken kan levere. Dells vejledning nævner det som en årsag til manglende billede.",
+            en: "Lower the resolution if the monitor can do more than the dock can deliver. Dell's guide names this as a cause of no picture.",
+          },
+        ],
+      },
+    ],
+    closing: {
+      da: "Skal flere arbejdspladser sættes op på én gang, kan vi samle maskine, dock, to skærme og kablerne i ét tilbud, så det passer sammen fra start. Fortæl os, hvilke maskiner I har.",
+      en: "If several desks are to be set up at once, we can put the machine, dock, two monitors and the cables into one quote, so it fits together from the start. Tell us which machines you have.",
+    },
+    related: [
+      {
+        href: "/vejledninger/vaelg-dockingstation",
+        label: {
+          da: "Hvilken dock passer til jeres bærbare?",
+          en: "Which dock fits your laptops?",
+        },
+      },
+      {
+        href: "/produkter/skaerme",
+        label: { da: "Brugte skærme til kontoret", en: "Refurbished monitors for the office" },
+      },
+      {
+        href: "/produkter/dockingstationer",
+        label: {
+          da: "Docks til to eller tre skærme",
+          en: "Docks for two or three monitors",
+        },
+      },
+      {
+        href: "/ydelser/opstart-af-arbejdspladser",
+        label: {
+          da: "Komplette arbejdspladser til nye medarbejdere",
+          en: "Complete desks for new staff",
+        },
+      },
+      {
+        href: "/modeller/dell-ultrasharp-u2419h",
+        label: { da: "Dell UltraSharp U2419H", en: "Dell UltraSharp U2419H" },
+      },
+      {
+        href: "/tilbud",
+        label: { da: "Få et tilbud på arbejdspladser", en: "Get a quote for desks" },
+      },
+    ],
+    sources: [guideSource("wd19Displays"), guideSource("thinkpadT480Displays")],
+    faqs: [
+      {
+        question: {
+          da: "Kan en bærbar drive to skærme uden dock?",
+          en: "Can a laptop drive two monitors without a dock?",
+        },
+        answer: {
+          da: "Ja, hvis den har to udgange med billede, fx HDMI og en USB-C-port, der sender billede. Så får hver skærm sit eget kabel. Har den kun én, skal der en dock til.",
+          en: "Yes, if it has two outputs with video, for example HDMI and a USB-C port that carries video. Each monitor then gets its own cable. If it has only one, it needs a dock.",
+        },
+      },
+      {
+        question: {
+          da: "Hvorfor viser begge skærme det samme?",
+          en: "Why do both monitors show the same thing?",
+        },
+        answer: {
+          da: "Windows står på Dupliker. Tryk Windows-tasten + P, og vælg Udvid.",
+          en: "Windows is set to Duplicate. Press the Windows key + P and choose Extend.",
+        },
+      },
+      {
+        question: {
+          da: "Skal de to skærme være ens?",
+          en: "Do the two monitors have to match?",
+        },
+        answer: {
+          da: "Nej. Ens skærme giver samme højde, opløsning og skalering, så skrivebordet hænger sammen. Med forskellige skærme sætter I skaleringen for hver skærm under Indstillinger → System → Skærm.",
+          en: "No. Identical monitors give the same height, resolution and scaling, so the desktop holds together. With different monitors, set the scaling for each under Settings → System → Display.",
+        },
+      },
+      {
+        question: {
+          da: "Hvor mange skærme kan en dock drive?",
+          en: "How many monitors can a dock drive?",
+        },
+        answer: {
+          da: "Det afhænger af docken og maskinen. HP USB-C Dock G5 har to skærmudgange, og Dell WD19 og ThinkPad Ultra Dock kan drive op til tre. Dells vejledning viser, at opløsningen pr. skærm falder, jo flere skærme der sættes på.",
+          en: "It depends on the dock and the machine. The HP USB-C Dock G5 has two monitor outputs, and the Dell WD19 and ThinkPad Ultra Dock can drive up to three. Dell's guide shows that the resolution per monitor falls as more monitors are added.",
         },
       },
     ],

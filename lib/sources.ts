@@ -534,6 +534,53 @@ export const sources = {
       en: "Proshop's title and specifications listed a Grade B Latitude 5420 with i5-1145G7, 16 GB RAM, 256 GB SSD, a 14-inch display, Nordic keyboard and Windows 11 Pro. The seller stated 70% battery capacity and possible screen marks. Check price and stock with the retailer.",
     },
   },
+  /*
+   * The dock articles of 24 December 2026. Read in Dell's own user guide
+   * (Rev. A02, July 2020) and Lenovo's PSREF sheet that day. HP's QuickSpecs
+   * server failed at its end, so nothing here is HP's: the G5 is described
+   * only by what its model page already says.
+   */
+  wd19Power: {
+    id: "wd19Power",
+    publisher: "Dell",
+    title: {
+      da: "Dell Docking Station WD19: krav og strømforsyning",
+      en: "Dell Docking Station WD19: requirements and power delivery",
+    },
+    url: "https://dl.dell.com/topicspdf/dell-wd19-130w-dock_users-guide_en-us.pdf",
+    published: "2020",
+    accessed: "2026-12-24",
+    claim: {
+      da: "Maskinen skal have DisplayPort over USB-C, der er beregnet til docken, og Dells docks understøttes med udvalgte Dell-maskiner. WD19 leverer 90 W til Dell-maskiner med 130 W-strømforsyningen og 130 W med 180 W-strømforsyningen; til andre maskiner understøtter den 90 W med USB Power Delivery 3.0.",
+      en: "The system must have DisplayPort over USB Type-C designed to support the dock, and Dell docks are supported with select Dell systems. The WD19 delivers 90 W to Dell systems with the 130 W adapter and 130 W with the 180 W adapter; for non-Dell systems it supports 90 W over USB Power Delivery 3.0.",
+    },
+  },
+  wd19Displays: {
+    id: "wd19Displays",
+    publisher: "Dell",
+    title: {
+      da: "Dell Docking Station WD19: eksterne skærme",
+      en: "Dell Docking Station WD19: external monitors",
+    },
+    url: "https://dl.dell.com/topicspdf/dell-wd19-130w-dock_users-guide_en-us.pdf",
+    published: "2020",
+    accessed: "2026-12-24",
+    claim: {
+      da: "To skærme på dockens to DisplayPort-udgange kører Full HD (1920 × 1080) ved 60 Hz som højeste opløsning, når maskinens DisplayPort-forbindelse er HBR2, og QHD (2560 × 1440) ved 60 Hz ved HBR3; HDMI-udgangen og USB-C-videoudgangen bag på kan ikke bruges til skærme samtidig. To skærme udvides i Start → Indstillinger → System → Skærm under Flere skærme, og ved manglende billede skal skærmens indgang være valgt rigtigt.",
+      en: "Two monitors on the dock's two DisplayPort outputs run Full HD (1920 × 1080) at 60 Hz as their maximum resolution when the system's DisplayPort link is HBR2, and QHD (2560 × 1440) at 60 Hz at HBR3; the HDMI output and the rear USB-C video port cannot both drive a monitor at once. Two displays are extended under Start → Settings → System → Display, Multiple displays, and with no picture the monitor's input source must be set correctly.",
+    },
+  },
+  thinkpadT480Displays: {
+    id: "thinkpadT480Displays",
+    publisher: "Lenovo",
+    title: { da: "ThinkPad T480: skærmudgange", en: "ThinkPad T480: display outputs" },
+    url: "https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_T480/ThinkPad_T480_Spec.PDF",
+    accessed: "2026-12-24",
+    claim: {
+      da: "T480 understøtter eksterne digitale skærme via HDMI eller USB-C og tre uafhængige skærme; højeste opløsning er 4096 × 2304 ved 60 Hz via USB-C og 4096 × 2160 ved 30 Hz via HDMI. Maskinen har et dockstik, og Lenovo angiver en USB-C til DisplayPort-adapter som skærmkabel.",
+      en: "T480 supports external digital monitors via HDMI or USB Type-C and three independent displays; maximum resolution is 4096 × 2304 at 60 Hz over USB Type-C and 4096 × 2160 at 30 Hz over HDMI. The machine has a docking connector, and Lenovo lists a USB-C to DisplayPort adapter as a monitor cable.",
+    },
+  },
 } satisfies Record<string, Source>;
 
 export type SourceId = keyof typeof sources;

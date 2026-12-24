@@ -86,6 +86,8 @@ export const englishPath: Record<string, string> = {
   "/vejledninger/thinkpad-elitebook-latitude": "/knowledge/thinkpad-elitebook-latitude",
   "/vejledninger/standardiser-firmacomputere": "/knowledge/standardise-company-computers",
   "/vejledninger/tco-paa-firmacomputere": "/knowledge/tco-company-computers",
+  "/vejledninger/vaelg-dockingstation": "/knowledge/choose-a-docking-station",
+  "/vejledninger/dobbeltskaerm-opsaetning": "/knowledge/dual-monitor-setup",
   "/produkter/baerbare-computere": "/products/business-laptops",
   "/produkter/stationaere-computere": "/products/desktop-computers",
   "/produkter/skaerme": "/products/monitors",

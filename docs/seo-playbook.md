@@ -2152,3 +2152,46 @@ The owner submitted it anyway the same morning: Bing read it the same day,
 the live sitemap (counted 18 December 2026).
 
 **Waits on the owner, optional:** Brave's `search.brave.com/submit-url`.
+
+## Two articles for the workplace topic — 24 December 2026
+
+The owner asked for new content wherever the site needs it. Four weeks of
+Search Console (24 November to 22 December) and the site's own structure
+pointed to one gap: the topic "Arbejdspladsen" (monitors, docks and what
+turns a machine into a workplace) existed in `lib/guides.ts` with no
+article, while `/produkter/dockingstationer` stood around position 70–80
+for its own searches ("docking station", "dockingstation", "dock til
+bærbar") and the map had held "dobbeltskærm opsætning kontor" since 25
+November "until a real guide exists".
+
+| Article                                  | Primary keyword                              | English                                  |
+| ---------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| `/vejledninger/vaelg-dockingstation`     | hvilken dockingstation passer til min bærbar | `/en/knowledge/choose-a-docking-station` |
+| `/vejledninger/dobbeltskaerm-opsaetning` | dobbeltskærm opsætning kontor                | `/en/knowledge/dual-monitor-setup`       |
+
+- **Rule 1 and 3.** Both are informational and sit in the guide tree. The
+  commercial "dockingstation til bærbar" and "usb-c dock til flere skærme"
+  stay on the category, which the dock article links to first. A Danish
+  results page for the two new keywords is still to be read.
+- **Rule 5.** Titles 55–61 characters (483–541 px) and descriptions
+  145–148 (903–920 px), both languages, measured with `measure.mjs`.
+- **Never invented.** Three new registry entries, read on 24 December 2026:
+  Dell's WD19 user guide (power delivered to the machine, 90 W with the
+  130 W supply, 130 W to Dell machines with the 180 W; two monitors at up
+  to Full HD/60 Hz on HBR2 and 2560 × 1440/60 Hz on HBR3; HDMI and the rear USB-C
+  video port shared; the Windows steps) and the T480 PSREF sheet (video
+  over HDMI and USB-C, three independent displays). HP's QuickSpecs server
+  failed at its end, so the G5 says only what its model page says.
+- **Rule 9.** In from the dock category (first link, which had pointed the
+  anchor "Hvilken dock passer til hvilket mærke?" at the brand comparison),
+  the monitor category, the brand comparison and the standardisation
+  article; out to the dock and monitor categories, the three dock model
+  pages, a monitor model page, the workplace service and `/tilbud`.
+- **Rule 12.** A knowledge graph for each in `docs/seo-knowledge-graph.json`.
+- **Picture.** The dock article carries the WD19 rear-port photograph the
+  model page already licenses (`docs/media-licenses.md`). The monitor guide
+  has none: no real photograph of two monitors on a desk exists here.
+- **The SSD page was left alone.** `/en/knowledge/hdd-or-ssd` had 1,489
+  impressions and one click at position 9 in the same weeks, most from
+  outside Denmark. Its opening paragraph already gives the answer Google
+  shows on the results page, so the low clicks are no gap in the page.

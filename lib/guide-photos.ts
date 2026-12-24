@@ -76,6 +76,26 @@ const photos: Record<string, GuidePhoto> = {
       licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
     },
   },
+  "vaelg-dockingstation": {
+    src: "/models/dell-wd19/rear-ports-reference.webp",
+    width: 1600,
+    height: 1200,
+    type: "image/webp",
+    alt: {
+      da: "Bagsiden af en Dell WD19 med lydstik, to DisplayPort, HDMI, en USB-C-port med DisplayPort-mærket, to USB-A, netværksstik og strømindgang.",
+      en: "The back of a Dell WD19 with an audio jack, two DisplayPort, HDMI, a USB-C port marked with the DisplayPort symbol, two USB-A, a network port and the power input.",
+    },
+    caption: {
+      da: "Dell WD19 set bagfra: skærmudgangene og strømindgangen",
+      en: "Dell WD19 from the back: the monitor outputs and the power input",
+    },
+    credit: {
+      author: "Raimond Spekking",
+      source: "https://commons.wikimedia.org/wiki/File:Dell_WD19_(model_K20A)-5814.jpg",
+      licence: "CC BY-SA 4.0 (cropped)",
+      licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
+  },
   "standardiser-firmacomputere": {
     src: "/models/lenovo-thinkpad-ultra-dock/docked-t470-reference.webp",
     width: 1600,

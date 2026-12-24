@@ -199,6 +199,8 @@ the page says "cropped" or "resized".
     DisplayPort, HDMI, USB-C, two USB-A, Ethernet, power) and resized to
     1600 x 1200; the cable end of the dock falls outside the frame. WebP
     quality 82, metadata removed. No other edits.
+  - Also the picture of the article /vejledninger/vaelg-dockingstation
+    (24 December 2026, `lib/guide-photos.ts`), with the same credit.
 - File: `public/models/dell-wd19/vent-end-reference.webp` (1600 x 1200)
   - Source page: https://commons.wikimedia.org/wiki/File:Dell_WD19_(model_K20A)-5815.jpg
   - Author: Raimond Spekking (own work, taken 2025-11-13)

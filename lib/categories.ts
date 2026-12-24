@@ -282,6 +282,10 @@ export const categories: Category[] = [
     },
     guides: [
       {
+        href: "/vejledninger/dobbeltskaerm-opsaetning",
+        label: { da: "Sådan sætter I to skærme op", en: "How to set up two monitors" },
+      },
+      {
         href: "/produkter/dockingstationer",
         label: { da: "Docks, der driver skærmene", en: "Docks that drive the monitors" },
       },
@@ -553,10 +557,21 @@ export const categories: Category[] = [
     },
     guides: [
       {
+        href: "/vejledninger/vaelg-dockingstation",
+        label: {
+          da: "Hvilken dockingstation passer til jeres bærbare?",
+          en: "Which docking station fits your laptops?",
+        },
+      },
+      {
+        href: "/vejledninger/dobbeltskaerm-opsaetning",
+        label: { da: "To skærme på én dock", en: "Two monitors on one dock" },
+      },
+      {
         href: "/vejledninger/thinkpad-elitebook-latitude",
         label: {
-          da: "Hvilken dock passer til hvilket mærke?",
-          en: "Which dock fits which brand?",
+          da: "Forskellen på docks i ThinkPad, EliteBook og Latitude",
+          en: "How docks differ across ThinkPad, EliteBook and Latitude",
         },
       },
       {

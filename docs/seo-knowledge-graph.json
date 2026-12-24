@@ -971,6 +971,78 @@
           "Arbejdscomputer": ["låst af it"]
         }
       }
+    },
+    "/vejledninger/vaelg-dockingstation": {
+      "main": ["dockingstation", "dock"],
+      "nodes": {
+        "Tilslutning": {
+          "USB-C": ["usb-c"],
+          "DisplayPort over USB-C": ["displayport over usb-c"],
+          "Thunderbolt": ["thunderbolt"],
+          "Mekanisk dockstik": ["mekanisk dockstik"]
+        },
+        "Strøm": {
+          "Strømforsyning": ["strømforsyning"],
+          "Effekt i watt": ["watt"],
+          "USB Power Delivery": ["power delivery"],
+          "Workstation": ["workstation"]
+        },
+        "Skærme": {
+          "Antal skærme": ["skærme"],
+          "Opløsning": ["full hd", "2560"],
+          "Skærmudgange": ["hdmi", "displayport"]
+        },
+        "Modeller": {
+          "Dell WD19": ["wd19"],
+          "HP USB-C Dock G5": ["dock g5"],
+          "ThinkPad Ultra Dock": ["ultra dock"]
+        },
+        "Brugt dock": {
+          "Variant": ["varianten"],
+          "Kabler": ["kabler"],
+          "Firmware og BIOS": ["firmware", "bios"]
+        },
+        "Mærke": {
+          "Samme mærke eller universal": ["mærke"]
+        }
+      }
+    },
+    "/vejledninger/dobbeltskaerm-opsaetning": {
+      "main": ["dobbeltskærm", "to skærme"],
+      "nodes": {
+        "Maskinen": {
+          "Udgange med billede": ["udgang"],
+          "HDMI": ["hdmi"],
+          "USB-C med billede": ["usb-c"],
+          "Thunderbolt": ["thunderbolt"]
+        },
+        "Kabler": {
+          "DisplayPort-kabel": ["displayport"],
+          "Adapter": ["adapter"],
+          "USB-hub": ["usb-hub"]
+        },
+        "Dock": {
+          "Dockingstation": ["dock"]
+        },
+        "Windows": {
+          "Windows-tasten + P": ["windows-tasten"],
+          "Udvid": ["udvid"],
+          "Dupliker": ["dupliker"],
+          "Skærmindstillinger": ["indstillinger → system → skærm"],
+          "Hovedskærm": ["hovedskærm"],
+          "Skalering": ["skalering"]
+        },
+        "Bordet": {
+          "Placering": ["side om side"],
+          "Højde": ["højde"],
+          "Skærmarm og VESA": ["vesa"]
+        },
+        "Fejlfinding": {
+          "Skærmens indgang": ["indgang"],
+          "Opløsning": ["opløsning"],
+          "Drivere": ["driver"]
+        }
+      }
     }
   }
 }
