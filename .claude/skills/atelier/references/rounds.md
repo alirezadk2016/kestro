@@ -1303,3 +1303,40 @@ into CLAUDE.md.
 
 Measured in a browser: 22 cards; the turn 3.6 and 4.2 degrees at a
 corner; after leaving, no transform at all, so text is sharp at rest.
+
+## Round 35 (24 December 2026): the knowledge hub, three views and three passes
+
+The owner: whatever the page needs, pictures, design or content; ask and
+answer in a loop; as a developer, a graphic designer and a customer; then
+the bugs, then more luxurious and modern, then look again.
+
+A, the three views:
+- Customer: 22 cards over five screens and no way to search; each article
+  has an audience ("who it is written for, so a reader can self-select on
+  the hub") and a date, and the hub showed neither; two buttons that did
+  not say which to press when. Now a search over all of it in the header
+  (`HubSearch`: it filters the server's cards, nothing until one types),
+  the two ways in said as what the reader came with ("Noget driller i
+  Windows", "Før køb eller opgradering", with their counts), and every
+  article card ends "Til …", its minutes and "Opdateret …".
+- Designer: the header's left column was a heading alone; the articles
+  were one column of five identical panels beside an empty heading
+  column, 110 characters a line at 1920, no picture anywhere; an in-page
+  jump in the action blue. Each topic now opens on a lead card; two of
+  them carry a cut-out of the owner's T480 photographs (Windows 10 on the
+  screen for the Windows 10 article, its own photograph; the machine from
+  behind for the ten checks of a used laptop); the topic with no real
+  photograph of its subject (memory) has none. The rest stand two across
+  from xl, an odd last one across both.
+- Developer: six unused copy keys gone; the clusters on one padding
+  (64/64); a heading inside a span caught before it shipped.
+B: the search hint cut off on a phone, the panel's empty status line, the
+lead title as large as its topic's heading, the photograph small in its
+well: shortened, collapsed, a step down, larger with a 4.5% zoom as the
+card lifts.
+C: the hint still lost its last word at 390 (the field kept room for a
+clear button that was not there); it gives the room back while empty.
+
+Measured: the search in a browser ("batteri" 2, "ram" 5, nonsense 0 with
+the way to write, empty 22, no console errors); inspect leaves only the
+page's deliberate rhythm (80/64 header, 40/40 index band, 64/64 topics).

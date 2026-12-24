@@ -977,7 +977,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   degrees towards the pointer, a 6px lift with a shadow, the contents a
   step nearer, a soft light at the pointer; the keyboard gets the lift
   without the turn, reduced motion a 3px lift. Not on other pages unless
-  the owner asks.
+  the owner asks. The hub's search (`components/HubSearch.tsx`) filters
+  the cards the server rendered: a card carries `data-search`, a group of
+  cards `data-search-group`, a block that only makes sense whole
+  `data-search-hide`; a new card on the hub carries the first or it cannot
+  be found. Each topic opens on a lead card, with a cut-out of the owner's
+  T480 photographs where one shows its subject (`leadPictures`).
 - **Design for 1920 too.** The container is about 1600px wide there. A
   section that is one `max-w-3xl` column on the left leaves half the screen
   empty, page after page; give it `split` (globals.css: heading left, the rest

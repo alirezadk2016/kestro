@@ -54,7 +54,12 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
         };
 
   return (
-    <section id="praktiske-guides" aria-labelledby="practical-title" className={styles.hub}>
+    <section
+      id="praktiske-guides"
+      aria-labelledby="practical-title"
+      className={styles.hub}
+      data-search-group
+    >
       <Container>
         <div className={styles.sectionHeading}>
           <div>
@@ -68,7 +73,7 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
           <p className="text-base leading-7 text-ink-600">{c.intro}</p>
         </div>
         {ROWS.map((row, index) => (
-          <div key={row.id}>
+          <div key={row.id} data-search-group>
             <h3
               className={`${index ? "mt-10" : ""} font-display t-h3 font-bold tracking-tight text-ink-900`}
             >
@@ -80,7 +85,10 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
                 .map((guide) => {
                   const featured = guide.slug === FEATURED;
                   return (
-                    <li key={guide.slug}>
+                    <li
+                      key={guide.slug}
+                      data-search={`${guide.title[lang]} ${guide.summary[lang]} ${c[row.id]}`.toLocaleLowerCase(lang)}
+                    >
                       <Link
                         href={localePath(`/vejledninger/${guide.slug}`, lang)}
                         className={`${styles.quickGuide} ${styles.quickGuideText} ${featured ? styles.quickGuideFeatured : "tilt-sheen-ink"} tilt-card tilt-on-light`}
@@ -106,7 +114,7 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
             the same sheet and chevron as every question on a light band. */}
         {/* Its text on the cards' text line: their 1px border plus 16px
             padding below lg and 20px from it (practical.module.css). */}
-        <details className="sheet group mt-8 px-[17px] text-ink-900 lg:px-[21px]">
+        <details data-search-hide className="sheet group mt-8 px-[17px] text-ink-900 lg:px-[21px]">
           <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 [&::-webkit-details-marker]:hidden">
             <h3 className="text-base font-semibold leading-snug text-ink-900 group-open:text-brand-700 group-hover:text-brand-700">
               {lang === "da"

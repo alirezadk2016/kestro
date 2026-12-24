@@ -1833,6 +1833,17 @@ html[data-lang-hint="on"] .lang-hint {
   .tilt-card[data-tilt-active]::after {
     opacity: 1;
   }
+  .tilt-card[data-tilt-active] .tilt-zoom {
+    transform: scale(1.045);
+  }
+}
+.tilt-zoom {
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt-zoom {
+    transition: none;
+  }
 }
 /* The keyboard gets the lift and the shadow, never the turn. */
 .tilt-card[data-tilt]:focus-visible {

@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import PracticalGuides from "@/components/practical/PracticalGuides";
 import { practicalGuides } from "@/lib/practical-guides";
 import Link from "next/link";
+import Image from "next/image";
 
 import Container from "@/components/Container";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { buttonClass } from "@/components/Button";
 import CtaSection from "@/components/CtaSection";
 import { guides, clusters } from "@/lib/guides";
-import { localePath, metaFor, type Lang } from "@/lib/i18n";
+import { formatDate, localePath, metaFor, type Lang } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema from "@/components/PageSchema";
 import TiltField from "@/components/TiltField";
+import HubSearch from "@/components/HubSearch";
 
 /* Existing article URLs and cluster anchors stay stable. Practical tasks
  * appear first; the editorial library remains below them. */
@@ -22,11 +23,6 @@ const copy = {
     metaDescription:
       "Artikler og guides til dit næste køb eller en opgradering: RAM, SSD, Windows og refurbished eller nyt. Find svar, kilder og tips til at vælge rigtigt.",
     title: "Artikler og guides om computere",
-    description:
-      "Hvad skal du købe, hvad kan du opgradere, og hvad kan du gøre selv? Konkrete svar til private og virksomheder, med kilder og tydelige begrænsninger.",
-    statGuides: "artikler og guides",
-    statClusters: "emner",
-    statUpdated: "senest opdateret",
     indexTitle: "Emner",
     jump: "Spring til",
     articles: "vejledninger",
@@ -34,20 +30,18 @@ const copy = {
     readingSuffix: "min.",
     read: "Læs vejledningen",
     crumb: "Viden",
-    start: "Start med dit spørgsmål",
-    editorial:
-      "Kildebaserede artikler, udarbejdet med AI-assistance. Tekniske eksempler er ikke individuelle kompatibilitetsgarantier. Markedsartikler angiver dato og skelner mellem prognoser og aktuelle priser.",
+    forWhom: "Til",
+    updated: "Opdateret",
+    doorGuides: "Noget driller i Windows",
+    doorGuidesCount: "trin-for-trin-guides",
+    doorArticles: "Før køb eller opgradering",
+    doorArticlesCount: "artikler",
   },
   en: {
     metaTitle: "Articles and guides: laptops, RAM and Windows | Kestro",
     metaDescription:
       "Articles and guides: RAM, SSD, Windows and refurbished or new laptops. Find the right fit for your needs, with clear tips, limits and links to sources.",
     title: "Computer articles and guides",
-    description:
-      "What should you buy, what can you upgrade and what can you do yourself? Practical answers for individuals and companies, with sources and clear limits.",
-    statGuides: "articles and guides",
-    statClusters: "topics",
-    statUpdated: "last updated",
     indexTitle: "Topics",
     jump: "Jump to",
     articles: "guides",
@@ -55,11 +49,50 @@ const copy = {
     readingSuffix: "min",
     read: "Read the guide",
     crumb: "Knowledge",
-    start: "Start with your question",
-    editorial:
-      "Source-based articles prepared with AI assistance. Hardware examples are not individual compatibility guarantees. Market articles state their date and distinguish forecasts from current prices.",
+    forWhom: "For",
+    updated: "Updated",
+    doorGuides: "Something is wrong in Windows",
+    doorGuidesCount: "step-by-step guides",
+    doorArticles: "Before buying or upgrading",
+    doorArticlesCount: "articles",
   },
 } satisfies Record<Lang, Record<string, string>>;
+
+/*
+ * The picture that leads a topic (24 December 2026): the owner's own
+ * ThinkPad T480 photographs, cut out so they stand on the navy rather than
+ * as white rectangles. Windows 10 on the screen for the Windows 10 article
+ * (its own photograph); the machine from behind, ports and lid, for the ten
+ * checks of a used laptop. A topic with no real photograph of its subject
+ * (memory and storage) has none.
+ */
+const leadPictures: Record<
+  string,
+  { src: string; width: number; height: number; alt: Record<Lang, string> }
+> = {
+  "windows-10-support-slutter": {
+    src: "/thinkpad-t480-6-cutout.webp",
+    width: 1179,
+    height: 1115,
+    alt: {
+      da: "En Lenovo ThinkPad T480 set forfra med Windows 10's startmenu på skærmen.",
+      en: "A Lenovo ThinkPad T480 from the front with the Windows 10 Start menu on screen.",
+    },
+  },
+  "tjek-brugt-baerbar-foer-koeb": {
+    src: "/thinkpad-t480-2-cutout.webp",
+    width: 1179,
+    height: 1120,
+    alt: {
+      da: "En Lenovo ThinkPad T480 set bagfra med låget og portene i siden.",
+      en: "A Lenovo ThinkPad T480 from behind, with its lid and the ports on its side.",
+    },
+  },
+};
+
+/* "Til private og virksomheder": the audience as the end of a sentence. */
+const forWhom = (word: string, audience: string) =>
+  `${word} ${/^[A-ZÆØÅ][a-zæøå]/.test(audience) ? audience[0].toLocaleLowerCase("da") + audience.slice(1) : audience}`;
 
 export async function generateMetadata(props: {
   params: Promise<{ lang: Lang }>;
@@ -144,34 +177,43 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
       <section className="border-b border-white/10 bg-brand-950 pb-10 pt-10 sm:pb-16 sm:pt-20">
         <Container>
           <Breadcrumbs lang={lang} trail={[{ name: c.crumb, href: "/vejledninger" }]} className="mb-5" />
-          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
-            {/* No label above the title (round 23, 23 December 2026): the
-                breadcrumb already says Viden, and a small blue word over
-                the heading was the template's eyebrow. */}
+          {/* The question first (24 December 2026): the heading and lead
+              on the left, a search over all of it on the right, and the
+              two ways in said as what the reader came with rather than as
+              two buttons, one of them in the site's action blue. */}
+          <div className="lg:grid lg:grid-cols-2 lg:items-end lg:gap-16">
             <div>
               <h1 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
               </h1>
-            </div>
-            {/* Level with the heading, as the lead of every split header
-                sits level with its h1. */}
-            <div className="mt-5 lg:mt-0 lg:pt-2">
-              <p className="max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg">
                 {lang === "da"
                   ? `${guides.length} artikler om at vælge, opgradere og udskifte computere, og ${practicalGuides.length} trin-for-trin-guides til Windows, når computeren driller.`
                   : `${guides.length} articles on choosing, upgrading and replacing computers, and ${practicalGuides.length} step-by-step guides for Windows when the computer acts up.`}
               </p>
-              <nav
-                aria-label={lang === "da" ? "Vælg indhold" : "Choose content"}
-                className="mt-6 flex flex-wrap gap-3"
-              >
-                <a href="#praktiske-guides" className={buttonClass("primary")}>
-                  {lang === "da" ? "Praktiske guides" : "Practical guides"}
-                </a>
-                <a href="#artikler" className={buttonClass("secondary")}>
-                  {lang === "da" ? "Artikler og emner" : "Articles and topics"}
-                </a>
+              <nav aria-label={lang === "da" ? "Vælg indhold" : "Choose content"} className="mt-6">
+                <ul className="onward onward-1 max-w-xl">
+                  <li>
+                    <a href="#praktiske-guides" className="onward-link onward-link-split">
+                      <span className="font-semibold">{c.doorGuides}</span>
+                      <span className="flex-none text-[13px] tabular-nums text-paper/75">
+                        {practicalGuides.length} {c.doorGuidesCount}
+                      </span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#artikler" className="onward-link onward-link-split">
+                      <span className="font-semibold">{c.doorArticles}</span>
+                      <span className="flex-none text-[13px] tabular-nums text-paper/75">
+                        {guides.length} {c.doorArticlesCount}
+                      </span>
+                    </a>
+                  </li>
+                </ul>
               </nav>
+            </div>
+            <div className="mt-8 lg:mt-0">
+              <HubSearch lang={lang} total={guides.length + practicalGuides.length} />
             </div>
           </div>
         </Container>
@@ -182,6 +224,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
 
       {/* Compact navigation to the topic sections, without repeating their artwork and descriptions. */}
       <section id="artikler" className="scroll-mt-28 border-b border-white/10 py-8 sm:py-10">
+        <div data-search-hide>
         <Container>
           <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
             {c.indexTitle}
@@ -207,13 +250,15 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
             </ul>
           </nav>
         </Container>
+        </div>
       </section>
 
       {groups.map(({ cluster, articles }) => (
         <section
           key={cluster.id}
           id={cluster.anchor}
-          className="scroll-mt-20 border-b border-white/10 py-10 sm:py-20"
+          className="scroll-mt-20 border-b border-white/10 py-10 sm:py-16"
+          data-search-group
         >
           <Container>
             {/*
@@ -276,31 +321,79 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
              * two across from sm (an odd last one across both) and one column
              * beside the topic from lg.
              */}
-            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1">
-              {articles.map((guide, index) => (
-                <li
-                  key={guide.slug}
-                  className={`flex ${articles.length % 2 === 1 && index === articles.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}
-                >
-                  <Link
-                    href={localePath(`/vejledninger/${guide.slug}`, lang)}
-                    className="plate plate-lift tilt-card group flex w-full flex-col p-6"
-                    data-tilt
-                  >
-                    <h3 className="font-display t-h3 font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300">
-                      {guide.title[lang]}
-                    </h3>
-                    <p className="mt-2.5 text-base leading-7 text-paper/75">
-                      {guide.summary[lang]}
-                    </p>
-                    <span className="mt-auto pt-4 text-sm tabular-nums text-paper/65">
-                      {guide.readingMinutes} {c.readingSuffix}
-                    </span>
-                    <span className="sr-only">{c.read}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+            {/* A lead and the rest (24 December 2026): one column of five
+                identical panels beside an empty heading column read as a
+                list of links. The topic's lead, with its photograph where a
+                real one of its subject exists, spans the column; the others
+                stand two across from xl, where a single panel ran 110
+                characters a line. */}
+            {(() => {
+              const leadIndex = Math.max(
+                0,
+                articles.findIndex((guide) => leadPictures[guide.slug]),
+              );
+              const ordered = [
+                articles[leadIndex],
+                ...articles.filter((_, index) => index !== leadIndex),
+              ];
+              return (
+                <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1 xl:grid-cols-2">
+                  {ordered.map((guide, index) => {
+                    const lead = index === 0;
+                    const picture = lead ? leadPictures[guide.slug] : undefined;
+                    const lastAlone = !lead && ordered.length % 2 === 0 && index === ordered.length - 1;
+                    return (
+                      <li
+                        key={guide.slug}
+                        data-search={`${guide.title[lang]} ${guide.summary[lang]} ${guide.audience[lang]} ${cluster.name[lang]}`.toLocaleLowerCase(lang)}
+                        className={`flex ${lead ? "sm:col-span-2 lg:col-span-1 xl:col-span-2" : ""} ${lastAlone ? "sm:col-span-2 lg:col-span-1 xl:col-span-2" : ""}`}
+                      >
+                        <Link
+                          href={localePath(`/vejledninger/${guide.slug}`, lang)}
+                          className={`plate plate-lift tilt-card group flex w-full flex-col p-6 ${picture ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] sm:items-center sm:gap-8 sm:p-8" : lead ? "sm:p-8" : ""}`}
+                          data-tilt
+                        >
+                          {picture && (
+                            <div className="plate-well relative mb-6 aspect-[4/3] overflow-hidden rounded-lg sm:order-2 sm:mb-0">
+                              <Image
+                                src={picture.src}
+                                width={picture.width}
+                                height={picture.height}
+                                alt={picture.alt[lang]}
+                                sizes="(min-width: 1280px) 22vw, (min-width: 640px) 40vw, 90vw"
+                                className="tilt-zoom absolute inset-0 h-full w-full object-contain p-2 sm:p-3"
+                              />
+                            </div>
+                          )}
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <h3
+                              className={`text-balance font-display font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300 ${lead ? "text-2xl leading-tight lg:text-[1.75rem]" : "t-h3"}`}
+                            >
+                              {guide.title[lang]}
+                            </h3>
+                            <p className="mt-2.5 text-base leading-7 text-paper/75">
+                              {guide.summary[lang]}
+                            </p>
+                            <span className="mt-auto block pt-5 text-[13px] leading-5 text-paper/75">
+                              {forWhom(c.forWhom, guide.audience[lang])}
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-x-4 text-[13px] leading-5 tabular-nums text-paper/65">
+                              <span>
+                                {guide.readingMinutes} {c.readingSuffix}
+                              </span>
+                              <span>
+                                {c.updated} {formatDate(guide.updated, lang)}
+                              </span>
+                            </span>
+                            <span className="sr-only">{c.read}</span>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              );
+            })()}
             </div>
           </Container>
         </section>
