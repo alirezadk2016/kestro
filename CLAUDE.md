@@ -970,6 +970,14 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   brand the site carries a model of; never as a partner, customer or
   endorsement, and the footer's trademark line stays. They are not
   `MarkTile` marks and do not go on cards.
+- **The knowledge hub's cards turn and lift** (24 December 2026, the owner:
+  make /vejledninger 3D, the card under the pointer standing out): the one
+  exception to "no lift on hover". `components/TiltField.tsx` (one listener
+  for the page, a mouse only) and `.tilt-card` in globals.css: a few
+  degrees towards the pointer, a 6px lift with a shadow, the contents a
+  step nearer, a soft light at the pointer; the keyboard gets the lift
+  without the turn, reduced motion a 3px lift. Not on other pages unless
+  the owner asks.
 - **Design for 1920 too.** The container is about 1600px wide there. A
   section that is one `max-w-3xl` column on the left leaves half the screen
   empty, page after page; give it `split` (globals.css: heading left, the rest

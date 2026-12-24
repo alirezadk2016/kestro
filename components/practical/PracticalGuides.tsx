@@ -83,7 +83,8 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
                     <li key={guide.slug}>
                       <Link
                         href={localePath(`/vejledninger/${guide.slug}`, lang)}
-                        className={`${styles.quickGuide} ${styles.quickGuideText} ${featured ? styles.quickGuideFeatured : ""}`}
+                        className={`${styles.quickGuide} ${styles.quickGuideText} ${featured ? styles.quickGuideFeatured : "tilt-sheen-ink"} tilt-card tilt-on-light`}
+                        data-tilt
                       >
                         <div className={styles.quickCopy}>
                           {featured && <p className={styles.kicker}>{c.feature}</p>}

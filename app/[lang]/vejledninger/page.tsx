@@ -11,6 +11,7 @@ import { guides, clusters } from "@/lib/guides";
 import { localePath, metaFor, type Lang } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema from "@/components/PageSchema";
+import TiltField from "@/components/TiltField";
 
 /* Existing article URLs and cluster anchors stay stable. Practical tasks
  * appear first; the editorial library remains below them. */
@@ -175,6 +176,8 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
           </div>
         </Container>
       </section>
+      {/* The cards below turn and lift under a mouse (24 December 2026). */}
+      <TiltField />
       <PracticalGuides lang={lang} />
 
       {/* Compact navigation to the topic sections, without repeating their artwork and descriptions. */}
@@ -281,7 +284,8 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                 >
                   <Link
                     href={localePath(`/vejledninger/${guide.slug}`, lang)}
-                    className="plate plate-lift group flex w-full flex-col p-6"
+                    className="plate plate-lift tilt-card group flex w-full flex-col p-6"
+                    data-tilt
                   >
                     <h3 className="font-display t-h3 font-bold tracking-tight text-paper transition-colors group-hover:text-brand-300">
                       {guide.title[lang]}

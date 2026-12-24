@@ -1281,3 +1281,25 @@ look professional. The owner's picture (11 December) stays.
 Measured: tells none; inspect none at 390, 1440 and 1920; the sell page
 check passes in both languages at 320 to 1920, without JavaScript and at
 200% text.
+
+## Round 34 (24 December 2026): the knowledge hub in depth
+
+The owner, from a 1920 screenshot of /vejledninger: make the page 3D,
+modern, the card under the pointer standing out professionally. An
+exception to round 22's "no lift on hover", for this page only, written
+into CLAUDE.md.
+
+1. **Every card on the hub turns and lifts under a mouse** (the twelve
+   practical guides on the light band, the featured one among them, and
+   the articles on the navy): `TiltField` sets a turn of up to 6 degrees
+   towards the pointer and where the light falls; `.tilt-card` lifts it
+   6px with a shadow fitted to its ground (navy or #F3F4F6), stands its
+   contents 22px nearer than the face, and lays a soft light at the
+   pointer (white on a dark card, a faint blue on a white one). On
+   leaving it settles back in half a second.
+2. **Only where it belongs**: a finger gets nothing (no hover, and a card
+   turning under a scrolling thumb), the keyboard gets the lift without
+   the turn, reduced motion a 3px lift.
+
+Measured in a browser: 22 cards; the turn 3.6 and 4.2 degrees at a
+corner; after leaving, no transform at all, so text is sharp at rest.
