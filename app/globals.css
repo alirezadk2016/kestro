@@ -875,6 +875,14 @@ body {
       border-color: transparent;
       background: none;
       padding-inline: 0;
+      /* The quiet link stands on the photograph's window, and the four-line
+         Danish headline (24 December 2026) put it 34px lower, where the dusk
+         sky is lighter: 4.45:1. A soft dark halo under the letters, the
+         same navy as the frame, keeps it readable wherever the sky falls
+         behind it without darkening the picture. */
+      text-shadow:
+        0 0 14px rgb(6 11 22 / 0.9),
+        0 0 3px rgb(6 11 22 / 0.7);
     }
   }
 
@@ -1013,10 +1021,18 @@ body {
     /* 3.3vw, not 2.63: at 1440 the headline was 38px over 34px section
        headings, so the page's one h1 barely outranked its h2s on a laptop.
        It reaches the display size's 52px cap at 1576px now instead of 1977px.
-       The longest line, "Ready for the Nordics.", still ends on the dark wall
-       at every width from 768 up. */
+       The English lines end on the dark wall at every width from 768 up. */
     .hero-title {
       font-size: clamp(2rem, 3.3vw, 3.25rem);
+    }
+
+    /* "Klar til første arbejdsdag." (24 December 2026) is the longest line
+       the headline has held, 20% wider than "erhvervscomputere.": at 3.3vw
+       it ran to the photograph's edge at every width (870px of 883 at
+       1905). 3.1vw ends it about 55px short of the picture and still keeps
+       the h1 well above the 34px section headings. */
+    :lang(da) .home-hero .hero-title {
+      font-size: clamp(2rem, 3.1vw, 3.05rem);
     }
   }
 
@@ -1028,6 +1044,10 @@ body {
   @media (min-width: 1600px) {
     .hero-title {
       font-size: clamp(3.25rem, 3.3vw, 4rem);
+    }
+
+    :lang(da) .home-hero .hero-title {
+      font-size: clamp(3.05rem, 3.1vw, 3.75rem);
     }
   }
 

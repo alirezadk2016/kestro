@@ -7,6 +7,8 @@ import TrustStrip from "@/components/TrustStrip";
 import type { Lang } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import FactNote from "@/components/FactNote";
+import { primaryContact } from "@/lib/company";
+import { getTeam } from "@/lib/team";
 
 /*
  * The front page is the one route a junk first segment can still reach.
@@ -36,7 +38,7 @@ export default async function Home(props: { params: Promise<{ lang: Lang }> }) {
           carried them. */}
       <PageSchema lang={lang} route="/" sources={["windows10Eol"]} />
 
-      <Hero lang={lang} />
+      <Hero lang={lang} contact={primaryContact(lang, await getTeam())} />
       {/* What we source straight after the hero. A visitor had to scroll
           past the definition and eight questions to see a single machine;
           the answer block follows, still the second band a crawler reads. */}

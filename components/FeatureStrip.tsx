@@ -1,6 +1,7 @@
+import Link from "next/link";
 import Container from "./Container";
 import Ticker from "./Ticker";
-import type { Lang } from "@/lib/i18n";
+import { localePath, type Lang } from "@/lib/i18n";
 
 /*
  * The five-second version of the argument, right under the hero: a row of
@@ -19,6 +20,7 @@ const features = [
   {
     title: { da: "Funktionstestet", en: "Function-tested" },
     sub: { da: "Før maskinen sendes videre", en: "Before the machine ships" },
+    href: "/ydelser/klargoering-og-test",
   },
   {
     title: { da: "Nordisk tilpasning", en: "Nordic preparation" },
@@ -26,10 +28,12 @@ const features = [
       da: "Dansk eller norsk tastatur og sprog",
       en: "Danish or Norwegian keyboard and language",
     },
+    href: "/ydelser/nordisk-tilpasning",
   },
   {
     title: { da: "Erhvervsklasse", en: "Business grade" },
     sub: { da: "Ikke forbrugermodeller", en: "Not consumer models" },
+    href: "/modeller",
   },
   {
     /* Said as what it is (12 December 2026): "Bæredygtigt valg – færre nye
@@ -37,15 +41,18 @@ const features = [
        and Danish marketing law asks a green claim for its documentation. */
     title: { da: "Brugt frem for nyt", en: "Used before new" },
     sub: { da: "En maskine, der allerede findes", en: "A machine that already exists" },
+    href: "/vejledninger/refurbished-eller-ny-baerbar",
   },
   {
     /* "Levering i Norden" promised Sweden, Finland and Iceland too. */
     title: { da: "Levering i to lande", en: "Delivery to two countries" },
     sub: { da: "Danmark og Norge", en: "Denmark and Norway" },
+    href: "/ydelser/levering",
   },
 ] satisfies {
   title: Record<Lang, string>;
   sub: Record<Lang, string>;
+  href: string;
 }[];
 
 export default function FeatureStrip({ lang }: { lang: Lang }) {
@@ -61,17 +68,44 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
    * assistive technology, unreachable by keyboard, and not drawn at all from
    * md, where the first list is the grid it always was.
    */
-  const items = features.map((feature) => (
-    <li
-      key={feature.title.da}
-      className="min-w-0 md:border-t md:border-white/15 md:pt-3 max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-xl max-md:px-4 max-md:py-2.5"
-    >
-      <div className="min-w-0 max-md:whitespace-nowrap">
-        <p className="text-[13px] font-semibold leading-5 text-paper">{feature.title[lang]}</p>
-        <p className="mt-0.5 text-[13px] leading-[1.35] text-paper/75">{feature.sub[lang]}</p>
-      </div>
-    </li>
-  ));
+  /* Each fact opens the page that says it in full (24 December 2026, the
+     owner chose it from a demo). Only the first list links: the second is
+     the loop's copy, hidden from assistive technology and inert, and a link
+     in it would be a focusable thing inside aria-hidden. */
+  const factText = (feature: (typeof features)[number], linked: boolean) => (
+    <>
+      <span
+        className={`block text-[13px] font-semibold leading-5 text-paper ${
+          linked
+            ? "underline decoration-transparent underline-offset-4 transition-colors group-hover/fact:decoration-brand-300/70"
+            : ""
+        }`}
+      >
+        {feature.title[lang]}
+      </span>
+      <span className="mt-0.5 block text-[13px] leading-[1.35] text-paper/75">
+        {feature.sub[lang]}
+      </span>
+    </>
+  );
+  const list = (linked: boolean) =>
+    features.map((feature) => (
+      <li
+        key={feature.title.da}
+        className="min-w-0 md:border-t md:border-white/15 md:pt-3 max-md:plate max-md:mr-3 max-md:shrink-0 max-md:rounded-xl max-md:px-4 max-md:py-2.5"
+      >
+        {linked ? (
+          <Link
+            href={localePath(feature.href, lang)}
+            className="group/fact block min-h-[44px] min-w-0 max-md:whitespace-nowrap"
+          >
+            {factText(feature, true)}
+          </Link>
+        ) : (
+          <div className="min-w-0 max-md:whitespace-nowrap">{factText(feature, false)}</div>
+        )}
+      </li>
+    ));
 
   return (
     /* One ground for all five. At 70% the photograph read through the right
@@ -85,10 +119,10 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
       <Container className="max-md:px-0">
         <Ticker>
           <ul className="flex py-4 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-6 md:py-8 lg:grid-cols-5 lg:gap-x-8">
-            {items}
+            {list(true)}
           </ul>
           <ul aria-hidden="true" inert className="flex py-4 md:hidden">
-            {items}
+            {list(false)}
           </ul>
         </Ticker>
       </Container>

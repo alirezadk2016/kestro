@@ -1179,3 +1179,39 @@ columns, the qualifying section's large card at its own height (round
 26), the four steps on their spine, the quote section's split with the
 form on a sheet, the phone at every screen (the bar's button appears
 only once the hero's has gone).
+
+## Round 30 (24 December 2026): the front page's first screen, for the buyer
+
+The owner, from a 1920 screenshot: how should this page be to be more
+attractive to the reader? Five proposals, a local demo shot against the
+live page, and the owner chose it with the new headline.
+
+1. **The first step of the quote is on the first screen** (from md):
+   "Hvor mange maskiner? 1 / 2–9 / 10–49 / 50+", each a link to the
+   quote form with `?antal=` set, the band ContactForm opens with. It was
+   only in the written-quote section, four screens down. The chips are
+   `.plate-sm`; on a phone they pushed the button down and the second
+   action onto the photograph, so a phone keeps the claim and the button.
+2. **A person beside the action** (from md): the market's first contact
+   from `getTeam()`, avatar, name and role, and the status line indented
+   to the name so the two read as one note. A business not trading yet has
+   no reviews to show; it shows who answers.
+3. **The five facts under the hero open their pages**: preparation and
+   test, Nordic preparation, the models, refurbished or new, delivery.
+   Only the first list links (the phone's loop copy is inert), 44px from
+   md.
+4. **The headline says what the buyer gets**: "Klar til første
+   arbejdsdag." / "Ready for day one." for "Klar til Norden." / "Ready
+   for the Nordics."; the region is in the sentence under it. The keyword
+   line is unchanged. The Danish line is 20% wider than
+   "erhvervscomputere." and ran to the photograph's edge at 3.3vw (870 of
+   883 at 1905), so Danish takes 3.1vw from md (59px at 1905, ends at
+   826); four lines on a phone below 768.
+
+Tried and dropped: a line of model examples under the buttons (ThinkPad
+T480, T14, EliteBook 840). It pushed the strip off the first screen and
+said what the category cards under the hero already show.
+
+Measured: the hero is 885px at 1905 (787 before), the strip on the first
+screen at 1280×800, 1440×900 and 1905×1000 in Danish; the phone button
+444px down at 320 and 390, over the consent sheet at 676.

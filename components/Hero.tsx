@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Container from "./Container";
 import Button from "./Button";
+import TeamAvatar from "./TeamAvatar";
+import type { TeamMember } from "@/lib/company";
 import FeatureStrip from "./FeatureStrip";
 import { ui } from "@/lib/nav";
 import { localePath, type Lang } from "@/lib/i18n";
@@ -24,7 +26,11 @@ const copy = {
        what but not which kind, and the h1 is the one line every reader and
        every crawler takes. */
     headlineTop: ["Refurbished", "erhvervscomputere."],
-    headlineAccent: "Klar til Norden.",
+    /* What the buyer gets, not where (24 December 2026, the owner chose it
+       from a demo): "Klar til Norden." named a region, which the sentence
+       under it already says (Danmark og Norge). The machines arrive set up,
+       tested and with the right keyboard: ready for the day they are used. */
+    headlineAccent: "Klar til første arbejdsdag.",
     /* One sentence over the same two lines the slogan used, and it answers
        the question the page is for: what Kestro is, for whom, and in what
        state the machines arrive. "Leverandør", not "indkøbspartner": the
@@ -51,15 +57,19 @@ const copy = {
        section further down; the status line under the buttons already says
        an enquiry is not an order. */
     secondary: "Se produkterne",
+    qty: "Hvor mange maskiner?",
+    talkTo: "Tal med",
   },
   en: {
     headlineTop: ["Refurbished", "business computers."],
-    headlineAccent: "Ready for the Nordics.",
+    headlineAccent: "Ready for day one.",
     subLead: "Kestro sources used business computers for companies",
     sub: "in\u00a0Denmark and Norway and gets them ready — tested, with a Nordic keyboard.",
     status: "Pre-launch — not yet a registered business. We take enquiries, not orders.",
     statusLink: "Status and terms",
     secondary: "See the products",
+    qty: "How many machines?",
+    talkTo: "Talk to",
   },
 } satisfies Record<Lang, Record<string, string | string[]>>;
 
@@ -96,7 +106,11 @@ function keepTerm(text: string) {
   );
 }
 
-export default function Hero({ lang }: { lang: Lang }) {
+/* The quote form's own bands (components/ContactForm.tsx), so a tap here
+   arrives with the band already chosen. */
+const QUANTITIES = ["1", "2\u20139", "10\u201349", "50+"] as const;
+
+export default function Hero({ lang, contact }: { lang: Lang; contact?: TeamMember }) {
   const c = copy[lang];
 
   return (
@@ -240,7 +254,7 @@ export default function Hero({ lang }: { lang: Lang }) {
                   add up to what they did, so the section keeps the
                   photograph's ratio and the machine's front edge keeps its
                   30px over the strip. */
-          className="home-hero-copy-wrap relative z-10 flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-16 2xl:pt-14"
+          className="home-hero-copy-wrap relative z-10 flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-12 2xl:pt-12"
         >
           <Container className="home-hero-copy-container">
             <div className="home-hero-copy max-w-2xl lg:max-w-[54%]">
@@ -258,7 +272,7 @@ export default function Hero({ lang }: { lang: Lang }) {
                     the box to the words and the reading is the real one. */}
                   {/* The trailing spaces are for everything that reads the text
                     rather than the layout: without them the h1's textContent
-                    was "Businesscomputers.Ready for the Nordics." — which is
+                    was "Businesscomputers.Ready for day one." — which is
                     what a crawler, a screen reader's text mode and an audit
                     all quoted back. */}
                   {c.headlineTop.map((line) => (
@@ -293,10 +307,35 @@ export default function Hero({ lang }: { lang: Lang }) {
                   and the action. */}
               </div>
 
+              {/* The first step of the quote, one tap (24 December 2026, the
+                  owner chose it from a demo): the band a buyer picks here is
+                  the one the form opens with (ContactForm reads ?antal=). From
+                  md only: on a phone it pushed the button down and the second
+                  action onto the photograph, and the button there opens the
+                  same form, whose first question is this one. The query goes
+                  after localePath, which maps a path and not a query. */}
+              <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 max-md:hidden">
+                <p id="hero-qty" className="text-sm font-semibold text-paper/85">
+                  {c.qty}
+                </p>
+                <ul aria-labelledby="hero-qty" className="flex gap-2">
+                  {QUANTITIES.map((band) => (
+                    <li key={band}>
+                      <Link
+                        href={`${localePath("/tilbud", lang)}?antal=${encodeURIComponent(band)}`}
+                        className="plate-sm inline-flex h-11 min-w-[3.5rem] items-center justify-center rounded-lg px-4 text-sm font-semibold tabular-nums text-paper"
+                      >
+                        {band}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
               {/* One primary action. On a phone the second one is a quiet link
                 under it rather than a second full-width box of the same
                 height, which made two equal bars compete for the thumb. */}
-              <div className="home-hero-actions mt-6 flex flex-col gap-1 sm:mt-9 sm:flex-row sm:items-center sm:gap-4">
+              <div className="home-hero-actions mt-5 flex flex-col gap-1 sm:mt-5 sm:flex-row sm:items-center sm:gap-4">
                 {/*
                 The same words as the header's button and the closing one,
                 from lib/nav.ts. There is one primary action on this site and
@@ -315,7 +354,24 @@ export default function Hero({ lang }: { lang: Lang }) {
                 </Button>
               </div>
 
-              <p className="home-hero-status mt-4 max-w-xl text-pretty text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl 2xl:max-w-2xl max-md:[@media(max-height:600px)]:hidden">
+              {/* A person beside the action (24 December 2026): a business
+                  not trading yet has no reviews to show and invents none, so
+                  the first screen shows who answers. The first contact for
+                  the page's market, from the panel's team (getTeam). The
+                  status line under it is indented to the name, so the two
+                  read as one note. From md: a phone's first screen is the
+                  claim and the button. */}
+              {contact && (
+                <div className="mt-7 flex max-w-xl items-center gap-3 border-t border-white/10 pt-5 text-sm text-paper/85 max-md:hidden 2xl:max-w-2xl">
+                  <TeamAvatar member={contact} lang={lang} size={36} tone="plate" className="h-9 w-9 flex-none" />
+                  <span>
+                    {c.talkTo} <span className="font-semibold text-paper">{contact.name}</span>,{" "}
+                    {contact.role[lang].toLowerCase()}
+                  </span>
+                </div>
+              )}
+
+              <p className="home-hero-status mt-4 max-w-xl text-pretty md:mt-2 md:pl-12 text-[0.8125rem] leading-[1.55] text-paper/75 sm:mt-5 md:max-w-md lg:max-w-xl 2xl:max-w-2xl max-md:[@media(max-height:600px)]:hidden">
                 {c.status}{" "}
                 <Link
                   href={localePath("/handelsbetingelser", lang)}
