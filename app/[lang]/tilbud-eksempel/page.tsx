@@ -439,7 +439,14 @@ export default async function SampleQuotePage(props: { params: Promise<{ lang: L
         ]}
       />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Klar til jeres eget tilbud?", en: "Ready for your own quote?" }}
+        body={{
+          da: "Skriv antal og opgave, så får I et tilbud med de samme felter, udfyldt for jeres maskiner.",
+          en: "Write the number and the job, and you get a quote with the same fields, filled in for your machines.",
+        }}
+      />
     </>
   );
 }

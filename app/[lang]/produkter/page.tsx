@@ -349,7 +349,14 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
 
       <FactNote lang={lang} ids={["windows11Requirements", "windows10Eol"]} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Skal vi skaffe udstyret?", en: "Shall we source the equipment?" }}
+        body={{
+          da: "Skriv antal og opgave, også hvis I ikke kender modellen, så sender vi et skriftligt tilbud.",
+          en: "Write the number and the job, even if you do not know the model, and we send a written quote.",
+        }}
+      />
     </>
   );
 }

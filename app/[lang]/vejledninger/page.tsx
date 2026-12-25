@@ -406,7 +406,14 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
           used to sit above it, saying "write to us" one screen before the band
           said it again, and the six sources every guide already cites were
           listed here a second time; each guide keeps its own. */}
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Vil I hellere have det gjort?", en: "Rather have it done for you?" }}
+        body={{
+          da: "Fortæl os, hvilke maskiner I har, og hvad der skal ske, så vender vi tilbage med et forslag.",
+          en: "Tell us which machines you have and what needs doing, and we will come back with a proposal.",
+        }}
+      />
     </>
   );
 }

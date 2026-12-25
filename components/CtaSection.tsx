@@ -6,13 +6,13 @@ import { ui } from "@/lib/nav";
 
 const copy = {
   da: {
-    title: "Lad os finde den rigtige løsning til jer",
-    body: "Fortæl os om jeres situation, så vender vi tilbage med et forslag – uforpligtende og uden salgstale.",
+    title: "Fortæl os, hvad I skal bruge",
+    body: "Skriv antal og opgave, også uden et modelnavn, så vender vi tilbage med et skriftligt forslag – uforpligtende og uden salgstale.",
     write: "Skriv til os",
   },
   en: {
-    title: "Let us find the right solution for you",
-    body: "Tell us about your situation and we will come back with a concrete proposal — no obligation and no sales pitch.",
+    title: "Tell us what you need",
+    body: "Write the number and the job, even without a model name, and we will come back with a written proposal — no obligation and no sales pitch.",
     write: "Write to us",
   },
 } satisfies Record<Lang, Record<string, string>>;
@@ -58,7 +58,22 @@ const taskCopy: Record<
  * over a blue key light, at the foot of every page, was the most generated
  * thing on the site.
  */
-export default function CtaSection({ lang, intent = "purchase" }: { lang: Lang; intent?: Intent }) {
+/*
+ * A page may say its own closing line (round 39). The same "Lad os finde den
+ * rigtige løsning til jer" stood at the foot of eleven templates, and a
+ * sentence repeated word for word on every page is the template showing.
+ */
+export default function CtaSection({
+  lang,
+  intent = "purchase",
+  title,
+  body,
+}: {
+  lang: Lang;
+  intent?: Intent;
+  title?: Localized;
+  body?: Localized;
+}) {
   const c = copy[lang];
   const task = intent === "purchase" ? null : taskCopy[intent];
 
@@ -68,10 +83,10 @@ export default function CtaSection({ lang, intent = "purchase" }: { lang: Lang; 
         <div className="glass-band flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
           <div className="max-w-2xl">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
-              {task?.title[lang] ?? c.title}
+              {title?.[lang] ?? task?.title[lang] ?? c.title}
             </h2>
             <p className="mt-3 text-base leading-[1.65] text-paper/75">
-              {task?.body[lang] ?? c.body}
+              {body?.[lang] ?? task?.body[lang] ?? c.body}
             </p>
           </div>
           <div className="flex flex-none flex-col gap-1 sm:flex-row sm:items-center sm:gap-5">

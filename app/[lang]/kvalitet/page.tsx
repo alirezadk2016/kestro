@@ -384,7 +384,14 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
 
       <FactNote lang={lang} ids={["dkWarranty", "repairDirective"]} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Vil I have standen på skrift?", en: "Want the condition in writing?" }}
+        body={{
+          da: "Skriv antal og opgave, så står grad, batteritilstand og konfiguration i tilbuddet, før I siger ja.",
+          en: "Write the number and the job, and the grade, battery health and configuration are in the quote before you say yes.",
+        }}
+      />
     </>
   );
 }

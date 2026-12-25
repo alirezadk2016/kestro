@@ -120,7 +120,7 @@ export default function HubSearch({ lang, total }: { lang: Lang; total: number }
           </button>
         )}
       </div>
-      <p aria-live="polite" className="mt-3 text-[13px] leading-5 text-paper/75 empty:mt-0">
+      <p aria-live="polite" className="mt-3 text-[13px] leading-5 tabular-nums text-paper/75 empty:mt-0">
         {searching &&
           (shown > 0 ? (
             c.shown(shown, total)

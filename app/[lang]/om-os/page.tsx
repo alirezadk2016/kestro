@@ -189,7 +189,14 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
       />
 
       {/* TeamSection introduces them a screen above; twice is noise. */}
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Vil I tale med os?", en: "Want to talk to us?" }}
+        body={{
+          da: "Skriv, hvad I skal bruge, så svarer en af os med et forslag – uforpligtende og uden salgstale.",
+          en: "Write what you need, and one of us answers with a proposal — no obligation and no sales pitch.",
+        }}
+      />
     </>
   );
 }

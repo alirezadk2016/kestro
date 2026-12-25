@@ -248,7 +248,14 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
 
       <FactNote lang={lang} ids={["windows11Requirements"]} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Står modellen ikke på listen?", en: "Is the model not on the list?" }}
+        body={{
+          da: "Skriv, hvad I leder efter, så ser vi, om den kan skaffes, og sender et tilbud.",
+          en: "Write what you are looking for, and we check whether it can be sourced and send a quote.",
+        }}
+      />
     </>
   );
 }

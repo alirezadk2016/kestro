@@ -263,7 +263,14 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
           this is what the levels of "reset" actually are. */}
       <FactNote lang={lang} ids={["nistSanitization"]} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Hvilken del skal vi tage os af?", en: "Which part shall we take on?" }}
+        body={{
+          da: "Beskriv opgaven, fra indkøb til klargøring eller opkøb af det gamle, så sender vi et forslag.",
+          en: "Describe the job, from sourcing to preparation or buying back the old equipment, and we send a proposal.",
+        }}
+      />
     </>
   );
 }

@@ -615,7 +615,17 @@ export default async function CategoryPage(props: {
       {/* Windows sources only on the categories that run it. */}
       <FactNote lang={lang} ids={categorySources(category)} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{
+          da: `Skal vi finde ${category.name.da.charAt(0).toLowerCase()}${category.name.da.slice(1)} til jer?`,
+          en: `Shall we find ${category.name.en.charAt(0).toLowerCase()}${category.name.en.slice(1)} for you?`,
+        }}
+        body={{
+          da: "Skriv antal og opgave, så skaffer vi udstyret til ordren og sender et skriftligt tilbud.",
+          en: "Write the number and the job, and we source the equipment for the order and send a written quote.",
+        }}
+      />
     </>
   );
 }

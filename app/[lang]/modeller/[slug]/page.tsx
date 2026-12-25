@@ -604,7 +604,21 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
           does not run Windows 11 and has no business citing its requirements. */}
       <FactNote lang={lang} ids={modelSources(model)} />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: `Vil I have et tilbud på ${model.name}?`, en: `Want a quote for the ${model.name}?` }}
+        body={
+          model.category === "baerbare-computere"
+            ? {
+                da: "Skriv antal, konfiguration og ønsket tastatur, så sender vi et skriftligt tilbud med standen pr. maskine.",
+                en: "Write the number, configuration and keyboard you want, and we send a written quote with the condition of each machine.",
+              }
+            : {
+                da: "Skriv antal og konfiguration, så sender vi et skriftligt tilbud med standen pr. enhed.",
+                en: "Write the number and configuration, and we send a written quote with the condition of each unit.",
+              }
+        }
+      />
     </>
   );
 }

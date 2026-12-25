@@ -149,7 +149,14 @@ export default async function MaskinenPage(props: { params: Promise<{ lang: Lang
         })}
       />
 
-      <CtaSection lang={lang} />
+      <CtaSection
+        lang={lang}
+        title={{ da: "Vil I have en maskine, der kan opgraderes?", en: "Want a machine you can upgrade?" }}
+        body={{
+          da: "Skriv opgaven, så foreslår vi modeller, hvor RAM og SSD kan skiftes, og sender et tilbud.",
+          en: "Write the job, and we suggest models where the memory and SSD can be changed, and send a quote.",
+        }}
+      />
     </>
   );
 }

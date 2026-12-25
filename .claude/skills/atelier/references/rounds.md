@@ -1405,3 +1405,42 @@ The eight templates round 36 changed, shot and inspected at 1920. Nothing
 alone, nothing orphaned; the hub's "empty half" is its header's left grid
 column measured on its own, with the search panel filling the right. The
 loop stopped here: a fourth pass would find nothing a reader notices.
+
+## Round 39 (25 December 2026): Hallmark's audit as a second pair of eyes
+
+Hallmark's `audit` verb over the public templates, its anti-pattern list
+read against the code and rounds 36–37's screenshots, with CLAUDE.md as
+the brief (one family, navy, one blue, no glow, real photographs).
+
+Fixed:
+1. **Default-attractor sameness in the closing band**: "Lad os finde den
+   rigtige løsning til jer" and the same body stood word for word at the
+   foot of eleven templates. `CtaSection` takes a page's own `title` and
+   `body`; ten templates now say their own line (the category names its
+   equipment, a model page names the model and asks for a keyboard only on
+   a laptop, the models list asks whether the model is missing, the hub
+   offers to do it for the reader), and the default for the rest is
+   concrete: "Fortæl os, hvad I skal bruge", number and job, even without a
+   model name.
+2. **A live count without tabular figures**: the hub search's "X af 24
+   vises" changed width as one typed.
+
+Reported, not changed:
+- **Moving content with no lasting pause** (WCAG 2.2.2): the phone's fact
+  strip runs by itself and only stops while held, focused or under reduced
+  motion. A pause control changes the front page's first screen, which is
+  the owner's to decide.
+- **The footer is Hallmark's "AI footer"** (link columns, social row,
+  copyright tail). The site has a real sitemap, and the legal links, their
+  rels and the English line are load-bearing; a different shape is a
+  larger redesign for the owner to ask for.
+- **Mixed icon weights**: lucide's 2px chevrons beside CraftMark's 1.5px
+  marks. Minor.
+- **The services tiles' prompt shows on hover only** with a mouse; the
+  whole tile is the link and its title names it. Minor.
+
+Checked and clean: no `transition-all`, press feedback at 0.96, headings
+balanced and body text pretty site-wide, no italic headings, no eyebrows
+on every section, no glow, no invented metrics, no re-drawn chrome, no
+`100vw` widths or `z-index: 9999`, tabular figures in the catalogue and
+price tables.
