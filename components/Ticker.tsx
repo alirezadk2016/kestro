@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /*
  * A row that runs by itself on a phone and stops under a finger.
@@ -21,8 +21,16 @@ import { useEffect, useRef, type ReactNode } from "react";
  * Without JavaScript the same markup is a plain horizontal scroller, so
  * every fact is still reachable with a swipe. With reduced motion it never
  * moves on its own and is still draggable. It also stands still while it is
- * off screen, while the tab is hidden, and while anything inside has focus,
- * which is the pause a keyboard user gets.
+ * off screen, while the tab is hidden, and while anything inside has focus.
+ *
+ * A button beside it stops it until it is pressed again (25 December 2026,
+ * the owner's choice after Hallmark's audit): content that moves by itself
+ * for more than five seconds needs a way to pause it that lasts (WCAG
+ * 2.2.2), and a hold that ends when the finger lifts is not one. While it is
+ * paused the row can still be dragged and thrown. The button exists only
+ * where the row moves: with JavaScript, below md, and never under reduced
+ * motion. Its two icons cross-fade, so the change is seen as well as heard
+ * in the label.
  */
 const SPEED = 32; // px per second, leftward
 const RESUME_AFTER = 1200; // ms of stillness after a release before it runs again
@@ -30,12 +38,19 @@ const RESUME_AFTER = 1200; // ms of stillness after a release before it runs aga
 export default function Ticker({
   children,
   className = "",
+  pauseLabel,
+  playLabel,
 }: {
   children: ReactNode;
   className?: string;
+  pauseLabel: string;
+  playLabel: string;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     const view = viewport.current;
@@ -87,7 +102,14 @@ export default function Ticker({
         } else {
           velocity = 0;
           const resting = now - releasedAt < RESUME_AFTER;
-          if (!calm.matches && inView && !focused && !resting && !document.hidden) {
+          if (
+            !pausedRef.current &&
+            !calm.matches &&
+            inView &&
+            !focused &&
+            !resting &&
+            !document.hidden
+          ) {
             offset -= SPEED * dt;
           }
         }
@@ -157,6 +179,7 @@ export default function Ticker({
     });
 
     const start = () => {
+      setLive(true);
       view.dataset.ticking = "";
       paint();
       previous = performance.now();
@@ -173,6 +196,7 @@ export default function Ticker({
     };
 
     const stop = () => {
+      setLive(false);
       delete view.dataset.ticking;
       cancelAnimationFrame(frame);
       row.style.transform = "";
@@ -197,11 +221,56 @@ export default function Ticker({
     };
   }, []);
 
+  const toggle = () => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  };
+
+  const icon = (shown: boolean) =>
+    `absolute inset-0 grid place-items-center transition-[opacity,transform,filter] duration-200 [transition-timing-function:cubic-bezier(0.2,0,0,1)] ${
+      shown ? "scale-100 opacity-100 blur-0" : "scale-[0.25] opacity-0 blur-[4px]"
+    }`;
+
   return (
-    <div ref={viewport} className={`ticker md:contents ${className}`}>
-      <div ref={track} className="flex w-max will-change-transform md:contents">
-        {children}
+    <div className={`flex items-center md:contents ${className}`}>
+      <div ref={viewport} className="ticker min-w-0 flex-1 md:contents">
+        <div ref={track} className="flex w-max will-change-transform md:contents">
+          {children}
+        </div>
       </div>
+      {live && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={paused ? playLabel : pauseLabel}
+          className="plate-sm relative mr-3 size-11 flex-none rounded-full text-paper/85 transition-[box-shadow,background-color,color,transform] duration-200 hover:text-paper active:scale-[0.96] motion-reduce:hidden md:hidden"
+        >
+          <span aria-hidden="true" className={icon(!paused)}>
+            <svg
+              viewBox="0 0 16 16"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            >
+              <path d="M5.5 3.5v9M10.5 3.5v9" />
+            </svg>
+          </span>
+          <span aria-hidden="true" className={icon(paused)}>
+            <svg
+              viewBox="0 0 16 16"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            >
+              <path d="M5 3.6v8.8a.6.6 0 0 0 .92.5l6.9-4.4a.6.6 0 0 0 0-1L5.92 3.1A.6.6 0 0 0 5 3.6Z" />
+            </svg>
+          </span>
+        </button>
+      )}
     </div>
   );
 }

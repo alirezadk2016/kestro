@@ -1444,3 +1444,18 @@ balanced and body text pretty site-wide, no italic headings, no eyebrows
 on every section, no glow, no invented metrics, no re-drawn chrome, no
 `100vw` widths or `z-index: 9999`, tabular figures in the catalogue and
 price tables.
+
+Follow-up the same day (the owner chose "a pause button"):
+- **The phone's fact strip has a pause that lasts.** A 44px round
+  `plate-sm` button beside the row ("Sæt rækken på pause" / "Start rækken
+  igen"; "Pause the row" / "Play the row"), its pause and play marks
+  cross-fading at 1.5 stroke. It exists only where the row moves: with
+  JavaScript, below md, never under reduced motion. Paused, the row still
+  drags. `site-ux.mjs` checks it moves, holds, runs again, and is gone
+  under reduced motion and at 1440.
+- **Rounded controls kept their corners only until focused.** The ring's
+  4px corner for bare links (round 26) sat after the utilities, and
+  `:focus-visible` weighs as much as a class, so every rounded button,
+  the gallery frame and the menu button turned 4px under a keyboard. The
+  radius now lives in the base layer; 26 rounded controls on a model page
+  keep theirs, a bare link still gets 4px.

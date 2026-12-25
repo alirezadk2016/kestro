@@ -136,7 +136,10 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
        lengths. */
     <div className="relative z-10 shrink-0 border-y border-white/10 bg-ink-950/90">
       <Container className="max-md:px-0">
-        <Ticker>
+        <Ticker
+          pauseLabel={lang === "da" ? "Sæt rækken på pause" : "Pause the row"}
+          playLabel={lang === "da" ? "Start rækken igen" : "Play the row"}
+        >
           <ul className="flex py-4 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-6 md:py-8 lg:grid-cols-5 lg:gap-x-8">
             {list(true)}
           </ul>

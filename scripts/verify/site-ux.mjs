@@ -151,6 +151,59 @@ export async function verifySiteUx(browser, base, fail) {
 
   try {
     for (const language of ["da", "en"]) {
+      /* The phone's fact strip runs by itself, so it carries a pause that
+         lasts (WCAG 2.2.2): the row moves, holds still once paused, runs
+         again on play, and the button exists only where the row moves. */
+      await scenario(
+        `phone ticker pause ${language}`,
+        { reducedMotion: "no-preference" },
+        async (page) => {
+          const [pause, play] =
+            language === "da"
+              ? ["Sæt rækken på pause", "Start rækken igen"]
+              : ["Pause the row", "Play the row"];
+          await visit(page, language === "da" ? "/" : "/en");
+          const control = page.getByRole("button", { name: pause, exact: true });
+          await control.scrollIntoViewIfNeeded();
+          await target(control, "the ticker's pause button");
+          const row = page.locator(".ticker[data-ticking] > div");
+          const width = await row
+            .locator("ul")
+            .first()
+            .evaluate((list) => list.offsetWidth);
+          const offset = () =>
+            row.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m41);
+          const moved = (from, to) => (((from - to) % width) + width) % width;
+          let before = await offset();
+          await page.waitForTimeout(700);
+          assert.ok(moved(before, await offset()) > 5, "the row runs by itself on a phone");
+          await control.click();
+          const resume = page.getByRole("button", { name: play, exact: true });
+          await resume.waitFor();
+          before = await offset();
+          await page.waitForTimeout(900);
+          assert.ok(Math.abs((await offset()) - before) < 1, "the row holds still once paused");
+          await resume.click();
+          await control.waitFor();
+          before = await offset();
+          await page.waitForTimeout(700);
+          assert.ok(moved(before, await offset()) > 5, "the row runs again after play");
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          assert.equal(
+            await control.isVisible(),
+            false,
+            "no pause button under reduced motion, where the row never moves",
+          );
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.waitForFunction(() => !document.querySelector(".ticker[data-ticking]"));
+          assert.equal(
+            await page.getByRole("button", { name: pause, exact: true }).count(),
+            0,
+            "no pause button from md, where the facts are a still grid",
+          );
+        },
+      );
       await scenario(`drawer search return focus ${language}`, {}, async (page) => {
         await visit(page, language === "da" ? "/kontakt" : "/en/contact");
         const header = page.locator("body > header");

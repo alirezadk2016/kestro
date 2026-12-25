@@ -220,9 +220,18 @@ body {
 /* A ring with a corner (round 26, 23 December 2026). Links and bare
    buttons have no radius, so their ring was a hard square hugging the
    breadcrumb and the menu's chevron, beside the buttons' rounded rings.
-   `:where` weighs nothing: anything with its own radius keeps it. */
+   The radius lives in the base layer (25 December 2026): `:where` weighs
+   nothing, but `:focus-visible` itself weighs as much as a class, and this
+   rule came after the utilities, so every rounded button, the gallery and
+   the round pause button lost their corners to 4px the moment a keyboard
+   reached them. In the base layer anything with its own radius keeps it. */
+@layer base {
+  :where(a, button, summary, [tabindex]):focus-visible {
+    border-radius: 4px;
+  }
+}
+
 :where(a, button, summary, [tabindex]):focus-visible {
-  border-radius: 4px;
   outline-offset: 3px;
 }
 
