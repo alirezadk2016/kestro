@@ -562,7 +562,7 @@ export const guides: Guide[] = [
             en: "Start with roles, applications and accessories, not a particular model name. Record how many people work at a desk, travel or use demanding applications. One shared minimum specification may simplify management, but a developer and a receptionist do not necessarily have the same needs.",
           },
           {
-            da: "Afprøv en repræsentativ maskine med jeres dockingstation, skærme, VPN og styringsværktøjer. Bed om alternativer, hvis den samme konfiguration ikke kan skaffes senere. Vurder også, om gammelt udstyr kan opgraderes, før alle arbejdspladser udskiftes.",
+            da: "Afprøv en repræsentativ maskine med virksomhedens dockingstation, skærme, VPN og styringsværktøjer. Bed om alternativer, hvis den samme konfiguration ikke kan skaffes senere. Vurder også, om gammelt udstyr kan opgraderes, før alle arbejdspladser udskiftes.",
             en: "Trial a representative machine with your dock, monitors, VPN and management tools. Ask about alternatives if the same configuration cannot be sourced later. Also assess whether existing equipment can be upgraded before replacing every workstation.",
           },
         ],
@@ -2119,7 +2119,7 @@ export const guides: Guide[] = [
       },
     ],
     closing: {
-      da: "Skal maskinen bruges i en virksomhed, laver vi den gennemgang for jer og skriver resultatet ned, før I betaler. Det er hele forskellen på at købe brugt og at gætte.",
+      da: "Skal maskinen bruges i en virksomhed, laver vi den gennemgang og skriver resultatet ned før betalingen. Det er hele forskellen på at købe brugt og at gætte.",
       en: "If the machine is for a company, we do that check for you and write down the result before you pay. That is the whole difference between buying used and guessing.",
     },
     related: [

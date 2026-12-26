@@ -284,8 +284,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) or AMD Ryzen 5/7 PRO 8040 — U and H series on Intel",
       },
       memory: {
-        da: "Op til 64 GB DDR5-5600 – to SODIMM-sokler på begge platforme",
-        en: "Up to 64 GB DDR5-5600 — two SODIMM slots on both platforms",
+        da: "Op til 64 GB DDR5-5600 – to SO-DIMM-sokler på begge platforme",
+        en: "Up to 64 GB DDR5-5600 — two SO-DIMM slots on both platforms",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -814,8 +814,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) — U and H series",
       },
       memory: {
-        da: "Op til 64 GB DDR5-5600 – to SODIMM-sokler",
-        en: "Up to 64 GB DDR5-5600 — two SODIMM slots",
+        da: "Op til 64 GB DDR5-5600 – to SO-DIMM-sokler",
+        en: "Up to 64 GB DDR5-5600 — two SO-DIMM slots",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -2518,8 +2518,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) or AMD Ryzen 3/5/7 PRO 7035 — U and H series on Intel",
       },
       memory: {
-        da: "Op til 64 GB DDR5 – to SODIMM-sokler, kan udvides",
-        en: "Up to 64 GB DDR5 — two SODIMM slots, expandable",
+        da: "Op til 64 GB DDR5 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 64 GB DDR5 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -2743,8 +2743,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) or AMD Ryzen 3/5/7 PRO 7035 — U and H series on Intel",
       },
       memory: {
-        da: "Op til 64 GB DDR5 – to SODIMM-sokler, kan udvides",
-        en: "Up to 64 GB DDR5 — two SODIMM slots, expandable",
+        da: "Op til 64 GB DDR5 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 64 GB DDR5 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -2965,8 +2965,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) or AMD Ryzen 3/5/7 7035 — also Ryzen 5 150 and Ryzen 7 170",
       },
       memory: {
-        da: "Op til 64 GB DDR5 – to SODIMM-sokler, kan udvides",
-        en: "Up to 64 GB DDR5 — two SODIMM slots, expandable",
+        da: "Op til 64 GB DDR5 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 64 GB DDR5 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "To M.2 NVMe-pladser (PCIe 4.0), op til 1 TB pr. disk – kan udskiftes",
@@ -3113,8 +3113,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7 (Series 1) or AMD Ryzen 3/5/7 7035 — also Ryzen 5 150 and Ryzen 7 170",
       },
       memory: {
-        da: "Op til 64 GB DDR5 – to SODIMM-sokler, kan udvides",
-        en: "Up to 64 GB DDR5 — two SODIMM slots, expandable",
+        da: "Op til 64 GB DDR5 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 64 GB DDR5 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "To M.2 NVMe-pladser (PCIe 4.0), op til 1 TB pr. disk – kan udskiftes",
@@ -3341,8 +3341,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7/9 (H series) or AMD Ryzen 5/7 PRO 8040HS — up to 16 cores on Intel",
       },
       memory: {
-        da: "Op til 96 GB DDR5-5600 – to SODIMM-sokler, kan udvides",
-        en: "Up to 96 GB DDR5-5600 — two SODIMM slots, expandable",
+        da: "Op til 96 GB DDR5-5600 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 96 GB DDR5-5600 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -3572,8 +3572,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core Ultra 5/7/9 (H series) — up to 16 cores",
       },
       memory: {
-        da: "Op til 96 GB DDR5-5600 – to SODIMM-sokler, kan udvides",
-        en: "Up to 96 GB DDR5-5600 — two SODIMM slots, expandable",
+        da: "Op til 96 GB DDR5-5600 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 96 GB DDR5-5600 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "Én M.2 2280 NVMe SSD (PCIe 4.0) op til 2 TB – kan udskiftes",
@@ -3722,8 +3722,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core i7/i9 (13th generation, H series) — up to 14 cores",
       },
       memory: {
-        da: "Op til 96 GB DDR5 – to SODIMM-sokler, kan udvides",
-        en: "Up to 96 GB DDR5 — two SODIMM slots, expandable",
+        da: "Op til 96 GB DDR5 – to SO-DIMM-sokler, kan udvides",
+        en: "Up to 96 GB DDR5 — two SO-DIMM slots, expandable",
       },
       storage: {
         da: "Én eller to M.2 2280 NVMe SSD'er (PCIe 4.0), op til 8 TB i alt – kan udskiftes",
@@ -4031,8 +4031,8 @@ export const lenovoBusinessModels: Model[] = [
         en: "Intel Core i5/i7/i9 (13th generation, HX series) or Core i7 (14th generation) — up to 24 cores",
       },
       memory: {
-        da: "Op til 192 GB DDR5 – fire SODIMM-sokler, op til 128 GB med ECC",
-        en: "Up to 192 GB DDR5 — four SODIMM slots, up to 128 GB with ECC",
+        da: "Op til 192 GB DDR5 – fire SO-DIMM-sokler, op til 128 GB med ECC",
+        en: "Up to 192 GB DDR5 — four SO-DIMM slots, up to 128 GB with ECC",
       },
       storage: {
         da: "To M.2 2280 NVMe SSD'er (PCIe 4.0), op til 8 TB i alt med RAID 0/1 – kan udskiftes",

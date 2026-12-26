@@ -257,7 +257,7 @@ export const services: Service[] = [
     slug: "nordisk-tilpasning",
     name: { da: "Nordisk tilpasning og software", en: "Nordic preparation and software" },
     h1: {
-      da: "Dansk eller norsk tastatur på din bærbare",
+      da: "Dansk eller norsk tastatur til jeres bærbare",
       en: "A Danish or Norwegian keyboard for your laptop",
     },
     metaTitle: {
@@ -265,7 +265,7 @@ export const services: Service[] = [
       en: "Danish and Norwegian laptop keyboards and setup | Kestro",
     },
     metaDescription: {
-      da: "Dansk eller norsk tastatur til din bærbare: afklar fysisk layout, taster og sprog i Windows. Send dine krav, og få svar om tilpasning af din egen pc.",
+      da: "Dansk eller norsk tastatur til jeres bærbare: afklar fysisk layout, taster og sprog i Windows. Send jeres krav, og få svar om tilpasning af maskinerne.",
       en: "Need Danish or Norwegian keys on your laptop? Check the printed layout and Windows options. Send us your details to discuss a keyboard that fits.",
     },
     summary: {

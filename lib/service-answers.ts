@@ -130,7 +130,7 @@ export const serviceAnswers: Record<string, ServiceAnswers> = {
           en: "Is it a physical keyboard swap or a setting?",
         },
         answer: {
-          da: "Et fysisk skift ændrer de trykte tegn på tasterne. En indstilling ændrer indtastningssproget, men ikke selve tastaturet. Angiv, hvilken løsning du ønsker, og få bekræftet kompatibilitet og pris, før der aftales et skift.",
+          da: "Et fysisk skift ændrer de trykte tegn på tasterne. En indstilling ændrer indtastningssproget, men ikke selve tastaturet. Angiv, hvilken løsning I ønsker, og få bekræftet kompatibilitet og pris, før der aftales et skift.",
           en: "A physical replacement changes the printed key labels. A setting changes the input language, not the keyboard itself. Specify the solution you want and confirm compatibility and price before agreeing a replacement.",
         },
       },

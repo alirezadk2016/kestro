@@ -59,7 +59,7 @@ const copy = {
     overstockBody1:
       "We also buy equipment that never reached a customer: returns, demo units, goods from a cancelled order or models that never sold. It loses value every month it stands still.",
     overstockBody2:
-      "We find the buyer first, so the goods never sit in a warehouse of ours. That is why we can also take batches an ordinary buyer would turn down. Write the models, quantity and condition in the message below – a list is fine – and we will tell you honestly whether we can place it — and what it is realistically worth.",
+      "We find the buyer first, so the goods never sit in a warehouse of ours. That is why we can also take batches an ordinary buyer would turn down. Write the models, quantity and condition in the message below (a list is fine), and we will tell you honestly whether we can place it — and what it is realistically worth.",
     formTitle: "Tell us what you have",
     formBody: "Fill in the form and we will come back with a valuation.",
   },

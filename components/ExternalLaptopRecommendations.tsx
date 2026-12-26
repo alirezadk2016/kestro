@@ -27,7 +27,7 @@ const copy = {
       "Vi planlægger et eget udvalg af erhvervsbærbare med fokus på konkurrencedygtige priser. Sortiment, pris og tidspunkt er endnu ikke fastlagt.",
   },
   en: {
-    heading: "Our recommendations – buy elsewhere",
+    heading: "Our recommendations — buy elsewhere",
     lead: "Two models to start with. Compare the configuration, then check the retailer’s current price.",
     photoNote:
       "Model photos, not the retailer’s individual units. Keyboard layout and condition may differ from the pictures.",

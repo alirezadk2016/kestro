@@ -45,7 +45,7 @@ const copy = {
   da: {
     breadcrumb: "Reparation",
     does: "Hvad gør vi?",
-    needs: "Hvad skal vi bruge fra jer?",
+    needs: "Hvad skal vi bruge fra dig?",
     bands: "Hvor lav må batteriprocenten være?",
     howTo: "Hvordan tjekker jeg selv mit batteri?",
     more: "Andre reparationer",

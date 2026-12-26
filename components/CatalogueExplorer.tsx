@@ -1016,7 +1016,7 @@ export default function CatalogueExplorer({
                     title={credit.title}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    aria-label={`${credit.author} — ${da ? "fotokilde, åbner i en ny fane" : "photo source, opens in a new tab"}`}
+                    aria-label={`${credit.author}${da ? " – fotokilde, åbner i en ny fane" : " — photo source, opens in a new tab"}`}
                     className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300"
                   >
                     {credit.author}
@@ -1025,7 +1025,7 @@ export default function CatalogueExplorer({
                     href={credit.licenceUrl}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    aria-label={`${licenceLabel(credit.licence, lang)} — ${da ? "licens, åbner i en ny fane" : "licence, opens in a new tab"}`}
+                    aria-label={`${licenceLabel(credit.licence, lang)}${da ? " – licens, åbner i en ny fane" : " — licence, opens in a new tab"}`}
                     className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300"
                   >
                     {licenceLabel(credit.licence, lang)}

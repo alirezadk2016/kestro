@@ -373,8 +373,8 @@ export const retailLinks: Record<string, RetailLink[]> = {
       url: "https://www.refurbed.dk/search/?query=Lenovo+ThinkPad+X1+Carbon+Gen+10",
       condition: "used",
       note: {
-        da: 'Refurbished X1 Carbon Gen 10 i flere konfigurationer, på refurbed skrevet G10 – enkelte titler skriver "Kulstof" for Carbon. Søgningen viser også andre generationer af X1 Carbon',
-        en: 'Refurbished X1 Carbon Gen 10 in several configurations, listed by refurbed as G10 — some titles say "Kulstof", Danish for Carbon. The search also shows other X1 Carbon generations',
+        da: "Refurbished X1 Carbon Gen 10 i flere konfigurationer, på refurbed skrevet G10 – enkelte titler skriver »Kulstof« for Carbon. Søgningen viser også andre generationer af X1 Carbon",
+        en: "Refurbished X1 Carbon Gen 10 in several configurations, listed by refurbed as G10 — some titles say “Kulstof”, Danish for Carbon. The search also shows other X1 Carbon generations",
       },
       checkedOn: "2026-11-14",
     },

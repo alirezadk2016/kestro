@@ -128,8 +128,8 @@ export default function ModelGallery({
             {da ? "Referencefoto" : "Reference photo"}: {item.credit.author}
             {item.credit.title && (
               <span className="sr-only" lang={titleLang(item.credit)}>
-                {" "}
-                — {item.credit.title}
+                {da ? " – " : " — "}
+                {item.credit.title}
               </span>
             )}
           </a>
