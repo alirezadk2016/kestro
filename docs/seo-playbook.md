@@ -2219,3 +2219,37 @@ PC page had no article links at all.
   standardisation articles (desktops), and the two-monitor guide, which
   now says a desktop usually has the outputs itself.
 
+
+## Search Console, week of 18 December — read 26 December 2026
+
+Rule 14, compared with the week before. The figures stay out of this public
+file; the owner has them in the report.
+
+- **Lower on the whole, and mostly the season.** It is Christmas week.
+  Denmark's impressions fell by about a fifth and its clicks a little;
+  abroad fell further, nearly all of it the English "HDD or SSD" guide
+  slipping about two places (still the page seen most, almost all of it
+  outside Denmark). The model pages and the Danish guides kept their
+  positions on fewer searches. No page is changed for a holiday week.
+- **Denmark's average position looks worse for a good reason.** Denmark
+  now sees the site on more searches far down: "reparation af ekstern
+  harddisk" and its spellings on `/reparation` (around 40–65), "langsom
+  computer" on the Danish slow-computer guide (around 80),
+  `/flaadeloesninger` and `/saelg-til-os` (40–70). New impressions deep in
+  the results pull the average down; no place was lost.
+- **"Reparation af ekstern harddisk"** (four spellings, the repair search
+  seen most this week) lands on `/reparation`, which offers no such
+  service. Rule 1 gives the intent a page of its own only if Kestro
+  repairs external drives or recovers data, and that is the owner's to
+  say. Until then nothing is added: no page without a real answer.
+- **"langsom pc" and "langsom computer"** still reach the English guide
+  higher than the Danish one. As on 21 December, the pair is hreflang, not
+  cannibalisation. Read it again in two weeks.
+- **Old English addresses with Danish slugs**
+  (`/en/repairs/tastaturskift-og-nordisk-layout`,
+  `/en/knowledge/opgrader-ram-i-baerbar`) still appear. Both answer 301 to
+  their English addresses; Google drops them by itself.
+- **The three articles of 24 December** are in the live sitemap and not in
+  the results yet: two days is too early.
+- **Irrelevant:** "stationære rotorknusere" on the desktop category.
+- **Changed this week:** nothing on the pages.
