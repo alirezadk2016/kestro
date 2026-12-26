@@ -92,7 +92,7 @@ export default async function RepairPage(props: Params) {
     ? related.map((r) => repairs.find((x) => x.slug === r)).filter((r): r is Repair => !!r)
     : repairs.filter((r) => r.slug !== slug).slice(0, 4);
   const sources = repairSources(repair);
-  const updated = pageUpdated("/reparation/[slug]");
+  const updated = repair.dates?.modified ?? pageUpdated("/reparation/[slug]");
   const pagePath = `/reparation/${repair.slug}`;
   const pageUrl = `${SITE_ORIGIN}${localePath(pagePath, lang)}`;
   const serviceId = `${pageUrl}#service`;
@@ -126,6 +126,7 @@ export default async function RepairPage(props: Params) {
         description={repair.metaDescription[lang]}
         sources={sources}
         primaryEntityId={serviceId}
+        contentDates={repair.dates}
       />
 
       <script
@@ -260,9 +261,9 @@ export default async function RepairPage(props: Params) {
         <section className="py-10 sm:py-20">
           <Container>
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
-              {c.howTo}
+              {repair.howToTitle?.[lang] ?? c.howTo}
             </h2>
-            <div className="mt-8 grid max-w-4xl gap-4 sm:grid-cols-2 sm:gap-6">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6">
               {repair.howTo.map((block) => (
                 <div key={block.heading.da} className="plate p-5 sm:p-6">
                   <h3 className="font-display text-lg font-bold tracking-tight text-paper">
@@ -330,7 +331,12 @@ export default async function RepairPage(props: Params) {
 
       {sources.length > 0 && <FactNote lang={lang} ids={sources} />}
 
-      <CtaSection lang={lang} intent="repair" />
+      <CtaSection
+        lang={lang}
+        intent="repair"
+        title={repair.closing?.title}
+        body={repair.closing?.body}
+      />
     </>
   );
 }

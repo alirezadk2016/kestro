@@ -2253,3 +2253,37 @@ file; the owner has them in the report.
   the results yet: two days is too early.
 - **Irrelevant:** "stationære rotorknusere" on the desktop category.
 - **Changed this week:** nothing on the pages.
+
+## A repair page for external hard drives — 26 December 2026
+
+The week's reading found "reparation af ekstern harddisk" and three other
+spellings landing on `/reparation`, which named no such service. The owner
+confirmed the same day that Kestro repairs external drives and rescues
+their data, so the intent got its own page (rule 1):
+`/reparation/ekstern-harddisk`, English `/repairs/external-hard-drive`.
+
+- **Rules 5 and 8.** Title "Reparation af ekstern harddisk og redning af
+  data | Kestro" (58 characters, 513 px), English 51 and 448 px;
+  descriptions 146 characters, 843 and 850 px; the H1 is the primary
+  keyword; the address is the repair prefix and the keyword, set once.
+- **Rule 11, a repair page's structure.** The answer first (where the
+  fault is found, and that the price and an honest answer come before the
+  work), what we do, what we need, two short lists for before the drive is
+  handed in (a drive that clicks; a drive the computer cannot see), and
+  the questions people ask (a clicking drive, Windows asking to format it,
+  the price, private customers).
+- **Nothing promised.** No price, no time, no rate of success, and no
+  claim that data can always be saved: the page says the answer comes
+  after the drive has been looked at.
+- **Rule 12.** Its knowledge graph is in `docs/seo-knowledge-graph.json`,
+  covered 100%.
+- **Rule 9.** The hub lists it under "Hardware og tastatur"; the
+  troubleshooting and data-migration pages link to it, and it links to
+  them, the memory and SSD page and spare parts.
+- **Dates.** The repair template is dated as one route in
+  `lib/page-dates.json`, so this page carries its own (`dates` in
+  `lib/repairs.ts`), shown, published in its schema and given as its
+  sitemap lastmod. The commit carries `Page-Dates: skip`, so the other
+  repair pages, whose words did not change, keep theirs.
+- **Waits on the owner:** "Request indexing" for the page in Search
+  Console. The morning job sends it to IndexNow by itself.

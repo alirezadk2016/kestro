@@ -121,6 +121,7 @@ export const englishPath: Record<string, string> = {
   "/reparation/windows-installation": "/repairs/windows-installation",
   "/reparation/software-og-licenser": "/repairs/software-and-licences",
   "/reparation/ny-opsaetning-og-dataflytning": "/repairs/setup-and-data-transfer",
+  "/reparation/ekstern-harddisk": "/repairs/external-hard-drive",
   "/reparation/fejlfinding": "/repairs/fault-diagnosis",
   "/reparation/samling-af-pc": "/repairs/pc-building",
   "/reparation/klargoering-af-brugt-udstyr": "/repairs/preparing-used-equipment",

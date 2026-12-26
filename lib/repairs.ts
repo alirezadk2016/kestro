@@ -59,6 +59,17 @@ export type Repair = {
   /** Battery only: how to read a percentage, and how to find one. */
   bands?: RepairBand[];
   bandsNote?: Localized;
+  /** The heading over `howTo`, where it is not the battery's question. */
+  howToTitle?: Localized;
+  /** The closing band's own line, where "the computer" is the wrong object. */
+  closing?: { title: Localized; body: Localized };
+  /**
+   * A page's own dates, where they are not the template's. lib/page-dates.json
+   * dates /reparation/[slug] as one route, so a page added after the template's
+   * last change would show that day as its "Opdateret" and publish it as its
+   * datePublished. A page added later carries the day it was written.
+   */
+  dates?: { published: string; modified: string };
   /** A practical guide that lets the reader measure the problem first. */
   tool?: { href: string; label: Localized };
   howTo?: { heading: Localized; steps: Localized[] }[];
@@ -562,6 +573,106 @@ export const repairs: Repair[] = [
     ],
   },
   {
+    /* Added 26 December 2026: the owner confirmed Kestro repairs external
+       hard drives and rescues their data. "Reparation af ekstern harddisk"
+       and its spellings were the repair search seen most that week, and
+       they landed on /reparation, which named no such service. Nothing here
+       promises that data can be saved: the page says how the fault is
+       found, and that the answer comes before the work. */
+    slug: "ekstern-harddisk",
+    mark: "parts",
+    dates: { published: "2026-12-26", modified: "2026-12-26" },
+    name: { da: "Reparation af ekstern harddisk", en: "External hard drive repair" },
+    metaTitle: {
+      /* Measured: 58 ch, 513 px; 51 ch, 448 px. */
+      da: "Reparation af ekstern harddisk og redning af data | Kestro",
+      en: "External hard drive repair and data rescue | Kestro",
+    },
+    metaDescription: {
+      /* Measured: 146 ch, 843 px; 146 ch, 850 px. */
+      da: "Reparation af ekstern harddisk: vi finder ud af, om fejlen sidder i stik, kabel, kabinet eller selve drevet, og du får en pris, før vi går i gang.",
+      en: "External hard drive repair: we find out whether the fault is in the connector, cable, enclosure or the drive itself, and price it before we start.",
+    },
+    summary: {
+      da: "Kan computeren ikke se drevet, eller klikker det? Vi finder fejlen og siger, hvad der kan reddes.",
+      en: "Is the drive not recognised, or does it click? We find the fault and tell you what can be saved.",
+    },
+    answer: {
+      da: "Reparation af en ekstern harddisk begynder med at finde ud af, hvor fejlen sidder: i stikket, kablet og kabinettet eller i selve drevet. Sidder den udenom, kan drevet indeni sagtens være helt, og så kan dataene læses direkte fra det. Du får en pris, før vi går i gang, og et ærligt svar, hvis dataene ikke kan reddes.",
+      en: "External hard drive repair starts with finding where the fault is: in the connector, the cable and the enclosure, or in the drive itself. If it is outside the drive, the drive inside may well be intact, and the data can then be read straight from it. You get a price before we start, and an honest answer if the data cannot be saved.",
+    },
+    intro: {
+      da: "Et eksternt drev er en almindelig harddisk eller SSD i et kabinet med et lille print, der forbinder den til USB. Et knækket stik, et kabel, der er trådt på, eller et print, der er gået, gør drevet usynligt for computeren, selv om dataene stadig ligger på det. Klikker drevet, bipper det, eller snurrer det slet ikke op, er det derimod selve drevet, der fejler.",
+      en: "An external drive is an ordinary hard drive or SSD in an enclosure with a small board that connects it to USB. A broken connector, a cable that has been stepped on or a failed board makes the drive invisible to the computer, even though the data is still on it. If the drive clicks, beeps or does not spin up at all, it is the drive itself that is failing.",
+    },
+    does: [
+      {
+        da: "Vi finder ud af, om fejlen sidder i stik, kabel og kabinet eller i selve drevet, før vi går i gang.",
+        en: "We find out whether the fault is in the connector, cable and enclosure or in the drive itself before we start.",
+      },
+      {
+        da: "Er drevet indeni helt, læser vi det direkte og kopierer dine filer over på et andet drev.",
+        en: "If the drive inside is intact, we read it directly and copy your files to another drive.",
+      },
+      {
+        da: "Er selve drevet skadet, siger vi det og forklarer, hvad der kan lade sig gøre, før vi går videre.",
+        en: "If the drive itself is damaged, we say so and explain what can be done before we go further.",
+      },
+    ],
+    needs: [
+      {
+        da: "Mærke og model på drevet, og hvad der skete: et fald, en ny lyd, et kabel, der røg ud.",
+        en: "The drive's make and model, and what happened: a drop, a new noise, a cable that came out.",
+      },
+      {
+        da: "Hvilke mapper der er vigtigst, og om drevet er krypteret.",
+        en: "Which folders matter most, and whether the drive is encrypted.",
+      },
+    ],
+    howToTitle: { da: "Før du afleverer drevet", en: "Before you hand in the drive" },
+    closing: {
+      title: { da: "Skal vi se på drevet?", en: "Shall we look at the drive?" },
+      body: {
+        da: "Skriv mærke og model, og hvad der skete, i reparationsformularen, så afklarer vi næste skridt.",
+        en: "Write the make and model, and what happened, in the repair form, and we settle the next step.",
+      },
+    },
+    howTo: [
+      {
+        heading: {
+          da: "Hvis drevet klikker eller ikke snurrer op",
+          en: "If the drive clicks or does not spin up",
+        },
+        steps: [
+          {
+            da: "Tag stikket ud, og lad være med at prøve igen og igen. Hver ny start kan gøre skaden større.",
+            en: "Unplug it and stop trying again and again. Every new start can make the damage worse.",
+          },
+          {
+            da: "Skriv ned, hvad der skete lige før: et fald, et stød eller en ny lyd.",
+            en: "Write down what happened just before: a drop, a knock or a new noise.",
+          },
+        ],
+      },
+      {
+        heading: {
+          da: "Hvis computeren ikke kan se drevet",
+          en: "If the computer cannot see the drive",
+        },
+        steps: [
+          {
+            da: "Prøv et andet kabel og en anden USB-port, gerne på en anden computer.",
+            en: "Try another cable and another USB port, ideally on another computer.",
+          },
+          {
+            da: "Beder Windows dig formatere drevet, så sig nej. En formatering gør det sværere at hente filerne tilbage.",
+            en: "If Windows asks you to format the drive, say no. Formatting makes it harder to get the files back.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "fejlfinding",
     mark: "repair",
     name: { da: "Fejlfinding", en: "Troubleshooting" },
@@ -779,10 +890,21 @@ export const relatedRepairs: Record<string, string[]> = {
   "ny-opsaetning-og-dataflytning": [
     "windows-installation",
     "software-og-licenser",
-    "samling-af-pc",
+    "ekstern-harddisk",
     "klargoering-af-brugt-udstyr",
   ],
-  fejlfinding: ["rens-og-koeling", "windows-installation", "skaermskift", "ram-og-ssd-opgradering"],
+  "ekstern-harddisk": [
+    "ny-opsaetning-og-dataflytning",
+    "fejlfinding",
+    "ram-og-ssd-opgradering",
+    "reservedele-og-komponentskift",
+  ],
+  fejlfinding: [
+    "rens-og-koeling",
+    "windows-installation",
+    "ekstern-harddisk",
+    "ram-og-ssd-opgradering",
+  ],
   "samling-af-pc": [
     "ram-og-ssd-opgradering",
     "windows-installation",

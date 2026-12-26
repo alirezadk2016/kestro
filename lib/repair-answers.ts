@@ -236,6 +236,31 @@ const specific: Record<string, Extra> = {
     ],
     sources: [],
   },
+  "ekstern-harddisk": {
+    faqs: [
+      {
+        question: {
+          da: "Kan I redde data fra en harddisk, der klikker?",
+          en: "Can you rescue data from a hard drive that clicks?",
+        },
+        answer: {
+          da: "Det afhænger af skaden, og det ved vi først, når vi har haft drevet i hånden. En harddisk, der klikker, har som regel en mekanisk fejl, så sluk den og lad være med at starte den igen, før du har skrevet til os. Du får at vide, hvad der kan lade sig gøre, og hvad det koster, før vi går i gang.",
+          en: "It depends on the damage, and we only know once we have had the drive in hand. A hard drive that clicks usually has a mechanical fault, so switch it off and do not start it again before you have written to us. You are told what can be done, and what it costs, before we start.",
+        },
+      },
+      {
+        question: {
+          da: "Windows vil formatere drevet. Skal jeg sige ja?",
+          en: "Windows wants to format the drive. Should I say yes?",
+        },
+        answer: {
+          da: "Nej. En formatering skriver et nyt, tomt filsystem på drevet og gør det sværere at hente filerne tilbage. Vælg Annuller, tag drevet ud, og skriv til os.",
+          en: "No. Formatting writes a new, empty file system to the drive and makes it harder to get the files back. Choose Cancel, unplug the drive and write to us.",
+        },
+      },
+    ],
+    sources: [],
+  },
   fejlfinding: {
     faqs: [
       {

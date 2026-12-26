@@ -92,6 +92,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const repairRoutes: Route[] = repairs.map((repair) => ({
     path: `/reparation/${repair.slug}`,
+    /* A repair added after the template's last change carries its own day. */
+    ...(repair.dates ? { lastModified: repair.dates.modified } : {}),
   }));
 
   /*

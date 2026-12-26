@@ -239,6 +239,7 @@ Primært søgeord og title for hver dansk side. De engelske sider følger samme 
 | URL                                           | Primært søgeord             | Title nu                                                        | Title før                                          |
 | --------------------------------------------- | --------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
 | `/reparation/batteriskift`                    | batteriskift bærbar         | Batteriskift på bærbar: tjek batteritilstanden først \| Kestro  | Batteriskift til bærbar – tjek batteriets tilstand |
+| `/reparation/ekstern-harddisk`                | reparation af ekstern harddisk | Reparation af ekstern harddisk og redning af data \| Kestro | ny side 26.12.2026                                 |
 | `/reparation/fejlfinding`                     | computer starter ikke       | Computer starter ikke eller går ned? Fejlfinding \| Kestro      | Fejlfinding – maskinen starter ikke eller går ned  |
 | `/reparation/klargoering-af-brugt-udstyr`     | tjek af brugt computer      | Tjek af brugt computer: batteri, stand og opsætning \| Kestro   | Klargøring af brugt udstyr                         |
 | `/reparation/ny-opsaetning-og-dataflytning`   | flytte data til ny computer | Flyt data til ny computer – opsætning og dataflytning \| Kestro | Ny opsætning og flytning af data                   |
@@ -283,6 +284,7 @@ Primært søgeord og title for hver dansk side. De engelske sider følger samme 
 | --------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
 | `/reparation`                                 | computer reparation         | reparation af firmacomputere; pc reparation; reparation af bærbar; computer reparation aarhus |
 | `/reparation/batteriskift`                    | batteriskift bærbar         | udskift batteri i bærbar; skift batteri bærbar                                                |
+| `/reparation/ekstern-harddisk`                | reparation af ekstern harddisk | reparere ekstern harddisk; ekstern harddisk reparation; reperation af ekstern harddisk (stavefejl) |
 | `/reparation/fejlfinding`                     | computer starter ikke       | computer går ned                                                                              |
 | `/reparation/klargoering-af-brugt-udstyr`     | tjek af brugt computer      | —                                                                                             |
 | `/reparation/ny-opsaetning-og-dataflytning`   | flytte data til ny computer | overføre filer til ny pc                                                                      |

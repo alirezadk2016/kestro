@@ -608,6 +608,45 @@
         }
       }
     },
+    "/reparation/ekstern-harddisk": {
+      "main": ["ekstern harddisk", "eksternt drev"],
+      "nodes": {
+        "Penge": {
+          "pris før arbejdet": ["pris", "koster"]
+        },
+        "Proces": {
+          "hvad vi skal bruge": ["model", "mærke"]
+        },
+        "Kunder": {
+          "privatkunder velkomne": ["privat"]
+        },
+        "Dele": {
+          "stik og kabel": ["stik", "kabel"],
+          "kabinet og print": ["kabinet", "print"],
+          "selve drevet": ["selve drevet"]
+        },
+        "Drevet": {
+          "harddisk": ["harddisk"],
+          "ssd": ["ssd"],
+          "usb": ["usb"]
+        },
+        "Symptomer": {
+          "computeren kan ikke se drevet": ["kan ikke se", "usynlig"],
+          "klikker": ["klikker"],
+          "snurrer ikke op": ["snurrer"],
+          "tabt eller stødt": ["fald", "stød"]
+        },
+        "Data": {
+          "filerne": ["filer", "data"],
+          "kopi til et andet drev": ["andet drev"],
+          "kryptering": ["krypteret"],
+          "formatering": ["formater"]
+        },
+        "Udfald": {
+          "ærligt svar": ["ærligt", "kan reddes", "lade sig gøre"]
+        }
+      }
+    },
     "/reparation/fejlfinding": {
       "main": ["fejlfinding", "fejl"],
       "nodes": {

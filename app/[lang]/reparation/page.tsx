@@ -20,7 +20,7 @@ const featureArt: Record<string, string> = {
   skaermskift: "screen",
 };
 const serviceGroups = [
-  { da: "Hardware og tastatur", en: "Hardware and keyboards", slugs: ["tastaturskift-og-nordisk-layout", "reservedele-og-komponentskift", "rens-og-koeling"] },
+  { da: "Hardware og tastatur", en: "Hardware and keyboards", slugs: ["tastaturskift-og-nordisk-layout", "reservedele-og-komponentskift", "rens-og-koeling", "ekstern-harddisk"] },
   { da: "Software og opsætning", en: "Software and setup", slugs: ["windows-installation", "software-og-licenser", "ny-opsaetning-og-dataflytning"] },
   { da: "Fejlfinding og klargøring", en: "Diagnostics and preparation", slugs: ["fejlfinding", "samling-af-pc", "klargoering-af-brugt-udstyr"] },
 ];
