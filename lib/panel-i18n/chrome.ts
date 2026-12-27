@@ -13,7 +13,7 @@ import type { Dict } from "./index";
 export const CHROME: Dict = {
   "Gå til indhold": ["Skip to content", "رفتن به محتوای صفحه"],
   "Kestro administration": ["Kestro administration", "مدیریت Kestro"],
-  "Kestro admin – oversigt": ["Kestro admin – overview", "مدیریت Kestro – نمای کلی"],
+  "Kestro admin – oversigt": ["Kestro admin — overview", "مدیریت Kestro – نمای کلی"],
   Administration: ["Administration", "مدیریت"],
   "Beskeder|indbakke": ["Inbox", "صندوق پیام‌ها"],
   Medarbejdere: ["Staff", "کارکنان"],

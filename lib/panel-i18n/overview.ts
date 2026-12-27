@@ -4,7 +4,7 @@ import type { Dict } from "./index";
 export const OVERVIEW: Dict = {
   /* The office tablet's suggested name; once saved it is the manager's. */
   "Kontoret|enhed": ["Office", "دفتر"],
-  "{view} – Medarbejdere": ["{view} – Staff", "{view} – کارکنان"],
+  "{view} – Medarbejdere": ["{view} — Staff", "{view} – کارکنان"],
   "Kom i dag": ["Came in today", "امروز رسید"],
   "Har ventet {n} dag": ["Has waited {n} day", "{n} روز در انتظار"],
   "Har ventet {n} dage": ["Has waited {n} days", "{n} روز در انتظار"],

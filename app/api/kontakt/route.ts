@@ -259,7 +259,7 @@ export async function POST(request: Request) {
           to: [process.env.CONTACT_TO ?? company.email],
           /* So hitting reply in the inbox answers the customer, not ourselves. */
           reply_to: oneLine(`${displayName(name)} <${email}>`),
-          subject: oneLine(organisation ? `${subject} — ${organisation}` : `${subject} — ${name}`),
+          subject: oneLine(organisation ? `${subject} – ${organisation}` : `${subject} – ${name}`),
           text: lines.join("\n"),
         }),
         signal: AbortSignal.timeout(10000),

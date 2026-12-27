@@ -259,7 +259,7 @@ async function forward(item: {
       body: JSON.stringify({
         from,
         to: [process.env.CONTACT_TO ?? company.email],
-        subject: oneLine(`${label} på Instagram — @${item.username}`),
+        subject: oneLine(`${label} på Instagram – @${item.username}`),
         text: lines.join("\n"),
       }),
       signal: AbortSignal.timeout(8000),

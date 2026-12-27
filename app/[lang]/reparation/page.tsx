@@ -260,6 +260,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
                 lang={lang}
                 subjectPrefix={formCopy.subjectPrefix}
                 companyRequired={false}
+                informal
                 messagePlaceholder={formCopy.messagePlaceholder}
               />
             </div>

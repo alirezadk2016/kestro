@@ -59,6 +59,10 @@ const copy = {
     thanksTitle: "Tak for jeres henvendelse.",
     thanksBody:
       "Svaret kommer på e-mail til den adresse, I har skrevet – tjek også spam-mappen. Mangler vi noget, spørger vi ind. Henvendelsen binder jer ikke.",
+    /* The workshop's form says du, as the repair pages around it do. */
+    thanksTitleDu: "Tak for din henvendelse.",
+    thanksBodyDu:
+      "Svaret kommer på e-mail til den adresse, du har skrevet – tjek også spam-mappen. Mangler vi noget, spørger vi ind. Henvendelsen binder dig ikke.",
     thanksAgain: "Send en besked mere",
     privacy: "Vi bruger kun oplysningerne til at besvare henvendelsen. Se",
     privacyLink: "privatlivspolitikken",
@@ -189,6 +193,11 @@ type ContactFormProps = {
   messagePlaceholder?: Localized;
   companyRequired?: boolean;
   /**
+   * Address the reader as du (Danish), as the repair pages do; the business
+   * pages around every other use of the form say I.
+   */
+  informal?: boolean;
+  /**
    * Quote mode: the same form, plus the handful of fields that decide a price.
    *
    * A blank message box asks a buyer to compose a specification from memory,
@@ -214,6 +223,7 @@ export default function ContactForm({
   subjectPrefix,
   messagePlaceholder,
   companyRequired = true,
+  informal = false,
   quote = false,
   defaultEquipment = "",
   defaultQuantity = "",
@@ -564,10 +574,18 @@ export default function ContactForm({
           id="kontakt-udfald"
           className="font-display text-xl font-bold tracking-tight text-paper"
         >
-          {quote ? c.quoteThanksTitle : c.thanksTitle}
+          {quote
+            ? c.quoteThanksTitle
+            : informal && "thanksTitleDu" in c
+              ? c.thanksTitleDu
+              : c.thanksTitle}
         </h3>
         <p className="mt-3 text-base leading-[1.75] text-paper/75">
-          {quote ? c.quoteThanksBody : c.thanksBody}
+          {quote
+            ? c.quoteThanksBody
+            : informal && "thanksBodyDu" in c
+              ? c.thanksBodyDu
+              : c.thanksBody}
         </p>
 
         {quote && (
