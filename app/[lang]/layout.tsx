@@ -258,7 +258,12 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang={htmlLang[lang]}>
+    /* Dark by declaration (round 41, 28 December 2026): the browser drew
+       its own scrollbar and native controls for a white page, so on Windows
+       a bright bar ran down the navy. The light sections and the white cards
+       ask for light again in globals.css. The panel and the clock have their
+       own html and keep their own schemes. */
+    <html lang={htmlLang[lang]} className="scheme-dark">
       <body className={`${jakarta.variable} bg-brand-950 font-sans text-paper antialiased`}>
         {/* The gradients every mark fills from, once per document. */}
         <CraftMarkDefs />

@@ -25,6 +25,7 @@ import FactNote from "@/components/FactNote";
 import Faq from "@/components/Faq";
 import { modelFaqs, modelLead, modelSources } from "@/lib/model-copy";
 import styles from "@/components/ModelDetail.module.css";
+import { tie } from "@/lib/typography";
 
 /*
  * No dynamicParams override here, and that is the point.
@@ -275,7 +276,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 {lang === "da" ? "Brugt" : "Refurbished"} {model.name}
               </h1>
               <p className="mt-4 text-base leading-7 text-paper/85 sm:text-lg">
-                {model.tagline[lang]}
+                {tie(model.tagline[lang])}
               </p>
             </header>
 
@@ -344,7 +345,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                         {fact.label}
                       </dt>
                       <dd className="mt-1 break-words text-[15px] font-semibold leading-6 text-paper">
-                        {fact.value}
+                        {tie(fact.value)}
                       </dd>
                     </div>
                   ))}
@@ -460,7 +461,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                         {point.title[lang]}
                       </dt>
                       <dd className="mt-1.5 text-sm leading-6 text-paper/75">
-                        {point.description[lang]}
+                        {tie(point.description[lang])}
                       </dd>
                     </div>
                   ))}
@@ -487,7 +488,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                   >
                     <dt className="text-sm leading-6 text-paper/65">{spec.label[lang]}</dt>
                     <dd className="mt-0.5 text-sm font-medium leading-6 text-paper sm:col-span-2 sm:mt-0">
-                      {spec.value[lang]}
+                      {tie(spec.value[lang])}
                     </dd>
                   </div>
                 ))}
@@ -512,7 +513,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 />
               </summary>
               <p className="px-5 pb-5 text-sm leading-6 text-paper/75 sm:px-6">
-                {model.intro[lang]}
+                {tie(model.intro[lang])}
               </p>
               <WhatIsFixed
                 lang={lang}
@@ -537,7 +538,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                         {reason.title[lang]}
                       </dt>
                       <dd className="mt-1.5 max-w-[38em] text-sm leading-6 text-paper/75">
-                        {reason.description[lang]}
+                        {tie(reason.description[lang])}
                       </dd>
                     </div>
                   ))}

@@ -6,6 +6,7 @@ import { pageUpdated } from "./PageSchema";
 import { sources } from "@/lib/sources";
 import { formatDate, localePath } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 /*
  * The direct answer, first — and the questions a buyer asks next.
@@ -209,7 +210,9 @@ export default function AnswerBlock({ lang }: { lang: Lang }) {
                         />
                       </summary>
                       <div className="pb-5 pr-2 sm:pr-9">
-                        <p className="text-base leading-[1.7] text-ink-700">{faq.answer[lang]}</p>
+                        <p className="text-base leading-[1.7] text-ink-700">
+                          {tie(faq.answer[lang])}
+                        </p>
                         {isWindows && (
                           <p className="mt-2 text-sm text-ink-600">
                             {lang === "da" ? "Kilde: " : "Source: "}

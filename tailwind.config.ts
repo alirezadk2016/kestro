@@ -9,6 +9,13 @@ import type { Config } from "tailwindcss";
  * than from a second hue.
  */
 const config: Config = {
+  /* Hover only where a pointer hovers (round 41, 28 December 2026, after
+     emil-design-eng: "ungated :hover motion"). A phone fires a hover on
+     tap and keeps it, so a tapped card stayed lit and an arrow stayed
+     pushed after the finger left. */
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",

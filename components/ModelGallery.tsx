@@ -94,7 +94,7 @@ export default function ModelGallery({
               tabIndex={selected === index ? 0 : -1}
               aria-pressed={selected === index}
               aria-label={`${index + 1}: ${image.alt[lang]}`}
-              className={`${styles.thumbnail} aspect-[4/3] min-h-11 overflow-hidden rounded-lg border-2 bg-paper-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${selected === index ? "border-brand-300" : "border-transparent hover:border-ink-400"}`}
+              className={`${styles.thumbnail} aspect-[4/3] min-h-11 overflow-hidden rounded-lg border-2 bg-paper-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${selected === index ? "border-transparent ring-2 ring-paper ring-offset-2 ring-offset-brand-950" : "border-transparent hover:ring-1 hover:ring-white/40 hover:ring-offset-2 hover:ring-offset-brand-950"}`}
             >
               <Image
                 src={image.src}

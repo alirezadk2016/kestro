@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import Container from "./Container";
 import { localePath, type Lang } from "@/lib/i18n";
 import ForgedPanel from "@/components/ForgedPanel";
+import { tie } from "@/lib/typography";
 
 const situations = [
   {
@@ -178,7 +179,7 @@ export default function QualifySection({ lang }: { lang: Lang }) {
                         {item.question[lang]}
                       </h3>
                       <p className="mt-4 text-base leading-[1.75] text-paper/75">
-                        {item.answer[lang]}
+                        {tie(item.answer[lang])}
                       </p>
                     </div>
                   )}
@@ -198,18 +199,20 @@ export default function QualifySection({ lang }: { lang: Lang }) {
                     className="w-full"
                     faceClassName="p-5 sm:p-6"
                   >
-                    <div className="flex items-start">
-                      <div className="min-w-0">
-                        <h3 className="font-display text-base font-bold leading-snug tracking-tight text-paper transition-colors group-hover:text-brand-100 sm:text-lg">
-                          {item.question[lang]}
-                        </h3>
-                        <p className="mt-1.5 text-sm leading-[1.7] text-paper/75">
-                          {item.answer[lang]}
-                        </p>
-                        <span className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-300">
-                          {item.linkLabel[lang]}
-                        </span>
-                      </div>
+                    {/* The link on the card's last line (round 41, 28
+                        December 2026): the three share a height, and with a
+                        one-line answer the third card's link stood a line
+                        higher than its neighbours'. */}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <h3 className="font-display text-base font-bold leading-snug tracking-tight text-paper transition-colors group-hover:text-brand-100 sm:text-lg">
+                        {item.question[lang]}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-[1.7] text-paper/75">
+                        {tie(item.answer[lang])}
+                      </p>
+                      <span className="mt-auto inline-flex items-center gap-2 pt-2 text-sm font-semibold text-brand-300">
+                        {item.linkLabel[lang]}
+                      </span>
                     </div>
                   </ForgedPanel>
                 </li>

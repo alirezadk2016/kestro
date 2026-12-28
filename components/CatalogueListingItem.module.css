@@ -1,5 +1,7 @@
 .card {
   --card-line: #dfe4ec;
+  /* A white card: its checkbox and focus are drawn for white (round 41). */
+  color-scheme: light;
   display: flex;
   min-width: 0;
   flex-direction: column;

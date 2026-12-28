@@ -49,7 +49,7 @@ export default function ServiceTile({
           {title}
         </Heading>
         <p className="mt-1.5 text-sm leading-[1.6] text-paper/75">{summary}</p>
-        <span className="tile-prompt mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-300">
+        <span className="tile-prompt mt-auto inline-flex items-center gap-1.5 pt-3 text-xs font-semibold text-brand-300">
           {prompt}
         </span>
       </div>

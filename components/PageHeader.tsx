@@ -3,6 +3,7 @@ import Breadcrumbs from "./Breadcrumbs";
 import type { Lang } from "@/lib/i18n";
 import { formatDate } from "@/lib/i18n";
 import { pageUpdated, type Route } from "./PageSchema";
+import { tie } from "@/lib/typography";
 
 /*
  * The top of a top-level page.
@@ -56,7 +57,7 @@ export default function PageHeader({
       <p
         className={`mt-6 max-w-2xl text-base leading-[1.65] text-paper/85 sm:text-lg sm:leading-[1.65] ${wide ? "lg:mt-1.5" : ""}`}
       >
-        {description}
+        {typeof description === "string" ? tie(description) : description}
       </p>
       {updated && (
         /* The meta line: one weight up on the value. It printed the raw ISO

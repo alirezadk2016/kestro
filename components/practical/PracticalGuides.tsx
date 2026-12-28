@@ -6,6 +6,7 @@ import Container from "@/components/Container";
 import { localePath, type Lang } from "@/lib/i18n";
 import { getPracticalGuide, type PracticalGuide } from "@/lib/practical-guides";
 import styles from "./practical.module.css";
+import { tie } from "@/lib/typography";
 
 /*
  * The eight guides as two rows of four (27 November 2026).
@@ -99,7 +100,7 @@ export default function PracticalGuides({ lang }: { lang: Lang }) {
                           <h4 className="font-display text-base font-bold leading-snug sm:text-lg">
                             {guide.title[lang]}
                           </h4>
-                          <p>{guide.summary[lang]}</p>
+                          <p>{tie(guide.summary[lang])}</p>
                         </div>
                       </Link>
                     </li>

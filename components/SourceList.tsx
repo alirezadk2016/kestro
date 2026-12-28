@@ -1,5 +1,6 @@
 import { sourceList, type SourceId } from "@/lib/sources";
 import { formatDate, type Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 /*
  * The references under a page that states a fact it did not establish itself.
@@ -63,7 +64,7 @@ export default function SourceList({
                 {source.published ? `, ${source.published}` : ""}. {read}{" "}
                 <time dateTime={source.accessed}>{formatDate(source.accessed, lang)}</time>
               </p>
-              {!compact && <p className="mt-1.5 text-paper/75">{source.claim[lang]}</p>}
+              {!compact && <p className="mt-1.5 text-paper/75">{tie(source.claim[lang])}</p>}
             </div>
           </li>
         ))}

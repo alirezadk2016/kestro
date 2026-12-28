@@ -7,6 +7,7 @@ import type { CatalogueEntry } from "@/lib/catalogue-types";
 import type { Lang } from "@/lib/i18n";
 import { buttonClass } from "./Button";
 import styles from "./CatalogueListingItem.module.css";
+import { tie } from "@/lib/typography";
 
 type Props = {
   entry: CatalogueEntry;
@@ -176,7 +177,7 @@ export default function CatalogueListingItem({
           {entry.facts.slice(0, 3).map((fact) => (
             <div key={fact.label}>
               <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
+              <dd>{tie(fact.value)}</dd>
             </div>
           ))}
         </dl>

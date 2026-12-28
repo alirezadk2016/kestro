@@ -19,6 +19,7 @@ import { localePath, metaFor, langs, htmlLang, type Lang } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
+import { tie } from "@/lib/typography";
 
 /*
  * No dynamicParams override here, and that is the point.
@@ -395,7 +396,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                   first child (this paragraph is), so the line ran along the
                   intro's descenders (5 December 2026). */}
               <p className="mb-10 text-base leading-[1.65] sm:text-lg sm:leading-[1.65] text-paper/75">
-                {guide.intro[lang]}
+                {tie(guide.intro[lang])}
               </p>
 
               {guide.sections.map((section) => (
@@ -599,7 +600,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                       {other.title[lang]}
                     </span>
                     <span className="mt-1.5 text-sm leading-6 text-paper/75">
-                      {other.summary[lang]}
+                      {tie(other.summary[lang])}
                     </span>
                     <span className="flex-1" />
                     <span className="mt-4 text-sm tabular-nums text-paper/65">

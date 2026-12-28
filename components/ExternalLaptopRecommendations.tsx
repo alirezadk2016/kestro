@@ -6,6 +6,7 @@ import { formatDate, type Lang } from "@/lib/i18n";
 import { licenceLabel } from "@/lib/credits";
 import { externalLaptops } from "@/lib/external-laptops";
 import { sources } from "@/lib/sources";
+import { tie } from "@/lib/typography";
 
 const copy = {
   da: {
@@ -101,9 +102,9 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
                 </h3>
                 <p className="mt-3 text-sm leading-6 text-paper/85">{item.configuration[lang]}</p>
                 <p className="mt-2 text-sm font-semibold leading-6 text-paper/85">
-                  {item.condition[lang]}
+                  {tie(item.condition[lang])}
                 </p>
-                <p className="mt-2 text-sm leading-6 text-paper/75">{item.caveat[lang]}</p>
+                <p className="mt-2 text-sm leading-6 text-paper/75">{tie(item.caveat[lang])}</p>
 
                 <div className="mt-auto pt-6">
                   <p className="border-t border-white/10 pt-4 text-sm leading-6 text-paper/75">
@@ -153,7 +154,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
               <h3 className="mt-2 text-lg font-bold text-paper">{item.name}</h3>
               <p className="mt-2 text-sm leading-6 text-paper/85">{item.configuration[lang]}</p>
               <p className="mt-1 text-sm leading-6 text-paper/75">
-                {item.condition[lang]}. {item.caveat[lang]}
+                {tie(`${item.condition[lang]}. ${item.caveat[lang]}`)}
               </p>
             </div>
             <div className="lg:w-72">

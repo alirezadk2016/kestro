@@ -4,6 +4,7 @@ import Container from "./Container";
 import FaqSchema from "./FaqSchema";
 import { company } from "@/lib/company";
 import { localePath, type Lang, type Localized } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 export type FaqItem = { question: Localized; answer: Localized };
 
@@ -137,7 +138,7 @@ export default function Faq({
                   />
                 </summary>
                 <p className="pb-5 pr-2 text-base leading-[1.7] text-ink-700 sm:pr-9">
-                  {faq.answer[lang]}
+                  {tie(faq.answer[lang])}
                 </p>
               </details>
             ))}

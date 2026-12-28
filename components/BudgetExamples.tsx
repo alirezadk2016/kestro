@@ -153,8 +153,11 @@ export default function BudgetExamples({ lang }: { lang: Lang }) {
             </tbody>
           </table>
         </div>
+        {/* The chevron beside its words (round 41, 28 December 2026): at
+            the table's far edge it stood 1,500px from the label at 1920,
+            and nothing tied the two together. */}
         <details data-budget-basis className="group mt-4">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-paper/85 [&::-webkit-details-marker]:hidden">
+          <summary className="flex w-fit min-h-11 cursor-pointer list-none items-center gap-2 py-3 text-sm font-semibold text-paper/85 hover:text-paper [&::-webkit-details-marker]:hidden">
             {da ? "Kilder og beregningsgrundlag" : "Sources and calculation"}
             <ChevronDown
               aria-hidden="true"

@@ -128,7 +128,7 @@ export default function MessageFollowUpForm({
               setNotice("");
             }}
             placeholder="Valgfri"
-            className={`${INPUT} w-full tabular-nums placeholder:text-paper/55`}
+            className={`${INPUT} w-full tabular-nums placeholder:text-paper/65`}
           />
         </div>
       </div>

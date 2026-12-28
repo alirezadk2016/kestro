@@ -21,6 +21,7 @@ import ModelCatalogue from "@/components/ModelCatalogue";
 import { catalogueOrder } from "@/lib/model-order";
 import { modelSeries } from "@/lib/model-series";
 import FactNote from "@/components/FactNote";
+import { tie } from "@/lib/typography";
 
 /*
  * No dynamicParams override here, and that is the point.
@@ -154,7 +155,7 @@ export default async function CategoryPage(props: {
         />
       </summary>
       <p className="pb-5 pr-2 text-base leading-[1.7] text-ink-700 sm:pr-9">
-        {faq.answer[lang]}
+        {tie(faq.answer[lang])}
         {faq.link && (
           <>
             <br />
@@ -230,7 +231,7 @@ export default async function CategoryPage(props: {
               </h2>
             )}
             {!isPhones && (
-              <p className="mb-6 text-base leading-7 text-paper/85">{category.intro[lang]}</p>
+              <p className="mb-6 text-base leading-7 text-paper/85">{tie(category.intro[lang])}</p>
             )}
             <dl className={isLaptops ? "grid gap-6 md:grid-cols-2" : "mt-8 space-y-6"}>
               {category.useCases.map((useCase) => (
@@ -244,7 +245,7 @@ export default async function CategoryPage(props: {
                     {useCase.title[lang]}
                   </dt>
                   <dd className="mt-1 text-base leading-7 text-paper/75">
-                    {useCase.description[lang]}
+                    {tie(useCase.description[lang])}
                   </dd>
                 </div>
               ))}
@@ -437,7 +438,7 @@ export default async function CategoryPage(props: {
             <Container>
               {isPhones && (
                 <p className="mb-8 max-w-3xl text-base leading-[1.75] text-paper/75">
-                  {category.intro[lang]}
+                  {tie(category.intro[lang])}
                 </p>
               )}
               <div className={isPhones ? "phone-brands" : "split max-w-3xl"}>

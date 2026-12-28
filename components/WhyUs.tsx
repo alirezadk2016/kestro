@@ -1,5 +1,6 @@
 import Container from "./Container";
 import type { Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 const benefits = [
   {
@@ -67,7 +68,7 @@ export default function WhyUs({ lang }: { lang: Lang }) {
                 {benefit.title[lang]}
               </dt>
               <dd className="mt-2 text-sm leading-6 text-paper/75 sm:text-base sm:leading-7">
-                {benefit.description[lang]}
+                {tie(benefit.description[lang])}
               </dd>
             </div>
           ))}

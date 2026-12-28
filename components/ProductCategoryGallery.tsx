@@ -154,7 +154,9 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
           );
         })}
       </ul>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-x-6 text-[13px] leading-5 text-paper/65">
+      {/* The credit beside the note it belongs to (round 41): at the row's far
+          end it stood 900px from the sentence about the pictures at 1920. */}
+      <div className="mt-3 flex flex-wrap items-start gap-x-6 text-[13px] leading-5 text-paper/65">
         {/* 14px: two sentences are running text, not a caption, and in
             English they took three lines of 13px on a phone (23 December
             2026, the round 18 rule for small print that grows). */}

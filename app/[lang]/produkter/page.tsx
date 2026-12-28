@@ -10,6 +10,7 @@ import { formatDate, localePath, metaFor, type Lang } from "@/lib/i18n";
 import PageSchema, { pageUpdated } from "@/components/PageSchema";
 import Faq from "@/components/Faq";
 import FactNote from "@/components/FactNote";
+import { tie } from "@/lib/typography";
 
 const copy = {
   da: {
@@ -266,7 +267,9 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
                       <h3 className="font-display text-base font-bold text-paper">
                         {choice.title[lang]}
                       </h3>
-                      <p className="mt-2 text-sm leading-6 text-paper/75">{choice.body[lang]}</p>
+                      <p className="mt-2 text-sm leading-6 text-paper/75">
+                        {tie(choice.body[lang])}
+                      </p>
                       <ul className="mt-2">
                         {choice.links.map((link) => (
                           <li key={link.href}>
@@ -293,7 +296,7 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
                     <div key={check.href}>
                       <dt className="text-sm font-semibold text-paper">{check.title[lang]}</dt>
                       <dd className="mt-1 text-sm leading-6 text-paper/75">
-                        {check.body[lang]}
+                        {tie(check.body[lang])}
                         {check.href !== "/modeller" && (
                           <Link
                             href={localePath(check.href, lang)}

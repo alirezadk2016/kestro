@@ -13,6 +13,7 @@ import { SITE_ORIGIN } from "@/lib/site";
 import PageSchema from "@/components/PageSchema";
 import TiltField from "@/components/TiltField";
 import HubSearch from "@/components/HubSearch";
+import { tie } from "@/lib/typography";
 
 /* Existing article URLs and cluster anchors stay stable. Practical tasks
  * appear first; the editorial library remains below them. */
@@ -316,7 +317,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                 {cluster.name[lang]}
               </h2>
               <p className="mt-3 max-w-2xl text-base leading-7 text-paper/75">
-                {cluster.description[lang]}
+                {tie(cluster.description[lang])}
               </p>
             </header>
 
@@ -382,7 +383,7 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                               {guide.title[lang]}
                             </h3>
                             <p className="mt-2.5 text-base leading-7 text-paper/75">
-                              {guide.summary[lang]}
+                              {tie(guide.summary[lang])}
                             </p>
                             <span className="mt-auto block pt-5 text-[13px] leading-5 text-paper/75">
                               {forWhom(c.forWhom, guide.audience[lang])}

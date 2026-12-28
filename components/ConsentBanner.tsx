@@ -95,7 +95,9 @@ export default function ConsentBanner({ lang }: { lang: Lang }) {
       aria-label={c.label}
       className="consent-banner fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-brand-950/95 backdrop-blur"
     >
-      <Container className="flex flex-col gap-3 py-3 sm:gap-4 sm:py-5 lg:flex-row lg:items-center lg:gap-8">
+      {/* Above the iPhone's home bar (round 41, 28 December 2026): fixed to
+          the bottom, its buttons sat in the 34px the system keeps. */}
+      <Container className="flex flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:gap-4 sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5 lg:flex-row lg:items-center lg:gap-8">
         <div className="max-w-3xl">
           <p className="text-sm leading-[1.55] text-paper/75">
             <span className="font-semibold text-paper">{c.title}</span> {c.body}{" "}

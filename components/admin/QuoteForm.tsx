@@ -58,7 +58,7 @@ export default function QuoteForm({ id, english }: { id: string; english: boolea
               maxLength={200}
               onChange={(event) => update(row.key, "text", event.target.value)}
               placeholder={index === 0 ? "For eksempel Lenovo ThinkPad T480, i5, 16 GB" : ""}
-              className={`${INPUT} w-full placeholder:text-paper/55 max-sm:col-span-3`}
+              className={`${INPUT} w-full placeholder:text-paper/65 max-sm:col-span-3`}
             />
             <label className="sr-only" htmlFor={`quote-qty-${row.key}`}>
               Linje {index + 1}, antal
@@ -70,7 +70,7 @@ export default function QuoteForm({ id, english }: { id: string; english: boolea
               value={row.qty}
               onChange={(event) => update(row.key, "qty", event.target.value)}
               placeholder="Antal"
-              className={`${INPUT} w-full tabular-nums placeholder:text-paper/55`}
+              className={`${INPUT} w-full tabular-nums placeholder:text-paper/65`}
             />
             <label className="sr-only" htmlFor={`quote-price-${row.key}`}>
               Linje {index + 1}, stykpris i kroner uden moms
@@ -82,7 +82,7 @@ export default function QuoteForm({ id, english }: { id: string; english: boolea
               value={row.price}
               onChange={(event) => update(row.key, "price", event.target.value)}
               placeholder="Pris"
-              className={`${INPUT} w-full tabular-nums placeholder:text-paper/55`}
+              className={`${INPUT} w-full tabular-nums placeholder:text-paper/65`}
             />
             <button
               type="button"

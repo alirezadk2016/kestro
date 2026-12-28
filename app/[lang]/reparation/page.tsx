@@ -13,6 +13,7 @@ import { localePath, metaFor, type Lang } from "@/lib/i18n";
 import { repairs } from "@/lib/repairs";
 import PageSchema from "@/components/PageSchema";
 import FactNote from "@/components/FactNote";
+import { tie } from "@/lib/typography";
 
 const featureArt: Record<string, string> = {
   batteriskift: "battery",
@@ -186,7 +187,7 @@ export default async function ReparationPage(props: { params: Promise<{ lang: La
                 <Image src={"/repair-studio/"+featureArt[r.slug]+".webp"} alt="" width={680} height={450} sizes="(min-width:640px) 30vw, 92vw" className="aspect-[2.4/1] w-full object-cover" />
                 <div className="p-5">
                   <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold text-paper">{r.name[lang]}</h3>
-                  <p className="mt-2 text-sm leading-6 text-paper/75">{r.summary[lang]}</p>
+                  <p className="mt-2 text-sm leading-6 text-paper/75">{tie(r.summary[lang])}</p>
                 </div>
               </Link>
             ))}

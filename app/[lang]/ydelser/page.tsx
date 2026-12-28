@@ -12,6 +12,7 @@ import PageSchema from "@/components/PageSchema";
 import FactNote from "@/components/FactNote";
 import { services as serviceList } from "@/lib/services";
 import { repairs } from "@/lib/repairs";
+import { tie } from "@/lib/typography";
 
 const copy = {
   da: {
@@ -226,7 +227,7 @@ export default async function YdelserPage(props: { params: Promise<{ lang: Lang 
                         {step.title[lang]}
                       </h3>
                       <p className="mt-2 text-base leading-[1.75] text-paper/75">
-                        {step.description[lang]}
+                        {tie(step.description[lang])}
                       </p>
                       {/* The whole row is the link and its title turns blue
                           under the pointer, so the cue is for touch only, as

@@ -7,6 +7,7 @@ import MarkTile from "./MarkTile";
 import StepNode from "./StepNode";
 import type { RolloutPhase } from "./FleetRollout";
 import type { Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 const steps: RolloutPhase[] = [
   {
@@ -131,7 +132,7 @@ export default function BuybackJourney({
                       {promise.title[lang]}
                     </span>
                     <span className="mt-0.5 block text-sm leading-5 text-paper/75">
-                      {promise.body[lang]}
+                      {tie(promise.body[lang])}
                     </span>
                   </span>
                 </li>
@@ -184,7 +185,7 @@ export default function BuybackJourney({
                   <h3 className="font-display text-lg font-bold tracking-tight text-paper">
                     {step.title[lang]}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{step.body[lang]}</p>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tie(step.body[lang])}</p>
                 </div>
               </li>
             ))}

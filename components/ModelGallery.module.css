@@ -14,7 +14,11 @@
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   scrollbar-color: #64748b transparent;
-  padding: 0.25rem 0.125rem 0.5rem;
+  /* Room for the chosen tile's ring and its navy gap (round 41), which the
+     scroller would otherwise clip; the negative margin keeps the tiles on
+     the photograph's edges. */
+  padding: 0.375rem 0.375rem 0.5rem;
+  margin-inline: -0.375rem;
 }
 
 .thumbnail {

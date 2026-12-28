@@ -14,6 +14,7 @@ import FactNote from "@/components/FactNote";
 import { repairs, getRepair, relatedRepairs, type Repair } from "@/lib/repairs";
 import { formatDate, localePath, metaFor, langs, htmlLang, type Lang } from "@/lib/i18n";
 import { SITE_ORIGIN } from "@/lib/site";
+import { tie } from "@/lib/typography";
 
 /*
  * No dynamicParams override here, and that is the point.
@@ -155,7 +156,7 @@ export default async function RepairPage(props: Params) {
               {/* Keep the answer first; the existing service checklist gives
                   the desktop's second column a useful purpose. */}
               <p className="mt-6 max-w-2xl text-base leading-[1.7] text-paper/85 sm:text-lg">
-                {repair.answer[lang]}
+                {tie(repair.answer[lang])}
               </p>
               <div className="mt-6 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
@@ -178,7 +179,7 @@ export default async function RepairPage(props: Params) {
                   2026): with the intro between them a phone read nine lines
                   before it reached the button. */}
               <p className="mt-6 max-w-[38em] text-base leading-[1.75] text-paper/75">
-                {repair.intro[lang]}
+                {tie(repair.intro[lang])}
               </p>
               <p className="mt-6 text-[13px] leading-5 text-paper/65">
                 {c.updated}{" "}

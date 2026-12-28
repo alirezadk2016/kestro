@@ -10,6 +10,7 @@ import PageSchema, { pageUpdated } from "@/components/PageSchema";
 import BudgetExamples from "@/components/BudgetExamples";
 import ProjectNotice from "@/components/ProjectNotice";
 import { budgetExamples, budgetAmount, budgetReadOn } from "@/lib/pricing";
+import { tie } from "@/lib/typography";
 
 // Dated budget references and the factors a future, specific quote must account for.
 
@@ -201,7 +202,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
             {drivers.map((driver) => (
               <li key={driver.heading.da} className="plate p-4 sm:p-5">
                 <h3 className="text-base font-bold text-paper">{driver.heading[lang]}</h3>
-                <p className="mt-1 text-sm leading-6 text-paper/75">{driver.body[lang]}</p>
+                <p className="mt-1 text-sm leading-6 text-paper/75">{tie(driver.body[lang])}</p>
               </li>
             ))}
           </ul>

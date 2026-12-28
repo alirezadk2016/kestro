@@ -16,6 +16,7 @@ import { localePath, metaFor, type Lang, type Localized } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import { buttonClass } from "@/components/Button";
 import FleetRollout, { type RolloutPhase } from "@/components/FleetRollout";
+import { tie } from "@/lib/typography";
 
 /* A generated picture, the owner's choice for this page (2 December 2026). */
 const HERO_ART = "/cards/fleet-scene.webp";
@@ -513,7 +514,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                         {item.title[lang]}
                       </h3>
                       <p className="mt-2 text-sm leading-[1.65] text-paper/75">
-                        {item.description[lang]}
+                        {tie(item.description[lang])}
                       </p>
                     </div>
                   </div>
@@ -558,7 +559,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                   <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-paper md:max-lg:mt-1.5 md:max-lg:border-t-0 md:max-lg:pt-0">
                     {tier.range[lang]}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tier.body[lang]}</p>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tie(tier.body[lang])}</p>
                 </div>
               </div>
             ))}
@@ -611,7 +612,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                     <MarkTile name={side.mark} size="sm" className="flex-none" />
                     {side.title[lang]}
                   </dt>
-                  <dd className="mt-2 text-sm leading-[1.65] text-paper/75">{side.body[lang]}</dd>
+                  <dd className="mt-2 text-sm leading-[1.65] text-paper/75">{tie(side.body[lang])}</dd>
                 </div>
               ))}
             </dl>

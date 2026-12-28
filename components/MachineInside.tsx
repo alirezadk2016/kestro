@@ -203,9 +203,6 @@ export default function MachineInside({ lang }: { lang: Lang }) {
             role="img"
             aria-label={c.diagram}
             className="block h-auto w-full text-brand-300"
-            style={{
-              transition: reduced ? undefined : "all 600ms cubic-bezier(0.16, 1, 0.3, 1)",
-            }}
           >
             {/* Chassis */}
             <rect

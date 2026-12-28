@@ -746,6 +746,8 @@ export default function ContactForm({
               name="email"
               type="email"
               autoComplete="email"
+              spellCheck={false}
+              autoCapitalize="none"
               required
               maxLength={CONTACT_LIMITS.email}
               aria-invalid={invalidFields.includes("email") || undefined}
@@ -789,6 +791,7 @@ export default function ContactForm({
               <input
                 id="udstyr"
                 name="udstyr"
+                autoComplete="off"
                 type="text"
                 maxLength={QUOTE_DETAIL_LIMIT}
                 value={values.udstyr}
@@ -881,6 +884,7 @@ export default function ContactForm({
                   <input
                     id="hvornaar"
                     name="hvornaar"
+                    autoComplete="off"
                     type="text"
                     maxLength={QUOTE_DETAIL_LIMIT}
                     value={values.hvornaar}
@@ -906,6 +910,7 @@ export default function ContactForm({
           <textarea
             id="besked"
             name="besked"
+            autoComplete="off"
             required={!quote}
             maxLength={messageBudget}
             aria-invalid={

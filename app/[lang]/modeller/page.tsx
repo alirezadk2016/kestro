@@ -11,6 +11,7 @@ import Faq from "@/components/Faq";
 import FactNote from "@/components/FactNote";
 import ModelCatalogue from "@/components/ModelCatalogue";
 import { linePage } from "@/lib/model-index";
+import { tie } from "@/lib/typography";
 
 /*
  * One model per line, not every generation (2026-11-25).
@@ -201,7 +202,9 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
               {modelGroups.map((group) => (
                 <div key={group.id}>
                   <h3 className="text-base font-semibold text-paper">{group.name[lang]}</h3>
-                  <p className="mt-2 text-sm leading-6 text-paper/75">{group.description[lang]}</p>
+                  <p className="mt-2 text-sm leading-6 text-paper/75">
+                    {tie(group.description[lang])}
+                  </p>
                 </div>
               ))}
             </div>

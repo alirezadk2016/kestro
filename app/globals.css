@@ -190,6 +190,32 @@ body {
     scroll-padding-top: 5.5rem;
   }
 
+  /* The public site is dark and says so (round 41, 28 December 2026), so
+     the scrollbar, autofill and native controls are drawn for navy; the
+     light sections and white cards ask for light. */
+  .scheme-dark {
+    color-scheme: dark;
+  }
+  .scheme-dark :where(.sheet, .bg-paper, .bg-paper-dim, .bg-white) {
+    color-scheme: light;
+  }
+
+  /* A press shows on a touch screen (round 41, after emil-design-eng: "a
+     pressable element with no press feedback"). The tap highlight is off
+     site-wide, and buttons scale on press, but a link, a card or a
+     disclosure gave the finger nothing back. Instant, and gone on release. */
+  @media (hover: none) {
+    :where(a[href], summary, [role="button"]):active {
+      opacity: 0.72;
+    }
+  }
+
+  /* No double-tap zoom wait on what is tapped (Web Interface Guidelines,
+     round 41). Pinch zoom stays. */
+  :where(a, button, summary, label, input, select, textarea, [role="button"]) {
+    touch-action: manipulation;
+  }
+
   /* Headings take the display face everywhere, so a page written months from
      now inherits the type system instead of re-stating it. */
   h1,
@@ -779,6 +805,31 @@ body {
   .t-h3 {
     font-size: clamp(1.0625rem, 1.45vw, 1.3125rem);
     line-height: 1.35;
+  }
+
+  /*
+   * Tracking by size (round 41, 28 December 2026, after apple-design:
+   * "tracking is size-specific, never one value for all sizes"). One
+   * -0.035em ran from the 52px display line down to 17px block titles and
+   * 24px section headings on a phone, where it pressed the letters of
+   * words like "Klargøring" into each other. The large steps keep it; the
+   * section step loosens a little, a phone's a little more, and a block
+   * title is nearly at the face's own spacing.
+   */
+  .t-h2.tracking-display {
+    letter-spacing: -0.028em;
+  }
+  .t-h3.tracking-display {
+    letter-spacing: -0.015em;
+  }
+  @media (max-width: 639px) {
+    .t-display.tracking-display,
+    .t-h1.tracking-display {
+      letter-spacing: -0.03em;
+    }
+    .t-h2.tracking-display {
+      letter-spacing: -0.022em;
+    }
   }
 
   .hero-title {

@@ -3,6 +3,7 @@ import StepNode from "@/components/StepNode";
 
 import Container from "./Container";
 import { localePath, type Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 const services = [
   {
@@ -98,7 +99,7 @@ export default function Services({ lang }: { lang: Lang }) {
                     {service.title[lang]}
                   </h3>
                   <p className="mt-2 text-sm leading-[1.65] text-paper/75 lg:pr-2">
-                    {service.description[lang]}
+                    {tie(service.description[lang])}
                   </p>
                 </div>
               </li>

@@ -9,6 +9,7 @@ import { getTeam } from "@/lib/team";
 import { metaFor, type Lang } from "@/lib/i18n";
 import PageSchema from "@/components/PageSchema";
 import Faq, { type FaqItem } from "@/components/Faq";
+import { tie } from "@/lib/typography";
 
 const copy = {
   da: {
@@ -143,7 +144,7 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
                     {section.title[lang]}
                   </h2>
                   <p className="mt-3 text-base leading-[1.75] text-paper/75">
-                    {section.description[lang]}
+                    {tie(section.description[lang])}
                   </p>
                 </div>
               </div>

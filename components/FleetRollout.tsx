@@ -2,6 +2,7 @@ import Link from "next/link";
 import Container from "./Container";
 import StepNode from "./StepNode";
 import { localePath, type Lang, type Localized } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 export type RolloutPhase = {
   /** When it happens: "Uge 1", "Efter accept". */
@@ -83,7 +84,9 @@ export default function FleetRollout({
                   <h3 className="mt-1.5 text-balance font-display text-lg font-bold tracking-tight text-paper">
                     {phase.title[lang]}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{phase.body[lang]}</p>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">
+                    {tie(phase.body[lang])}
+                  </p>
                   {phase.link && (
                     <Link
                       href={localePath(phase.link.href, lang)}

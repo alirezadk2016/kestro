@@ -1528,3 +1528,73 @@ Looked at and left, with the reason:
   change went back.
 - **A compact phone catalogue card**: the list view already is one, and
   the grid's frame sizes are held by `catalogue-explorer.mjs`.
+
+## Round 41 (28 December 2026): specialist skills, twenty details
+
+The owner asked for the same work again, more specialist and more
+graphic, with more and newer skills. Installed for it (MIT each, with
+their licences): Vercel's `web-design-guidelines`, Emil Kowalski's
+`emil-design-eng`, `apple-design`, `break-ui`, `fix-layout-shift` and
+`improve-animations`, and Julien Thibeaut's `baseline-ui`, `improve-ui`,
+`fixing-accessibility` and `fixing-motion-performance`. The Web Interface
+Guidelines were measured in a browser on every template at 390 and 1440
+(a script in the scratchpad: theme colour, colour scheme, tap and touch
+settings, image loading, form fields, quotes and ellipses, anchors, fixed
+elements, z-index, `transition: all`, nameless controls, layout shift),
+long words and numbers checked at 320, and the templates shot at 390,
+1440 and 1920.
+
+Fixed:
+1. **Numbers torn from their units.** "32 GB" broke between the number
+   and the unit on the T480's lead, and the battery guide left "%" alone
+   at the start of a line. `lib/typography.ts` (`tie`) puts a no-break
+   space between a number and its unit where text is drawn (headers,
+   leads, specs, cards, answers, steps, sources); the data keeps ordinary
+   spaces for search, titles and structured data. None left at 320.
+2. **One tracking for every heading size.** -0.035em ran from 52px down
+   to 17px; section headings now -0.028em (-0.022em on a phone), block
+   titles -0.015em, the large steps unchanged.
+3. **The chosen gallery thumbnail wore the action blue.** A white ring
+   set off by a navy gap (a white edge alone vanished on the white tile);
+   the strip got room for it without moving its edges.
+4. **The practical guides' steps were the site's one blue spine**: blue
+   circles, a blue line and blue-edged command boxes. StepNode's face and
+   ring, a white hairline.
+5. **The guides' kickers were blue labels.** Paper at 75%.
+6. **Commands in running text read as words.** `powercfg /batteryreport`
+   and `perfmon /rel` in the lead and the steps are set as inline code.
+7. **The public site never said it was dark**, so Windows drew a bright
+   scrollbar and native controls for a white page. `color-scheme: dark`
+   on its html, light again on the light sections and white cards; the
+   panel and the clock keep their own.
+8. **Hover stuck on phones.** Tailwind's `hoverOnlyWhenSupported`: a
+   tapped card no longer stays lit.
+9. **No press feedback on touch for links, cards and disclosures** (the
+   tap highlight is off site-wide). A short opacity on press, touch only.
+10. **Double-tap zoom wait on what is tapped.** `touch-action:
+    manipulation`; pinch zoom stays.
+11. **The home page's three small doors** had their links at different
+    heights. The link is each card's last line.
+12. **The service cards' prompts** likewise: on the cards' last line.
+13. **Prices: "Kilder og beregningsgrundlag"** had its chevron 1,500px
+    from the words at 1920. Beside them now.
+14. **The products hub's photo credit** stood 900px from the note it
+    belongs to at 1920. Beside it.
+15. **The machine page's first picture loaded lazily.** Priority.
+16. **A `transition: all` on the exploded drawing** animated nothing
+    (the viewBox is an attribute). Removed.
+17. **The email field was spell-checked and capitalised.** Off.
+18. **Free-text fields could wake a password manager.** `autocomplete=
+    "off"` on the equipment, timing and message fields.
+19. **The panel's quote and follow-up placeholders** were at 55%, under
+    the 65% floor. 65%.
+20. **The consent banner's buttons** now keep clear of an iPhone's home
+    bar wherever the browser reports a safe area (today that is only with
+    `viewport-fit=cover`, which the site does not set: a guard, not a
+    visible change).
+
+Looked at and left: the price column (already right-aligned with tabular
+figures; equal widths made it look left), the photos' hairlines (already
+on), the theme colour (it matches the header, which is what a browser's
+bar meets), placeholders ending in "…" (not a Danish form convention),
+the repair hub's first cards loading lazily (below the fold at 390).

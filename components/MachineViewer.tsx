@@ -8,6 +8,7 @@ import view from "@/lib/hero-view.json";
 import { exteriorViews } from "@/lib/machine-parts";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Lang } from "@/lib/i18n";
+import { tie } from "@/lib/typography";
 
 /*
  * The machine, turnable.
@@ -276,6 +277,10 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
 
           <Image
             src="/models/laptop-still.webp"
+            /* The first thing the page shows, so it loads first (round 41):
+               lazy, it waited behind the page's script for the machine the
+               reader came to turn. */
+            priority
             quality={88}
             alt={c.still}
             fill
@@ -340,7 +345,7 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
           <h3 className="font-display text-xl font-bold tracking-tight text-paper">
             {active.name[lang]}
           </h3>
-          <p className="mt-3 text-base leading-[1.75] text-paper/75">{active.summary[lang]}</p>
+          <p className="mt-3 text-base leading-[1.75] text-paper/75">{tie(active.summary[lang])}</p>
 
           <p className="label mt-8 text-paper/75">{c.checks}</p>
           <ul className="mt-4 space-y-3">

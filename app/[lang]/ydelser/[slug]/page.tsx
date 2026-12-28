@@ -21,6 +21,7 @@ import PageSchema, { pageUpdated } from "@/components/PageSchema";
 import Faq from "@/components/Faq";
 import FactNote from "@/components/FactNote";
 import { serviceAnswers } from "@/lib/service-answers";
+import { tie } from "@/lib/typography";
 
 /*
  * No dynamicParams override here, and that is the point.
@@ -226,7 +227,7 @@ export default async function ServicePage(props: {
             <aside className="hidden lg:order-2 lg:col-span-6 lg:block">
               <div className="plate p-6 lg:sticky lg:top-28 lg:max-w-3xl">
                 <p className="text-sm font-semibold text-paper">{c.inShort}</p>
-                <p className="mt-2 text-sm leading-6 text-paper/75">{service.summary[lang]}</p>
+                <p className="mt-2 text-sm leading-6 text-paper/75">{tie(service.summary[lang])}</p>
                 <ul className="dash-list mt-5 space-y-3 border-t border-white/10 pt-5">
                   {inShort[isBuyback ? "surplus" : "supply"][lang].map((line) => (
                     <li key={line} className="text-sm leading-6 text-paper/75">
@@ -246,7 +247,7 @@ export default async function ServicePage(props: {
               {/* The answer above is the brighter line; this is the context
                 after it, as on the model pages. */}
               <p className="text-base leading-[1.75] text-paper/75 sm:text-lg sm:leading-[1.75]">
-                {service.intro[lang]}
+                {tie(service.intro[lang])}
               </p>
 
               {service.sections.map((section) => (
@@ -307,7 +308,7 @@ export default async function ServicePage(props: {
                           {other.name[lang]}
                         </span>
                         <span className="mt-1.5 text-sm leading-6 text-paper/75">
-                          {other.summary[lang]}
+                          {tie(other.summary[lang])}
                         </span>
                         <span className="flex-1" />
                       </Link>
