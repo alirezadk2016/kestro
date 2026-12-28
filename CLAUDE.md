@@ -59,6 +59,18 @@ newer published version over it; do not edit them here.
   the playbooks, `reference/critique-rubric.md`, `reference/craft-floor.md`)
   is how it is used. Its hooks are not installed. Where its taste differs
   from this file, this file wins, as with `frontend-design`.
+- **Design engineering skills** (installed 28 December 2026 at the
+  owner's request, each MIT, with its LICENSE and a NOTICE of the commit
+  it was copied from): Vercel's `web-design-guidelines`
+  (vercel-labs/agent-skills, the Web Interface Guidelines pinned by
+  checksum); Emil Kowalski's `emil-design-eng`, `apple-design`,
+  `break-ui`, `fix-layout-shift` and `improve-animations`
+  (emilkowalski/skill); Julien Thibeaut's `baseline-ui`, `improve-ui`,
+  `fixing-accessibility` and `fixing-motion-performance` (ibelick/skills).
+  They audit; this file decides. `baseline-ui`'s stack rules (`motion`,
+  `cn`, Base UI) and the guidelines' Title Case are not this site's, and
+  a page here does not change its type scale, letter-spacing or
+  components because a skill prefers another.
 - **ECC** (affaan-m/ECC 2.2.3, MIT, installed 9 December 2026 with
   `npx ecc-universal install --guided`): the `ecc@ecc` plugin in project
   scope (`.claude/settings.json`), so its agents, skills and commands load
