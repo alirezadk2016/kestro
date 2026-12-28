@@ -50,6 +50,15 @@ newer published version over it; do not edit them here.
   Remotion's own licence (`remotion-best-practices/LICENSE.md`) is free for
   individuals and small companies and asks a company licence of larger
   ones: read it before a video is rendered for Kestro.
+- **Impeccable** (pbakaus/impeccable 4.13.21, Apache 2.0, installed 28
+  December 2026 at the owner's request: a visitor's-eye design review):
+  `critique`, `audit`, `polish`, `layout`, `typeset` and the other
+  playbooks in `.claude/skills/impeccable/reference/`. Its launcher
+  (`scripts/impeccable`) downloads a platform engine binary on first use;
+  it is not run here, and the skill's own "launcher unavailable" path (read
+  the playbooks, `reference/critique-rubric.md`, `reference/craft-floor.md`)
+  is how it is used. Its hooks are not installed. Where its taste differs
+  from this file, this file wins, as with `frontend-design`.
 - **ECC** (affaan-m/ECC 2.2.3, MIT, installed 9 December 2026 with
   `npx ecc-universal install --guided`): the `ecc@ecc` plugin in project
   scope (`.claude/settings.json`), so its agents, skills and commands load
