@@ -181,7 +181,12 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
               on the left, a search over all of it on the right, and the
               two ways in said as what the reader came with rather than as
               two buttons, one of them in the site's action blue. */}
-          <div className="lg:grid lg:grid-cols-2 lg:items-end lg:gap-16">
+          {/* The two ways in and the search share the right-hand column from
+              lg (round 40, 28 December 2026). With the ways in under the lead
+              on the left and the search alone on the right, held to the
+              bottom, the right half of the header was 300px of empty navy
+              above one box. */}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16">
             <div>
               <h1 className="text-balance font-display t-h1 font-extrabold tracking-display text-paper">
                 {c.title}
@@ -191,8 +196,10 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                   ? `${guides.length} artikler om at vælge, opgradere og udskifte computere, og ${practicalGuides.length} trin-for-trin-guides til Windows, når computeren driller.`
                   : `${guides.length} articles on choosing, upgrading and replacing computers, and ${practicalGuides.length} step-by-step guides for Windows when the computer acts up.`}
               </p>
-              <nav aria-label={lang === "da" ? "Vælg indhold" : "Choose content"} className="mt-6">
-                <ul className="onward onward-1 max-w-xl">
+            </div>
+            <div className="mt-6 lg:mt-1">
+              <nav aria-label={lang === "da" ? "Vælg indhold" : "Choose content"}>
+                <ul className="onward onward-1 max-w-xl lg:max-w-none">
                   <li>
                     <a href="#praktiske-guides" className="onward-link onward-link-split">
                       <span className="font-semibold">{c.doorGuides}</span>
@@ -211,9 +218,9 @@ export default async function VidenPage(props: { params: Promise<{ lang: Lang }>
                   </li>
                 </ul>
               </nav>
-            </div>
-            <div className="mt-8 lg:mt-0">
-              <HubSearch lang={lang} total={guides.length + practicalGuides.length} />
+              <div className="mt-8">
+                <HubSearch lang={lang} total={guides.length + practicalGuides.length} />
+              </div>
             </div>
           </div>
         </Container>

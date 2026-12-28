@@ -1127,29 +1127,18 @@ body {
   /* The line that says the card goes somewhere. It is not there at rest,
      because at rest twelve of them would be twelve repetitions of the same
      four words. */
+  /* Always there (round 40, 28 December 2026). It waited for a hover with
+     a mouse, so on a desktop every card stood as a still box with an empty
+     line at its foot, and nothing said the card was a link until the
+     pointer happened to cross it. A phone showed it from the start; now
+     every pointer does, and hover only brightens it. */
   .tile-prompt {
-    opacity: 0;
-    transform: translateY(4px);
-    transition:
-      opacity 180ms ease,
-      transform 180ms cubic-bezier(0.2, 0, 0, 1);
+    transition: color 180ms ease;
   }
 
   .tilt:hover .tile-prompt,
   .tile:focus-visible .tile-prompt {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* A phone has no hover, so a prompt that waits for one never arrives and
-     the card keeps an empty line where it would be. On touch it is there
-     from the start: one column of cards, one prompt each, and the only sign
-     on a small screen that the whole card is a link. */
-  @media (hover: none) {
-    .tile-prompt {
-      opacity: 1;
-      transform: none;
-    }
+    color: theme("colors.brand.200");
   }
 
   /*
@@ -1182,11 +1171,6 @@ body {
     .tile-z,
     .tile-prompt {
       transition-duration: 1ms;
-    }
-
-    .tilt:hover .tile-prompt,
-    .tile:focus-visible .tile-prompt {
-      transform: none;
     }
   }
 
@@ -2057,9 +2041,12 @@ html[data-lang-hint="on"] .lang-hint {
     border-color 180ms,
     background-color 180ms;
 }
+/* Chosen is a lighter face with a brighter edge, the site's chip (round
+   40, 28 December 2026): the brand-300 edge was the one blue on the page
+   that was not an action. */
 .grade-choice input:checked + .grade-choice-face {
-  border-color: #93aefb;
-  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.12);
 }
 .grade-choice input:focus-visible + .grade-choice-face {
   outline: 2px solid #fff;

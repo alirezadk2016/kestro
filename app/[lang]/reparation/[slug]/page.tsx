@@ -232,7 +232,7 @@ export default async function RepairPage(props: Params) {
                       one: "Under 70%" is wider than 5.5rem at text-xl, and a
                       fixed box let it run into the sentence beside it —
                       "Under 70%Skift det." on the live page. */}
-                  <span className="min-w-[6.75rem] flex-shrink-0 whitespace-nowrap font-display text-lg font-bold tabular-nums tracking-tight text-brand-300 sm:text-xl">
+                  <span className="min-w-[6.75rem] flex-shrink-0 whitespace-nowrap font-display text-lg font-bold tabular-nums tracking-tight text-paper sm:text-xl">
                     {/* Danish writes a space before the per cent sign. */}
                     {lang === "da" ? band.range.replace(/(\d)%/g, "$1 %") : band.range}
                   </span>
@@ -272,7 +272,7 @@ export default async function RepairPage(props: Params) {
                   <ol className="mt-4 space-y-3">
                     {block.steps.map((step, i) => (
                       <li key={step.da} className="flex gap-3 text-sm leading-[1.6] text-paper/75">
-                        <span className="font-display text-xs font-bold tabular-nums text-brand-300">
+                        <span className="font-display text-xs font-bold tabular-nums text-paper/65">
                           {i + 1}
                         </span>
                         <span className="min-w-0">{step[lang]}</span>

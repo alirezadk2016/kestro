@@ -95,7 +95,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
                 </div>
               )}
               <div className="flex flex-1 flex-col p-5 sm:p-7">
-                <p className="text-sm font-semibold text-brand-300">{item.useCase[lang]}</p>
+                <p className="text-sm font-semibold text-paper/75">{item.useCase[lang]}</p>
                 <h3 className="mt-2 font-display t-h3 font-bold tracking-tight text-paper">
                   {item.name}
                 </h3>
@@ -147,7 +147,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
             className="plate mt-5 grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-8"
           >
             <div>
-              <p className="text-sm font-semibold text-brand-300">
+              <p className="text-sm font-semibold text-paper/75">
                 {c.alternative}: {item.useCase[lang]}
               </p>
               <h3 className="mt-2 text-lg font-bold text-paper">{item.name}</h3>

@@ -1459,3 +1459,72 @@ Follow-up the same day (the owner chose "a pause button"):
   the gallery frame and the menu button turned 4px under a keyboard. The
   radius now lives in the base layer; 26 rounded controls on a model page
   keep theirs, a bare link still gets 4px.
+
+## Round 40 (28 December 2026): the visitor's eye, twenty looked at
+
+The owner asked for the site read graphically and "cinematically" from the
+visitor's side, twenty main problems found and fixed, with whatever skill
+it takes. Impeccable (pbakaus/impeccable 4.13.21) was installed for it and
+used through its playbooks (`critique-rubric.md`, `craft-floor.md`,
+`mode-persuade.md`); its launcher was not run. Every template shot at 390
+and 1440 on a fresh build (r40), `inspect.mjs` and `tells.mjs` read
+beside the sheets, the touched templates shot again (r41).
+
+Fixed:
+1. **Home, "Genkender I én af disse?"**: the large card beside three
+   stacked ones left a square of navy under itself (own height) or 180px
+   inside (stretched). It now spans the row, question and lead left, its
+   list right under a hairline; the three share one row and one height.
+2. **The sources note** was a full-width plate with a short label at one
+   end and its chevron 1,100px away: an empty bar between two sections on
+   six templates. Closed, it is the width of what it says; open, full.
+3. **The makers' marks** stood at three weights (Lenovo's solid box and
+   HP's solid disc against Dell's outline). Sized to one optical mass,
+   one quieter tone.
+4. **Home category cards on a phone**: a one-line title stood 20px below
+   a two-line one beside it. Top-aligned, the titles share a line.
+5. **The service cards' "Læs mere" waited for a mouse hover**, so on a
+   desktop every card was a still box with an empty last line. Always
+   shown; hover brightens it.
+6. **A catalogue card without a photograph** read as an image that had
+   failed to load. The name now sits in a well a photograph's size, a step
+   darker than the card, with a hairline.
+7. **The knowledge hub's header**: the right half was 300px of navy above
+   one search box. The two ways in and the search share the right column.
+8. **Contact repeated kontakt@kestro.dk** in the contact card, a card of
+   its own and the company card. Two panels now; the copy button is the
+   company card's last line and its list no longer repeats the address.
+9. **Quality: the grades' heading sat 48px under the header's date** with
+    no line, a second title of the header. A hairline and a section's air.
+10. **Quality: the chosen grade wore the action blue.** The site's chip
+    now: a lighter face, a brighter white edge.
+11. **About: the company quoted itself**, its sentence in »…« with
+    "Kestro" under it, a testimonial with no one to give it. A statement.
+12. **404: "Til forsiden / Front page"** in one button. A Danish block
+    with the search and the buttons, an English one with its two links.
+13. **The action blue on words nobody presses**: team roles, the brand
+    line over model titles, the fleet's step labels and size headings, the
+    grade's subtitle,
+    the repair page's battery bands and step numbers, model card and list
+    labels, the machine page's labels, the 404's number. Paper tones now.
+14. **"Andre kategorier" on every category** still sent readers to the
+    empty tablet and smartphone shelves the footer dropped on 12 December.
+    Only shelves with models.
+15. **The quote example's stamp** was a square blue box, the one sharp
+    corner on the site and blue on a word. Neutral, 4px corner.
+
+Looked at and left, with the reason:
+- **The phone footer** (about 800px): its rows are 44px tap targets and
+  every link is the internal linking the owner kept on purpose.
+- **The gap before a comma in display headings** ("skærme, vi"): measured,
+  it is Plus Jakarta Sans's own comma at extrabold, no extra space.
+- **The article contents list "ending"** beside a long article: it is
+  sticky; a full-page screenshot cannot show it following.
+- **The catalogue's filters start beside the products**, below the use
+  chips and the search, not at the chips' top. Moved up in this round,
+  they failed `catalogue-explorer.mjs` ("the filter panel follows the
+  shared search toolbar") at 1440, and the extra row gap put the first
+  model past 600px on a phone; that layout is the earlier decision, so the
+  change went back.
+- **A compact phone catalogue card**: the list view already is one, and
+  the grid's frame sizes are held by `catalogue-explorer.mjs`.

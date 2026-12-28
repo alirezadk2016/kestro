@@ -113,7 +113,10 @@ export default async function CategoryPage(props: {
   const isPhones = category.slug === "smartphones";
   const isLaptops = category.slug === "baerbare-computere";
 
-  const others = categories.filter((c) => c.slug !== category.slug);
+  /* Only shelves with models on them (round 40, 28 December 2026): tablets
+     and smartphones are held out of the index and the footer for having no
+     models, and this list still sent every category page there. */
+  const others = categories.filter((c) => c.slug !== category.slug && categoryIndexed(c.slug));
   const categoryModels = catalogueOrder(getModelsForCategory(category.slug));
   /* The answer to "what is here", with its numbers, from the same list the
      catalogue renders: how many models, from which makers (most first), in

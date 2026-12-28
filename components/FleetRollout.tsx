@@ -77,7 +77,9 @@ export default function FleetRollout({
               >
                 <StepNode n={index + 1} className="relative z-10" />
                 <div className="min-w-0">
-                  <p className="pt-3 text-sm font-semibold text-brand-300 xl:pt-0">{phase.step[lang]}</p>
+                  <p className="pt-3 text-sm font-semibold text-paper/75 xl:pt-0">
+                    {phase.step[lang]}
+                  </p>
                   <h3 className="mt-1.5 text-balance font-display text-lg font-bold tracking-tight text-paper">
                     {phase.title[lang]}
                   </h3>

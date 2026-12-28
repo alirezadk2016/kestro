@@ -71,7 +71,7 @@ export default async function TeamSection({ lang }: { lang: Lang }) {
                   <h3 className="font-display t-h3 font-bold tracking-tight text-paper">
                     {member.name}
                   </h3>
-                  <p className="mt-0.5 text-sm font-semibold leading-[1.5] text-brand-300">
+                  <p className="mt-0.5 text-sm font-semibold leading-[1.5] text-paper/75">
                     {member.role[lang]}
                   </p>
                 </div>

@@ -164,17 +164,14 @@ export default async function OmOsPage(props: { params: Promise<{ lang: Lang }> 
               a paragraph that had lost its section. On a phone it is 20px and
               medium (round 27): at t-h2 and semibold it ran seven heavy lines,
               louder than the section headings round it. */}
-          <figure className="max-w-6xl">
-            <blockquote className="text-pretty font-display max-sm:text-xl font-medium leading-[1.5] tracking-tight text-paper sm:t-h2 sm:text-balance sm:font-semibold sm:leading-[1.28]">
-              {lang === "da" ? "»" : "\u201C"}
-              {c.quote}
-              {lang === "da" ? "«" : "\u201D"}
-            </blockquote>
-            {/* The words are the company's, so the caption says so. It used to
-                name the market's sales contact, which put the same sentence in
-                Mehdi's mouth in Danish and Ismail's in English. */}
-            <figcaption className="mt-8 text-sm font-semibold text-paper/75">Kestro</figcaption>
-          </figure>
+          {/* Said, not quoted (round 40, 28 December 2026): the company's
+              own sentence in quotation marks with "Kestro" under it was a
+              testimonial the company gave itself, the shape a generated page
+              uses for a quote it has no one to attribute to. It is the
+              page's statement, in the company's voice like the rest. */}
+          <p className="max-w-6xl text-pretty font-display max-sm:text-xl font-medium leading-[1.5] tracking-tight text-paper sm:t-h2 sm:text-balance sm:font-semibold sm:leading-[1.28]">
+            {c.quote}
+          </p>
         </Container>
       </section>
 

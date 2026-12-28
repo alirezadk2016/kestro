@@ -268,7 +268,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
           />
           <div className={styles.layout}>
             <header className={styles.title}>
-              <p className="text-sm font-medium text-brand-300">
+              <p className="text-sm font-medium text-paper/75">
                 {model.brand}, {model.format[lang]}
               </p>
               <h1 className="mt-3 min-w-0 text-balance font-display t-h1 font-extrabold tracking-display text-paper">
@@ -314,7 +314,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                     {lang === "da" ? "Modelreference" : "Model reference"}
                   </p>
                   <div className="py-8 sm:py-12">
-                    <p className="mb-2 text-sm font-semibold text-brand-300">{model.brand}</p>
+                    <p className="mb-2 text-sm font-semibold text-paper/75">{model.brand}</p>
                     <p
                       className={`${styles.referenceName} font-display t-h2 font-bold tracking-display text-paper/90`}
                     >

@@ -30,7 +30,6 @@ const copy = {
     companyTitle: "Projekt og kontakt",
     fieldCompany: "Virksomhed",
     fieldPhone: "Telefon",
-    fieldEmail: "E-mail",
     fieldAddress: "Adresse",
     fieldServes: "Fokusområde",
     fieldCvr: "CVR",
@@ -60,7 +59,6 @@ const copy = {
     companyTitle: "Project and contact",
     fieldCompany: "Company",
     fieldPhone: "Phone",
-    fieldEmail: "Email",
     fieldAddress: "Address",
     fieldServes: "Market focus",
     fieldCvr: "VAT no. (CVR)",
@@ -219,14 +217,11 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
                 intlContact={primaryContact("en", team)}
               />
 
-              <div className="plate p-6 sm:p-8">
-                <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
-                  {c.emailTitle}
-                </h2>
-                <p className="mt-2 text-sm leading-[1.6] text-paper/75">{c.emailBody}</p>
-                <CopyEmailButton lang={lang} />
-              </div>
-
+              {/* One card for the company and the address to write to
+                  (round 40, 28 December 2026): kontakt@kestro.dk stood in
+                  the contact's card, in a card of its own and again in this
+                  one, three panels in a column that said the same thing.
+                  The copy button is now this card's last line. */}
               <div className="plate p-6 sm:p-8">
                 <h2 className="font-display t-h3 font-bold tracking-tight text-paper">
                   {c.companyTitle}
@@ -242,10 +237,6 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
                       <dd className="font-medium text-paper">{company.phoneDisplay}</dd>
                     </div>
                   )}
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-paper/65">{c.fieldEmail}</dt>
-                    <dd className="font-medium text-paper">{company.email}</dd>
-                  </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-paper/65">{c.fieldAddress}</dt>
                     <dd className="text-right font-medium text-paper">{postalAddress(lang)}</dd>
@@ -275,6 +266,11 @@ export default async function KontaktPage(props: { params: Promise<{ lang: Lang 
                     </div>
                   )}
                 </dl>
+                <div className="mt-6 border-t border-white/10 pt-5">
+                  <h3 className="text-sm font-semibold text-paper">{c.emailTitle}</h3>
+                  <p className="mt-1 text-sm leading-[1.6] text-paper/75">{c.emailBody}</p>
+                  <CopyEmailButton lang={lang} />
+                </div>
               </div>
             </div>
           </div>

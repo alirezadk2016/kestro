@@ -555,7 +555,7 @@ export default async function FlaadeloesningerPage(props: { params: Promise<{ la
                   {tier.figure}
                 </p>
                 <div className="min-w-0">
-                  <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-brand-300 md:max-lg:mt-1.5 md:max-lg:border-t-0 md:max-lg:pt-0">
+                  <h3 className="mt-3 border-t border-white/10 pt-4 text-base font-semibold text-paper md:max-lg:mt-1.5 md:max-lg:border-t-0 md:max-lg:pt-0">
                     {tier.range[lang]}
                   </h3>
                   <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tier.body[lang]}</p>

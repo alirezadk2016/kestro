@@ -113,7 +113,7 @@ export default function ModelList({ models, lang }: { models: Model[]; lang: Lan
                 <div className="flex min-w-0 items-center gap-4">
                   <Thumb model={model} lang={lang} />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-brand-300">
+                    <p className="text-xs font-semibold text-paper/75">
                       {model.brand}, {model.format[lang]}
                     </p>
                     <h3 className="mt-1 font-display text-base font-bold leading-snug text-paper sm:text-lg">

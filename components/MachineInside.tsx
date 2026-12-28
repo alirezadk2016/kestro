@@ -340,10 +340,10 @@ export default function MachineInside({ lang }: { lang: Lang }) {
                 {selected.spec[lang]}
               </p>
 
-              <p className="label mt-8 text-brand-300">{c.what}</p>
+              <p className="label mt-8 text-paper/75">{c.what}</p>
               <p className="mt-3 text-base leading-[1.75] text-paper/75">{selected.what[lang]}</p>
 
-              <p className="label mt-8 text-brand-300">{c.upgrade}</p>
+              <p className="label mt-8 text-paper/75">{c.upgrade}</p>
               <p className="mt-3 text-base leading-[1.75] text-paper/75">
                 {selected.upgrade[lang]}
               </p>

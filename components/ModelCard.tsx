@@ -81,7 +81,7 @@ export default function ModelCard({
       )}
 
       <div className="flex flex-1 flex-col p-5">
-        <p className="text-xs font-semibold text-brand-300">
+        <p className="text-xs font-semibold text-paper/75">
           {eyebrow === "brand-format"
             ? `${model.brand}, ${model.format[lang]}`
             : model.format[lang]}

@@ -63,7 +63,7 @@ export default function ExampleMachine({ lang }: { lang: Lang }) {
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {c.title}
             </h2>
-            <p className="mt-2 font-display text-lg font-bold text-brand-300">{c.illustration}</p>
+            <p className="mt-2 font-display text-lg font-bold text-paper">{c.illustration}</p>
             <p className="mt-4 text-base leading-[1.65] text-paper/75 sm:text-lg">{c.body}</p>
 
             {/* A checklist, not pills: a rounded plate-sm pill is the site's

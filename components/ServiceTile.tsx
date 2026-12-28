@@ -31,7 +31,7 @@ export default function ServiceTile({
   href: string;
   title: string;
   summary: string;
-  /** "Læs mere". Hidden until the card is pointed at or focused. */
+  /** "Læs mere". Always shown since round 40; hover brightens it. */
   prompt: string;
   /** Whatever keeps the page's outline unbroken where the grid sits. */
   headingLevel?: 2 | 3;

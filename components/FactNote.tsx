@@ -55,7 +55,11 @@ export default function FactNote({
   return (
     <section className={`bg-brand-950 ${spacing}`}>
       <Container>
-        <details className="plate group">
+        {/* Closed, the width of what it says (round 40, 28 December 2026):
+            a full-width plate with a short label at one end and a chevron
+            1,100px away at the other read as an empty bar left between two
+            sections. Open, it takes the width its facts need. */}
+        <details className="plate group w-full sm:w-fit sm:min-w-[24rem] sm:max-w-full open:sm:w-full">
           <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
             <h2 className="flex-none text-sm font-semibold text-paper">
               <span className="sr-only">{c.title}: </span>
@@ -69,7 +73,7 @@ export default function FactNote({
             </span>
             <ChevronDown
               aria-hidden="true"
-              className="ml-auto h-4 w-4 flex-none text-paper/65 transition-transform duration-200 group-open:rotate-180"
+              className="ml-auto h-4 w-4 flex-none text-paper/65 transition-transform duration-200 group-open:rotate-180 sm:ml-6 sm:group-open:ml-auto"
               strokeWidth={2}
             />
           </summary>

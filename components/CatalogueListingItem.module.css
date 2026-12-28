@@ -157,6 +157,8 @@
   padding: 0.75rem 0 0;
 }
 .list .reference {
+  width: 100%;
+  height: 100%;
   padding: 0.5rem;
 }
 .list .referenceFamily,
@@ -281,15 +283,23 @@
   padding: 0;
   clip-path: inset(2px);
 }
+/* The name sits in a well the size a photograph takes (round 40, 28
+   December 2026): set loose on the card's white, the three short lines read
+   as a picture that had failed to load among machines that had not. In a
+   well with a hairline, a step darker than the card, it reads as a tile set
+   on purpose. */
 .reference {
   display: flex;
-  width: 100%;
-  height: 100%;
+  width: 74%;
+  height: 86%;
   min-width: 0;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 1.25rem;
+  border-radius: 10px;
+  background: #f3f5f8;
+  box-shadow: inset 0 0 0 1px #e3e8ef;
   text-align: center;
 }
 /* The card without a photograph (10 December 2026): it was a grey box

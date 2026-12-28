@@ -227,7 +227,10 @@ export default async function KvalitetPage(props: { params: Promise<{ lang: Lang
           {/* Heading left, lead right from lg, as the page header above it
               (5 December 2026): the lead sat under the heading in the left
               half, with the right half empty above the full-width grades. */}
-          <div className="quality-grading-heading mt-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+          {/* Under a hairline, with a section's air (round 40, 28 December
+              2026): 48px under the header's date and with no line, the
+              grades' heading read as a second title of the header. */}
+          <div className="quality-grading-heading mt-12 border-t border-white/10 pt-12 sm:mt-16 sm:pt-16 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {c.gradingTitle}
             </h2>

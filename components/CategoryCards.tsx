@@ -115,7 +115,10 @@ export default function CategoryCards({ lang }: { lang: Lang }) {
                   />
                 </div>
 
-                <div className="flex flex-1 items-end justify-between gap-3 p-3 sm:p-4">
+                {/* Top-aligned (round 40): bottom-aligned, a one-line title
+                    stood 20px lower than a two-line one beside it on a phone,
+                    so the titles of a row did not share a line. */}
+                <div className="flex flex-1 items-start justify-between gap-3 p-3 sm:p-4">
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold leading-snug text-paper sm:text-base">
                       {card.title[lang]}

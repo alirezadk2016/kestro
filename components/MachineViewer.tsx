@@ -342,7 +342,7 @@ export default function MachineViewer({ lang }: { lang: Lang }) {
           </h3>
           <p className="mt-3 text-base leading-[1.75] text-paper/75">{active.summary[lang]}</p>
 
-          <p className="label mt-8 text-brand-300">{c.checks}</p>
+          <p className="label mt-8 text-paper/75">{c.checks}</p>
           <ul className="mt-4 space-y-3">
             {active.checks.map((check) => (
               <li key={check.da} className="flex gap-3 text-sm leading-7 text-paper/75">

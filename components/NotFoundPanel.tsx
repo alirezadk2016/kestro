@@ -49,7 +49,7 @@ export default function NotFoundPanel() {
         <section className="flex min-h-[70vh] items-center py-10 sm:py-20">
           <Container>
             <div className="mx-auto max-w-2xl text-center">
-              <p className="mx-auto font-display text-sm font-semibold tabular-nums text-brand-300 leading-[1.6]">
+              <p className="mx-auto font-display text-sm font-semibold tabular-nums text-paper/65 leading-[1.6]">
                 404
               </p>
 
@@ -61,35 +61,49 @@ export default function NotFoundPanel() {
                 til os – så finder vi det, I leder efter.
               </p>
 
-              {/* The English line as the second voice, not a second heading
-                  (9 December 2026): at 20px bold it stood level with the h1
-                  and the page had two titles. */}
-              <p
-                lang="en"
-                className="mx-auto mt-7 max-w-md border-t border-white/10 pt-6 text-sm font-semibold text-paper/85"
-              >
-                This page could not be found
-              </p>
-              <p lang="en" className="mx-auto mt-1.5 max-w-md text-sm leading-[1.7] text-paper/65">
-                The page does not exist or has moved. Try one of the links below, or write to us and
-                we will point you to it.
-              </p>
-
-              {/* Search first: whoever lands here was looking for a page. */}
+              {/* Each language a block of its own (round 40, 28 December
+                  2026): the buttons read "Til forsiden / Front page" and
+                  "Kontakt os / Contact us", two labels joined by a slash in
+                  one button, the bilingual template's tell. The Danish block
+                  has the search and the buttons; the English one, the
+                  second voice, says the same and has its two ways out as
+                  links. */}
               <div className="mx-auto mt-9 max-w-md">
-                <SearchLauncher lang="da" label="Søg på siden / Search the site" />
+                <SearchLauncher lang="da" label="Søg på siden" />
               </div>
 
               <div className="mt-4 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link href="/" className={buttonClass("primary", "lg")}>
-                  Til forsiden / Front page
+                  Til forsiden
                 </Link>
                 <Link href="/kontakt" className={buttonClass("secondary", "lg")}>
-                  Kontakt os / Contact us
+                  Kontakt os
                 </Link>
               </div>
 
-              <ul className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3 border-t border-white/10 pt-7">
+              <div lang="en" className="mx-auto mt-10 max-w-md border-t border-white/10 pt-6">
+                <p className="text-sm font-semibold text-paper/85">This page could not be found</p>
+                <p className="mt-1.5 text-sm leading-[1.7] text-paper/65">
+                  The page does not exist or has moved. Try one of the links below, or write to us
+                  and we will point you to it.
+                </p>
+                <p className="mt-2 flex justify-center gap-6 text-sm font-semibold">
+                  <Link
+                    href="/en"
+                    className="inline-flex min-h-[44px] items-center text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+                  >
+                    Front page
+                  </Link>
+                  <Link
+                    href="/en/contact"
+                    className="inline-flex min-h-[44px] items-center text-brand-300 underline decoration-brand-400/60 underline-offset-4 hover:text-paper"
+                  >
+                    Contact us
+                  </Link>
+                </p>
+              </div>
+
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3 border-t border-white/10 pt-7">
                 {ways.map((way) => (
                   <li key={way.href}>
                     <Link

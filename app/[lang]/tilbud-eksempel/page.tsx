@@ -270,7 +270,10 @@ export default async function SampleQuotePage(props: { params: Promise<{ lang: L
                     {c.docTitle}
                   </h2>
                 </div>
-                <span className="border border-brand-600 px-3 py-1 label text-brand-700">
+                {/* A neutral stamp (round 40, 28 December 2026): the
+                    square blue box was the one sharp corner on the site and
+                    the action blue on a word nobody presses. */}
+                <span className="rounded-[4px] border border-ink-300 px-3 py-1 label text-ink-700">
                   {c.docLabel}
                 </span>
               </header>

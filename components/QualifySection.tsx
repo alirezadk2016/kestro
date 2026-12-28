@@ -125,31 +125,38 @@ export default function QualifySection({ lang }: { lang: Lang }) {
          * for a team is the core of what Kestro does, so that one is the
          * large panel and the other three sit beside it as compact rows.
          */}
-        <ul className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* The large door across the top and the three under it in a row
+            (round 40, 28 December 2026). Beside the three it either held
+            180px of nothing inside (stretched, round 26) or left a square of
+            navy under itself (its own height): two columns of unequal
+            height leave a hole one way or the other. Across the width its
+            question and lead stand left and its list right, and the three
+            share one row and one height. */}
+        <ul className="mt-10 grid grid-cols-1 gap-4">
           {[featured].map((item) => (
-            /* Its own height from lg (round 26, 23 December 2026): stretched
-               to the three rows beside it, the large card held 180px of
-               nothing between its list and its link at 1440. */
-            <li key={item.href} className="lg:col-span-5 lg:self-start">
+            <li key={item.href}>
               <ForgedPanel
                 href={localePath(item.href, lang)}
                 /* p-5 on a phone, the padding of the three cards under it, so
                    the four headings stand on one left edge in the stack. */
                 faceClassName="justify-between p-5 sm:p-9"
               >
-                <div>
-                  {/* 24px at every width (round 7): at 30px from sm the featured card's
-                      title stood 4px under the section's own 34px heading, two
-                      headings of one weight competing on one screen. */}
-                  <h3 className="text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
-                    {item.question[lang]}
-                  </h3>
+                {/* 24px at every width (round 7): at 30px from sm the featured
+                    card's title stood 4px under the section's own 34px
+                    heading, two headings of one weight competing on one
+                    screen. */}
+                <div className="lg:grid lg:grid-cols-2 lg:gap-14">
                   {item.points ? (
                     <>
-                      <p className="mt-4 text-base leading-[1.75] text-paper/75">
-                        {item.lead?.[lang]}
-                      </p>
-                      <ul className="mt-6 space-y-3 border-t border-white/10 pt-6">
+                      <div>
+                        <h3 className="text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
+                          {item.question[lang]}
+                        </h3>
+                        <p className="mt-4 text-base leading-[1.75] text-paper/75">
+                          {item.lead?.[lang]}
+                        </p>
+                      </div>
+                      <ul className="mt-6 space-y-3 border-t border-white/10 pt-6 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-14 lg:pt-1">
                         {item.points.map((point) => (
                           <li
                             key={point.da}
@@ -166,9 +173,14 @@ export default function QualifySection({ lang }: { lang: Lang }) {
                       </ul>
                     </>
                   ) : (
-                    <p className="mt-4 text-base leading-[1.75] text-paper/75">
-                      {item.answer[lang]}
-                    </p>
+                    <div>
+                      <h3 className="text-balance font-display text-2xl font-extrabold leading-tight tracking-display text-paper transition-colors group-hover:text-brand-100">
+                        {item.question[lang]}
+                      </h3>
+                      <p className="mt-4 text-base leading-[1.75] text-paper/75">
+                        {item.answer[lang]}
+                      </p>
+                    </div>
                   )}
                 </div>
                 <span className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-300">
@@ -177,11 +189,15 @@ export default function QualifySection({ lang }: { lang: Lang }) {
               </ForgedPanel>
             </li>
           ))}
-          <li className="lg:col-span-7">
-            <ul className="grid h-full grid-cols-1 gap-4">
+          <li>
+            <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {rest.map((item) => (
-                <li key={item.href}>
-                  <ForgedPanel href={localePath(item.href, lang)} faceClassName="p-5 sm:p-6">
+                <li key={item.href} className="flex">
+                  <ForgedPanel
+                    href={localePath(item.href, lang)}
+                    className="w-full"
+                    faceClassName="p-5 sm:p-6"
+                  >
                     <div className="flex items-start">
                       <div className="min-w-0">
                         <h3 className="font-display text-base font-bold leading-snug tracking-tight text-paper transition-colors group-hover:text-brand-100 sm:text-lg">

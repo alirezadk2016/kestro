@@ -20,7 +20,7 @@ type Grade = { grade: string; label: string; description: string; suits: string 
  * an icon as well, a sparkle on grade A among them, the generated page's
  * own emblem, and each grade had its own accent: blue, teal and grey, a
  * teal used nowhere else on the site. The three choices are one colour now,
- * and the chosen one is told by its brand-300 edge and lighter face.
+ * and the chosen one is told by its brighter white edge and lighter face.
  */
 export default function GradeComparison({
   lang,
@@ -76,7 +76,7 @@ export default function GradeComparison({
               >
                 {grade.grade}
               </h3>
-              <p className="mt-2 text-sm font-semibold text-brand-300">{grade.label}</p>
+              <p className="mt-2 text-sm font-semibold text-paper/75">{grade.label}</p>
               <p className="mt-5 text-base leading-[1.75] text-paper/85">{grade.description}</p>
               <div className="grade-suits">
                 <p className="text-sm leading-[1.7] text-paper/75">
