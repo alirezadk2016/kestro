@@ -17,8 +17,8 @@ const copy = {
     metaTitle: "Brugt IT-udstyr til virksomheder: pc, skærm og dock | Kestro",
     metaDescription:
       "Brugte computere til erhverv: bærbare, stationære, mini-pc'er, skærme og docks, skaffet til ordren i Danmark og Norge – med alle vilkår på skrift.",
-    title: "Brugt IT-udstyr, vi skaffer til virksomheder",
-    description: `Vi skaffer brugte bærbare, stationære, mini-pc'er, skærme og docks til virksomheder – ${models.length} modeller at sammenligne. Konfiguration, stand og pris afklares i et skriftligt tilbud.`,
+    title: "Brugt IT til virksomheder",
+    description: `Sammenlign ${models.length} modeller. I får specifikationer, stand og pris i et skriftligt tilbud.`,
     noStockLine: "Et indkøbsbudget kræver mere end prisen på selve computeren.",
     pricesLink: "Se priseksempler",
     noPrices1:
@@ -38,8 +38,8 @@ const copy = {
     metaTitle: "Used and refurbished business computers and IT | Kestro",
     metaDescription:
       "Used computers for business: laptops, desktops, mini PCs, monitors and docks, sourced per order in Denmark and Norway, with all terms in writing.",
-    title: "Used business computers we source",
-    description: `We source used laptops, desktops, mini PCs, monitors and docks for businesses — ${models.length} models to compare. Configuration, condition and price are settled in a written quote.`,
+    title: "Used IT for businesses",
+    description: `Compare ${models.length} models. Your written quote sets out the specifications, condition and price.`,
     noStockLine: "An equipment budget needs more than the price of the computer itself.",
     pricesLink: "See price examples",
     noPrices1:
@@ -203,7 +203,7 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
             trail={[{ name: lang === "da" ? "Produkter" : "Products", href: "/produkter" }]}
             className="mb-3"
           />
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-12">
+          <div className="grid gap-3 lg:grid-cols-12 lg:items-start lg:gap-12">
             <h1 className="t-h1 text-pretty font-display font-extrabold tracking-display text-paper sm:text-balance lg:col-span-6">
               {keepCompounds(c.title)}
             </h1>

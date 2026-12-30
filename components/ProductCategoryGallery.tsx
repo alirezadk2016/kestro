@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ArrowRight } from "lucide-react";
 
 import { directoryCategories } from "@/lib/categories";
 import { categoryApplications, categoryMedia } from "@/lib/category-media";
@@ -75,7 +75,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
           cards of two tracks, then two of three): in three columns, five
           categories left a hole beside the last two from 640 to 1023
           (23 December 2026). */}
-      <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 lg:grid-cols-5">
+      <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-6 sm:gap-4 lg:grid-cols-5">
         {shown.map((category, index) => {
           const models = getModelsForCategory(category.slug).length;
           /* The category is named "…og tilbehør", but its three models are
@@ -93,7 +93,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
               key={category.slug}
               /* On a phone laptops take the full width, so the 2-column grid
                  below holds the other four without a hole. */
-              className={`min-w-0 ${index === 0 ? "col-span-2" : ""} ${smSpan(index, shown.length)} lg:col-span-1`}
+              className={`min-w-0 ${smSpan(index, shown.length)} lg:col-span-1`}
             >
               {/* One white sheet, the surface of the model rows a buyer meets
                   on the next page, with the picture inset in it. The picture
@@ -113,7 +113,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                 href={localePath(`/produkter/${category.slug}`, lang)}
                 className={`${styles.card} sheet group flex h-full flex-col p-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300`}
               >
-                <div className="flex flex-1 flex-col px-2.5 pb-3 pt-3 sm:px-3.5 sm:pb-4">
+                <div className="flex min-w-0 flex-1 flex-col px-2.5 pb-3 pt-3 sm:px-3.5 sm:pb-4">
                   {/* The reserved lines align a pair of cards; the first card
                       is alone in its row on a phone, so it keeps none. */}
                   <h3
@@ -128,13 +128,14 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                     {categoryApplications[category.slug][lang]}
                   </p>
                   {/* A business buyer decides by brand first. */}
-                  <p className="mt-1.5 text-xs leading-5 text-ink-600">
+                  <p className="mt-1 text-xs leading-5 text-ink-600">
                     {brandsOf(category.slug, da)}
                   </p>
                   <span className="mt-auto inline-flex items-center gap-1.5 border-t border-ink-200 pt-3 text-sm font-semibold text-brand-700 transition-colors group-hover:text-brand-600">
                     <span id={`category-${category.slug}-count`} className="tabular-nums">
                       {count(models, da)}
                     </span>
+                  <ArrowRight size={14} aria-hidden="true" />
                   </span>
                 </div>
                 <CategoryArtwork
@@ -146,7 +147,7 @@ export default function ProductCategoryGallery({ lang }: { lang: Lang }) {
                   fetchPriority={index === 0 ? "high" : undefined}
                   sizes={`(min-width: 1024px) 19vw, (min-width: 640px) ${
                     { "sm:col-span-2": "31vw", "sm:col-span-3": "48vw" }[smSpan(index, shown.length)] ?? "96vw"
-                  }, ${index === 0 ? "100vw" : "46vw"}`}
+                  }, 110px`}
                   className="order-first rounded-md"
                 />
               </Link>

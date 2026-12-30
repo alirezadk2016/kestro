@@ -33,3 +33,27 @@
     transition: none;
   }
 }
+
+@media (max-width: 639px) {
+  .card:global(.sheet) {
+    display: grid;
+    grid-template-columns: clamp(76px, 26vw, 110px) minmax(0, 1fr);
+    align-items: center;
+    border-radius: 10px;
+  }
+
+  .card :global([data-category-artwork]) {
+    border-radius: 6px;
+  }
+
+  .card h3,
+  .card h3 + p {
+    min-height: 0;
+  }
+
+  .card h3 ~ span {
+    margin-top: 6px;
+    padding-top: 0;
+    border: 0;
+  }
+}
