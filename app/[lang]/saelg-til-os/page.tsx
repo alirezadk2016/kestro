@@ -105,7 +105,7 @@ export default async function SaelgTilOsPage(props: { params: Promise<{ lang: La
     <>
       <PageSchema lang={lang} route="/saelg-til-os" name={c.title} description={c.description} />
 
-      <BuybackJourney lang={lang} title={c.title} howTitle={c.howTitle} action={c.formTitle} />
+      <BuybackJourney lang={lang} title={c.title} howTitle={c.howTitle} />
 
       <section className="bg-ink-900 py-10 sm:py-20">
         <Container>
