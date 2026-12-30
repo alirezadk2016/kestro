@@ -57,3 +57,16 @@
     border: 0;
   }
 }
+
+@media (max-width: 639px) {
+  .card > div:first-child {
+    grid-area: 1 / 2;
+    width: 100%;
+    padding: 8px 10px;
+  }
+
+  .card > [data-category-artwork] {
+    grid-area: 1 / 1;
+    width: 100%;
+  }
+}
