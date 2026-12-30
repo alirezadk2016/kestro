@@ -139,46 +139,20 @@ export default function BuybackJourney({
               ))}
             </ul>
           </div>
-          <div
-            className="grid min-w-0 grid-cols-[1.7fr_1fr] items-end gap-2 sm:gap-3"
-            data-buyback-photo-story
-          >
-            <figure className="min-w-0">
-              <Image
-                priority
-                src="/buyback-assessment.webp"
-                width={1440}
-                height={960}
-                sizes="(min-width:768px) 32vw, 58vw"
-                alt={
-                  lang === "da"
-                    ? "Illustration af et hængsel, der bliver undersøgt på en brugt bærbar."
-                    : "Illustration of a hinge being inspected on a used laptop."
-                }
-                className="aspect-[4/5] w-full rounded-lg object-cover object-[44%_center] ring-1 ring-white/10"
-              />
-              <figcaption className="mt-2 text-sm text-paper/75">
-                {lang === "da" ? "Vurdering af stand" : "Condition assessment"}
-              </figcaption>
-            </figure>
-            <figure className="min-w-0">
-              <Image
-                src="/buyback-collection.webp"
-                width={720}
-                height={480}
-                sizes="(min-width:768px) 19vw, 34vw"
-                alt={
-                  lang === "da"
-                    ? "Illustration af tre computere pakket med skum mellem enhederne."
-                    : "Illustration of three laptops packed with foam dividers."
-                }
-                className="aspect-[3/4] w-full rounded-lg object-cover object-center ring-1 ring-white/10"
-              />
-              <figcaption className="mt-2 text-sm text-paper/75">
-                {lang === "da" ? "Klar til afhentning" : "Ready for collection"}
-              </figcaption>
-            </figure>
-          </div>
+          <figure data-buyback-reference className="relative mx-auto w-full max-w-xl">
+            <Image
+              priority
+              src="/thinkpad-t480-2-cutout.webp"
+              width={1179}
+              height={1120}
+              sizes="(min-width: 1280px) 576px, (min-width: 768px) 45vw, 92vw"
+              alt={lang === "da" ? "Lenovo ThinkPad T480 set fra siden med låg, hængsel og porte synlige." : "Side view of a Lenovo ThinkPad T480 showing its lid, hinge and ports."}
+              className="mx-auto h-52 w-full object-contain sm:h-72 md:h-auto md:max-h-[27rem]"
+            />
+            <figcaption className="mt-3 border-t border-white/10 pt-2 text-xs text-paper/65">
+              {lang === "da" ? "Eksempel på erhvervsudstyr" : "Example of business equipment"} · Lenovo ThinkPad T480
+            </figcaption>
+          </figure>
         </Container>
       </section>
       {/* The four steps as stations on one line (24 December 2026): each
