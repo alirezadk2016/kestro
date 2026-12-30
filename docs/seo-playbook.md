@@ -2254,6 +2254,42 @@ file; the owner has them in the report.
 - **Irrelevant:** "stationære rotorknusere" on the desktop category.
 - **Changed this week:** nothing on the pages.
 
+## Search Console, week of 20 December — read 28 December 2026
+
+Rule 14, the seven days to 26 December against the seven before. The
+figures stay out of this public file; the owner has them in the report.
+
+- **Lower again, and still the season.** Christmas week: fewer searches
+  everywhere, and the average position fell because the English "HDD or
+  SSD" guide, still the page seen most, was shown less. Denmark's share of
+  the impressions rose; its clicks held.
+- **New this week.** The dock article of 24 December already answers
+  "docking station specs" near the top in English, and the Danish dock and
+  dual-screen guides appear for their own searches. "thinkpad t14s gen 3
+  32gb" and "sælg brugte bærbare fra virksomhed" are new on the model and
+  sell pages, both around the bottom of page one or the top of page two.
+- **Changed (rule 5, descriptions only, measured with `measure.mjs`).**
+  The T14s Gen 3 page's description now names the 8–32 GB of soldered RAM
+  its own specification states (Danish 151 characters, English 145, both
+  under 920 px). The sell page's description names the laptops the page
+  already buys ("bærbare", 145 characters). Titles, headings and words on
+  the pages are unchanged.
+- **The index (URL inspection).** The external hard drive page of 26
+  December was crawled and indexed on 28 December. The generation pages
+  returned on 23 December are indexed and crawled since, except the P16s
+  Gen 2, last crawled on 22 December while it still said noindex. The E16
+  Gen 1, the line's lead page, is still unknown to Google. Pages crawled
+  after the Product markup change carry no Product snippet error; those
+  last crawled in September and November (T14, L14, X1 Yoga Gen 7, X13
+  Yoga Gen 4, L14 Gen 3) still show the old one until Google comes back.
+  The sitemap was read on 28 December without errors.
+- **Watched, not changed.** "langsom pc" and "langsom computer" still find
+  the English guide far above the Danish one (hreflang pair; the Danish
+  page was last crawled on 16 December); the X1 Carbon searches split
+  between Gen 9 and Gen 10, as on 23 December; the held-out T14s Gen 2
+  appeared once on page one for its name, not enough to return it.
+- **Irrelevant:** "stationære rotorknusere" on the desktop category again.
+
 ## A repair page for external hard drives — 26 December 2026
 
 The week's reading found "reparation af ekstern harddisk" and three other

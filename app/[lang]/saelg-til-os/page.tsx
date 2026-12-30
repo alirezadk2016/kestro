@@ -15,7 +15,7 @@ const copy = {
   da: {
     metaTitle: "Sælg brugt IT-udstyr – vi henter og sletter data | Kestro",
     metaDescription:
-      "Vi køber brugte computere, telefoner og tablets fra virksomheder i Danmark og Norge, henter dem og sletter lagermedierne. I får en vurdering først.",
+      "Vi køber brugte bærbare, computere og tablets fra virksomheder i Danmark og Norge, henter dem og sletter lagermedierne. I får en vurdering først.",
     title: "Sælg jeres brugte IT-udstyr",
     /* Answer first: yes, what, and what happens to the data. */
     description:

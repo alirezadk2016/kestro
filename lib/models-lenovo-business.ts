@@ -395,8 +395,8 @@ export const lenovoBusinessModels: Model[] = [
       en: "Refurbished ThinkPad T14s Gen 3: pros and cons | Kestro",
     },
     metaDescription: {
-      da: "Brugt ThinkPad T14s Gen 3: slank 14\" med 16:10-skærm og Intel eller Ryzen PRO. Let at bære, men RAM'en er loddet, intet netstik. Skriftligt tilbud.",
-      en: 'Refurbished ThinkPad T14s Gen 3: a slim 14" with a 16:10 screen and Intel or Ryzen PRO. It is light to lift, but its RAM is soldered, with no Ethernet.',
+      da: "Brugt ThinkPad T14s Gen 3: slank 14\" med 16:10-skærm, Intel eller Ryzen PRO og 8–32 GB loddet RAM. Let at bære, intet netstik. Skriftligt tilbud.",
+      en: 'Refurbished ThinkPad T14s Gen 3: slim 14" 16:10 laptop, Intel or Ryzen PRO, 8–32 GB of soldered RAM. Light to carry, but it has no Ethernet port.',
     },
     intro: {
       da: "T14s Gen 3 skiftede til en 14\" 16:10-skærm og vejer fra 1,21 kg. Intel-udgaven har Core 12. generation og to Thunderbolt 4-porte; AMD-udgaven har Ryzen PRO 6000 med Radeon 680M i topmodellen. Batteriet er 57 Wh på begge, og RAM'en er loddet fast.",
