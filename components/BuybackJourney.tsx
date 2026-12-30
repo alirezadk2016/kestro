@@ -139,32 +139,53 @@ export default function BuybackJourney({
               ))}
             </ul>
           </div>
-          {/* The owner's picture (11 December 2026), with the hairline the
-              site's photographs carry so its edge holds on the navy. */}
-          <Image
-            priority
-            src="/buyback-fleet.webp"
-            width={1440}
-            height={810}
-            alt={
-              lang === "da"
-                ? "Brugte erhvervsbærbare og en strømforsyning samlet til vurdering."
-                : "Used business laptops and a power adapter grouped for valuation."
-            }
-            sizes="(min-width:768px) 48vw, 94vw"
-            className="aspect-[1.9] w-full rounded-xl object-cover object-center ring-1 ring-white/10 md:aspect-[1.4] lg:aspect-[1.5] lg:max-h-[30rem]"
-          />
+          <div
+            className="grid min-w-0 grid-cols-[1.7fr_1fr] items-end gap-2 sm:gap-3"
+            data-buyback-photo-story
+          >
+            <figure className="min-w-0">
+              <Image
+                priority
+                src="/buyback-assessment.webp"
+                width={1440}
+                height={960}
+                sizes="(min-width:768px) 32vw, 58vw"
+                alt={
+                  lang === "da"
+                    ? "Illustration af et hængsel, der bliver undersøgt på en brugt bærbar."
+                    : "Illustration of a hinge being inspected on a used laptop."
+                }
+                className="aspect-[4/5] w-full rounded-lg object-cover object-[44%_center] ring-1 ring-white/10"
+              />
+              <figcaption className="mt-2 text-sm text-paper/75">
+                {lang === "da" ? "Vurdering af stand" : "Condition assessment"}
+              </figcaption>
+            </figure>
+            <figure className="min-w-0">
+              <Image
+                src="/buyback-collection.webp"
+                width={720}
+                height={480}
+                sizes="(min-width:768px) 19vw, 34vw"
+                alt={
+                  lang === "da"
+                    ? "Illustration af tre computere pakket med skum mellem enhederne."
+                    : "Illustration of three laptops packed with foam dividers."
+                }
+                className="aspect-[3/4] w-full rounded-lg object-cover object-center ring-1 ring-white/10"
+              />
+              <figcaption className="mt-2 text-sm text-paper/75">
+                {lang === "da" ? "Klar til afhentning" : "Ready for collection"}
+              </figcaption>
+            </figure>
+          </div>
         </Container>
       </section>
       {/* The four steps as stations on one line (24 December 2026): each
           number in the site's node, the line between them from lg, two by
           two from sm, a spine down the left on a phone. They were a small
           blue digit beside each title, which read as a typed list. */}
-      <section
-        className="py-12 sm:py-20"
-        aria-labelledby="buyback-process-title"
-        data-sell-journey
-      >
+      <section className="py-12 sm:py-20" aria-labelledby="buyback-process-title" data-sell-journey>
         <Container>
           <h2
             id="buyback-process-title"
@@ -185,7 +206,9 @@ export default function BuybackJourney({
                   <h3 className="font-display text-lg font-bold tracking-tight text-paper">
                     {step.title[lang]}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">{tie(step.body[lang])}</p>
+                  <p className="mt-2 text-sm leading-[1.65] text-paper/75">
+                    {tie(step.body[lang])}
+                  </p>
                 </div>
               </li>
             ))}
