@@ -979,8 +979,12 @@ hours, leave and sickness, so it is the second thing here worth attacking.
   and the focus ring per surface, the radius steps (4, 8, 12, 16; a
   nested corner is the outer one less the padding), depth
   (`shadow-plate`, `shadow-sheet`, `shadow-ambient`, `shadow-overlay`),
-  layers (`z-raised` to `z-menu`, never a bare `z-50`) and motion
-  (`ease-out-soft`, `duration-fast`). Spacing is on 4 and 8 (no `1.5`,
+  layers (`z-raised` to `z-menu`; on the public site never a bare
+  `z-50`, while the panel and the clock keep their own) and motion
+  (`ease-out-soft`, `duration-fast`). A hover written in CSS sits in
+  `@media (hover: hover)`, as Tailwind's `hover:` does here: a phone
+  keeps the hover of a tap. A chosen state (a compared card) keeps its
+  ring under the pointer. Spacing is on 4 and 8 (no `1.5`,
   `2.5` or `3.5` step) except an optical offset that says so. Page splits
   stand on twelve columns with one 48px gutter: a header 6 and 6, `split`
   and the questions 4 and 8, a model page 6 and 6.

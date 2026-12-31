@@ -72,8 +72,10 @@
   font-size: 16px;
   line-height: 24px;
 }
-.identityLink:hover {
-  color: #1a36d6;
+@media (hover: hover) {
+  .identityLink:hover {
+    color: #1a36d6;
+  }
 }
 /*
  * The three key facts as a short datasheet (10 December 2026): label left,
@@ -177,13 +179,31 @@
   margin-top: 0.25rem;
   font-size: 12px;
 }
-.card:hover {
-  border-color: var(--accent-on-dark);
-  box-shadow: var(--elev-ambient-raised);
+/* Hover only where a pointer hovers (31 December 2026): a phone keeps the
+   hover of a tap, and a card whose "Sammenlign" was tapped stayed raised
+   with a light edge until the next tap elsewhere. */
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--accent-on-dark);
+    box-shadow: var(--elev-ambient-raised);
+  }
 }
-.selected {
-  border-color: #1e40ff;
-  box-shadow: 0 0 0 1px #1e40ff;
+/* A card chosen for comparison keeps its ring and its depth, under the
+   pointer too: the hover's raised shadow took the ring's place, so a chosen
+   card looked unchosen while the mouse was on it. */
+.selected,
+.selected:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--elev-ambient);
+}
+@media (hover: hover) {
+  .selected:hover {
+    box-shadow:
+      0 0 0 1px var(--accent),
+      var(--elev-ambient-raised);
+  }
 }
 .mediaLink {
   display: block;
@@ -371,8 +391,10 @@
   border-radius: var(--radius-xs);
   color: var(--ink-strong);
 }
-.name a:hover {
-  color: #1a36d6;
+@media (hover: hover) {
+  .name a:hover {
+    color: #1a36d6;
+  }
 }
 .application {
   display: -webkit-box;
@@ -465,10 +487,12 @@
     border-color var(--dur-fast) var(--ease-out-soft),
     transform var(--dur-press) var(--ease-out-soft);
 }
-.enquiry:hover {
-  color: #fff;
-  border-color: var(--accent);
-  background: var(--accent);
+@media (hover: hover) {
+  .enquiry:hover {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent);
+  }
 }
 /* Pressed, it gives a little, as every button on the site does. */
 .enquiry:active {

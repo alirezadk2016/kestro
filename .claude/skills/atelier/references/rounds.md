@@ -1650,3 +1650,29 @@ the view switch's 2px inset (at 4px it grew 4px each way and the English
 toolbar wrapped "Sort" onto a second row on a phone, which put the first
 model 32px past the 600px the laptop page's check holds). The page leads
 stand on 24px lines on a phone and 28 from sm, for the same 600px.
+
+### Round 42, checked (31 December 2026)
+
+The owner asked for the pass to be reviewed for bugs. A visual regression
+run built the commit before it and the commit itself side by side and
+shot all 25 templates at 390, 1024, 1440 and 1920 (pixel diff, then the
+changed bands looked at in pairs), with an overflow scan at 320, 1024,
+1280 and 1536 and the catalogue driven in a browser (chips, search,
+compare, axe). The layout changes were the intended ones: no page
+scrolls sideways at any width, axe is clean, the console is quiet.
+Found and fixed:
+
+1. **A compared card lost its ring under the pointer.** The hover's
+   raised shadow replaced `.selected`'s 1px accent ring, and a chosen card
+   had no depth beside the others. `.selected` now keeps ring and depth,
+   hovered or not.
+2. **Hover stuck on a phone.** The CSS hovers of the catalogue card, the
+   category card, the card's links, "Forespørg" and the light sheets were
+   not gated, so a tapped "Sammenlign" left its card raised with a light
+   edge. All sit in `@media (hover: hover)` now.
+3. **The consent banner hid the compare bar** (older than round 42): a
+   first visitor who ticked two models before answering got the bar under
+   the banner, its button covered. The banner publishes its height
+   (`--consent-h`) and the bar stands on it while it is open.
+4. **CLAUDE.md said "never a bare z-50"**, which the panel and the clock
+   still use; the rule is the public site's.

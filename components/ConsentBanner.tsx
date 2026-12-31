@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Container from "./Container";
 import { CONSENT_EVENT, readConsent, writeConsent } from "@/lib/consent";
 import { localePath, type Lang } from "@/lib/i18n";
@@ -87,10 +87,33 @@ export default function ConsentBanner({ lang }: { lang: Lang }) {
     };
   }, [asked]);
 
+  /* The banner's height, for what else stands on the foot of the screen
+     (31 December 2026): the catalogue's compare bar came up under it, its
+     button hidden, when a first visitor ticked two models before answering.
+     globals.css lifts the bar by this much while the banner is open. */
+  const banner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const node = banner.current;
+    if (asked || !node) {
+      root.style.removeProperty("--consent-h");
+      return;
+    }
+    const set = () => root.style.setProperty("--consent-h", `${node.offsetHeight}px`);
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--consent-h");
+    };
+  }, [asked]);
+
   if (asked) return null;
 
   return (
     <div
+      ref={banner}
       role="dialog"
       aria-label={c.label}
       className="consent-banner fixed inset-x-0 bottom-0 z-consent border-t border-white/15 bg-brand-950/95 backdrop-blur"

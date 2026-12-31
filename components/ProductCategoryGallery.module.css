@@ -12,9 +12,11 @@
     border-color var(--dur-fast) var(--ease-out-soft),
     box-shadow var(--dur-base) var(--ease-out-soft);
 }
-.card:global(.sheet):hover {
-  border-color: var(--accent-on-dark);
-  box-shadow: var(--elev-ambient-raised);
+@media (hover: hover) {
+  .card:global(.sheet):hover {
+    border-color: var(--accent-on-dark);
+    box-shadow: var(--elev-ambient-raised);
+  }
 }
 .card :global([data-category-artwork]) {
   border: 0;

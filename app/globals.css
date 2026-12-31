@@ -1342,8 +1342,10 @@ body {
      December 2026). Every sheet did: the whole privacy policy, the quote
      form and the battery calculator took a blue edge and a deeper shadow
      under the mouse, as if the page itself were a button. */
-  :is(a, details, summary, button, label).sheet:hover {
-    box-shadow: var(--elev-sheet-raised);
+  @media (hover: hover) {
+    :is(a, details, summary, button, label).sheet:hover {
+      box-shadow: var(--elev-sheet-raised);
+    }
   }
 
   /*
@@ -2450,5 +2452,18 @@ html[data-consent-ask] .consent-banner {
   }
   body:has([data-print-area]) [data-print-area] button {
     min-height: 0;
+  }
+}
+
+/* The catalogue's compare bar stands on the consent banner while that is
+   open (31 December 2026): both are fixed to the foot of the screen, and
+   the banner, a layer higher, hid the bar's button. ConsentBanner sets
+   --consent-h to its own height. */
+html[data-consent-open] [data-catalogue-tray] {
+  bottom: var(--consent-h, 0px);
+}
+@media (min-width: 640px) {
+  html[data-consent-open] [data-catalogue-tray] {
+    bottom: calc(var(--consent-h, 0px) + 1rem);
   }
 }
