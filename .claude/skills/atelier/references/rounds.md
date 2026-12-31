@@ -1598,3 +1598,55 @@ figures; equal widths made it look left), the photos' hairlines (already
 on), the theme colour (it matches the header, which is what a browser's
 bar meets), placeholders ending in "…" (not a Danish form convention),
 the repair hub's first cards loading lazily (below the fold at 390).
+
+## Round 42 — the storefront's design system (31 December 2026)
+
+The owner asked for the storefront (the products hub, the categories,
+/modeller, the model pages, /priser) on a design system: strong
+hierarchy, twelve columns, 8-point spacing, a modular type scale, AA
+contrast, optical alignment, consistent components, semantic tokens,
+layered depth, soft ambient shadows, small interactions, three
+breakpoints, "without harming the site". Measured on the six templates at
+390, 768 and 1440 before and after (computed styles in a browser, not
+classes):
+
+| | before | after |
+| --- | --- | --- |
+| spacing off the 4px grid | 330 | 21 (an optical offset, a table cell's own 1px, rounding) |
+| radius values | 9 (2, 4, 5, 6, 8, 10, 12, 14, 16) | 4 (4, 8, 12, 16) |
+| text size and line combinations | 27 | 19 (the rest are the fluid headings) |
+
+1. **Tokens.** `:root` names surfaces, text, lines, accent, focus,
+   radius, depth, layers and motion; Tailwind maps depth, layers and
+   motion (`shadow-sheet`, `z-header`, `ease-out-soft`). `.sheet`,
+   `.plate`, the catalogue card and the category card read them.
+2. **Twelve columns, one gutter.** `split` was 4fr and 7fr with a gutter
+   of 48 to 96px, the questions the same, a model page 1.12fr and 1fr:
+   three systems, none on the headers' 6 and 6. Now `split` and the
+   questions are 4 and 8, the model page 6 and 6, /modeller's thirds on
+   48px, so a section's right column starts on a line the page shares.
+3. **Spacing on 4 and 8.** The steps of 6, 10, 14, 5 and 2px went to 4,
+   8, 12 and 16 (the card's 18px sides to 16).
+4. **Type.** 13px labels and notes, 15 and 17px values and names, and
+   leadings of 1.45 to 1.75 went to 14 on 20, 16 on 24, 18 on 24 and 28.
+   `t-h3` starts at 18px: at 17 it was one pixel above the body it heads.
+5. **Radius.** Four steps, nested corners concentric: the catalogue card
+   16 round an 8px picture at 8px; the category card 16 round a 12px
+   picture at 4px, on a phone 12 round 8.
+6. **Depth.** The white cards stand on the same soft ambient shadow and
+   take the deeper one with their brighter edge under the pointer; on navy
+   elevation stays a lighter face (round 22).
+7. **Layers.** Every public z-index is a named layer, from `z-raised` to
+   `z-menu`.
+8. **Press.** The filter chips, the view switch and the active filters
+   give to 0.97 when pressed, the card's "Forespørg" to 0.96, as the
+   buttons do; not with reduced motion.
+
+Looked at and left: the filter rail's fixed 184px (the catalogue checks
+hold its place and the first model's height on a phone), button heights
+of 44 and 52 (44 is the touch floor), the search icon's 14px (it centres
+a 16px icon in a 44px field), the owner's arrow on the category cards,
+the view switch's 2px inset (at 4px it grew 4px each way and the English
+toolbar wrapped "Sort" onto a second row on a phone, which put the first
+model 32px past the 600px the laptop page's check holds). The page leads
+stand on 24px lines on a phone and 28 from sm, for the same 600px.

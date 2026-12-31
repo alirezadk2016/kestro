@@ -76,7 +76,7 @@ export default function FleetRollout({
                 className="fleet-step"
                 data-journey-step
               >
-                <StepNode n={index + 1} className="relative z-10" />
+                <StepNode n={index + 1} className="relative z-raised" />
                 <div className="min-w-0">
                   <p className="pt-3 text-sm font-semibold text-paper/75 xl:pt-0">
                     {phase.step[lang]}

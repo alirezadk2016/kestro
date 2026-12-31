@@ -208,7 +208,7 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
               {keepCompounds(c.title)}
             </h1>
             <div className="lg:col-span-6 lg:pt-1">
-              <p className="text-base leading-[1.65] text-paper/85 sm:text-lg">
+              <p className="text-base leading-6 text-paper/85 sm:text-lg sm:leading-7">
                 {keepCompounds(c.description)}
               </p>
               {/* The three ways past the gallery, together: a buyer who already
@@ -220,24 +220,24 @@ export default async function ProdukterPage(props: { params: Promise<{ lang: Lan
                 <Link
                   href={localePath("/modeller", lang)}
                   data-model-index-entry
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                 >
                   {c.modelsButton}
                 </Link>
                 <Link
                   href={localePath("/priser", lang)}
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                 >
                   {c.pricesLink}
                 </Link>
                 <Link
                   href={localePath("/tilbud", lang)}
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-300 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                 >
                   {c.enquiry}
                 </Link>
               </div>
-              <p className="mt-1 text-[13px] leading-5 text-paper/65">
+              <p className="mt-1 text-sm leading-5 text-paper/65">
                 {lang === "da" ? "Opdateret" : "Updated"}{" "}
                 <time dateTime={pageUpdated("/produkter")} className="tabular-nums">
                   {formatDate(pageUpdated("/produkter"), lang)}

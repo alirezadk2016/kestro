@@ -275,7 +275,7 @@ export default async function GuidePage(props: { params: Promise<{ lang: Lang; s
                 artwork, and articles have had no artwork behind their title
                 since 28 November 2026. It was the one page whose h1 sat in a
                 box, 40px narrower than every other title. */}
-            <div className={`relative z-10 lg:col-span-7 ${photo ? "max-w-3xl" : ""}`}>
+            <div className={`relative z-raised lg:col-span-7 ${photo ? "max-w-3xl" : ""}`}>
               <Breadcrumbs
                 lang={lang}
                 trail={[

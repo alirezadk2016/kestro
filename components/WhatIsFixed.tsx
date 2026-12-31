@@ -337,7 +337,7 @@ export default function WhatIsFixed({
                 <li key={point} className="flex gap-2 text-sm leading-6 text-paper/75">
                   <span
                     aria-hidden="true"
-                    className="mt-2.5 h-px w-3 flex-shrink-0 bg-brand-400/70"
+                    className="mt-3 h-px w-3 flex-shrink-0 bg-brand-400/70"
                   />
                   {point}
                 </li>

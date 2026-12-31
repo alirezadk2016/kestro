@@ -85,7 +85,7 @@ export default function CtaSection({
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-paper">
               {title?.[lang] ?? task?.title[lang] ?? c.title}
             </h2>
-            <p className="mt-3 text-base leading-[1.65] text-paper/75">
+            <p className="mt-3 text-base leading-7 text-paper/75">
               {body?.[lang] ?? task?.body[lang] ?? c.body}
             </p>
           </div>

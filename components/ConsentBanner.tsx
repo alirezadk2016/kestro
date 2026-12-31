@@ -93,7 +93,7 @@ export default function ConsentBanner({ lang }: { lang: Lang }) {
     <div
       role="dialog"
       aria-label={c.label}
-      className="consent-banner fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-brand-950/95 backdrop-blur"
+      className="consent-banner fixed inset-x-0 bottom-0 z-consent border-t border-white/15 bg-brand-950/95 backdrop-blur"
     >
       {/* Above the iPhone's home bar (round 41, 28 December 2026): fixed to
           the bottom, its buttons sat in the 34px the system keeps. */}

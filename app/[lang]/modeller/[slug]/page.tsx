@@ -341,10 +341,10 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 <dl className={`${styles.facts} border-b border-white/10 pb-5`}>
                   {quickFacts.map((fact) => (
                     <div key={fact.label} className="min-w-0">
-                      <dt className="text-[13px] font-medium leading-5 text-paper/65">
+                      <dt className="text-sm font-medium leading-5 text-paper/65">
                         {fact.label}
                       </dt>
-                      <dd className="mt-1 break-words text-[15px] font-semibold leading-6 text-paper">
+                      <dd className="mt-1 break-words text-base font-semibold leading-6 text-paper">
                         {tie(fact.value)}
                       </dd>
                     </div>
@@ -357,7 +357,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 accessory={model.group === "skaerme" || model.group === "docking"}
                 className={quickFacts.length > 0 ? "mt-5" : ""}
               />
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-white/10 pt-2 text-[13px] leading-5 text-paper/65">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-white/10 pt-2 text-sm leading-5 text-paper/65">
                 <a
                   href="#model-considerations"
                   className="inline-flex min-h-11 items-center font-semibold text-brand-300 underline underline-offset-4 hover:text-paper"
@@ -423,7 +423,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                     <li key={item.da} className="flex gap-3 text-base leading-7 text-paper/75">
                       <Check
                         aria-hidden="true"
-                        className="mt-1.5 h-4 w-4 flex-none text-brand-300"
+                        className="mt-1 h-4 w-4 flex-none text-brand-300"
                         strokeWidth={2}
                       />
                       {item[lang]}
@@ -437,7 +437,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                   <Info className="h-5 w-5 flex-shrink-0 text-paper/85" strokeWidth={2} />
                   {c.watchOut}
                 </h2>
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-3 space-y-3">
                   {model.notes.map((note) => (
                     <li key={note.da} className="text-sm leading-6 text-paper/85">
                       {note[lang]}
@@ -460,7 +460,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                       <dt className="font-display text-base font-bold text-paper">
                         {point.title[lang]}
                       </dt>
-                      <dd className="mt-1.5 text-sm leading-6 text-paper/75">
+                      <dd className="mt-2 text-sm leading-6 text-paper/75">
                         {tie(point.description[lang])}
                       </dd>
                     </div>
@@ -484,10 +484,10 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                 {model.specs.map((spec) => (
                   <div
                     key={spec.label.da}
-                    className="border-b border-white/10 px-5 py-3.5 last:border-b-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 lg:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-white/10 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
+                    className="border-b border-white/10 px-5 py-3 last:border-b-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 lg:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-white/10 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
                   >
                     <dt className="text-sm leading-6 text-paper/65">{spec.label[lang]}</dt>
-                    <dd className="mt-0.5 text-sm font-medium leading-6 text-paper sm:col-span-2 sm:mt-0">
+                    <dd className="mt-1 text-sm font-medium leading-6 text-paper sm:col-span-2 sm:mt-0">
                       {tie(spec.value[lang])}
                     </dd>
                   </div>
@@ -537,7 +537,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
                       <dt className="text-base font-semibold text-paper">
                         {reason.title[lang]}
                       </dt>
-                      <dd className="mt-1.5 max-w-[38em] text-sm leading-6 text-paper/75">
+                      <dd className="mt-2 max-w-[38em] text-sm leading-6 text-paper/75">
                         {tie(reason.description[lang])}
                       </dd>
                     </div>
@@ -547,7 +547,7 @@ export default async function ModelPage(props: { params: Promise<{ lang: Lang; s
             )}
 
             {category && (
-              <p className="mt-8 text-sm leading-[1.6] text-paper/65">
+              <p className="mt-8 text-sm leading-6 text-paper/65">
                 {c.seeAlsoPre}{" "}
                 <Link
                   href={localePath(`/produkter/${category.slug}`, lang)}

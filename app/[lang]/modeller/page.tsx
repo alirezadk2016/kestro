@@ -119,7 +119,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
               {c.title}
             </h1>
             <div className="lg:col-span-6 lg:pt-1">
-              <p className="text-base leading-[1.65] text-paper/85 sm:text-lg">{introduction}</p>
+              <p className="text-base leading-6 text-paper/85 sm:text-lg sm:leading-7">{introduction}</p>
               {/* One line, where there was a panel. The panel's two paragraphs
                   were also the answers to two of the questions at the foot of
                   this page, so they were on it twice; the full reasoning lives
@@ -152,8 +152,8 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
               the grid. The date closes the row. The hairline over them is
               the photo credits' (round 10: two hairlines 77px apart with one
               word between them read as an empty band). */}
-          <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:gap-10">
-            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+          <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:gap-12">
+            <p className="max-w-[36em] text-sm leading-6 text-paper/65">
               {c.generationsLine}{" "}
               <Link
                 href={localePath("/produkter/baerbare-computere", lang)}
@@ -164,7 +164,7 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
               .
             </p>
             {/* Preserve the category route for a buyer arriving without a model name. */}
-            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+            <p className="max-w-[36em] text-sm leading-6 text-paper/65">
               {c.byTypeLine}{" "}
               <Link
                 href={localePath("/produkter", lang)}
@@ -173,13 +173,13 @@ export default async function ModellerPage(props: { params: Promise<{ lang: Lang
                 {c.byTypeLink}
               </Link>
             </p>
-            <p className="max-w-[36em] text-sm leading-[1.6] text-paper/65">
+            <p className="max-w-[36em] text-sm leading-6 text-paper/65">
               {lang === "da"
                 ? "Billederne er modelfotos eller illustrationer af formatet – ikke den maskine, I får. En bærbar vises kun med et rigtigt foto af netop den model, så nogle står endnu uden billede."
                 : "The pictures are model photos or illustrations of the format — not the machine you get. A laptop is only shown with a real photo of that exact model, so some have no picture yet."}
             </p>
           </div>
-          <p className="mt-5 text-[13px] leading-5 text-paper/65">
+          <p className="mt-5 text-sm leading-5 text-paper/65">
             {lang === "da" ? "Opdateret" : "Updated"}{" "}
             <time dateTime={pageUpdated("/modeller")} className="tabular-nums">
               {formatDate(pageUpdated("/modeller"), lang)}

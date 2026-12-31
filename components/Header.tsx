@@ -212,7 +212,7 @@ export default function Header({ lang }: { lang: Lang }) {
   return (
     <header
       ref={header}
-      className={`glass-nav sticky top-0 ${open ? "z-[70]" : "z-50"} ${basePath === "/" ? "header-home" : ""}`}
+      className={`glass-nav sticky top-0 ${open ? "z-menu" : "z-header"} ${basePath === "/" ? "header-home" : ""}`}
     >
       {/*
         The first thing a keyboard reaches on every page.
@@ -230,7 +230,7 @@ export default function Header({ lang }: { lang: Lang }) {
       <a
         href="#indhold"
         tabIndex={open ? -1 : undefined}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[60] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-brand-700 focus:px-5 focus:text-sm focus:font-semibold focus:text-paper focus:outline-none focus:ring-2 focus:ring-paper focus:ring-offset-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-consent focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:bg-brand-700 focus:px-5 focus:text-sm focus:font-semibold focus:text-paper focus:outline-none focus:ring-2 focus:ring-paper focus:ring-offset-2"
       >
         {ui.skipToContent[lang]}
       </a>

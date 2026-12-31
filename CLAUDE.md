@@ -970,6 +970,20 @@ hours, leave and sickness, so it is the second thing here worth attacking.
 - **One type scale**: `t-display`, `t-h1`, `t-h2`, `t-h3` in
   `app/globals.css`. Do not add a new `text-[clamp(...)]`; there were eight of
   them once and the interior pages shouted louder than the front page.
+  Below them the text is Tailwind's 12, 14, 16 and 18 on line heights of
+  the 4px grid (31 December 2026): no 13, 15 or 17px text, no
+  `leading-[1.65]`.
+- **Semantic tokens, one grid** (31 December 2026, the owner: semantic
+  tokens, a 12-column grid, 8-point spacing, layered depth). The `:root`
+  of `app/globals.css` names the roles: surfaces, text, lines, the accent
+  and the focus ring per surface, the radius steps (4, 8, 12, 16; a
+  nested corner is the outer one less the padding), depth
+  (`shadow-plate`, `shadow-sheet`, `shadow-ambient`, `shadow-overlay`),
+  layers (`z-raised` to `z-menu`, never a bare `z-50`) and motion
+  (`ease-out-soft`, `duration-fast`). Spacing is on 4 and 8 (no `1.5`,
+  `2.5` or `3.5` step) except an optical offset that says so. Page splits
+  stand on twelve columns with one 48px gutter: a header 6 and 6, `split`
+  and the questions 4 and 8, a model page 6 and 6.
 - **A list of steps gets a spine; a list of parallel things gets plates.**
   Rows separated by a hairline read as a table, and that is the single most
   common way a section here has looked unfinished.

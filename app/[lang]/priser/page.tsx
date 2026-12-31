@@ -167,7 +167,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
           <div>
             {/* The answer, at the lead size of the other hub pages; it was
                 14-16px under a 44px heading. */}
-            <p className="text-pretty text-base leading-[1.65] text-paper/85 sm:text-lg">
+            <p className="text-pretty text-base leading-6 text-paper/85 sm:text-lg sm:leading-7">
               {leadHead}
               {/* No-break spaces: "den 14. / okt. 2026" split the date at
                   1440 and at 390. */}
@@ -176,7 +176,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
             </p>
             {/* With the answer it dates. It stood alone between the table and
                 the factors that explain it. */}
-            <p className="mt-2 text-[13px] leading-5 text-paper/65">
+            <p className="mt-2 text-sm leading-5 text-paper/65">
               {lang === "da" ? "Opdateret" : "Updated"}{" "}
               <time dateTime={pageUpdated("/priser")}>
                 {formatDate(pageUpdated("/priser"), lang)}
@@ -217,7 +217,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
               <h2 className="font-display t-h2 font-extrabold tracking-display text-paper">
                 {c.fastTitle}
               </h2>
-              <p className="mt-2 text-base leading-[1.65] text-paper/85">{c.fastLead}</p>
+              <p className="mt-2 text-base leading-7 text-paper/85">{c.fastLead}</p>
             </div>
             <div className="flex flex-none flex-wrap items-center gap-x-6 gap-y-2">
               <Link href={localePath("/tilbud", lang)} className={buttonClass("primary")}>
@@ -237,7 +237,7 @@ export default async function PricingPage(props: { params: Promise<{ lang: Lang 
               hairlines (`.onward`, round 25), as "Videre herfra" is on every
               other page, with its label (round 36): without it the two links
               under the panel read as two loose headings. */}
-          <p className="mt-10 text-[13px] font-semibold leading-5 text-paper">
+          <p className="mt-10 text-sm font-semibold leading-5 text-paper">
             {lang === "da" ? "Videre herfra" : "Where to go next"}
           </p>
           <ul className="onward mt-4">

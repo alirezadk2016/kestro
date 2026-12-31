@@ -82,8 +82,8 @@ export default function FactNote({
             <ul className="divide-y divide-white/10 lg:col-span-7">
               {items.map((source) => (
                 <li key={source.id} className="py-4 first:pt-0 last:pb-0">
-                  <p className="text-sm leading-[1.6] text-paper/75">{tie(source.claim[lang])}</p>
-                  <p className="mt-1 text-[13px] leading-[1.45] text-paper/65">
+                  <p className="text-sm leading-6 text-paper/75">{tie(source.claim[lang])}</p>
+                  <p className="mt-1 text-sm leading-5 text-paper/65">
                     {source.publisher}
                     {source.published ? `, ${source.published}` : ""}
                   </p>

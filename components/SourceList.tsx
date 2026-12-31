@@ -44,7 +44,7 @@ export default function SourceList({
       <ol className={`${quietHeading ? "" : "mt-4 "}space-y-4`}>
         {items.map((source, index) => (
           <li key={source.id} className="flex gap-3 text-sm leading-6">
-            <span className="text-[13px] leading-6 text-paper/65 tabular-nums">
+            <span className="text-sm leading-6 text-paper/65 tabular-nums">
               {index + 1}
             </span>
             <div className="min-w-0">
@@ -59,12 +59,12 @@ export default function SourceList({
               >
                 <cite className="not-italic">{source.title[lang]}</cite>
               </a>
-              <p className="mt-0.5 text-paper/65">
+              <p className="mt-1 text-paper/65">
                 {source.publisher}
                 {source.published ? `, ${source.published}` : ""}. {read}{" "}
                 <time dateTime={source.accessed}>{formatDate(source.accessed, lang)}</time>
               </p>
-              {!compact && <p className="mt-1.5 text-paper/75">{tie(source.claim[lang])}</p>}
+              {!compact && <p className="mt-2 text-paper/75">{tie(source.claim[lang])}</p>}
             </div>
           </li>
         ))}

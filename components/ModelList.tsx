@@ -146,7 +146,7 @@ export default function ModelList({ models, lang }: { models: Model[]; lang: Lan
                 <Link
                   href={localePath(`/tilbud?model=${encodeURIComponent(model.name)}`, lang)}
                   aria-label={da ? `Få pris på ${model.name}` : `Get a price for ${model.name}`}
-                  className={`${buttonClass("primary")} relative z-10 justify-self-start whitespace-nowrap !px-4 lg:justify-self-end`}
+                  className={`${buttonClass("primary")} relative z-raised justify-self-start whitespace-nowrap !px-4 lg:justify-self-end`}
                 >
                   {da ? "Få pris" : "Get a price"}
                 </Link>

@@ -82,7 +82,7 @@ export default function Services({ lang }: { lang: Lang }) {
                 className="relative flex gap-5 pb-10 last:pb-0 lg:block lg:pb-0"
               >
                 <div aria-hidden="true" className="relative flex-none lg:mb-6">
-                  <StepNode n={i + 1} size="lg" className="relative z-10" />
+                  <StepNode n={i + 1} size="lg" className="relative z-raised" />
                   {!last && (
                     <>
                       {/* Down the stack, from under this tile to the next. */}

@@ -254,7 +254,7 @@ export default function Hero({ lang, contact }: { lang: Lang; contact?: TeamMemb
                   add up to what they did, so the section keeps the
                   photograph's ratio and the machine's front edge keeps its
                   30px over the strip. */
-          className="home-hero-copy-wrap relative z-10 flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-12 2xl:pt-12"
+          className="home-hero-copy-wrap relative z-raised flex items-center pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-24 md:flex-1 md:pb-14 md:pt-14 lg:pb-10 lg:pt-8 2xl:pb-12 2xl:pt-12"
         >
           <Container className="home-hero-copy-container">
             <div className="home-hero-copy max-w-2xl lg:max-w-[54%]">

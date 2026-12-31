@@ -89,17 +89,16 @@ export default function Faq({
           by construction the questions on the page. */}
       <FaqSchema lang={lang} items={items} />
       <Container>
-        {/* The split's own columns (4fr and 7fr, its gap), not twelve
-            columns at four and eight (23 December 2026): the questions began
-            64px left of the section above them on every page, which uses
-            `split`. */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-x-[clamp(3rem,5vw,6rem)] lg:gap-y-0">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+        {/* The page's twelve columns, four and eight with the one 48px
+            gutter (31 December 2026), as `split` is now: the questions
+            start on the same line as the section above them. */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-0">
+          <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
             <h2 className="text-balance font-display t-h2 font-extrabold tracking-display text-ink-900">
               {title[lang]}
             </h2>
             {contactLink && (
-              <p className="mt-4 text-base leading-[1.65] text-ink-700">
+              <p className="mt-4 text-base leading-7 text-ink-700">
                 {lang === "da" ? "Mangler der et spørgsmål? " : "Don't see your question? "}
                 <Link
                   href={localePath("/kontakt", lang)}
@@ -113,7 +112,7 @@ export default function Faq({
 
           {/* Native <details> keeps this a server component: no JS, keyboard
               and screen-reader behaviour come for free. */}
-          <div className="space-y-2.5">
+          <div className="space-y-3 lg:col-span-8">
             {items.map((faq) => (
               <details key={faq.question.da} className="sheet group px-5 sm:px-6">
                 {/*
@@ -127,7 +126,7 @@ export default function Faq({
                  * stays a disclosure, and the question joins the outline under
                  * the section's own h2.
                  */}
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
                   <h3 className="text-base font-semibold leading-snug text-ink-900 group-open:text-brand-700 group-hover:text-brand-700">
                     {faq.question[lang]}
                   </h3>
@@ -137,7 +136,7 @@ export default function Faq({
                     aria-hidden="true"
                   />
                 </summary>
-                <p className="pb-5 pr-2 text-base leading-[1.7] text-ink-700 sm:pr-9">
+                <p className="pb-5 pr-2 text-base leading-7 text-ink-700 sm:pr-9">
                   {tie(faq.answer[lang])}
                 </p>
               </details>

@@ -107,7 +107,7 @@ export default function ModelCard({
           <Link
             href={quoteHref}
             aria-label={da ? `Få pris på ${model.name}` : `Get a price for ${model.name}`}
-            className={`${buttonClass("primary")} relative z-10 whitespace-nowrap !px-4`}
+            className={`${buttonClass("primary")} relative z-raised whitespace-nowrap !px-4`}
           >
             {da ? "Få pris" : "Get a price"}
           </Link>

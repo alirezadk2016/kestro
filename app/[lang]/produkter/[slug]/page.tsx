@@ -144,7 +144,7 @@ export default async function CategoryPage(props: {
   const secondaryFaqs = faqItems.filter((faq) => !faq.primary);
   const renderQuestion = (faq: (typeof faqItems)[number]) => (
     <details key={faq.question.da} className="sheet group/question px-5 sm:px-6">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3.5 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
         <h3 className="text-base font-semibold leading-snug text-ink-900 group-open/question:text-brand-700 group-hover/question:text-brand-700">
           {faq.question[lang]}
         </h3>
@@ -154,7 +154,7 @@ export default async function CategoryPage(props: {
           aria-hidden="true"
         />
       </summary>
-      <p className="pb-5 pr-2 text-base leading-[1.7] text-ink-700 sm:pr-9">
+      <p className="pb-5 pr-2 text-base leading-7 text-ink-700 sm:pr-9">
         {tie(faq.answer[lang])}
         {faq.link && (
           <>
@@ -252,7 +252,7 @@ export default async function CategoryPage(props: {
             </dl>
             <div className="plate mt-10 p-6">
               <h3 className="text-base font-semibold text-paper">{c.specs}</h3>
-              <p className="mt-2 text-base leading-[1.75] text-paper/75">
+              <p className="mt-2 text-base leading-7 text-paper/75">
                 {category.specNote[lang]}
               </p>
             </div>
@@ -360,7 +360,7 @@ export default async function CategoryPage(props: {
                   elsewhere" link above the range and a 12px caption. The
                   external retailers are still one click away, after the
                   catalogue; a quiet line under the answer still jumps there. */}
-              <p className="text-pretty text-base leading-[1.65] text-paper/85 sm:text-lg">
+              <p className="text-pretty text-base leading-6 text-paper/85 sm:text-lg sm:leading-7">
                 {category.tagline[lang]}.
                 {n > 0 && <span className="hidden sm:inline"> {rangeLine}</span>}
               </p>
@@ -437,7 +437,7 @@ export default async function CategoryPage(props: {
           <section className="bg-ink-900 py-10 sm:py-20">
             <Container>
               {isPhones && (
-                <p className="mb-8 max-w-3xl text-base leading-[1.75] text-paper/75">
+                <p className="mb-8 max-w-3xl text-base leading-7 text-paper/75">
                   {tie(category.intro[lang])}
                 </p>
               )}
@@ -447,7 +447,7 @@ export default async function CategoryPage(props: {
                     {c.brandsTitle}
                   </h2>
                 )}
-                <p className="mt-3 text-base leading-[1.75] text-paper/75">
+                <p className="mt-3 text-base leading-7 text-paper/75">
                   {c.brandsBodyPre} {lowerFirst(category.name[lang])}:
                 </p>
                 {/* Brands were lit pills: the same capsule as the clickable
@@ -492,7 +492,7 @@ export default async function CategoryPage(props: {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 max-w-2xl text-sm leading-[1.6] text-paper/65">{c.brandsNote}</p>
+                <p className="mt-6 max-w-2xl text-sm leading-6 text-paper/65">{c.brandsNote}</p>
               </div>
             </Container>
           </section>
@@ -567,9 +567,9 @@ export default async function CategoryPage(props: {
       <section className="border-y border-ink-200 bg-paper-dim py-14 text-ink-900 sm:py-20">
         <FaqSchema lang={lang} items={faqItems} />
         <Container>
-          {/* On the split's columns, like components/Faq.tsx. */}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-x-[clamp(3rem,5vw,6rem)] lg:gap-y-0">
-            <div>
+          {/* On the page's twelve columns, like components/Faq.tsx. */}
+          <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-0">
+            <div className="lg:col-span-4">
               <h2 className="t-h2 text-balance font-display font-extrabold tracking-display text-ink-900">
                 {lang === "da"
                   ? `Spørgsmål om ${lowerFirst(category.name.da)}`
@@ -585,7 +585,7 @@ export default async function CategoryPage(props: {
                 </Link>
               </p>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3 lg:col-span-8">
               {primaryFaqs.map(renderQuestion)}
               {secondaryFaqs.length > 0 && (
                 <details data-category-more-faq className="group/more border-t border-ink-200 pt-1">
@@ -597,7 +597,7 @@ export default async function CategoryPage(props: {
                       className="shrink-0 transition-transform duration-150 group-open/more:rotate-180"
                     />
                   </summary>
-                  <div className="space-y-2.5 pb-2">{secondaryFaqs.map(renderQuestion)}</div>
+                  <div className="space-y-3 pb-2">{secondaryFaqs.map(renderQuestion)}</div>
                 </details>
               )}
             </div>
@@ -608,7 +608,7 @@ export default async function CategoryPage(props: {
       {/* 24px under the light band (round 7): with no top padding the date
           stood on the seam, glued to the questions above it. */}
       <Container>
-        <p className="pb-3 pt-6 text-[13px] leading-5 text-paper/65">
+        <p className="pb-3 pt-6 text-sm leading-5 text-paper/65">
           {lang === "da" ? "Opdateret" : "Updated"}{" "}
           <time dateTime={pageUpdated("/produkter/[slug]")} className="tabular-nums">
             {formatDate(pageUpdated("/produkter/[slug]"), lang)}

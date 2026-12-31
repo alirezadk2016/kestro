@@ -141,7 +141,7 @@ export default function BuybackJourney({
                 data-journey-step
                 className="sell-step"
               >
-                <StepNode n={index + 1} className="relative z-10" />
+                <StepNode n={index + 1} className="relative z-raised" />
                 <div className="min-w-0">
                   <h3 className="font-display text-lg font-bold tracking-tight text-paper">
                     {step.title[lang]}

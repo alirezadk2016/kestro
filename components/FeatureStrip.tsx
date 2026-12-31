@@ -134,7 +134,7 @@ export default function FeatureStrip({ lang }: { lang: Lang }) {
        that runs its track's full width, the row reaches the container's
        right edge, and tracks sized to their text drew five rules of five
        lengths. */
-    <div className="relative z-10 shrink-0 border-y border-white/10 bg-ink-950/90">
+    <div className="relative z-raised shrink-0 border-y border-white/10 bg-ink-950/90">
       <Container className="max-md:px-0">
         <Ticker
           pauseLabel={lang === "da" ? "Sæt rækken på pause" : "Pause the row"}

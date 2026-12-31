@@ -9,7 +9,7 @@ export default function ProjectNotice({ lang }: { lang: Lang }) {
   return (
     <aside
       aria-label={c.label}
-      className="relative z-20 border-b border-white/10 bg-brand-950 py-3"
+      className="relative z-notice border-b border-white/10 bg-brand-950 py-3"
     >
       <Container>
         <div className="flex flex-col gap-1 text-sm leading-6 lg:flex-row lg:items-center lg:gap-5">

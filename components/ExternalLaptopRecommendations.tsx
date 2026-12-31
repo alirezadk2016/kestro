@@ -69,7 +69,7 @@ export default function ExternalLaptopRecommendations({ lang }: { lang: Lang }) 
             {c.heading}
           </h2>
           <div className="lg:col-span-7">
-            <p className="hidden text-base leading-[1.7] text-paper/85 sm:block">{c.lead}</p>
+            <p className="hidden text-base leading-7 text-paper/85 sm:block">{c.lead}</p>
             <p className="mt-3 text-sm leading-6 text-paper/75">{c.notice}</p>
           </div>
         </div>

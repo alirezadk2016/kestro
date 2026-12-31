@@ -5,6 +5,75 @@
 :root {
   --background: #0b1426;
   --foreground: #f7f8fa;
+
+  /*
+   * Semantic tokens (31 December 2026, the owner: a storefront with
+   * semantic design tokens, an 8-point spacing system, layered depth and
+   * soft ambient shadows). A token names what a value is for, not what it
+   * looks like, so a component asks for "a raised surface" or "the muted
+   * text on navy" and gets the site's one answer. The palette stays in
+   * tailwind.config.ts; these name its roles, and Tailwind maps the depth,
+   * layer and motion tokens (shadow-sheet, z-header, ease-out-soft).
+   */
+
+  /* Surfaces, from the ground up. */
+  --surface-ground: #0b1426; /* the navy every page stands on */
+  --surface-sunken: #060b16; /* a table or the compare bar, below the ground */
+  --surface-plate: rgb(255 255 255 / 0.03); /* a panel on navy: a lighter face */
+  --surface-sheet: #ffffff; /* a panel on a light section, the catalogue cards */
+  --surface-well: #f3f5f8; /* a recess inside a sheet */
+
+  /* Text. On navy nothing falls below --text-muted (4.5:1 and more). */
+  --text-strong: #ffffff;
+  --text-body: rgb(255 255 255 / 0.85);
+  --text-muted: rgb(255 255 255 / 0.65);
+  --ink-strong: #0b1426;
+  --ink-body: #374151;
+  --ink-muted: #4b5563;
+
+  /* Lines: a hairline on navy, a hairline on white. */
+  --line-on-dark: rgb(255 255 255 / 0.1);
+  --line-on-light: #dfe4ec;
+
+  /* The action, and the focus ring drawn for each surface. */
+  --accent: #1e40ff;
+  --accent-hover: #3b82f6;
+  --accent-on-dark: #93aefb;
+  --accent-text-on-light: #182fa8;
+  --focus-on-dark: #93aefb;
+  --focus-on-light: #1e40ff;
+
+  /* Radius: four steps. A nested corner is the outer one less the padding
+     between them (a 16px card with 8px round its picture gives 8px). */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Depth, four layers. On navy elevation is a lighter face (round 22: a
+     shadow on navy is a smudge); a white sheet stands on a soft ambient
+     shadow, deeper when it answers the pointer; an overlay floats above
+     the page. */
+  --elev-plate: inset 0 1px 0 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --elev-ambient: 0 1px 2px 0 rgb(11 20 38 / 0.06), 0 10px 24px -14px rgb(11 20 38 / 0.22);
+  --elev-ambient-raised: 0 1px 2px 0 rgb(11 20 38 / 0.06), 0 12px 28px -14px rgb(11 20 38 / 0.28);
+  --elev-sheet: 0 0 0 1px rgb(11 20 38 / 0.08), var(--elev-ambient);
+  --elev-sheet-raised: 0 0 0 1px rgb(30 64 255 / 0.22), var(--elev-ambient-raised);
+  --elev-overlay: 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 48px -16px rgb(0 0 0 / 0.55);
+
+  /* Layers, bottom to top. */
+  --z-raised: 10; /* a step's node over its spine, a sticky table column */
+  --z-notice: 20; /* the pre-launch notice under the header */
+  --z-dock: 40; /* the catalogue's compare bar */
+  --z-header: 50;
+  --z-consent: 60; /* the consent banner, and the skip link above the header */
+  --z-menu: 70; /* the header while its menu is open */
+
+  /* Motion: one curve, three durations. Colour, edge and transform only. */
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --dur-press: 120ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
 }
 
 body {
@@ -119,19 +188,24 @@ body {
    * lead, the list, the panel — and on a wide screen gives the heading its
    * own column, held in view while the right column scrolls past it.
    */
+  /* On the page's twelve columns (31 December 2026): the heading over four,
+     the rest over eight, with the one 48px gutter every page header and
+     shelf uses, so a section's right column starts on a line the grid
+     shares. It was 4fr and 7fr with a gutter of its own (48 to 96px),
+     which put its right column on no line of the headers above it. */
   @media (min-width: 1024px) {
     main .split {
       display: grid;
-      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-      column-gap: clamp(3rem, 5vw, 6rem);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 3rem;
       align-items: start;
       max-width: none;
     }
     main .split > * {
-      grid-column: 2;
+      grid-column: 5 / span 8;
     }
     main .split > :first-child {
-      grid-column: 1;
+      grid-column: 1 / span 4;
       grid-row: 1 / span 40;
       position: sticky;
       top: 7rem;
@@ -282,7 +356,7 @@ body {
   flex: none;
   margin: 0;
   border: 1.5px solid rgb(255 255 255 / 0.5);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: transparent;
   cursor: pointer;
   transition:
@@ -782,7 +856,11 @@ body {
    *   t-display  34 → 52   the one big moment on a page
    *   t-h1       30 → 44   a page title
    *   t-h2       24 → 34   a section
-   *   t-h3       17 → 21   a block inside one
+   *   t-h3       18 → 21   a block inside one
+   *
+   * Below them the text scale is Tailwind's own, on line heights of the
+   * 4px grid (31 December 2026): 12 on 16, 14 on 20 or 24, 16 on 24 or 28,
+   * 18 on 28. No 13, 15 or 17px text and no leading of 1.6 or 1.65.
    *
    * They carry size and leading only. Weight, tracking and colour stay at the
    * call site, because those do change with the surface.
@@ -803,7 +881,9 @@ body {
   }
 
   .t-h3 {
-    font-size: clamp(1.0625rem, 1.45vw, 1.3125rem);
+    /* 18px on a phone, not 17 (31 December 2026): one pixel above the 16px
+       body it heads was no step at all. */
+    font-size: clamp(1.125rem, 1.45vw, 1.3125rem);
     line-height: 1.35;
   }
 
@@ -1149,6 +1229,7 @@ body {
        every date line, count and "Kilder" on the desktop pages under the
        12px floor the site holds everything else to. */
     font-size: 0.75rem;
+    line-height: 1rem;
   }
 
   /*
@@ -1251,13 +1332,10 @@ body {
    * contact shadow, the same 12px radius as every plate and tile.
    */
   .sheet {
-    border-radius: 0.75rem;
-    background-color: #ffffff;
-    box-shadow:
-      0 0 0 1px rgb(11 20 38 / 0.08),
-      0 1px 2px 0 rgb(11 20 38 / 0.06),
-      0 10px 24px -14px rgb(11 20 38 / 0.22);
-    transition: box-shadow 200ms ease;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-sheet);
+    box-shadow: var(--elev-sheet);
+    transition: box-shadow var(--dur-base) var(--ease-out-soft);
   }
 
   /* Only what opens or goes somewhere answers the pointer (round 26, 23
@@ -1265,10 +1343,7 @@ body {
      form and the battery calculator took a blue edge and a deeper shadow
      under the mouse, as if the page itself were a button. */
   :is(a, details, summary, button, label).sheet:hover {
-    box-shadow:
-      0 0 0 1px rgb(30 64 255 / 0.22),
-      0 1px 2px 0 rgb(11 20 38 / 0.06),
-      0 12px 28px -14px rgb(11 20 38 / 0.28);
+    box-shadow: var(--elev-sheet-raised);
   }
 
   /*
@@ -1290,11 +1365,9 @@ body {
        hairline round it and a faint lip at the top. The falling gradient
        and the 34px drop shadow are gone: on navy a shadow is a smudge, and
        the lit, shaded panel was part of the generated look. */
-    border-radius: 0.75rem;
-    background-color: rgb(255 255 255 / 0.03);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
-      inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-plate);
+    box-shadow: var(--elev-plate);
   }
 
   /*
@@ -2295,7 +2368,7 @@ html[data-lang-hint="on"] .lang-hint {
   align-items: center;
   padding: 12px 0;
   font-size: 1rem;
-  line-height: 1.45;
+  line-height: 1.5rem;
   font-weight: 500;
   color: rgb(255 255 255 / 0.85);
   text-decoration-line: underline;

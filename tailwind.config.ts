@@ -109,6 +109,30 @@ const config: Config = {
       },
       boxShadow: {
         card: "0 1px 2px rgba(18,18,16,0.04), 0 8px 24px -12px rgba(18,18,16,0.10)",
+        /* The depth tokens of app/globals.css (31 December 2026). */
+        plate: "var(--elev-plate)",
+        ambient: "var(--elev-ambient)",
+        "ambient-raised": "var(--elev-ambient-raised)",
+        sheet: "var(--elev-sheet)",
+        "sheet-raised": "var(--elev-sheet-raised)",
+        overlay: "var(--elev-overlay)",
+      },
+      /* The layers, bottom to top, named for what stands on them. */
+      zIndex: {
+        raised: "var(--z-raised)",
+        notice: "var(--z-notice)",
+        dock: "var(--z-dock)",
+        header: "var(--z-header)",
+        consent: "var(--z-consent)",
+        menu: "var(--z-menu)",
+      },
+      transitionTimingFunction: {
+        "out-soft": "var(--ease-out-soft)",
+      },
+      transitionDuration: {
+        press: "var(--dur-press)",
+        fast: "var(--dur-fast)",
+        base: "var(--dur-base)",
       },
     },
   },

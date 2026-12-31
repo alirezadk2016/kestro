@@ -102,7 +102,7 @@ export default function RetailLinks({ model, lang }: { model: Model; lang: Lang 
             >
               {c.title}
             </h2>
-            <p className="mt-3 text-base leading-[1.75] text-paper/75">
+            <p className="mt-3 text-base leading-7 text-paper/75">
               {links.length > 0 ? (
                 c.lead(model.name, stores)
               ) : (
@@ -132,7 +132,7 @@ export default function RetailLinks({ model, lang }: { model: Model; lang: Lang 
                       <span className="mt-1 block text-sm leading-5 text-paper/75">
                         {link.note[lang]}
                       </span>
-                      <span className="mt-auto inline-flex items-center gap-1.5 whitespace-nowrap pt-3 text-sm font-semibold text-brand-300 transition-colors group-hover:text-paper">
+                      <span className="mt-auto inline-flex items-center gap-2 whitespace-nowrap pt-3 text-sm font-semibold text-brand-300 transition-colors group-hover:text-paper">
                         {c.open}
                         <ArrowUpRight
                           aria-hidden="true"
@@ -166,7 +166,7 @@ export default function RetailLinks({ model, lang }: { model: Model; lang: Lang 
             </Link>
           </p>
           {checkedOn && (
-            <p className="mt-2 text-[13px] leading-5 text-paper/65">
+            <p className="mt-2 text-sm leading-5 text-paper/65">
               {c.footnote(links.length > 1)}{" "}
               <time dateTime={checkedOn}>{formatDate(checkedOn, lang)}</time>.
             </p>

@@ -619,7 +619,7 @@ export default function CatalogueExplorer({
               type="button"
               onClick={() => removeSelection(entry.id)}
               aria-label={(da ? "Fjern: " : "Remove: ") + entry.name}
-              className="inline-flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded-sm text-xs text-paper/85 hover:text-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
+              className="inline-flex min-h-11 max-w-56 shrink-0 items-center gap-2 rounded text-xs text-paper/85 hover:text-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
             >
               <span className="truncate">{entry.name}</span>
               <X size={14} className="shrink-0" aria-hidden="true" />
@@ -662,7 +662,7 @@ export default function CatalogueExplorer({
               header's "Få et tilbud" there were three solid blues in one
               screen, and blue is the colour of the one action. */}
           <div
-            className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
+            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2"
             role="group"
             aria-label={da ? "Anvendelse" : "Use"}
           >
@@ -677,7 +677,7 @@ export default function CatalogueExplorer({
                   onClick={() =>
                     setState((previous) => ({ ...previous, use: use.id, shown: PAGE_SIZE }))
                   }
-                  className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 disabled:cursor-not-allowed ${state.use === use.id ? "border-white/50 bg-white/[0.12] text-white" : "border-white/20 bg-ink-950 text-paper/85 hover:border-white/40 hover:text-white"}`}
+                  className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-fast ease-out-soft motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300 disabled:cursor-not-allowed ${state.use === use.id ? "border-white/50 bg-white/[0.12] text-white" : "border-white/20 bg-ink-950 text-paper/85 hover:border-white/40 hover:text-white"}`}
                 >
                   {da ? use.da : use.en}
                 </button>
@@ -748,7 +748,7 @@ export default function CatalogueExplorer({
                 disabled={!ready}
                 data-catalogue-clear
                 onClick={clear}
-                className="inline-flex min-h-11 items-center rounded-sm text-sm text-brand-300 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300"
+                className="inline-flex min-h-11 items-center rounded text-sm text-brand-300 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-brand-300"
               >
                 {da ? "Nulstil filtre" : "Reset filters"}
               </button>
@@ -788,6 +788,11 @@ export default function CatalogueExplorer({
               </select>
             </label>
             {!budget && (
+              /* A segmented control's 2px inset, the one spacing off the
+                 4px grid here on purpose (31 December 2026): at 4px the
+                 switch grew 4px each way, and on a phone the English
+                 toolbar wrapped "Sort" onto a second row. The buttons'
+                 6px corner is the switch's 8px less the inset. */
               <div
                 className="inline-flex rounded-lg border border-white/20 p-0.5"
                 role="group"
@@ -812,7 +817,7 @@ export default function CatalogueExplorer({
                             : "List view"
                       }
                       onClick={() => setState((previous) => ({ ...previous, view }))}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${state.view === view ? "bg-white/[0.12] text-paper ring-1 ring-inset ring-white/25" : "text-paper/75 hover:bg-white/10 hover:text-paper"}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-md transition-[color,background-color,border-color,transform] duration-fast ease-out-soft motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 ${state.view === view ? "bg-white/[0.12] text-paper ring-1 ring-inset ring-white/25" : "text-paper/75 hover:bg-white/10 hover:text-paper"}`}
                     >
                       <Icon size={18} aria-hidden="true" />
                     </button>
@@ -901,7 +906,7 @@ export default function CatalogueExplorer({
                       : toggle(chip.key as "brands" | "series" | "types", chip.value)
                   }
                   aria-label={`${da ? "Fjern filter" : "Remove filter"}: ${chip.label}`}
-                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-white/25 bg-white/[0.06] px-3 text-sm text-paper transition-colors hover:border-white/50"
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-white/25 bg-white/[0.06] px-3 text-sm text-paper transition-[color,background-color,border-color,transform] duration-fast ease-out-soft motion-safe:active:scale-[0.97] hover:border-white/50"
                 >
                   <span className="break-words">{chip.label}</span>
                   <X size={14} className="shrink-0" aria-hidden="true" />
@@ -1099,7 +1104,7 @@ export default function CatalogueExplorer({
                 <tr className="bg-ink-950">
                   <th
                     scope="col"
-                    className="sticky left-0 z-10 w-24 min-w-24 max-w-24 break-words bg-ink-950 p-3 text-paper/75 sm:w-40 sm:min-w-40 sm:max-w-40 sm:p-4"
+                    className="sticky left-0 z-raised w-24 min-w-24 max-w-24 break-words bg-ink-950 p-3 text-paper/75 sm:w-40 sm:min-w-40 sm:max-w-40 sm:p-4"
                   >
                     {da ? "Model" : "Model"}
                   </th>
@@ -1112,7 +1117,7 @@ export default function CatalogueExplorer({
                       <Link
                         href={entry.detailHref}
                         onFocus={keepComparisonFocusVisible}
-                        className="inline-flex min-h-11 max-w-full items-center rounded-sm underline decoration-brand-300/40 underline-offset-4 hover:text-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+                        className="inline-flex min-h-11 max-w-full items-center rounded underline decoration-brand-300/40 underline-offset-4 hover:text-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
                       >
                         {entry.name}
                       </Link>
@@ -1194,7 +1199,7 @@ export default function CatalogueExplorer({
       {selected.length > 0 && !comparisonVisible && (
         <div
           data-catalogue-tray
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/20 bg-ink-950 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-xl sm:inset-x-6 sm:bottom-4 sm:rounded-xl sm:border sm:px-5"
+          className="fixed inset-x-0 bottom-0 z-dock border-t border-white/20 bg-ink-950 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-xl sm:inset-x-6 sm:bottom-4 sm:rounded-xl sm:border sm:px-5"
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             {selectionControls}
