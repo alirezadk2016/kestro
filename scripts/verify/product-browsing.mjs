@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 
 const GALLERY = "#product-categories";
 const CATEGORIES = {
@@ -271,6 +272,7 @@ export async function verifyProductBrowsing(browser, base, fail) {
             const frame = element.closest("[data-category-artwork]").getBoundingClientRect();
             const src = new URL(element.currentSrc);
             return {
+              current: element.currentSrc,
               source: src.searchParams.get("url") || src.pathname,
               alt: element.alt,
               width: Number(element.getAttribute("width")),
@@ -287,6 +289,17 @@ export async function verifyProductBrowsing(browser, base, fail) {
                 box.bottom <= frame.bottom + 1,
             };
           });
+          /* The pixels actually delivered, read from the file itself: an
+             <img> with a srcset reports its size divided by the chosen
+             density, rounded, and at the phone's 110px picture (30
+             December 2026) a 128 by 72 file reads as 110 by 61. Read in
+             Node, so it holds with JavaScript off too. An SVG has no
+             srcset and keeps its own size. */
+          const delivered = await page.request.get(image.current);
+          if (!(delivered.headers()["content-type"] ?? "").includes("svg")) {
+            const file = await sharp(await delivered.body()).metadata();
+            image.ratio = file.width / file.height;
+          }
           assert.equal(
             image.source,
             expected.src,

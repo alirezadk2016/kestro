@@ -3,6 +3,7 @@ import { ArrowDown } from "lucide-react";
 import Container from "./Container";
 import PageHeader from "./PageHeader";
 import Button from "./Button";
+import StepNode from "./StepNode";
 import type { RolloutPhase } from "./FleetRollout";
 import type { Lang } from "@/lib/i18n";
 import { tie } from "@/lib/typography";
@@ -109,7 +110,11 @@ export default function BuybackJourney({
               src="/thinkpad-t480-2-cutout.webp"
               width={1179}
               height={1120}
-              alt=""
+              alt={
+                lang === "da"
+                  ? "En Lenovo ThinkPad T480 set bagfra med låget og portene i siden."
+                  : "A Lenovo ThinkPad T480 from behind, with its lid and the ports on its side."
+              }
               sizes="(min-width:768px) 25vw, 45vw"
               className="mx-auto h-32 w-full object-contain min-[460px]:h-auto min-[460px]:max-h-72"
             />
@@ -128,22 +133,17 @@ export default function BuybackJourney({
           >
             {howTitle}
           </h2>
-          <ol className="mt-6 grid gap-x-7 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="sell-steps mt-8 sm:mt-12">
             {steps.map((step, index) => (
               <li
                 key={step.step.da}
                 id={`buyback-process-step-${index + 1}`}
                 data-journey-step
-                className="border-t border-white/15 py-4"
+                className="sell-step"
               >
+                <StepNode n={index + 1} className="relative z-10" />
                 <div className="min-w-0">
                   <h3 className="font-display text-lg font-bold tracking-tight text-paper">
-                    <span
-                      aria-hidden="true"
-                      className="mr-2 text-sm font-medium tabular-nums text-brand-300"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                     {step.title[lang]}
                   </h3>
                   <p className="mt-2 max-w-[38ch] text-base leading-6 text-paper/80">

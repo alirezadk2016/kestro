@@ -13,7 +13,8 @@ const LANGUAGES = [
   {
     code: "da",
     path: "/saelg-til-os",
-    titles: ["Beskriv udstyret", "Se vores vurdering", "Aftal afhentning", "Betaling som aftalt"],
+    /* The owner's wording of 30 December 2026. */
+    titles: ["Beskriv udstyret", "Tag stilling til buddet", "Aftal afhentning", "Modtag betaling"],
   },
   {
     code: "en",
